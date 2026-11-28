@@ -169,6 +169,109 @@ def test_module_max_state_other_kinds(client, consts):
         api_src_items[eve_service_id].module_max_state  # ruff:ignore[useless-expression]
 
 
+def test_charges(client, consts):
+    eve_grp1_id = client.mk_eve_charge_group()
+    eve_grp2_id = client.mk_eve_charge_group()
+    eve_grp3_id = client.mk_eve_charge_group()
+    eve_group_attr1_id = client.mk_eve_attr(id_=consts.EveAttr.charge_group1)
+    eve_group_attr2_id = client.mk_eve_attr(id_=consts.EveAttr.charge_group2)
+    eve_charge1_id = client.mk_eve_charge(grp_id=eve_grp2_id)
+    eve_charge2_id = client.mk_eve_charge(grp_id=eve_grp1_id)
+    eve_charge3_id = client.mk_eve_charge(grp_id=eve_grp3_id)
+    eve_charge4_id = client.mk_eve_charge(grp_id=eve_grp1_id)
+    eve_module1_id = client.mk_eve_module(attrs={eve_group_attr1_id: eve_grp1_id, eve_group_attr2_id: eve_grp2_id})
+    eve_module2_id = client.mk_eve_module(
+        rack=consts.Rack.mid,
+        attrs={eve_group_attr1_id: eve_grp2_id, eve_group_attr2_id: eve_grp1_id})
+    eve_module3_id = client.mk_eve_module(rack=consts.Rack.low, attrs={eve_group_attr2_id: eve_grp3_id})
+    api_src = client.create_source()
+    # Action
+    api_src_items = api_src.get_items(type_ids=[eve_module1_id, eve_module2_id, eve_module3_id])
+    # Verification - charges are sorted by type ID
+    assert api_src_items[eve_module1_id].charge_type_ids == [eve_charge1_id, eve_charge2_id, eve_charge4_id]
+    assert api_src_items[eve_module2_id].charge_type_ids == [eve_charge1_id, eve_charge2_id, eve_charge4_id]
+    assert api_src_items[eve_module3_id].charge_type_ids == [eve_charge3_id]
+
+
+def test_charges_size(client, consts):
+    # Module which has charge size takes only charges of that size, with charges which have no size
+    # counted as size 0
+    eve_grp_id = client.mk_eve_charge_group()
+    eve_group_attr_id = client.mk_eve_attr(id_=consts.EveAttr.charge_group1)
+    eve_size_attr_id = client.mk_eve_attr(id_=consts.EveAttr.charge_size)
+    eve_charge1_id = client.mk_eve_charge(grp_id=eve_grp_id, attrs={eve_size_attr_id: 1})
+    eve_charge2_id = client.mk_eve_charge(grp_id=eve_grp_id, attrs={eve_size_attr_id: 2})
+    eve_charge3_id = client.mk_eve_charge(grp_id=eve_grp_id)
+    eve_module1_id = client.mk_eve_module(attrs={eve_group_attr_id: eve_grp_id, eve_size_attr_id: 2})
+    eve_module2_id = client.mk_eve_module(attrs={eve_group_attr_id: eve_grp_id, eve_size_attr_id: 0})
+    eve_module3_id = client.mk_eve_module(attrs={eve_group_attr_id: eve_grp_id})
+    api_src = client.create_source()
+    # Action
+    api_src_items = api_src.get_items(type_ids=[eve_module1_id, eve_module2_id, eve_module3_id])
+    # Verification
+    assert api_src_items[eve_module1_id].charge_type_ids == [eve_charge2_id]
+    assert api_src_items[eve_module2_id].charge_type_ids == [eve_charge3_id]
+    assert api_src_items[eve_module3_id].charge_type_ids == [eve_charge1_id, eve_charge2_id, eve_charge3_id]
+
+
+def test_charges_volume(client, consts):
+    # Module takes only charges which fit into its capacity
+    eve_grp_id = client.mk_eve_charge_group()
+    eve_group_attr_id = client.mk_eve_attr(id_=consts.EveAttr.charge_group1)
+    eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
+    eve_vol_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
+    eve_charge1_id = client.mk_eve_charge(grp_id=eve_grp_id, attrs={eve_vol_attr_id: 0.5})
+    eve_charge2_id = client.mk_eve_charge(grp_id=eve_grp_id, attrs={eve_vol_attr_id: 1})
+    client.mk_eve_charge(grp_id=eve_grp_id, attrs={eve_vol_attr_id: 1.2})
+    eve_module1_id = client.mk_eve_module(attrs={eve_group_attr_id: eve_grp_id, eve_capacity_attr_id: 1})
+    eve_module2_id = client.mk_eve_module(attrs={eve_group_attr_id: eve_grp_id, eve_capacity_attr_id: 0.5})
+    api_src = client.create_source()
+    # Action
+    api_src_items = api_src.get_items(type_ids=[eve_module1_id, eve_module2_id])
+    # Verification
+    assert api_src_items[eve_module1_id].charge_type_ids == [eve_charge1_id, eve_charge2_id]
+    assert api_src_items[eve_module2_id].charge_type_ids == [eve_charge1_id]
+
+
+def test_charges_none(client, consts):
+    eve_grp1_id = client.mk_eve_charge_group()
+    eve_grp2_id = client.mk_eve_item_group()
+    eve_group_attr_id = client.mk_eve_attr(id_=consts.EveAttr.charge_group1)
+    eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
+    eve_size_attr_id = client.mk_eve_attr(id_=consts.EveAttr.charge_size)
+    eve_charge_id = client.mk_eve_charge(grp_id=eve_grp1_id, attrs={eve_group_attr_id: eve_grp1_id})
+    # Is in a group one of modules allows, but is not detected as a charge
+    client.mk_eve_item(grp_id=eve_grp2_id)
+    # Allows no charge groups
+    eve_module1_id = client.mk_eve_module(attrs={eve_capacity_attr_id: 1})
+    # Allows the group which has no charges
+    eve_module2_id = client.mk_eve_module(attrs={eve_group_attr_id: eve_grp2_id})
+    # The only charge of the group it allows has wrong size
+    eve_module3_id = client.mk_eve_module(attrs={eve_group_attr_id: eve_grp1_id, eve_size_attr_id: 1})
+    # Allows the group of the charge, but are not detected as modules
+    eve_rig_id = client.mk_eve_rig(attrs={eve_group_attr_id: eve_grp1_id})
+    eve_drone_id = client.mk_eve_drone(attrs={eve_group_attr_id: eve_grp1_id})
+    api_src = client.create_source()
+    # Action
+    api_src_items = api_src.get_items(type_ids=[
+        eve_charge_id, eve_module1_id, eve_module2_id, eve_module3_id, eve_rig_id, eve_drone_id])
+    # Verification
+    assert api_src_items.keys() == {
+        eve_charge_id, eve_module1_id, eve_module2_id, eve_module3_id, eve_rig_id, eve_drone_id}
+    with check_no_field():
+        api_src_items[eve_charge_id].charge_type_ids  # ruff:ignore[useless-expression]
+    with check_no_field():
+        api_src_items[eve_module1_id].charge_type_ids  # ruff:ignore[useless-expression]
+    with check_no_field():
+        api_src_items[eve_module2_id].charge_type_ids  # ruff:ignore[useless-expression]
+    with check_no_field():
+        api_src_items[eve_module3_id].charge_type_ids  # ruff:ignore[useless-expression]
+    with check_no_field():
+        api_src_items[eve_rig_id].charge_type_ids  # ruff:ignore[useless-expression]
+    with check_no_field():
+        api_src_items[eve_drone_id].charge_type_ids  # ruff:ignore[useless-expression]
+
+
 def test_ship_stances(client, consts):
     # Stances are matched to ships by type IDs known to the library, EVE data does not link them
     eve_ship1_id = client.mk_eve_ship(id_=consts.EveItem.confessor)

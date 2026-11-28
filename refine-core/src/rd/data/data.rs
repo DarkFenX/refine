@@ -5,18 +5,22 @@ use itertools::Itertools;
 use crate::{
     DetectedItemKind,
     ad::{
-        AAbilId, AAbils, AAttrId, AAttrs, ABuffId, ABuffs, AData, AEffectId, AEffects, AItemId, AItemListId,
-        AItemLists, AItems, AMutas,
+        AAbilId, AAbils, AAttrId, AAttrs, ABuffId, ABuffs, AData, AEffectId, AEffects, AItemGrpId, AItemId,
+        AItemListId, AItemLists, AItems, AMutas,
     },
     rd::{
-        RAbil, RAttr, RAttrConsts, RAttrId, RBuff, RBuffId, REffect, REffectConsts, REffectId, RItem, RItemBase,
-        RItemEffectListId, RItemEffectsPregenEntry, RItemEffectsPregenId, RItemList, RItemListId, RMuta, RMutasPregen,
+        RAbil, RAttr, RAttrConsts, RAttrId, RBuff, RBuffId, RChargeListId, REffect, REffectConsts, REffectId, RItem,
+        RItemBase, RItemEffectListId, RItemEffectsPregenEntry, RItemEffectsPregenId, RItemList, RItemListId, RMuta,
+        RMutasPregen,
         data::{
             effect_resist_transfer::fill_effect_remote_resists, item_effects_pregen::RItemsEffectsPregen,
             rmod_template_affectors::RLocalRmtAffectors,
         },
     },
-    svc::calc::RawModTemplates,
+    svc::{
+        calc::RawModTemplates,
+        vast::{is_charge_group_mismatch, is_charge_size_mismatch, is_charge_volume_mismatch},
+    },
     util::{DenseId, PDense, RMap},
 };
 
@@ -43,6 +47,7 @@ pub(crate) struct RData {
     rmod_template_affectors: RLocalRmtAffectors,
     // Extra data stored directly on RData for ease of access / optimization purposes
     rah_duration_attr_rid: Option<RAttrId>,
+    charge_lists: PDense<RChargeListId, Box<[AItemId]>>,
     ship_stances: RMap<AItemId, Box<[AItemId]>>,
     ship_subsystems: RMap<AItemId, Box<[AItemId]>>,
 }
@@ -113,6 +118,12 @@ impl RData {
     pub(crate) fn get_local_rmt_affector_effects(&self, item_base: &RItemBase, attr_rid: RAttrId) -> &[REffectId] {
         self.rmod_template_affectors.get(item_base, attr_rid)
     }
+    pub(crate) fn get_item_charge_aids(&self, item_rib: &RItemBase) -> &[AItemId] {
+        match item_rib.charge_list_id {
+            Some(charge_list_id) => self.charge_lists.get(charge_list_id).unwrap(),
+            None => &[],
+        }
+    }
     pub(crate) fn get_ship_stance_aids(&self, ship_aid: &AItemId) -> &[AItemId] {
         match self.ship_stances.get(ship_aid) {
             Some(stance_aids) => stance_aids,
@@ -167,6 +178,9 @@ impl RData {
         let effect_list_count = fill_item_effect_list_ids(&mut items);
         // Effects are resolved using item and effect data
         let item_effects_pregen = RItemsEffectsPregen::new(&mut items, &effects, &effect_consts);
+        // Dynamic item types get charge lists too, so it is done before they are stripped from the
+        // item container
+        let charge_lists = fill_item_charge_list_ids(&mut items);
         fill_attrs(&mut attrs, &a_data.attrs, &attr_aid_rid_map, &attr_consts);
         fill_buffs(&mut buffs, &a_data.buffs, &attr_aid_rid_map);
         fill_mutas(&mut mutas, &a_data.mutas, &attr_aid_rid_map);
@@ -209,6 +223,7 @@ impl RData {
             rmod_templates,
             rmod_template_affectors: local_rmt_affectors,
             rah_duration_attr_rid,
+            charge_lists,
             ship_stances,
             ship_subsystems,
         }
@@ -422,7 +437,71 @@ fn fill_abils(abils: &mut RMap<AAbilId, RAbil>, effect_aid_rid_map: &RMap<AEffec
 }
 
 // Extra data
+fn fill_item_charge_list_ids(items: &mut RMap<AItemId, RcItem>) -> PDense<RChargeListId, Box<[AItemId]>> {
+    // Charge lists rely on detected item kinds, so collect data on items using kinds first
+    let mut group_charge_aids: RMap<AItemGrpId, Vec<AItemId>> = RMap::new();
+    for charge in items
+        .values()
+        .filter(|item| item.base.detected_kind == Some(DetectedItemKind::Charge))
+    {
+        group_charge_aids
+            .entry(charge.base.grp_id)
+            .or_default()
+            .push(charge.base.aid);
+    }
+    let modules = items.values().filter(|item| {
+        matches!(
+            item.base.detected_kind,
+            Some(DetectedItemKind::ModuleHigh | DetectedItemKind::ModuleMid | DetectedItemKind::ModuleLow)
+        )
+    });
+    // Compose reverse map first, to store each list once
+    let mut charge_lists_reverse = RMap::new();
+    let mut module_charge_list_ids = Vec::new();
+    for module in modules {
+        // Only charges of groups the module allows can pass, the rest is not looked at
+        let mut charge_aids = module
+            .base
+            .charge_limit
+            .group_ids
+            .iter()
+            .filter_map(|grp_aid| group_charge_aids.get(grp_aid))
+            .flatten()
+            .copied()
+            .filter(|charge_aid| {
+                let charge_rib = &items.get(charge_aid).unwrap().base;
+                !is_charge_group_mismatch(&module.base, charge_rib)
+                    && !is_charge_size_mismatch(&module.base, charge_rib)
+                    && !is_charge_volume_mismatch(&module.base, charge_rib)
+            })
+            .collect_vec();
+        if charge_aids.is_empty() {
+            continue;
+        }
+        charge_aids.sort_unstable();
+        let next_id = RChargeListId::new(charge_lists_reverse.len());
+        let charge_list_id = *charge_lists_reverse.entry(charge_aids.into_boxed_slice()).or_insert(next_id);
+        module_charge_list_ids.push((module.base.aid, charge_list_id));
+    }
+    for (module_aid, charge_list_id) in module_charge_list_ids {
+        Arc::get_mut(items.get_mut(&module_aid).unwrap())
+            .unwrap()
+            .base
+            .charge_list_id = Some(charge_list_id);
+    }
+    // Compose direct map
+    let mut charge_lists = PDense::with_capacity(charge_lists_reverse.len());
+    for (charge_aids, _) in charge_lists_reverse
+        .into_iter()
+        .sorted_unstable_by_key(|(_, charge_list_id)| charge_list_id.index())
+    {
+        charge_lists.push(charge_aids);
+    }
+    charge_lists
+}
+
 fn make_ship_items(items: &RMap<AItemId, RcItem>, item_kind: DetectedItemKind) -> RMap<AItemId, Box<[AItemId]>> {
+    // Ship items rely on detected item kinds, so collect data on items using kinds first
     let kind_items = items
         .values()
         .filter(|item| item.base.detected_kind == Some(item_kind))
@@ -430,6 +509,7 @@ fn make_ship_items(items: &RMap<AItemId, RcItem>, item_kind: DetectedItemKind) -
     let ships = items
         .values()
         .filter(|item| matches!(item.base.detected_kind, Some(DetectedItemKind::Ship)));
+    // Collect data itself into map
     let mut ship_items = RMap::new();
     for ship in ships {
         // Item can be used by ships its ship limit accepts, or by any ship when it has no limit

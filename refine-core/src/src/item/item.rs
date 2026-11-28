@@ -19,6 +19,13 @@ impl SrcItem<'_> {
     pub fn get_detected_kind(&self) -> Option<DetectedItemKind> {
         self.r_item.base.detected_kind
     }
+    /// Charge types this item type can load; nothing for a type which takes no charges.
+    pub fn iter_charge_type_ids(&self) -> impl ExactSizeIterator<Item = ItemTypeId> {
+        self.r_data
+            .get_item_charge_aids(&self.r_item.base)
+            .iter()
+            .map(|&charge_aid| ItemTypeId::from_aid(charge_aid))
+    }
     /// Highest state a module of this type can be in, for types detected as modules.
     pub fn get_module_max_state(&self) -> Option<ModuleState> {
         match self.r_item.base.detected_kind {

@@ -25,6 +25,8 @@ pub struct SrcItemInfo {
     pub type_id: ItemTypeId,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     pub detected_kind: Option<DetectedItemKind>,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Vec::is_empty"))]
+    pub charge_type_ids: Vec<ItemTypeId>,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     pub module_max_state: Option<ModuleState>,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Vec::is_empty"))]
@@ -61,6 +63,7 @@ impl SrcItemInfo {
         Self {
             type_id: core_src_item.get_type_id(),
             detected_kind: core_src_item.get_detected_kind(),
+            charge_type_ids: core_src_item.iter_charge_type_ids().collect(),
             module_max_state: core_src_item.get_module_max_state(),
             ship_stance_type_ids: core_src_item.iter_ship_stance_type_ids().collect(),
             ship_subsystem_type_ids: core_src_item.iter_ship_subsystem_type_ids().collect(),

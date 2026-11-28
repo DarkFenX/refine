@@ -94,7 +94,7 @@ impl VastFitData {
 }
 
 // Charge size mismatch happens when parent module requires some charge size
-pub(in crate::svc::vast) fn is_charge_size_mismatch(cont_rib: &RItemBase, charge_rib: &RItemBase) -> bool {
+pub(crate) fn is_charge_size_mismatch(cont_rib: &RItemBase, charge_rib: &RItemBase) -> bool {
     match cont_rib.charge_size {
         Some(cont_size) => cont_size != get_charge_size(charge_rib),
         None => false,

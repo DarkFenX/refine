@@ -86,6 +86,6 @@ impl VastFitData {
     }
 }
 
-pub(in crate::svc::vast) fn is_charge_volume_mismatch(cont_rib: &RItemBase, charge_rib: &RItemBase) -> bool {
+pub(crate) fn is_charge_volume_mismatch(cont_rib: &RItemBase, charge_rib: &RItemBase) -> bool {
     cont_rib.capacity < charge_rib.volume
 }

@@ -21,7 +21,7 @@ use crate::{
     Count, CountNz, DetectedItemKind, PValue, SkillLevel, SlotIndex, Value,
     ad::{AAbilId, AAttrId, AEffectId, AItem, AItemCatId, AItemGrpId, AItemId, AItemListId},
     rd::{
-        RAttrConsts, RAttrId, REffect, REffectConsts, REffectId, RItemBaseEffectData, RItemCapConsumer,
+        RAttrConsts, RAttrId, RChargeListId, REffect, REffectConsts, REffectId, RItemBaseEffectData, RItemCapConsumer,
         RItemChargeLimit, RItemEffectListId, RItemEffectOptions, RItemEffectsPregenId, RItemListId, RItemShipLimit,
         RShipDroneLimit, RShipKind, RState,
     },
@@ -121,6 +121,9 @@ pub(crate) struct RItemBase {
     // Derived data - fields filled by external entities
     pub(in crate::rd::data) effects_pregen_ids: [RItemEffectsPregenId; RItemEffectOptions::ALL.len()],
     pub(in crate::rd::data) effect_list_id: RItemEffectListId,
+    // Eligibility to be a charge depends on parent's capacity, charge size charge (group) limit,
+    // all of which reside on base item, thus charge list reference also is stored here
+    pub(in crate::rd::data) charge_list_id: Option<RChargeListId>,
 }
 
 impl RItemBase {
@@ -230,6 +233,7 @@ impl RItemBase {
             // Filled by external entities
             effects_pregen_ids: Default::default(),
             effect_list_id: Default::default(),
+            charge_list_id: Default::default(),
         }
     }
     pub(in crate::rd::data::item) fn fill_runtime_basic(

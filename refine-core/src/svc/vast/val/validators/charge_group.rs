@@ -98,6 +98,6 @@ impl VastFitData {
     }
 }
 
-pub(in crate::svc::vast) fn is_charge_group_mismatch(cont_rib: &RItemBase, charge_rib: &RItemBase) -> bool {
+pub(crate) fn is_charge_group_mismatch(cont_rib: &RItemBase, charge_rib: &RItemBase) -> bool {
     !cont_rib.charge_limit.accepts_charge(charge_rib.grp_id)
 }

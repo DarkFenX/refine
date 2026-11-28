@@ -28,7 +28,10 @@ pub use val::{
     ValSrqItemInfo, ValSrqSkillInfo, ValUnusableCapFail, ValUnusableCapItemInfo, ValUnusableResFail,
     ValUnusableResItemInfo, ValUnusableSlotFail,
 };
-pub(crate) use val::{ValOptionsInt, ValOptionsSolInt, ValResultFitFast};
+pub(crate) use val::{
+    ValOptionsInt, ValOptionsSolInt, ValResultFitFast, is_charge_group_mismatch, is_charge_size_mismatch,
+    is_charge_volume_mismatch,
+};
 pub(in crate::svc) use vast::Vast;
 use vast::VastFitData;
 
