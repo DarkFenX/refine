@@ -12,7 +12,7 @@ pub(crate) struct RShipDroneLimit {
     pub(crate) group_ids: Box<[AItemGrpId]>,
 }
 impl RShipDroneLimit {
-    pub(in crate::rd::data::item::base) fn build(
+    pub(in crate::rd::data::item::base) fn try_make(
         item_attrs: &RMap<RAttrId, Value>,
         attr_consts: &RAttrConsts,
     ) -> Option<Self> {

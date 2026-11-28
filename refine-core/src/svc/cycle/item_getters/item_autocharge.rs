@@ -5,7 +5,7 @@ use crate::{
 };
 
 #[must_use]
-pub(super) fn build_autocharge_cseq_map(
+pub(super) fn make_autocharge_cseq_map(
     cseq_build: &mut CseqBuild,
     ctx: &SvcCtx,
     calc: &mut Calc,

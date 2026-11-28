@@ -13,7 +13,7 @@ pub(crate) struct RItemShipLimit {
     pub(crate) group_aids: Box<[AItemGrpId]>,
 }
 impl RItemShipLimit {
-    pub(in crate::rd::data::item::base) fn build(
+    pub(in crate::rd::data::item::base) fn try_make(
         item_aid: AItemId,
         item_attrs: &RMap<RAttrId, Value>,
         attr_consts: &RAttrConsts,

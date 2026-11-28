@@ -37,12 +37,12 @@ pub(super) fn get_module_cseq_map<'c>(
     module_co: ModuleCyclingOptions,
 ) -> Option<&'c CseqMap> {
     cseq_cache.get_or_build(item_uid, module_co, |cseq_build, module_co| {
-        build_module_cseq_map(cseq_build, ctx, calc, item_uid, item, module, module_co)
+        make_module_cseq_map(cseq_build, ctx, calc, item_uid, item, module, module_co)
     })
 }
 
 #[must_use]
-pub(super) fn build_module_cseq_map(
+pub(super) fn make_module_cseq_map(
     cseq_build: &mut CseqBuild,
     ctx: &SvcCtx,
     calc: &mut Calc,

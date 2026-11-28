@@ -29,12 +29,12 @@ pub(super) fn get_fighter_cseq_map<'c>(
     fighter_co: FighterCyclingOptions,
 ) -> Option<&'c CseqMap> {
     cseq_cache.get_or_build(item_uid, fighter_co, |cseq_build, fighter_co| {
-        build_fighter_cseq_map(cseq_build, ctx, calc, item_uid, fighter, fighter_co)
+        make_fighter_cseq_map(cseq_build, ctx, calc, item_uid, fighter, fighter_co)
     })
 }
 
 #[must_use]
-pub(super) fn build_fighter_cseq_map(
+pub(super) fn make_fighter_cseq_map(
     cseq_build: &mut CseqBuild,
     ctx: &SvcCtx,
     calc: &mut Calc,

@@ -12,7 +12,7 @@ pub(crate) struct RItemChargeLimit {
     pub(crate) group_ids: Box<[AItemGrpId]>,
 }
 impl RItemChargeLimit {
-    pub(in crate::rd::data::item::base) fn build(item_attrs: &RMap<RAttrId, Value>, attr_consts: &RAttrConsts) -> Self {
+    pub(in crate::rd::data::item::base) fn make(item_attrs: &RMap<RAttrId, Value>, attr_consts: &RAttrConsts) -> Self {
         let group_ids = [
             attr_consts.charge_group1,
             attr_consts.charge_group2,

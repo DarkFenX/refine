@@ -339,9 +339,9 @@ impl RItemBase {
         self.booster_slot = get_booster_slot(r_item_attrs, attr_consts);
         self.subsystem_slot = get_subsystem_slot(r_item_attrs, attr_consts);
         // Various aggregated limits
-        self.ship_limit = RItemShipLimit::build(self.aid, r_item_attrs, attr_consts);
-        self.charge_limit = RItemChargeLimit::build(r_item_attrs, attr_consts);
-        self.drone_limit = RShipDroneLimit::build(r_item_attrs, attr_consts);
+        self.ship_limit = RItemShipLimit::try_make(self.aid, r_item_attrs, attr_consts);
+        self.charge_limit = RItemChargeLimit::make(r_item_attrs, attr_consts);
+        self.drone_limit = RShipDroneLimit::try_make(r_item_attrs, attr_consts);
         // Self-limits
         self.sec_zone_limitable = is_sec_zone_limitable(r_item_attrs, attr_consts);
         self.online_max_sec_class = get_online_max_sec_class(r_item_attrs, attr_consts);

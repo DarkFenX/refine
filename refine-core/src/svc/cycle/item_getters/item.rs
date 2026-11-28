@@ -1,11 +1,11 @@
 use super::{
     cache::{CseqCache, CseqLookup, CseqMap, ItemCyclingOptions, burst_cache_key},
     cycling_options::{CyclingOptions, DroneCyclingOptions, FighterCyclingOptions, ModuleCyclingOptions},
-    item_autocharge::build_autocharge_cseq_map,
-    item_charge::build_charge_cseq_map,
-    item_drone::build_drone_cseq_map,
-    item_fighter::build_fighter_cseq_map,
-    item_module::build_module_cseq_map,
+    item_autocharge::make_autocharge_cseq_map,
+    item_charge::make_charge_cseq_map,
+    item_drone::make_drone_cseq_map,
+    item_fighter::make_fighter_cseq_map,
+    item_module::make_module_cseq_map,
 };
 use crate::{
     svc::{SvcCtx, calc::Calc},
@@ -44,23 +44,23 @@ pub(in crate::svc) fn get_item_cseq_map<'c>(
     let cycles = match item {
         UItem::Autocharge(autocharge) => {
             let fighter_co = FighterCyclingOptions::from_cycling_options(options);
-            build_autocharge_cseq_map(&mut cseq_build, ctx, calc, autocharge, fighter_co)
+            make_autocharge_cseq_map(&mut cseq_build, ctx, calc, autocharge, fighter_co)
         }
         UItem::Charge(charge) => {
             let module_co = ModuleCyclingOptions::from_cycling_options(options);
-            build_charge_cseq_map(&mut cseq_build, ctx, calc, charge, module_co)
+            make_charge_cseq_map(&mut cseq_build, ctx, calc, charge, module_co)
         }
         UItem::Drone(drone) => {
             let drone_co = DroneCyclingOptions::from_cycling_options(options);
-            build_drone_cseq_map(&mut cseq_build, ctx, calc, item_uid, drone, drone_co)
+            make_drone_cseq_map(&mut cseq_build, ctx, calc, item_uid, drone, drone_co)
         }
         UItem::Fighter(fighter) => {
             let fighter_co = FighterCyclingOptions::from_cycling_options(options);
-            build_fighter_cseq_map(&mut cseq_build, ctx, calc, item_uid, fighter, fighter_co)
+            make_fighter_cseq_map(&mut cseq_build, ctx, calc, item_uid, fighter, fighter_co)
         }
         UItem::Module(module) => {
             let module_co = ModuleCyclingOptions::from_cycling_options(options);
-            build_module_cseq_map(&mut cseq_build, ctx, calc, item_uid, item, module, module_co)
+            make_module_cseq_map(&mut cseq_build, ctx, calc, item_uid, item, module, module_co)
         }
         _ => false,
     };

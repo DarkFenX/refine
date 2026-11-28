@@ -480,7 +480,9 @@ fn fill_item_charge_list_ids(items: &mut RMap<AItemId, RcItem>) -> PDense<RCharg
         }
         charge_aids.sort_unstable();
         let next_id = RChargeListId::new(charge_lists_reverse.len());
-        let charge_list_id = *charge_lists_reverse.entry(charge_aids.into_boxed_slice()).or_insert(next_id);
+        let charge_list_id = *charge_lists_reverse
+            .entry(charge_aids.into_boxed_slice())
+            .or_insert(next_id);
         module_charge_list_ids.push((module.base.aid, charge_list_id));
     }
     for (module_aid, charge_list_id) in module_charge_list_ids {
