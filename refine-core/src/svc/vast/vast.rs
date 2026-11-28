@@ -70,7 +70,7 @@ impl Vast {
 pub(in crate::svc) struct VastFitData {
     // Validation-related - resources
     pub(in crate::svc::vast) mods_svcs_online: RSet<UItemId>,
-    pub(in crate::svc::vast) rigs_offline_calibration: RMap<UItemId, Value>,
+    pub(in crate::svc::vast) rigs_calibration: RMap<UItemId, Value>,
     pub(in crate::svc::vast) drones_volume: RMap<UItemId, PValue>,
     pub(in crate::svc::vast) drones_bandwidth: RMap<UItemId, Value>,
     pub(in crate::svc::vast) drones_online_bandwidth: RMap<UItemId, Value>,
@@ -188,7 +188,7 @@ impl VastFitData {
         Self {
             // Validation-related - resources
             mods_svcs_online: RSet::new(),
-            rigs_offline_calibration: RMap::new(),
+            rigs_calibration: RMap::new(),
             drones_volume: RMap::new(),
             drones_bandwidth: RMap::new(),
             drones_online_bandwidth: RMap::new(),
@@ -434,7 +434,7 @@ mod debug {
         pub(in crate::svc) fn consistency_check(&self, u_data: &UData, fit_uid: UFitId) -> DebugResult {
             let Self {
                 mods_svcs_online,
-                rigs_offline_calibration,
+                rigs_calibration,
                 drones_volume,
                 drones_bandwidth,
                 drones_online_bandwidth,
@@ -533,7 +533,7 @@ mod debug {
             for item_uid in mods_svcs_online.iter() {
                 item_uid.consistency_check(u_data, true)?;
             }
-            for (item_uid, val) in rigs_offline_calibration.iter() {
+            for (item_uid, val) in rigs_calibration.iter() {
                 item_uid.consistency_check(u_data, true)?;
                 val.consistency_check()?;
             }

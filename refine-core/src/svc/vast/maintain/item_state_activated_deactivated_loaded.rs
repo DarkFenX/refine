@@ -8,14 +8,6 @@ use crate::{
 impl Vast {
     pub(in crate::svc) fn item_state_activated_loaded(&mut self, item_uid: UItemId, item: &UItem, state: RState) {
         match state {
-            RState::Offline => {
-                if let UItem::Rig(rig) = item
-                    && let Some(val) = rig.get_r_item_base().unwrap().calibration_use
-                {
-                    let fit_data = self.get_fit_data_mut(rig.get_fit_uid());
-                    fit_data.rigs_offline_calibration.insert(item_uid, val);
-                }
-            }
             RState::Online => match item {
                 UItem::Fighter(fighter) => {
                     let fighter_rib = fighter.get_r_item_base().unwrap();
@@ -168,12 +160,6 @@ impl Vast {
     }
     pub(in crate::svc) fn item_state_deactivated_loaded(&mut self, item_uid: UItemId, item: &UItem, a_state: RState) {
         match a_state {
-            RState::Offline => {
-                if let UItem::Rig(rig) = item {
-                    let fit_data = self.get_fit_data_mut(rig.get_fit_uid());
-                    fit_data.rigs_offline_calibration.remove(&item_uid);
-                }
-            }
             RState::Online => match item {
                 UItem::Fighter(fighter) => {
                     let fighter_rib = fighter.get_r_item_base().unwrap();

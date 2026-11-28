@@ -454,7 +454,7 @@ def test_no_attr_max(client, consts):
 
 
 def test_criterion_rig_state(client, consts):
-    # Item stat is the same in every state, fit stat and validation count only enabled rigs
+    # Disabled rigs take calibration as well
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_cost)
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_capacity)
     eve_rig_id = client.mk_eve_item(attrs={eve_use_attr_id: 150})
@@ -466,13 +466,14 @@ def test_criterion_rig_state(client, consts):
     api_rig = api_fit.add_rig(type_id=eve_rig_id, state=False)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(0), approx(125))
+    assert api_stats.calibration.one() == (approx(150), approx(125))
     api_rig_stats = api_rig.get_stats(options=ItemStatsOptions(calibration_use=True))
     assert api_rig_stats.calibration_use.one() == approx(150)
     api_val = api_fit.validate(options=ValOptions(calibration=True))
-    assert api_val.passed is True
-    with check_no_field():
-        api_val.details  # ruff:ignore[useless-expression]
+    assert api_val.passed is False
+    assert api_val.details.calibration.used == approx(150)
+    assert api_val.details.calibration.max == approx(125)
+    assert api_val.details.calibration.users == {api_rig.id: approx(150)}
     # Action
     api_rig.change_rig(state=True)
     # Verification
@@ -489,13 +490,14 @@ def test_criterion_rig_state(client, consts):
     api_rig.change_rig(state=False)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(0), approx(125))
+    assert api_stats.calibration.one() == (approx(150), approx(125))
     api_rig_stats = api_rig.get_stats(options=ItemStatsOptions(calibration_use=True))
     assert api_rig_stats.calibration_use.one() == approx(150)
     api_val = api_fit.validate(options=ValOptions(calibration=True))
-    assert api_val.passed is True
-    with check_no_field():
-        api_val.details  # ruff:ignore[useless-expression]
+    assert api_val.passed is False
+    assert api_val.details.calibration.used == approx(150)
+    assert api_val.details.calibration.max == approx(125)
+    assert api_val.details.calibration.users == {api_rig.id: approx(150)}
 
 
 def test_criterion_item_kind(client, consts):

@@ -33,7 +33,7 @@ impl VastFitData {
             ctx,
             calc,
             fit,
-            self.rigs_offline_calibration.values().copied(),
+            self.rigs_calibration.values().copied(),
             ctx.ac().upgrade_capacity,
         )
     }

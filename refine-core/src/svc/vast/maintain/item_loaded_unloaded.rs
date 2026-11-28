@@ -180,6 +180,9 @@ impl Vast {
                 let rig_rib = rig.get_r_item_base().unwrap();
                 let rig_rifd = rig.get_r_item_flex_data().unwrap();
                 fit_data.item_kind_add(item_uid, rig_rib.detected_kind, DetectedItemKind::Rig);
+                if let Some(calibration_use) = rig_rib.calibration_use {
+                    fit_data.rigs_calibration.insert(item_uid, calibration_use);
+                }
                 fit_data.rigs_rig_size.insert(item_uid, rig_rib.rig_size);
                 if is_rig_size_mismatch(
                     rig_rib.rig_size,
@@ -440,6 +443,9 @@ impl Vast {
             UItem::Rig(rig) => {
                 let rig_rib = rig.get_r_item_base().unwrap();
                 fit_data.item_kind_remove(item_uid, rig_rib.detected_kind, DetectedItemKind::Rig);
+                if rig_rib.calibration_use.is_some() {
+                    fit_data.rigs_calibration.remove(&item_uid);
+                }
                 fit_data.rigs_rig_size.remove(&item_uid);
                 fit_data.rig_size_mismatches.remove(&item_uid);
                 if rig_rib.ship_limit.is_some() {
