@@ -296,19 +296,27 @@ def test_item_skill_error(client, consts):
     assert api_fit.update().get_raw().keys() == {'id', 'sec_status'}
 
 
-def test_item_stance_error(client, consts):
-    eve_stance_id = client.mk_eve_item(grp_id=consts.EveItemGrp.ship_modifier)
+def test_item_stance(client, consts):
+    eve_stance1_id = client.mk_eve_item(grp_id=consts.EveItemGrp.ship_modifier)
+    eve_stance2_id = client.mk_eve_item(grp_id=consts.EveItemGrp.ship_modifier)
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    # Action & verification
-    api_fit.autodetect_add_item(
-        type_id=eve_stance_id,
-        status_code=400,
-        json_predicate={
-            'code': 'ITM-006',
-            'message': 'failed to add autodetected item: item of kind "stance" cannot be auto-added to the fit'})
-    assert api_fit.update().get_raw().keys() == {'id', 'sec_status'}
+    # Action
+    api_stance1 = api_fit.autodetect_add_item(type_id=eve_stance1_id)
+    # Verification
+    assert api_fit.update().stance.id == api_stance1.id
+    api_stance1.update()
+    assert api_stance1.type_id == eve_stance1_id
+    assert api_stance1.state is True
+    # Action
+    api_stance2 = api_fit.autodetect_add_item(type_id=eve_stance2_id)
+    # Verification - fit has one stance, so the new one replaces the old one
+    assert api_fit.update().stance.id == api_stance2.id
+    api_stance1.update(status_code=404)
+    api_stance2.update()
+    assert api_stance2.type_id == eve_stance2_id
+    assert api_stance2.state is True
 
 
 def test_item_subsystem(client):

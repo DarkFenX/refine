@@ -84,6 +84,7 @@ impl SolCore {
             )?,
             DetectedItemKind::Rig => self.internal_add_rig(fit_uid, type_aid),
             DetectedItemKind::Service => self.internal_add_service(fit_uid, type_aid, ServiceState::Online),
+            DetectedItemKind::Stance => self.internal_set_fit_stance(fit_uid, type_aid),
             DetectedItemKind::Subsystem => self.internal_add_subsystem(fit_uid, type_aid),
             kind => return Err(FitItemAutodetectAddError::KindInvalid(kind)),
         };
