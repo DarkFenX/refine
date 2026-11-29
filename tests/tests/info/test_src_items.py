@@ -411,6 +411,138 @@ def test_ship_subsystems_none(client, consts):
         api_src_items[eve_subsystem_id].ship_subsystem_type_ids  # ruff:ignore[useless-expression]
 
 
+def test_booster_slot(client, consts):
+    eve_slot_attr_id = client.mk_eve_attr(id_=consts.EveAttr.boosterness)
+    eve_booster1_id = client.mk_eve_item(cat_id=consts.EveItemCat.implant, attrs={eve_slot_attr_id: 1})
+    eve_booster2_id = client.mk_eve_item(cat_id=consts.EveItemCat.implant, attrs={eve_slot_attr_id: 3})
+    eve_booster3_id = client.mk_eve_item(cat_id=consts.EveItemCat.implant, attrs={eve_slot_attr_id: 1})
+    api_src = client.create_source()
+    # Action
+    api_src_items = api_src.get_items(type_ids=[eve_booster1_id, eve_booster2_id, eve_booster3_id])
+    # Verification
+    assert len(api_src_items) == 3
+    assert api_src_items[eve_booster1_id].booster_slot == 1
+    assert api_src_items[eve_booster2_id].booster_slot == 3
+    assert api_src_items[eve_booster3_id].booster_slot == 1
+
+
+def test_booster_slot_other_kinds(client, consts):
+    # Slot is exposed only for types detected as boosters, whatever attributes other types have
+    eve_booster_attr_id = client.mk_eve_attr(id_=consts.EveAttr.boosterness)
+    eve_implant_attr_id = client.mk_eve_attr(id_=consts.EveAttr.implantness)
+    eve_skill_id = client.mk_eve_item(cat_id=consts.EveItemCat.skill, attrs={eve_booster_attr_id: 1})
+    eve_implant_id = client.mk_eve_item(cat_id=consts.EveItemCat.implant, attrs={eve_implant_attr_id: 2})
+    # Booster and implant at once, which leaves no kind
+    eve_no_kind_id = client.mk_eve_item(
+        cat_id=consts.EveItemCat.implant,
+        attrs={eve_booster_attr_id: 3, eve_implant_attr_id: 4})
+    api_src = client.create_source()
+    # Action
+    api_src_items = api_src.get_items(type_ids=[eve_skill_id, eve_implant_id, eve_no_kind_id])
+    # Verification
+    assert len(api_src_items) == 3
+    assert api_src_items[eve_skill_id].detected_kind == consts.ApiDetectedItemKind.skill
+    with check_no_field():
+        api_src_items[eve_skill_id].booster_slot  # ruff:ignore[useless-expression]
+    assert api_src_items[eve_implant_id].detected_kind == consts.ApiDetectedItemKind.implant
+    with check_no_field():
+        api_src_items[eve_implant_id].booster_slot  # ruff:ignore[useless-expression]
+    with check_no_field():
+        api_src_items[eve_no_kind_id].detected_kind  # ruff:ignore[useless-expression]
+    with check_no_field():
+        api_src_items[eve_no_kind_id].booster_slot  # ruff:ignore[useless-expression]
+
+
+def test_implant_slot(client, consts):
+    eve_slot_attr_id = client.mk_eve_attr(id_=consts.EveAttr.implantness)
+    eve_implant1_id = client.mk_eve_item(cat_id=consts.EveItemCat.implant, attrs={eve_slot_attr_id: 1})
+    eve_implant2_id = client.mk_eve_item(cat_id=consts.EveItemCat.implant, attrs={eve_slot_attr_id: 10})
+    eve_implant3_id = client.mk_eve_item(cat_id=consts.EveItemCat.implant, attrs={eve_slot_attr_id: 1})
+    api_src = client.create_source()
+    # Action
+    api_src_items = api_src.get_items(type_ids=[eve_implant1_id, eve_implant2_id, eve_implant3_id])
+    # Verification
+    assert len(api_src_items) == 3
+    assert api_src_items[eve_implant1_id].implant_slot == 1
+    assert api_src_items[eve_implant2_id].implant_slot == 10
+    assert api_src_items[eve_implant3_id].implant_slot == 1
+
+
+def test_implant_slot_other_kinds(client, consts):
+    # Slot is exposed only for types detected as implants, whatever attributes other types have
+    eve_booster_attr_id = client.mk_eve_attr(id_=consts.EveAttr.boosterness)
+    eve_implant_attr_id = client.mk_eve_attr(id_=consts.EveAttr.implantness)
+    eve_skill_id = client.mk_eve_item(cat_id=consts.EveItemCat.skill, attrs={eve_implant_attr_id: 1})
+    eve_booster_id = client.mk_eve_item(cat_id=consts.EveItemCat.implant, attrs={eve_booster_attr_id: 2})
+    # Booster and implant at once, which leaves no kind
+    eve_no_kind_id = client.mk_eve_item(
+        cat_id=consts.EveItemCat.implant,
+        attrs={eve_booster_attr_id: 3, eve_implant_attr_id: 4})
+    api_src = client.create_source()
+    # Action
+    api_src_items = api_src.get_items(type_ids=[eve_skill_id, eve_booster_id, eve_no_kind_id])
+    # Verification
+    assert len(api_src_items) == 3
+    assert api_src_items[eve_skill_id].detected_kind == consts.ApiDetectedItemKind.skill
+    with check_no_field():
+        api_src_items[eve_skill_id].implant_slot  # ruff:ignore[useless-expression]
+    assert api_src_items[eve_booster_id].detected_kind == consts.ApiDetectedItemKind.booster
+    with check_no_field():
+        api_src_items[eve_booster_id].implant_slot  # ruff:ignore[useless-expression]
+    with check_no_field():
+        api_src_items[eve_no_kind_id].detected_kind  # ruff:ignore[useless-expression]
+    with check_no_field():
+        api_src_items[eve_no_kind_id].implant_slot  # ruff:ignore[useless-expression]
+
+
+def test_subsystem_slot(client, consts):
+    eve_slot_attr_id = client.mk_eve_attr(id_=consts.EveAttr.subsystem_slot)
+    eve_subsystem1_id = client.mk_eve_item(cat_id=consts.EveItemCat.subsystem, attrs={eve_slot_attr_id: 125})
+    eve_subsystem2_id = client.mk_eve_item(cat_id=consts.EveItemCat.subsystem, attrs={eve_slot_attr_id: 126})
+    eve_subsystem3_id = client.mk_eve_item(cat_id=consts.EveItemCat.subsystem, attrs={eve_slot_attr_id: 125})
+    api_src = client.create_source()
+    # Action
+    api_src_items = api_src.get_items(type_ids=[eve_subsystem1_id, eve_subsystem2_id, eve_subsystem3_id])
+    # Verification
+    assert len(api_src_items) == 3
+    assert api_src_items[eve_subsystem1_id].subsystem_slot == 125
+    assert api_src_items[eve_subsystem2_id].subsystem_slot == 126
+    assert api_src_items[eve_subsystem3_id].subsystem_slot == 125
+
+
+def test_subsystem_slot_none(client, consts):
+    eve_slot_attr_id = client.mk_eve_attr(id_=consts.EveAttr.subsystem_slot)
+    eve_subsystem1_id = client.mk_eve_item(cat_id=consts.EveItemCat.subsystem, attrs={eve_slot_attr_id: 125})
+    eve_subsystem2_id = client.mk_eve_item(cat_id=consts.EveItemCat.subsystem)
+    api_src = client.create_source()
+    # Action
+    api_src_items = api_src.get_items(type_ids=[eve_subsystem1_id, eve_subsystem2_id])
+    # Verification
+    assert len(api_src_items) == 2
+    assert api_src_items[eve_subsystem1_id].subsystem_slot == 125
+    with check_no_field():
+        api_src_items[eve_subsystem2_id].subsystem_slot  # ruff:ignore[useless-expression]
+
+
+def test_subsystem_slot_other_kinds(client, consts):
+    # Slot is exposed only for types detected as subsystems, whatever attributes other types have
+    eve_slot_attr_id = client.mk_eve_attr(id_=consts.EveAttr.subsystem_slot)
+    eve_skill_id = client.mk_eve_item(cat_id=consts.EveItemCat.skill, attrs={eve_slot_attr_id: 125})
+    eve_no_kind_id = client.mk_eve_item(cat_id=consts.EveItemCat.module, attrs={eve_slot_attr_id: 126})
+    api_src = client.create_source()
+    # Action
+    api_src_items = api_src.get_items(type_ids=[eve_skill_id, eve_no_kind_id])
+    # Verification
+    assert len(api_src_items) == 2
+    assert api_src_items[eve_skill_id].detected_kind == consts.ApiDetectedItemKind.skill
+    with check_no_field():
+        api_src_items[eve_skill_id].subsystem_slot  # ruff:ignore[useless-expression]
+    with check_no_field():
+        api_src_items[eve_no_kind_id].detected_kind  # ruff:ignore[useless-expression]
+    with check_no_field():
+        api_src_items[eve_no_kind_id].subsystem_slot  # ruff:ignore[useless-expression]
+
+
 def test_unknown_type(client, consts):
     eve_item_id = client.mk_eve_item(cat_id=consts.EveItemCat.ship)
     eve_other_id = client.alloc_item_id()

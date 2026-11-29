@@ -1,4 +1,4 @@
-use crate::{DetectedItemKind, ItemTypeId, ModuleState, util::RSet};
+use crate::{DetectedItemKind, ItemTypeId, ModuleState, SlotIndex, util::RSet};
 
 #[cfg_attr(
     feature = "serde",
@@ -25,14 +25,20 @@ pub struct SrcItemInfo {
     pub type_id: ItemTypeId,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     pub detected_kind: Option<DetectedItemKind>,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    pub booster_slot: Option<SlotIndex>,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Vec::is_empty"))]
     pub charge_type_ids: Vec<ItemTypeId>,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    pub implant_slot: Option<SlotIndex>,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     pub module_max_state: Option<ModuleState>,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Vec::is_empty"))]
     pub ship_stance_type_ids: Vec<ItemTypeId>,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Vec::is_empty"))]
     pub ship_subsystem_type_ids: Vec<ItemTypeId>,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    pub subsystem_slot: Option<SlotIndex>,
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -63,10 +69,13 @@ impl SrcItemInfo {
         Self {
             type_id: core_src_item.get_type_id(),
             detected_kind: core_src_item.get_detected_kind(),
+            booster_slot: core_src_item.get_booster_slot(),
             charge_type_ids: core_src_item.iter_charge_type_ids().collect(),
+            implant_slot: core_src_item.get_implant_slot(),
             module_max_state: core_src_item.get_module_max_state(),
             ship_stance_type_ids: core_src_item.iter_ship_stance_type_ids().collect(),
             ship_subsystem_type_ids: core_src_item.iter_ship_subsystem_type_ids().collect(),
+            subsystem_slot: core_src_item.get_subsystem_slot(),
         }
     }
 }
