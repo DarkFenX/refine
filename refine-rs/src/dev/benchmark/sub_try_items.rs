@@ -1,8 +1,9 @@
 use rayon::prelude::*;
 
 use crate::{
-    FitId, ItemTypeId, TryMaxCount,
+    FitId, ItemTypeId,
     dev::{DevBenchmarkCmd, SolCloner},
+    trial::TryMaxCount,
     val::ValOptions,
 };
 

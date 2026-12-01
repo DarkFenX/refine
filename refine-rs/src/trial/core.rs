@@ -1,6 +1,8 @@
 use super::current_fails::add_fails_to_kfs;
 use crate::{
-    CmdResps, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId, TryMaxCount, err::BrResolveError, trial::FitTryItemsResp,
+    CmdResps, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId,
+    err::BrResolveError,
+    trial::{FitTryItemsResp, TryMaxCount},
     val::ValOptions,
 };
 

@@ -1,4 +1,4 @@
-use crate::{Count, ItemTypeId, TryItemInfo};
+use crate::{Count, ItemTypeId, trial::TryItemInfo};
 
 /// Item types a fit stays valid with, and how many items of each type it can take.
 #[cfg_attr(
