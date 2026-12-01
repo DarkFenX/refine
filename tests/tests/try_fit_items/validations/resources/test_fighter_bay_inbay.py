@@ -115,6 +115,30 @@ def test_known_failures(client, consts):
         failing=[eve_fighter2_id, eve_fighter5_id])
 
 
+def test_ignore_current_fails(client, consts):
+    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_capacity)
+    eve_count_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_sq_max_size)
+    eve_fighter1_id = client.mk_eve_fighter(attrs={eve_use_attr_id: 1000, eve_count_attr_id: 9})
+    eve_fighter2_id = client.mk_eve_fighter(attrs={eve_use_attr_id: 800, eve_count_attr_id: 12})
+    eve_fighter3_id = client.mk_eve_fighter(attrs={eve_use_attr_id: -100, eve_count_attr_id: 5})
+    eve_fighter4_id = client.mk_eve_fighter(attrs={eve_use_attr_id: 0, eve_count_attr_id: 20})
+    eve_fighter5_id = client.mk_eve_fighter(attrs={eve_use_attr_id: 0.5, eve_count_attr_id: 3})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 8000})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_fit.add_fighter(type_id=eve_fighter1_id)
+    api_fit.add_fighter(type_id=eve_fighter2_id)
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(fighter_bay_inbay=True),
+        ignore_current_fails=True,
+        passing=[eve_fighter3_id, eve_fighter4_id],
+        failing=[eve_fighter2_id, eve_fighter5_id])
+
+
 def test_changed_count(client, consts):
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_capacity)

@@ -108,6 +108,30 @@ def test_known_failures(client, consts):
         failing=[eve_drone2_id, eve_drone3_id])
 
 
+def test_ignore_current_fails(client, consts):
+    eve_group1_id = client.mk_eve_drone_group()
+    eve_group2_id = client.mk_eve_drone_group()
+    eve_group3_id = client.mk_eve_drone_group()
+    eve_limit_attr_id = client.mk_eve_attr(id_=consts.EveAttr.allowed_drone_group1)
+    eve_ship_id = client.mk_eve_ship(attrs={eve_limit_attr_id: eve_group1_id})
+    eve_drone1_id = client.mk_eve_drone(grp_id=eve_group1_id)
+    eve_drone2_id = client.mk_eve_drone(grp_id=eve_group2_id)
+    eve_drone3_id = client.mk_eve_drone(grp_id=eve_group3_id)
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_fit.add_drone(type_id=eve_drone1_id, state=consts.ApiMinionState.in_bay)
+    api_fit.add_drone(type_id=eve_drone2_id, state=consts.ApiMinionState.in_bay)
+    api_fit.add_drone(type_id=eve_drone3_id, state=consts.ApiMinionState.in_bay)
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(drone_group=True),
+        ignore_current_fails=True,
+        passing=[eve_drone1_id],
+        failing=[eve_drone2_id, eve_drone3_id])
+
+
 def test_modified_limit(client, consts):
     eve_group1_id = client.mk_eve_drone_group()
     eve_group2_id = client.mk_eve_drone_group()

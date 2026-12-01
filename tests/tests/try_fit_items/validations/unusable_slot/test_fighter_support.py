@@ -63,6 +63,26 @@ def test_known_failures(client, consts):
         failing=[eve_fighter1_id])
 
 
+def test_ignore_current_fails(client, consts):
+    eve_ftr_type_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_sq_is_support)
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_support_slots)
+    eve_fighter1_id = client.mk_eve_fighter(attrs={eve_ftr_type_attr_id: 1})
+    eve_fighter2_id = client.mk_eve_fighter()
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 0})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_fit.add_fighter(type_id=eve_fighter1_id, state=consts.ApiMinionState.in_bay)
+    api_fit.add_fighter(type_id=eve_fighter1_id, state=consts.ApiMinionState.in_bay)
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(unlaunchable_support_fighter=True),
+        ignore_current_fails=True,
+        passing=[eve_fighter2_id],
+        failing=[eve_fighter1_id])
+
+
 def test_modified_fighter_type(client, consts):
     # Fighter type is never modified, so the lib just uses unmodified attributes for access to the
     # attr value

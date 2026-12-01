@@ -109,6 +109,25 @@ def test_known_failures(client, consts):
         failing=[eve_module1_id])
 
 
+def test_ignore_current_fails(client, consts):
+    eve_grp1_id = client.mk_eve_item_group()
+    eve_grp2_id = client.mk_eve_item_group()
+    eve_limit_attr_id = client.mk_eve_attr(id_=consts.EveAttr.max_group_fitted)
+    eve_module1_id = client.mk_eve_module(grp_id=eve_grp1_id, attrs={eve_limit_attr_id: 1})
+    eve_module2_id = client.mk_eve_module(grp_id=eve_grp2_id, attrs={eve_limit_attr_id: 1})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.offline)
+    api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.offline)
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(max_group_fitted=True),
+        ignore_current_fails=True,
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
+
+
 def test_modified(client, consts):
     # Check rounding in this case too
     eve_grp_id = client.mk_eve_item_group()

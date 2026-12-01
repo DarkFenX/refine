@@ -15,6 +15,7 @@ class BaseTryItemsFitCmd(BaseCommand):
 
     type_ids: list[int]
     val_options: ValOptions | type[Absent]
+    ignore_current_fails: bool | type[Absent]
 
     def serialize(self) -> dict:
         body = super().serialize()
@@ -24,6 +25,7 @@ class BaseTryItemsFitCmd(BaseCommand):
             container=body,
             path=['val_options'],
             value=process_val_options_request(options=self.val_options))
+        conditional_insert(container=body, path=['ignore_current_fails'], value=self.ignore_current_fails)
         return body
 
 

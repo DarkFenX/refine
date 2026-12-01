@@ -233,6 +233,23 @@ def test_known_failures(client):
         failing=[eve_module1_id])
 
 
+def test_ignore_current_fails(client):
+    eve_skill_id = client.mk_eve_item()
+    eve_module1_id = client.mk_eve_module(srqs={eve_skill_id: 3})
+    eve_module2_id = client.mk_eve_module()
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.add_module(type_id=eve_module1_id)
+    api_fit.add_module(type_id=eve_module1_id)
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(skill_reqs=True),
+        ignore_current_fails=True,
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
+
+
 def test_skill_switch_type_id(client):
     eve_skill1_id = client.mk_eve_item()
     eve_skill2_id = client.mk_eve_item()

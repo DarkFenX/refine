@@ -168,6 +168,25 @@ def test_known_failures(client, consts):
         failing=eve_ship_item_ids)
 
 
+def test_ignore_current_fails(client, consts):
+    eve_ship_item_ids, eve_struct_item_ids, eve_other_item_id = make_eve_items(client=client, consts=consts)
+    eve_ship_item_id = client.mk_eve_item(cat_id=consts.EveItemCat.module)
+    eve_struct_id = client.mk_eve_struct()
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_struct_id)
+    api_fit.add_module(type_id=eve_ship_item_id)
+    api_fit.add_rig(type_id=eve_ship_item_id)
+    api_fit.add_service(type_id=eve_ship_item_id)
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(item_vs_ship_kind=True),
+        ignore_current_fails=True,
+        passing=[*eve_struct_item_ids, eve_other_item_id],
+        failing=eve_ship_item_ids)
+
+
 def test_mutation(client, consts):
     eve_ship_item_ids, eve_struct_item_ids, eve_other_item_id = make_eve_items(client=client, consts=consts)
     eve_base_module_id = client.mk_eve_item(cat_id=consts.EveItemCat.module)

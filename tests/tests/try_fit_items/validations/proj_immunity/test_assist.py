@@ -535,6 +535,53 @@ def test_known_failures(client, consts):
         failing=[eve_src_charge_id])
 
 
+def test_ignore_current_fails(client, consts):
+    eve_grp_id = client.mk_eve_charge_group()
+    eve_immunity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.disallow_assistance)
+    eve_group_attr_id = client.mk_eve_attr(id_=consts.EveAttr.charge_group1)
+    eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
+    eve_launcher_effect_id = client.mk_eve_effect(
+        id_=consts.UtilEffect.activates_charge,
+        cat_id=consts.EveEffCat.active)
+    eve_src_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.target, is_assistance=True)
+    eve_launcher1_id = client.mk_eve_item(
+        attrs={eve_group_attr_id: eve_grp_id, eve_capacity_attr_id: 1},
+        eff_ids=[eve_launcher_effect_id],
+        defeff_id=eve_launcher_effect_id)
+    eve_launcher2_id = client.mk_eve_item(eff_ids=[eve_launcher_effect_id], defeff_id=eve_launcher_effect_id)
+    eve_src_charge_id = client.mk_eve_charge(
+        grp_id=eve_grp_id,
+        eff_ids=[eve_src_effect_id],
+        defeff_id=eve_src_effect_id)
+    eve_other_charge_id = client.mk_eve_charge(grp_id=eve_grp_id)
+    eve_tgt_item_id = client.mk_eve_ship(attrs={eve_immunity_attr_id: 1})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_tgt_fit = api_sol.create_fit()
+    api_tgt_item = api_tgt_fit.set_ship(type_id=eve_tgt_item_id)
+    api_src_fit = api_sol.create_fit()
+    api_src_fit.add_module(
+        type_id=eve_launcher1_id,
+        state=consts.ApiModuleState.active,
+        proj_item_ids=[api_tgt_item.id])
+    api_src_fit.add_module(
+        type_id=eve_launcher2_id,
+        state=consts.ApiModuleState.active,
+        charge_type_id=eve_src_charge_id,
+        proj_item_ids=[api_tgt_item.id])
+    api_src_fit.add_module(
+        type_id=eve_launcher2_id,
+        state=consts.ApiModuleState.active,
+        charge_type_id=eve_src_charge_id,
+        proj_item_ids=[api_tgt_item.id])
+    # Verification - items failing before the try are known failures of the validation
+    api_src_fit.check_try_fit_items(
+        val_options=ValOptions(assist_immunity=True),
+        ignore_current_fails=True,
+        passing=[eve_other_charge_id],
+        failing=[eve_src_charge_id])
+
+
 def test_assist_immunity(client, consts):
     # Check that target flagged as offense modifier immune doesn't trigger this validation
     eve_grp_id = client.mk_eve_charge_group()

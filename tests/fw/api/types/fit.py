@@ -237,6 +237,7 @@ class Fit(AttrDict):
             self, *,
             type_ids: list[int],
             val_options: ValOptions | type[Absent],
+            ignore_current_fails: bool | type[Absent] = Absent,
             status_code: int = 200,
             json_predicate: JsonPredicate = None,
     ) -> list[int] | None:
@@ -244,6 +245,7 @@ class Fit(AttrDict):
             sol_id=self._sol_id,
             fit_id=self.id,
             val_options=val_options,
+            ignore_current_fails=ignore_current_fails,
             type_ids=type_ids).send()
         self._client.check_sol(sol_id=self._sol_id)
         resp.check(status_code=status_code, json_predicate=json_predicate)
@@ -254,10 +256,14 @@ class Fit(AttrDict):
     def check_try_fit_items(
             self, *,
             val_options: ValOptions,
+            ignore_current_fails: bool | type[Absent] = Absent,
             passing: list[int],
             failing: list[int],
     ) -> None:
-        returned = self.try_fit_items(type_ids=[*passing, *failing], val_options=val_options)
+        returned = self.try_fit_items(
+            type_ids=[*passing, *failing],
+            val_options=val_options,
+            ignore_current_fails=ignore_current_fails)
         # Try-fit is not guaranteed to keep order or duplicates
         assert set(returned) == set(passing)
 

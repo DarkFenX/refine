@@ -164,6 +164,28 @@ def test_known_failures(client, consts):
         failing=[eve_drone2_id, eve_drone3_id])
 
 
+def test_ignore_current_fails(client, consts):
+    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.drone_bandwidth_used)
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.drone_bandwidth)
+    eve_drone1_id = client.mk_eve_drone(attrs={eve_use_attr_id: 5})
+    eve_drone2_id = client.mk_eve_drone(attrs={eve_use_attr_id: 25})
+    eve_drone3_id = client.mk_eve_drone(attrs={eve_use_attr_id: 50})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 20})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_fit.add_drone(type_id=eve_drone1_id, state=consts.ApiMinionState.in_bay)
+    api_fit.add_drone(type_id=eve_drone2_id, state=consts.ApiMinionState.in_bay)
+    api_fit.add_drone(type_id=eve_drone3_id, state=consts.ApiMinionState.in_bay)
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(unlaunchable_drone_bandwidth=True),
+        ignore_current_fails=True,
+        passing=[eve_drone1_id],
+        failing=[eve_drone2_id, eve_drone3_id])
+
+
 def test_modified_use(client, consts):
     # Drone bandwidth use is never modified, so the lib just uses unmodified attributes for faster
     # access to the attr value

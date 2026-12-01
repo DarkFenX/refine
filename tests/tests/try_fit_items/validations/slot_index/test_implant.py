@@ -57,6 +57,24 @@ def test_known_failures(client):
         failing=[eve_implant1_id, eve_implant2_id])
 
 
+def test_ignore_current_fails(client):
+    eve_implant1_id = client.mk_eve_implant(slot=1)
+    eve_implant2_id = client.mk_eve_implant(slot=2)
+    eve_implant3_id = client.mk_eve_implant(slot=3)
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.add_implant(type_id=eve_implant1_id)
+    api_fit.add_implant(type_id=eve_implant2_id)
+    api_fit.add_implant(type_id=eve_implant1_id)
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(implant_slot_index=True),
+        ignore_current_fails=True,
+        passing=[eve_implant3_id],
+        failing=[eve_implant1_id, eve_implant2_id])
+
+
 def test_rounding(client):
     eve_implant1_id = client.mk_eve_implant(slot=1.2)
     eve_implant2_id = client.mk_eve_implant(slot=1.4)

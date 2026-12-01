@@ -177,6 +177,87 @@ def test_known_failures(client, consts):
         failing=[eve_module_id])
 
 
+def test_ignore_current_fails(client, consts):
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.hi_slots)
+    eve_module_id = client.mk_eve_module(rack=consts.Rack.high)
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 3})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_fit.add_module(
+        type_id=eve_module_id,
+        rack=consts.Rack.high,
+        state=consts.ApiModuleState.offline,
+        add_mode=ModAddMode.replace(pos=0))
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(high_slot_count=True),
+        ignore_current_fails=True,
+        passing=[eve_module_id],
+        failing=[])
+    # Action
+    api_fit.add_module(
+        type_id=eve_module_id,
+        rack=consts.Rack.high,
+        state=consts.ApiModuleState.offline,
+        add_mode=ModAddMode.replace(pos=2))
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(high_slot_count=True),
+        ignore_current_fails=True,
+        passing=[eve_module_id],
+        failing=[])
+    # Action
+    api_fit.add_module(
+        type_id=eve_module_id,
+        rack=consts.Rack.high,
+        state=consts.ApiModuleState.offline,
+        add_mode=ModAddMode.replace(pos=6))
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(high_slot_count=True),
+        ignore_current_fails=True,
+        passing=[eve_module_id],
+        failing=[])
+    # Action
+    api_fit.add_module(
+        type_id=eve_module_id,
+        rack=consts.Rack.high,
+        state=consts.ApiModuleState.offline,
+        add_mode=ModAddMode.replace(pos=4))
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(high_slot_count=True),
+        ignore_current_fails=True,
+        passing=[eve_module_id],
+        failing=[])
+    # Action
+    api_fit.add_module(
+        type_id=eve_module_id,
+        rack=consts.Rack.high,
+        state=consts.ApiModuleState.offline,
+        add_mode=ModAddMode.replace(pos=1))
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(high_slot_count=True),
+        ignore_current_fails=True,
+        passing=[],
+        failing=[eve_module_id])
+    # Action
+    api_fit.add_module(
+        type_id=eve_module_id,
+        rack=consts.Rack.high,
+        state=consts.ApiModuleState.offline,
+        add_mode=ModAddMode.replace(pos=3))
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(high_slot_count=True),
+        ignore_current_fails=True,
+        passing=[],
+        failing=[eve_module_id])
+
+
 def test_modified_max(client, consts):
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.hi_slots)
     eve_mod_attr_id = client.mk_eve_attr()

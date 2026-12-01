@@ -105,6 +105,24 @@ def test_known_failures(client, consts):
         failing=[eve_lowsec_service_id, eve_null_service_id])
 
 
+def test_ignore_current_fails(client, consts):
+    eve_attr_id = client.mk_eve_attr(id_=consts.EveAttr.online_max_security_class)
+    eve_hisec_service_id = client.mk_eve_service(attrs={eve_attr_id: 2})
+    eve_lowsec_service_id = client.mk_eve_service(attrs={eve_attr_id: 1})
+    eve_null_service_id = client.mk_eve_service(attrs={eve_attr_id: 0})
+    client.create_sources()
+    api_sol = client.create_sol(sec_zone=consts.ApiSecZone.hisec)
+    api_fit = api_sol.create_fit()
+    api_fit.add_service(type_id=eve_lowsec_service_id, state=consts.ApiServiceState.online)
+    api_fit.add_service(type_id=eve_null_service_id, state=consts.ApiServiceState.online)
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(sec_zone_online=True),
+        ignore_current_fails=True,
+        passing=[eve_hisec_service_id],
+        failing=[eve_lowsec_service_id, eve_null_service_id])
+
+
 def test_rounding(client, consts):
     # There is no rounding for this validator, "higher" item is considered as lowsec-able, while
     # "lower" one is null and alikes only

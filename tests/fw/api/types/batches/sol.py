@@ -1029,10 +1029,12 @@ class SolCmdBatchCtx(BaseCmdBatchCtx):
             fit_id: str,
             type_ids: list[int],
             val_options: ValOptions | type[Absent] = Absent,
+            ignore_current_fails: bool | type[Absent] = Absent,
     ) -> list[int]:
         command = SolTryItemsFitCmd(
             fit_id=fit_id,
             type_ids=type_ids,
-            val_options=val_options)
+            val_options=val_options,
+            ignore_current_fails=ignore_current_fails)
         self._commands.append(command)
         return self._make_try_items()

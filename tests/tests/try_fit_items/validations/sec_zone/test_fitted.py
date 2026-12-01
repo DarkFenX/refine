@@ -489,6 +489,71 @@ def test_known_failures(client, consts):
         failing=[])
 
 
+def test_ignore_current_fails(client, consts):
+    # Fast validator has KF check at the very end of logic chain, thus we check all those conditions
+    # which end up with KF check
+    eve_ban_empire_attr_id = client.mk_eve_attr(id_=consts.EveAttr.disallow_in_empire_space)
+    eve_ban_hazard_attr_id = client.mk_eve_attr(id_=consts.EveAttr.disallow_in_hazard)
+    eve_service1_id = client.mk_eve_service(attrs={eve_ban_empire_attr_id: 1})
+    eve_service2_id = client.mk_eve_service(attrs={eve_ban_hazard_attr_id: 1})
+    eve_ship_id = client.mk_eve_ship()
+    client.mk_eve_item_list(id_=consts.EveItemList.wormhole_jump_blacklist, inc_type_ids=[eve_ship_id])
+    client.create_sources()
+    api_sol = client.create_sol(sec_zone=consts.ApiSecZone.hisec)
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_fit.add_service(type_id=eve_service1_id)
+    api_fit.add_service(type_id=eve_service1_id)
+    api_fit.add_service(type_id=eve_service2_id)
+    api_fit.add_service(type_id=eve_service2_id)
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(sec_zone_fitted=True),
+        ignore_current_fails=True,
+        passing=[eve_service2_id],
+        failing=[eve_service1_id])
+    # Action
+    api_sol.change(sec_zone=consts.ApiSecZone.hisec_c5)
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(sec_zone_fitted=True),
+        ignore_current_fails=True,
+        passing=[eve_service2_id],
+        failing=[eve_service1_id])
+    # Action
+    api_sol.change(sec_zone=consts.ApiSecZone.lowsec)
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(sec_zone_fitted=True),
+        ignore_current_fails=True,
+        passing=[eve_service2_id],
+        failing=[eve_service1_id])
+    # Action
+    api_sol.change(sec_zone=consts.ApiSecZone.lowsec_c5)
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(sec_zone_fitted=True),
+        ignore_current_fails=True,
+        passing=[eve_service2_id],
+        failing=[eve_service1_id])
+    # Action
+    api_sol.change(sec_zone=consts.ApiSecZone.hazard)
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(sec_zone_fitted=True),
+        ignore_current_fails=True,
+        passing=[eve_service1_id],
+        failing=[eve_service2_id])
+    # Action
+    api_sol.change(sec_zone=consts.ApiSecZone.wspace)
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(sec_zone_fitted=True),
+        ignore_current_fails=True,
+        passing=[eve_service1_id, eve_service2_id],
+        failing=[])
+
+
 def test_modified(client, consts):
     eve_attr_id = client.mk_eve_attr(id_=consts.EveAttr.disallow_in_empire_space)
     eve_service1_id = client.mk_eve_service(attrs={eve_attr_id: 0})

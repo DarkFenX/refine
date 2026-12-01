@@ -1,3 +1,4 @@
+use super::current_fails::add_fails_to_kfs;
 use crate::{CmdResps, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId, err::BrResolveError, val::ValOptions};
 
 // Core commands
@@ -14,12 +15,15 @@ pub type FitTryItemsCmdBr = FitTryItemsCmdGen<ItemIdBr>;
 pub struct FitTryItemsCmdGen<I> {
     #[cfg_attr(feature = "serde", serde(default))]
     val_options: ValOptions<I>,
+    #[cfg_attr(feature = "serde", serde(default))]
+    ignore_current_fails: bool,
     type_ids: Vec<ItemTypeId>,
 }
 const impl<I> Default for FitTryItemsCmdGen<I> {
     fn default() -> Self {
         Self {
             val_options: Default::default(),
+            ignore_current_fails: Default::default(),
             type_ids: Default::default(),
         }
     }
@@ -55,6 +59,12 @@ impl<I> FitTryItemsCmdGen<I> {
         self.val_options = val_options;
         self
     }
+    /// Items which fail validations before items are tried become known failures of those
+    /// validations, so that only failures of tried items count.
+    pub const fn with_ignore_current_fails(mut self, ignore_current_fails: bool) -> Self {
+        self.ignore_current_fails = ignore_current_fails;
+        self
+    }
     pub fn with_type_ids(mut self, type_ids: impl IntoIterator<Item = ItemTypeId>) -> Self {
         self.type_ids.extend(type_ids);
         self
@@ -82,6 +92,7 @@ impl FitTryItemsCmdBr {
             val_options: self
                 .val_options
                 .filter_map_item_ids(|item_id_br| resps.resolve_item_id(item_id_br).ok()),
+            ignore_current_fails: self.ignore_current_fails,
             type_ids: self.type_ids,
         }
     }
@@ -101,7 +112,12 @@ impl FitTryItemsCmdCtxFitBr {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FitTryItemsCmd {
     pub(crate) fn execute(self, core_fit: &mut rc::Fit) -> Vec<ItemTypeId> {
-        core_fit.try_items(&self.type_ids, &self.val_options)
+        let mut val_options = self.val_options;
+        if self.ignore_current_fails {
+            let val_result = core_fit.validate_verbose(&val_options);
+            add_fails_to_kfs(&mut val_options, &val_result);
+        }
+        core_fit.try_items(&self.type_ids, &val_options)
     }
 }
 

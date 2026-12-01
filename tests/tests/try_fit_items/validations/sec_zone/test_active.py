@@ -158,6 +158,82 @@ def test_known_failures(client, consts):
         failing=[eve_charge2_id])
 
 
+def test_ignore_current_fails(client, consts):
+    # Fast validator has KF check at the very end of logic chain, thus we check all those conditions
+    # which end up with KF check
+    eve_grp_id = client.mk_eve_charge_group()
+    eve_ban_empire_attr_id = client.mk_eve_attr(id_=consts.EveAttr.disallow_in_empire_space)
+    eve_ban_hazard_attr_id = client.mk_eve_attr(id_=consts.EveAttr.disallow_in_hazard)
+    eve_group_attr_id = client.mk_eve_attr(id_=consts.EveAttr.charge_group1)
+    eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
+    eve_effect_id = client.mk_eve_effect(id_=consts.UtilEffect.activates_charge, cat_id=consts.EveEffCat.active)
+    eve_charge1_id = client.mk_eve_charge(grp_id=eve_grp_id, attrs={eve_ban_empire_attr_id: 1})
+    eve_charge2_id = client.mk_eve_charge(grp_id=eve_grp_id, attrs={eve_ban_hazard_attr_id: 1})
+    eve_module1_id = client.mk_eve_item(
+        attrs={eve_group_attr_id: eve_grp_id, eve_capacity_attr_id: 1},
+        eff_ids=[eve_effect_id],
+        defeff_id=eve_effect_id)
+    eve_module2_id = client.mk_eve_item(eff_ids=[eve_effect_id], defeff_id=eve_effect_id)
+    client.create_sources()
+    api_sol = client.create_sol(sec_zone=consts.ApiSecZone.hisec)
+    api_fit = api_sol.create_fit()
+    api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.active)
+    api_fit.add_module(
+        type_id=eve_module2_id,
+        state=consts.ApiModuleState.active,
+        charge_type_id=eve_charge1_id)
+    api_fit.add_module(
+        type_id=eve_module2_id,
+        state=consts.ApiModuleState.active,
+        charge_type_id=eve_charge1_id)
+    api_fit.add_module(
+        type_id=eve_module2_id,
+        state=consts.ApiModuleState.active,
+        charge_type_id=eve_charge2_id)
+    api_fit.add_module(
+        type_id=eve_module2_id,
+        state=consts.ApiModuleState.active,
+        charge_type_id=eve_charge2_id)
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(sec_zone_active=True),
+        ignore_current_fails=True,
+        passing=[eve_charge2_id],
+        failing=[eve_charge1_id])
+    # Action
+    api_sol.change(sec_zone=consts.ApiSecZone.hisec_c5)
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(sec_zone_active=True),
+        ignore_current_fails=True,
+        passing=[eve_charge2_id],
+        failing=[eve_charge1_id])
+    # Action
+    api_sol.change(sec_zone=consts.ApiSecZone.lowsec)
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(sec_zone_active=True),
+        ignore_current_fails=True,
+        passing=[eve_charge2_id],
+        failing=[eve_charge1_id])
+    # Action
+    api_sol.change(sec_zone=consts.ApiSecZone.lowsec_c5)
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(sec_zone_active=True),
+        ignore_current_fails=True,
+        passing=[eve_charge2_id],
+        failing=[eve_charge1_id])
+    # Action
+    api_sol.change(sec_zone=consts.ApiSecZone.hazard)
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(sec_zone_active=True),
+        ignore_current_fails=True,
+        passing=[eve_charge1_id],
+        failing=[eve_charge2_id])
+
+
 def test_modified(client, consts):
     eve_grp_id = client.mk_eve_charge_group()
     eve_attr_id = client.mk_eve_attr(id_=consts.EveAttr.disallow_in_empire_space)

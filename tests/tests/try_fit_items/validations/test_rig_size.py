@@ -55,6 +55,26 @@ def test_known_failures(client, consts):
         failing=[eve_rig1_id])
 
 
+def test_ignore_current_fails(client, consts):
+    eve_attr_id = client.mk_eve_attr(id_=consts.EveAttr.rig_size)
+    eve_rig1_id = client.mk_eve_rig(attrs={eve_attr_id: 1})
+    eve_rig2_id = client.mk_eve_rig(attrs={eve_attr_id: 3})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_attr_id: 3})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_fit.add_rig(type_id=eve_rig1_id)
+    api_fit.add_rig(type_id=eve_rig1_id)
+    api_fit.add_rig(type_id=eve_rig2_id)
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(rig_size=True),
+        ignore_current_fails=True,
+        passing=[eve_rig2_id],
+        failing=[eve_rig1_id])
+
+
 def test_rounding(client, consts):
     # Unrealistic scenario - EVE rig size has only integer value. But here we check that no rounding
     # happens, just straight comparison

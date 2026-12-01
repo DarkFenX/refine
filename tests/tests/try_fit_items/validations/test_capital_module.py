@@ -69,6 +69,25 @@ def test_known_failures(client, consts):
         failing=[eve_cap_module_id])
 
 
+def test_ignore_current_fails(client, consts):
+    eve_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
+    eve_cap_module_id = client.mk_eve_module(attrs={eve_attr_id: 4000})
+    eve_subcap_module_id = client.mk_eve_module(attrs={eve_attr_id: 50})
+    eve_ship_id = client.mk_eve_ship()
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_fit.add_module(type_id=eve_cap_module_id)
+    api_fit.add_module(type_id=eve_cap_module_id)
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(capital_module=True),
+        ignore_current_fails=True,
+        passing=[eve_subcap_module_id],
+        failing=[eve_cap_module_id])
+
+
 def test_modified(client, consts):
     # Unrealistic scenario, but validation takes unmodified volume value
     eve_vol_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)

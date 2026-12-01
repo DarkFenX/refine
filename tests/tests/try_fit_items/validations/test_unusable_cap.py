@@ -157,6 +157,37 @@ def test_known_failures(client, consts):
         failing=[eve_module1_id, eve_module2_id])
 
 
+def test_ignore_current_fails(client, consts):
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacitor_capacity)
+    eve_use_attr_id = client.mk_eve_attr()
+    eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.active, discharge_attr_id=eve_use_attr_id)
+    eve_module1_id = client.mk_eve_module(
+        attrs={eve_use_attr_id: 1000},
+        eff_ids=[eve_effect_id],
+        defeff_id=eve_effect_id)
+    eve_module2_id = client.mk_eve_module(
+        attrs={eve_use_attr_id: 1200},
+        eff_ids=[eve_effect_id],
+        defeff_id=eve_effect_id)
+    eve_module3_id = client.mk_eve_module(
+        attrs={eve_use_attr_id: 500},
+        eff_ids=[eve_effect_id],
+        defeff_id=eve_effect_id)
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 750})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_fit.add_module(type_id=eve_module1_id)
+    api_fit.add_module(type_id=eve_module2_id)
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(unusable_cap=True),
+        ignore_current_fails=True,
+        passing=[eve_module3_id],
+        failing=[eve_module1_id, eve_module2_id])
+
+
 def test_negative_use(client, consts):
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacitor_capacity)
     eve_use_attr_id = client.mk_eve_attr()

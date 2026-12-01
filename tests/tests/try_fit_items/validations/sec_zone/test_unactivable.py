@@ -480,6 +480,60 @@ def test_known_failures(client, consts):
         failing=[eve_module2_id])
 
 
+def test_ignore_current_fails(client, consts):
+    # Fast validator has KF check at the very end of logic chain, thus we check all those conditions
+    # which end up with KF check
+    eve_ban_empire_attr_id = client.mk_eve_attr(id_=consts.EveAttr.disallow_in_empire_space)
+    eve_ban_hazard_attr_id = client.mk_eve_attr(id_=consts.EveAttr.disallow_in_hazard)
+    eve_module1_id = client.mk_eve_module(attrs={eve_ban_empire_attr_id: 1})
+    eve_module2_id = client.mk_eve_module(attrs={eve_ban_hazard_attr_id: 1})
+    client.create_sources()
+    api_sol = client.create_sol(sec_zone=consts.ApiSecZone.hisec)
+    api_fit = api_sol.create_fit()
+    api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.disabled)
+    api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.disabled)
+    api_fit.add_module(type_id=eve_module2_id, state=consts.ApiModuleState.disabled)
+    api_fit.add_module(type_id=eve_module2_id, state=consts.ApiModuleState.disabled)
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(sec_zone_unactivable=True),
+        ignore_current_fails=True,
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
+    # Action
+    api_sol.change(sec_zone=consts.ApiSecZone.hisec_c5)
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(sec_zone_unactivable=True),
+        ignore_current_fails=True,
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
+    # Action
+    api_sol.change(sec_zone=consts.ApiSecZone.lowsec)
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(sec_zone_unactivable=True),
+        ignore_current_fails=True,
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
+    # Action
+    api_sol.change(sec_zone=consts.ApiSecZone.lowsec_c5)
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(sec_zone_unactivable=True),
+        ignore_current_fails=True,
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
+    # Action
+    api_sol.change(sec_zone=consts.ApiSecZone.hazard)
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(sec_zone_unactivable=True),
+        ignore_current_fails=True,
+        passing=[eve_module1_id],
+        failing=[eve_module2_id])
+
+
 def test_modified(client, consts):
     eve_attr_id = client.mk_eve_attr(id_=consts.EveAttr.disallow_in_empire_space)
     eve_module1_id = client.mk_eve_module(attrs={eve_attr_id: 0})

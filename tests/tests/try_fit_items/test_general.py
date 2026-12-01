@@ -111,3 +111,50 @@ def test_fit_unchanged(client, consts):
         api_fit.services  # ruff:ignore[useless-expression]
     with check_no_field():
         api_fit.subsystems  # ruff:ignore[useless-expression]
+
+
+def test_ignore_current_fails_with_kfs(client, consts):
+    # Items failing before the try are added to known failures passed in the options
+    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_cost)
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_capacity)
+    eve_rig1_id = client.mk_eve_rig(attrs={eve_use_attr_id: 150})
+    eve_rig2_id = client.mk_eve_rig(attrs={eve_use_attr_id: 100})
+    eve_rig3_id = client.mk_eve_rig(attrs={eve_use_attr_id: 0})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 125})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_rig1 = api_fit.add_rig(type_id=eve_rig1_id)
+    api_fit.add_rig(type_id=eve_rig2_id)
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(calibration=[api_rig1.id]),
+        passing=[],
+        failing=[eve_rig3_id, eve_rig2_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(calibration=[api_rig1.id]),
+        ignore_current_fails=True,
+        passing=[eve_rig3_id],
+        failing=[eve_rig2_id])
+
+
+def test_ignore_current_fails_default(client):
+    # Validations enabled by default get known failures as well
+    eve_implant1_id = client.mk_eve_implant(slot=1)
+    eve_implant2_id = client.mk_eve_implant(slot=2)
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.add_implant(type_id=eve_implant1_id)
+    api_fit.add_implant(type_id=eve_implant1_id)
+    # Verification
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(default=True),
+        passing=[],
+        failing=[eve_implant2_id, eve_implant1_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(default=True),
+        ignore_current_fails=True,
+        passing=[eve_implant2_id],
+        failing=[eve_implant1_id])
