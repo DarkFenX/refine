@@ -359,6 +359,7 @@ def test_benchmark_try_fit_items(client, consts):
         'type': 'try_items',
         'fit_id': api_fit.id,
         'type_ids': try_fit_type_ids,
+        'max_count': 1,
         'val_options': options,
         'iterations': iterations})
     after = time()
