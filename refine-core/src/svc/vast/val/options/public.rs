@@ -1,5 +1,8 @@
 use crate::{FitId, ItemId, OptionExt, svc::vast::val::ValKind};
 
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Options - construction
+////////////////////////////////////////////////////////////////////////////////////////////////////
 /// Solar system validation options.
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[derive(Clone, Default)]
@@ -37,426 +40,45 @@ impl<I> ValOptions<I> {
             overrides: Vec::with_capacity(capacity),
         }
     }
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    // Generic
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    /// Fails for any items which are not loaded. Items can become not loaded when they were added
-    /// to a fit, but current data source does not have an EVE item with corresponding type ID.
-    pub fn with_not_loaded_item(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::NotLoadedItem, option));
-        self
-    }
-    /// Any EVE item usually can be represented by a single item kind in the lib. For example, an
-    /// item from Implant category with "boosterness" attribute is a booster. This validation checks
-    /// relations between user-defined item kind and item kind detected for a backing EVE item.
-    pub fn with_item_kind(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::ItemKind, option));
-        self
-    }
-    /// Fails when a direct skill requirement is not satisfied for an item.
-    pub fn with_skill_reqs(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::SkillReqs, option));
-        self
-    }
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    // Implants/boosters
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    /// Fails when multiple implants attempt to take the same slot.
-    pub fn with_implant_slot_index(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::ImplantSlotIndex, option));
-        self
-    }
-    /// Fails when multiple boosters attempt to take the same slot.
-    pub fn with_booster_slot_index(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::BoosterSlotIndex, option));
-        self
-    }
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    // Shared between mod-alike items
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    /// Fails when items take more CPU than ship can produce.
-    pub fn with_cpu(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::Cpu, option));
-        self
-    }
-    /// Fails when items take more PG than ship can produce.
-    pub fn with_powergrid(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::Powergrid, option));
-        self
-    }
-    /// When a fit has any items which can be fit to specific set of ships (identified by ship list
-    /// and ship group list), and ship does not fall into it, this validation is failed for those
-    /// items.
-    pub fn with_ship_limit(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::ShipLimit, option));
-        self
-    }
-    /// When an item has limit on how many items from its group can be fitted, and count of fitted
-    /// items exceeds that, this validation fails.
-    pub fn with_max_group_fitted(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::MaxGroupFitted, option));
-        self
-    }
-    /// When an item has limit on how many items from its group can be online, and count of online
-    /// items exceeds that, this validation fails.
-    pub fn with_max_group_online(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::MaxGroupOnline, option));
-        self
-    }
-    /// When an item has limit on how many items from its group can be active, and count of active
-    /// items exceeds that, this validation fails.
-    pub fn with_max_group_active(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::MaxGroupActive, option));
-        self
-    }
-    /// When an item has limit on how many items with the same type ID can be fitted, and count of
-    /// fitted items exceeds that, this validation fails.
-    pub fn with_max_type_fitted(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::MaxTypeFitted, option));
-        self
-    }
-    /// Checks that structure items are not fit to a ship fit, and ship items are not fit to a
-    /// structure fit. Type of fit is defined by its ship kind.
-    pub fn with_item_vs_ship_kind(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::ItemVsShipKind, option));
-        self
-    }
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    // Modules
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    /// If any of high slot modules occupy slots with indices higher than ship supports, this
-    /// validation fails, only for those modules.
-    pub fn with_high_slot_count(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::HighSlotCount, option));
-        self
-    }
-    /// If any of medium slot modules occupy slots with indices higher than ship supports, this
-    /// validation fails, only for those modules.
-    pub fn with_mid_slot_count(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::MidSlotCount, option));
-        self
-    }
-    /// If any of low slot modules occupy slots with indices higher than ship supports, this
-    /// validation fails, only for those modules.
-    pub fn with_low_slot_count(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::LowSlotCount, option));
-        self
-    }
-    /// If count of taken turret slots is higher than ship provides, this validation fails for all
-    /// modules which need a turret slot.
-    pub fn with_turret_slot_count(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::TurretSlotCount, option));
-        self
-    }
-    /// If count of taken launcher slots is higher than ship provides, this validation fails for all
-    /// modules which need a launcher slot.
-    pub fn with_launcher_slot_count(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::LauncherSlotCount, option));
-        self
-    }
-    /// If any module has state higher than it supports (e.g. active bulkhead), this validation
-    /// fails.
-    pub fn with_module_state(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::ModuleState, option));
-        self
-    }
-    /// Fails when any capital modules (large-volume modules) are fit to subcapital ships.
-    pub fn with_capital_module(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::CapitalModule, option));
-        self
-    }
-    /// Fails when fit has any items overloaded, and overload skill requirement is not satisfied.
-    pub fn with_overload_skill(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::OverloadSkill, option));
-        self
-    }
-    /// Fails when any item consumes more cap than ship has. Only on-fit items which consume cap are
-    /// considered for this, anything else (e.g. incoming neutralizers) are ignored.
-    pub fn with_unusable_cap(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::UnusableCap, option));
-        self
-    }
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    // Charges
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    /// Some modules restrict charges which can be loaded into them by group; if charge from
-    /// disallowed group is loaded, validation fails for charge.
-    pub fn with_charge_group(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::ChargeGroup, option));
-        self
-    }
-    /// Some charges and modules have charge size set. When a module specifies it, and has a charge
-    /// without size or with mismatching size loaded, this validation fails for the charge.
-    pub fn with_charge_size(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::ChargeSize, option));
-        self
-    }
-    /// Fails when volume of a single charge is larger than capacity of a module it's loaded into.
-    pub fn with_charge_volume(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::ChargeVolume, option));
-        self
-    }
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    // Rigs
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    /// Fails when fit has more rigs than ship has rig slots.
-    pub fn with_rig_slot_count(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::RigSlotCount, option));
-        self
-    }
-    /// Fails when rigs take more calibration than ship can produce.
-    pub fn with_calibration(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::Calibration, option));
-        self
-    }
-    /// Ships and rigs specify rig size; when those mismatch, this validation fails for rigs.
-    pub fn with_rig_size(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::RigSize, option));
-        self
-    }
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    // Services
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    /// Fails when fit has more services than ship/structure has service slots.
-    pub fn with_service_slot_count(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::ServiceSlotCount, option));
-        self
-    }
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    // T3 subsystems/stances
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    /// Fails when fit has more subsystems than ship has subsystem slots.
-    pub fn with_subsystem_slot_count(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::SubsystemSlotCount, option));
-        self
-    }
-    /// Fails when multiple subsystems attempt to take the same slot.
-    pub fn with_subsystem_slot_index(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::SubsystemSlotIndex, option));
-        self
-    }
-    /// Fails when a ship which can't have a stance but has one.
-    pub fn with_ship_stance(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::ShipStance, option));
-        self
-    }
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    // Drones
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    /// Fails when drones take more volume than ship's drone bay has.
-    pub fn with_drone_bay(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::DroneBay, option));
-        self
-    }
-    /// Fails when fit has more in-space drones than ship supports.
-    pub fn with_launched_drone_count(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::LaunchedDroneCount, option));
-        self
-    }
-    /// Fails when in-space drones take more bandwidth than ship provides.
-    pub fn with_drone_bandwidth_current(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::DroneBandwidthCurrent, option));
-        self
-    }
-    /// Fails when in-space drones take more bandwidth than ship can provide.
-    ///
-    /// It passes when total drone bandwidth is not above max in fit's current state, or with
-    /// player-controllable bandwidth reduction items (nullifiers, warp core stabilizers) disabled.
-    pub fn with_drone_bandwidth_potential(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::DroneBandwidthPotential, option));
-        self
-    }
-    /// Fails when fit has any drones when ship supports none.
-    pub fn with_unlaunchable_drone_slot(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::UnlaunchableDroneSlot, option));
-        self
-    }
-    /// Fails when fit has any drones which take more bandwidth than ship can provide (potential
-    /// bandwidth, like in the potential drone bandwidth validation).
-    pub fn with_unlaunchable_drone_bandwidth(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::UnlaunchableDroneBandwidth, option));
-        self
-    }
-    /// Ship can limit which drone groups can be put into its drone bay. If it does, and drones from
-    /// mismatching groups are fit, this validation fails for those drones.
-    pub fn with_drone_group(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::DroneGroup, option));
-        self
-    }
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    // Fighters
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    /// Fails when all fighters, regardless of their state, take more volume than ship's fighter bay
-    /// has.
-    pub fn with_fighter_bay_all(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::FighterBayAll, option));
-        self
-    }
-    /// Fails when fighters which are strictly in "in bay" state (not loaded into tubes) take more
-    /// volume than ship's fighter bay has.
-    pub fn with_fighter_bay_inbay(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::FighterBayInbay, option));
-        self
-    }
-    /// Fails when fit has more in-space fighters than ship supports.
-    pub fn with_launched_fighter_count(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::LaunchedFighterCount, option));
-        self
-    }
-    /// Fails when fit has more in-space light fighters than ship supports.
-    pub fn with_launched_light_fighter_count(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::LaunchedLightFighterCount, option));
-        self
-    }
-    /// Fails when fit has more in-space heavy fighters than ship supports.
-    pub fn with_launched_heavy_fighter_count(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::LaunchedHeavyFighterCount, option));
-        self
-    }
-    /// Fails when fit has more in-space support fighters than ship supports.
-    pub fn with_launched_support_fighter_count(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::LaunchedSupportFighterCount, option));
-        self
-    }
-    /// Fails when fit has more in-space standup light fighters than ship supports.
-    pub fn with_launched_st_light_fighter_count(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::LaunchedStLightFighterCount, option));
-        self
-    }
-    /// Fails when fit has more in-space standup heavy fighters than ship supports.
-    pub fn with_launched_st_heavy_fighter_count(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::LaunchedStHeavyFighterCount, option));
-        self
-    }
-    /// Fails when fit has more in-space standup support fighters than ship supports.
-    pub fn with_launched_st_support_fighter_count(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::LaunchedStSupportFighterCount, option));
-        self
-    }
-    /// Fails when fit has any fighters when ship supports none.
-    pub fn with_unlaunchable_fighter(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::UnlaunchableFighter, option));
-        self
-    }
-    /// Fails when fit has any light fighters when ship supports none.
-    pub fn with_unlaunchable_light_fighter(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::UnlaunchableLightFighter, option));
-        self
-    }
-    /// Fails when fit has any heavy fighters when ship supports none.
-    pub fn with_unlaunchable_heavy_fighter(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::UnlaunchableHeavyFighter, option));
-        self
-    }
-    /// Fails when fit has any support fighters when ship supports none.
-    pub fn with_unlaunchable_support_fighter(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::UnlaunchableSupportFighter, option));
-        self
-    }
-    /// Fails when fit has any standup light fighters when ship supports none.
-    pub fn with_unlaunchable_st_light_fighter(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::UnlaunchableStLightFighter, option));
-        self
-    }
-    /// Fails when fit has any standup heavy fighters when ship supports none.
-    pub fn with_unlaunchable_st_heavy_fighter(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::UnlaunchableStHeavyFighter, option));
-        self
-    }
-    /// Fails when fit has any standup support fighters when ship supports none.
-    pub fn with_unlaunchable_st_support_fighter(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::UnlaunchableStSupportFighter, option));
-        self
-    }
-    /// Fails for fighter squads which have more fighters than squad supports.
-    pub fn with_fighter_squad_size(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::FighterSquadSize, option));
-        self
-    }
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    // Projection, destination side
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    /// Fails when any modules are active but their activation is blocked (e.g. scrambled MWDs).
-    pub fn with_activation_blocked(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::ActivationBlocked, option));
-        self
-    }
-    /// Fails when any items have running effects which are stopped by external factors (e.g.
-    /// scrambled fighter MWD).
-    pub fn with_effect_stopper(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::EffectStopper, option));
-        self
-    }
-    /// When a cloak is active and something blocks it (weather, modules incompatible with cloaking
-    /// like sieges, multiple cloaks fit to ship), this validation fails.
-    pub fn with_cloaking_blocked(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::CloakingBlocked, option));
-        self
-    }
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    // Projection, source side
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    /// Fails when item defines which targets it can be applied to, but some of its targets do not
-    /// belong to it.
-    pub fn with_projectee_filter(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::ProjecteeFilter, option));
-        self
-    }
-    /// Fails when item is marked as assistive, and is applied to a target which is immune to
-    /// assistance.
-    pub fn with_assist_immunity(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::AssistImmunity, option));
-        self
-    }
-    /// Fails when item is marked as offensive, and is applied to a target which is immune to
-    /// offense.
-    pub fn with_offense_immunity(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::OffenseImmunity, option));
-        self
-    }
-    /// Fails when item's effect can be resisted, and is applied to a target which completely
-    /// resists its effect.
-    pub fn with_resist_immunity(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::ResistImmunity, option));
-        self
-    }
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    // Sec zone
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    /// Fails when some items are not allowed to be fitted in current sol security zone.
-    pub fn with_sec_zone_fitted(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::SecZoneFitted, option));
-        self
-    }
-    /// Fails when some items are not allowed to be online in current sol security zone.
-    pub fn with_sec_zone_online(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::SecZoneOnline, option));
-        self
-    }
-    /// Fails when some items are not allowed to be active in current sol security zone.
-    pub fn with_sec_zone_active(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::SecZoneActive, option));
-        self
-    }
-    /// Fails when fit has items which cannot be onlined in current sol security zone.
-    pub fn with_sec_zone_unonlineable(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::SecZoneUnonlineable, option));
-        self
-    }
-    /// Fails when fit has items which cannot be activated in current sol security zone.
-    pub fn with_sec_zone_unactivable(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::SecZoneUnactivable, option));
-        self
-    }
-    /// Fails when some effects are not allowed to run in current sol security zone.
-    pub fn with_sec_zone_effect(mut self, option: OptionExt<ValEnabled<I>>) -> Self {
-        self.overrides.push((ValKind::SecZoneEffect, option));
+    /// Replaces the override the validation had.
+    pub fn with_override(mut self, kind: ValKind, option: OptionExt<ValEnabled<I>>) -> Self {
+        match self.get_override_mut(kind) {
+            Some(old_option) => *old_option = option,
+            None => self.overrides.push((kind, option)),
+        }
         self
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-// Conversions
+// Options - general methods
+////////////////////////////////////////////////////////////////////////////////////////////////////
+impl<I> ValOptions<I> {
+    pub const fn get_default(&self) -> bool {
+        self.default
+    }
+    /// None when the validation follows the default.
+    pub fn get_override(&self, kind: ValKind) -> Option<&OptionExt<ValEnabled<I>>> {
+        self.overrides
+            .iter()
+            .find(|(opt_kind, _)| *opt_kind == kind)
+            .map(|(_, option)| option)
+    }
+    /// None when the validation follows the default.
+    pub fn get_override_mut(&mut self, kind: ValKind) -> Option<&mut OptionExt<ValEnabled<I>>> {
+        self.overrides
+            .iter_mut()
+            .find(|(opt_kind, _)| *opt_kind == kind)
+            .map(|(_, option)| option)
+    }
+    /// One entry per validation which has an override.
+    pub fn iter_overrides(&self) -> impl ExactSizeIterator<Item = (ValKind, &OptionExt<ValEnabled<I>>)> {
+        self.overrides.iter().map(|(kind, option)| (*kind, option))
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Options - conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl<I1> ValOptions<I1> {
     // Behavior is the same as for ID-to-UID conversion: silently skip on mapping failure
@@ -482,6 +104,9 @@ impl<I1> ValOptions<I1> {
     }
 }
 
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// KFs
+////////////////////////////////////////////////////////////////////////////////////////////////////
 #[cfg_attr(feature = "serde", derive(serde::Deserialize), serde(transparent))]
 #[derive(Clone)]
 pub struct ValEnabled<I = ItemId> {
@@ -503,6 +128,12 @@ impl<I> ValEnabled<I> {
     pub fn with_kfs(mut self, kfs: impl IntoIterator<Item = I>) -> Self {
         self.kfs = kfs.into_iter().collect();
         self
+    }
+    pub const fn get_kfs(&self) -> &[I] {
+        self.kfs.as_slice()
+    }
+    pub fn extend_kfs(&mut self, kfs: impl IntoIterator<Item = I>) {
+        self.kfs.extend(kfs);
     }
 }
 
@@ -550,7 +181,7 @@ mod custom_serde {
                                 // Deserialize as default-capable option, but discard default
                                 // variant right away - we do not need to store it
                                 if let Some(option) = map.next_value::<DefOptionExt<_>>()?.into_option_ext() {
-                                    options.overrides.push((kind, option));
+                                    options = options.with_override(kind, option);
                                 }
                             }
                             // Skip entries with unrecognizable field names

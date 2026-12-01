@@ -1,4 +1,4 @@
-use kinds::ValKind;
+pub use kinds::ValKind;
 use options::ValOptionInt;
 pub use options::{ValEnabled, ValOptions, ValOptionsSol};
 pub(crate) use options::{ValOptionsInt, ValOptionsSolInt};
