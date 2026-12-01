@@ -15,7 +15,7 @@ pub use crate::{
     misc::SpoolParseError,
     num::{
         CountNzError, CountNzParseError, CountParseError, FitSecStatusError, PValueError, PValueParseError,
-        RackPosError, RackPosParseError, SkillLevelError, SkillLevelParseError, UnitIntervalError,
+        RackPosError, RackPosParseError, SkillLevelError, SkillLevelParseError, TryMaxCountError, UnitIntervalError,
         UnitIntervalParseError, ValueError, ValueParseError,
     },
     ud::err::{FitIdParseError, FleetIdParseError, ItemIdParseError},

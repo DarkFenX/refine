@@ -1,7 +1,7 @@
 use rayon::prelude::*;
 
 use crate::{
-    FitId, ItemTypeId,
+    FitId, ItemTypeId, TryMaxCount,
     dev::{DevBenchmarkCmd, SolCloner},
     val::ValOptions,
 };
@@ -10,6 +10,8 @@ use crate::{
 pub struct DevBenchmarkTryItemsCmd {
     fit_id: FitId,
     type_ids: Vec<ItemTypeId>,
+    #[cfg_attr(feature = "serde", serde(default))]
+    max_count: TryMaxCount,
     val_options: ValOptions,
     iterations: usize,
 }
@@ -18,10 +20,17 @@ pub struct DevBenchmarkTryItemsCmd {
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl DevBenchmarkTryItemsCmd {
-    pub const fn new(fit_id: FitId, type_ids: Vec<ItemTypeId>, val_options: ValOptions, iterations: usize) -> Self {
+    pub const fn new(
+        fit_id: FitId,
+        type_ids: Vec<ItemTypeId>,
+        max_count: TryMaxCount,
+        val_options: ValOptions,
+        iterations: usize,
+    ) -> Self {
         Self {
             fit_id,
             type_ids,
+            max_count,
             val_options,
             iterations,
         }
@@ -47,7 +56,7 @@ impl DevBenchmarkTryItemsCmd {
         self.type_ids.par_chunks(chunk_size).with_max_len(1).for_each(|chunk| {
             let mut inner_sol = cloner.lock().take();
             let mut inner_fit = inner_sol.get_fit(&self.fit_id).unwrap();
-            inner_fit.benchmark_try_items(chunk, &self.val_options, self.iterations);
+            inner_fit.benchmark_try_items(chunk, self.max_count, &self.val_options, self.iterations);
             cloner.lock().put(inner_sol);
         });
     }

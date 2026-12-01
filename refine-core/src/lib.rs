@@ -89,7 +89,7 @@ pub use api::{
     EffectiveMutation, EntityIter, Fighter, Fit, Fleet, FullMAttr, FullMAttrIter, FwEffect, Implant, Item,
     ItemAttrValues, ItemCommon, ItemEffectInfo, Module, Movement, Mutation, Proj, ProjEffect, ProjIter, ProjRange,
     RangedProj, RangedProjIter, RawMAttr, RawMAttrIter, Rig, Service, Ship, SideEffect, SideEffectIter, SideEffectStr,
-    Skill, Stance, Subsystem, SwEffect,
+    Skill, Stance, Subsystem, SwEffect, TryItemInfo,
 };
 pub use def::VERSION;
 pub use id::{
@@ -100,7 +100,7 @@ pub use misc::{
     AddMode, BreacherProfile, DetectedItemKind, DpsProfile, EffectMode, ItemKind, MinionState, ModRack, ModuleState,
     MoveMode, NpcProp, OptionalReload, RearmMinion, RemoveMode, SecZone, SecZoneCorruption, ServiceState, Spool,
 };
-pub use num::{Count, CountNz, FitSecStatus, PValue, RackPos, SkillLevel, SlotIndex, UnitInterval, Value};
+pub use num::{Count, CountNz, FitSecStatus, PValue, RackPos, SkillLevel, SlotIndex, TryMaxCount, UnitInterval, Value};
 pub use sol::{Sol, SolOwned, SolTx};
 pub use src::src::Src;
 pub use svc::{

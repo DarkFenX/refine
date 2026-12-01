@@ -1,11 +1,14 @@
-use crate::{Fit, ItemTypeId, trial::FitTryItemsCmd};
+use crate::{
+    Fit,
+    trial::{FitTryItemsCmd, FitTryItemsResp},
+};
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl Fit<'_, '_> {
     #[tracing::instrument(name = "fit-try", level = "error", skip_all)]
-    pub async fn try_items(&mut self, try_cmd: FitTryItemsCmd) -> Vec<ItemTypeId> {
+    pub async fn try_items(&mut self, try_cmd: FitTryItemsCmd) -> FitTryItemsResp {
         // Variables for move
         let fit_id = self.id;
         self.sol

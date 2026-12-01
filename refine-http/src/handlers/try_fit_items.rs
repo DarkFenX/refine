@@ -26,7 +26,7 @@ async fn internal_try_fit_items(
     sol_id: String,
     fit_id: String,
     payload: rs::trial::FitTryItemsCmd,
-) -> Result<Vec<rs::ItemTypeId>, ApiError> {
+) -> Result<rs::trial::FitTryItemsResp, ApiError> {
     let sol_id = rs::SolId::from_str(&sol_id)?;
     let fit_id = rs::FitId::from_str(&fit_id)?;
     let fittable = state

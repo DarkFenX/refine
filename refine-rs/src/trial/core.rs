@@ -1,5 +1,8 @@
 use super::current_fails::add_fails_to_kfs;
-use crate::{CmdResps, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId, err::BrResolveError, val::ValOptions};
+use crate::{
+    CmdResps, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId, TryMaxCount, err::BrResolveError, trial::FitTryItemsResp,
+    val::ValOptions,
+};
 
 // Core commands
 pub type FitTryItemsCmd = FitTryItemsCmdGen<ItemId>;
@@ -17,6 +20,8 @@ pub struct FitTryItemsCmdGen<I> {
     val_options: ValOptions<I>,
     #[cfg_attr(feature = "serde", serde(default))]
     ignore_current_fails: bool,
+    #[cfg_attr(feature = "serde", serde(default))]
+    max_count: TryMaxCount,
     type_ids: Vec<ItemTypeId>,
 }
 const impl<I> Default for FitTryItemsCmdGen<I> {
@@ -24,6 +29,7 @@ const impl<I> Default for FitTryItemsCmdGen<I> {
         Self {
             val_options: Default::default(),
             ignore_current_fails: Default::default(),
+            max_count: Default::default(),
             type_ids: Default::default(),
         }
     }
@@ -65,6 +71,12 @@ impl<I> FitTryItemsCmdGen<I> {
         self.ignore_current_fails = ignore_current_fails;
         self
     }
+    /// Items of each type are tried one after another up to this count. A type reported with the
+    /// max count might fit more.
+    pub const fn with_max_count(mut self, max_count: TryMaxCount) -> Self {
+        self.max_count = max_count;
+        self
+    }
     pub fn with_type_ids(mut self, type_ids: impl IntoIterator<Item = ItemTypeId>) -> Self {
         self.type_ids.extend(type_ids);
         self
@@ -93,6 +105,7 @@ impl FitTryItemsCmdBr {
                 .val_options
                 .filter_map_item_ids(|item_id_br| resps.resolve_item_id(item_id_br).ok()),
             ignore_current_fails: self.ignore_current_fails,
+            max_count: self.max_count,
             type_ids: self.type_ids,
         }
     }
@@ -111,18 +124,20 @@ impl FitTryItemsCmdCtxFitBr {
 // Execution
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FitTryItemsCmd {
-    pub(crate) fn execute(self, core_fit: &mut rc::Fit) -> Vec<ItemTypeId> {
+    pub(crate) fn execute(self, core_fit: &mut rc::Fit) -> FitTryItemsResp {
         let mut val_options = self.val_options;
         if self.ignore_current_fails {
             let val_result = core_fit.validate_verbose(&val_options);
             add_fails_to_kfs(&mut val_options, &val_result);
         }
-        core_fit.try_items(&self.type_ids, &val_options)
+        FitTryItemsResp {
+            counts: core_fit.try_items(&self.type_ids, self.max_count, &val_options),
+        }
     }
 }
 
 impl FitTryItemsCmdCtxFit {
-    pub(in crate::trial) fn execute(self, core_sol: &mut rc::Sol) -> Result<Vec<ItemTypeId>, FitGetFitTryItemsError> {
+    pub(in crate::trial) fn execute(self, core_sol: &mut rc::Sol) -> Result<FitTryItemsResp, FitGetFitTryItemsError> {
         let mut core_fit = core_sol.get_fit(&self.fit_id)?;
         Ok(self.core.execute(&mut core_fit))
     }

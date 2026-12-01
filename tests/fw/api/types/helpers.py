@@ -17,6 +17,10 @@ def effect_http_to_fw(effect_id: str) -> int | str:
     return cast_prefixed_to_int(val=effect_id, prefix='d')
 
 
+def try_items_http_to_fw(data: dict) -> dict[int, int]:
+    return {int(type_id): count for type_id, count in data.items()}
+
+
 def src_items_http_to_fw(data: dict) -> dict[int, AttrDict]:
     return {int(type_id): AttrDict(data=item) for type_id, item in data.items()}
 

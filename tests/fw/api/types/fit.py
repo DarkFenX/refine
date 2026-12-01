@@ -22,6 +22,7 @@ from fw.api.commands import (
 )
 from fw.api.types.batches.fit import FitCmdBatchCtx
 from fw.api.types.dps_profile import DpsProfile
+from fw.api.types.helpers import try_items_http_to_fw
 from fw.api.types.item import Item, ModAddMode
 from fw.api.types.stats import FitStats
 from fw.api.types.validation import FitValResult, SolValResult
@@ -238,19 +239,21 @@ class Fit(AttrDict):
             type_ids: list[int],
             val_options: ValOptions | type[Absent],
             ignore_current_fails: bool | type[Absent] = Absent,
+            max_count: int | type[Absent] = Absent,
             status_code: int = 200,
             json_predicate: JsonPredicate = None,
-    ) -> list[int] | None:
+    ) -> dict[int, int] | None:
         resp = self._client.try_fit_items_request(
             sol_id=self._sol_id,
             fit_id=self.id,
             val_options=val_options,
             ignore_current_fails=ignore_current_fails,
+            max_count=max_count,
             type_ids=type_ids).send()
         self._client.check_sol(sol_id=self._sol_id)
         resp.check(status_code=status_code, json_predicate=json_predicate)
         if resp.status_code == 200:
-            return resp.json()
+            return try_items_http_to_fw(data=resp.json())
         return None
 
     def check_try_fit_items(
@@ -264,8 +267,8 @@ class Fit(AttrDict):
             type_ids=[*passing, *failing],
             val_options=val_options,
             ignore_current_fails=ignore_current_fails)
-        # Try-fit is not guaranteed to keep order or duplicates
-        assert set(returned) == set(passing)
+        # Without max count, each passing type is tried once
+        assert returned == dict.fromkeys(passing, 1)
 
     def change(
             self, *,

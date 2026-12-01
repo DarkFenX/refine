@@ -1,7 +1,8 @@
 use itertools::Itertools;
 
 use crate::{
-    AddMode, DetectedItemKind, Fit, ItemTypeId, MinionState, ModRack, ModuleState, PValue, RemoveMode, ServiceState,
+    AddMode, Count, DetectedItemKind, Fit, ItemTypeId, MinionState, ModRack, ModuleState, PValue, RemoveMode,
+    ServiceState, TryMaxCount,
     ad::AItemId,
     rd::RState,
     sol::SolCore,
@@ -13,12 +14,32 @@ use crate::{
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+/// Item type a fit stays valid with, and count of items of the type the fit can take.
+#[cfg_attr(feature = "serde", derive(refine_serde::VecAsMapEntry))]
+#[derive(Copy, Clone)]
+pub struct TryItemInfo {
+    #[cfg_attr(feature = "serde", vec_map(key))]
+    pub type_id: ItemTypeId,
+    #[cfg_attr(feature = "serde", vec_map(value))]
+    pub count: Count,
+}
+
 impl<'sol> Fit<'sol> {
-    pub fn try_items(&mut self, type_ids: &[ItemTypeId], val_options: &ValOptions) -> Vec<ItemTypeId> {
+    /// Returns item types the fit stays valid with, and how many items of each type can be added
+    /// one after another, up to the max count. Count equal to the max count means the fit can
+    /// take at least that many.
+    ///
+    /// Charges are not counted: a charge which fits into any module of the fit has count of 1.
+    pub fn try_items(
+        &mut self,
+        type_ids: &[ItemTypeId],
+        max_count: TryMaxCount,
+        val_options: &ValOptions,
+    ) -> Vec<TryItemInfo> {
         let type_aids = type_ids.iter().map(|v| v.into_aid()).collect_vec();
         let int_val_options = ValOptionsInt::from_pub(val_options, self.sol);
-        let type_aids = self.sol.internal_fit_try_items(self.uid, &type_aids, &int_val_options);
-        type_aids.into_iter().map(ItemTypeId::from_aid).collect()
+        self.sol
+            .internal_fit_try_items(self.uid, &type_aids, max_count.into_count(), &int_val_options)
     }
 }
 
@@ -30,11 +51,14 @@ impl SolCore {
         &mut self,
         fit_uid: UFitId,
         type_aids: &[AItemId],
+        max_count: Count,
         val_options: &ValOptionsInt,
-    ) -> Vec<AItemId> {
+    ) -> Vec<TryItemInfo> {
         let mut valid = Vec::new();
         let mut charge_type_aids = Vec::new();
         let mut stance_type_aids = Vec::new();
+        // Items added while a type is tried; shared by all the types to allocate once
+        let mut added_uids = Vec::new();
         let u_physics = UPhysics::default();
         for type_aid in type_aids {
             let Some(r_item) = self.u_data.r_data.get_item_by_aid(type_aid) else {
@@ -50,53 +74,50 @@ impl SolCore {
             {
                 continue;
             }
-            match item_kind {
-                DetectedItemKind::Booster => {
-                    if self.try_item(
-                        fit_uid,
-                        val_options,
-                        |sol| Some(sol.internal_add_booster(fit_uid, *type_aid)),
-                        SolCore::internal_remove_booster,
-                    ) {
-                        valid.push(*type_aid)
-                    }
+            let count = match item_kind {
+                DetectedItemKind::Booster => self.try_item(
+                    fit_uid,
+                    val_options,
+                    max_count,
+                    &mut added_uids,
+                    |sol| Some(sol.internal_add_booster(fit_uid, *type_aid)),
+                    SolCore::internal_remove_booster,
+                ),
+                DetectedItemKind::Charge => {
+                    charge_type_aids.push(*type_aid);
+                    continue;
                 }
-                DetectedItemKind::Charge => charge_type_aids.push(*type_aid),
-                DetectedItemKind::Drone => {
-                    if self.try_item(
-                        fit_uid,
-                        val_options,
-                        |sol| Some(sol.internal_add_drone(fit_uid, *type_aid, MinionState::InBay, None, u_physics)),
-                        SolCore::internal_remove_drone,
-                    ) {
-                        valid.push(*type_aid)
-                    }
-                }
-                DetectedItemKind::Fighter => {
-                    if self.try_item(
-                        fit_uid,
-                        val_options,
-                        |sol| Some(sol.internal_add_fighter(fit_uid, *type_aid, MinionState::InBay, u_physics)),
-                        SolCore::internal_remove_fighter,
-                    ) {
-                        valid.push(*type_aid)
-                    }
-                }
-                DetectedItemKind::Implant => {
-                    if self.try_item(
-                        fit_uid,
-                        val_options,
-                        |sol| Some(sol.internal_add_implant(fit_uid, *type_aid)),
-                        SolCore::internal_remove_implant,
-                    ) {
-                        valid.push(*type_aid)
-                    }
-                }
+                DetectedItemKind::Drone => self.try_item(
+                    fit_uid,
+                    val_options,
+                    max_count,
+                    &mut added_uids,
+                    |sol| Some(sol.internal_add_drone(fit_uid, *type_aid, MinionState::InBay, None, u_physics)),
+                    SolCore::internal_remove_drone,
+                ),
+                DetectedItemKind::Fighter => self.try_item(
+                    fit_uid,
+                    val_options,
+                    max_count,
+                    &mut added_uids,
+                    |sol| Some(sol.internal_add_fighter(fit_uid, *type_aid, MinionState::InBay, u_physics)),
+                    SolCore::internal_remove_fighter,
+                ),
+                DetectedItemKind::Implant => self.try_item(
+                    fit_uid,
+                    val_options,
+                    max_count,
+                    &mut added_uids,
+                    |sol| Some(sol.internal_add_implant(fit_uid, *type_aid)),
+                    SolCore::internal_remove_implant,
+                ),
                 DetectedItemKind::ModuleHigh => {
                     let state = conv_state(r_item.base.max_state);
-                    if self.try_item(
+                    self.try_item(
                         fit_uid,
                         val_options,
+                        max_count,
+                        &mut added_uids,
                         |sol| {
                             sol.internal_add_module(
                                 fit_uid,
@@ -110,70 +131,71 @@ impl SolCore {
                             .ok()
                         },
                         |sol, module_uid| sol.internal_remove_module(module_uid, RemoveMode::Free),
-                    ) {
-                        valid.push(*type_aid)
-                    }
+                    )
                 }
                 DetectedItemKind::ModuleMid => {
                     let state = conv_state(r_item.base.max_state);
-                    if self.try_item(
+                    self.try_item(
                         fit_uid,
                         val_options,
+                        max_count,
+                        &mut added_uids,
                         |sol| {
                             sol.internal_add_module(fit_uid, ModRack::Mid, AddMode::Equip, *type_aid, state, None, None)
                                 .ok()
                         },
                         |sol, module_uid| sol.internal_remove_module(module_uid, RemoveMode::Free),
-                    ) {
-                        valid.push(*type_aid)
-                    }
+                    )
                 }
                 DetectedItemKind::ModuleLow => {
                     let state = conv_state(r_item.base.max_state);
-                    if self.try_item(
+                    self.try_item(
                         fit_uid,
                         val_options,
+                        max_count,
+                        &mut added_uids,
                         |sol| {
                             sol.internal_add_module(fit_uid, ModRack::Low, AddMode::Equip, *type_aid, state, None, None)
                                 .ok()
                         },
                         |sol, module_uid| sol.internal_remove_module(module_uid, RemoveMode::Free),
-                    ) {
-                        valid.push(*type_aid)
-                    }
+                    )
                 }
-                DetectedItemKind::Rig => {
-                    if self.try_item(
-                        fit_uid,
-                        val_options,
-                        |sol| Some(sol.internal_add_rig(fit_uid, *type_aid)),
-                        SolCore::internal_remove_rig,
-                    ) {
-                        valid.push(*type_aid)
-                    }
+                DetectedItemKind::Rig => self.try_item(
+                    fit_uid,
+                    val_options,
+                    max_count,
+                    &mut added_uids,
+                    |sol| Some(sol.internal_add_rig(fit_uid, *type_aid)),
+                    SolCore::internal_remove_rig,
+                ),
+                DetectedItemKind::Service => self.try_item(
+                    fit_uid,
+                    val_options,
+                    max_count,
+                    &mut added_uids,
+                    |sol| Some(sol.internal_add_service(fit_uid, *type_aid, ServiceState::Online)),
+                    SolCore::internal_remove_service,
+                ),
+                DetectedItemKind::Stance => {
+                    stance_type_aids.push(*type_aid);
+                    continue;
                 }
-                DetectedItemKind::Service => {
-                    if self.try_item(
-                        fit_uid,
-                        val_options,
-                        |sol| Some(sol.internal_add_service(fit_uid, *type_aid, ServiceState::Online)),
-                        SolCore::internal_remove_service,
-                    ) {
-                        valid.push(*type_aid)
-                    }
-                }
-                DetectedItemKind::Stance => stance_type_aids.push(*type_aid),
-                DetectedItemKind::Subsystem => {
-                    if self.try_item(
-                        fit_uid,
-                        val_options,
-                        |sol| Some(sol.internal_add_subsystem(fit_uid, *type_aid)),
-                        SolCore::internal_remove_subsystem,
-                    ) {
-                        valid.push(*type_aid)
-                    }
-                }
+                DetectedItemKind::Subsystem => self.try_item(
+                    fit_uid,
+                    val_options,
+                    max_count,
+                    &mut added_uids,
+                    |sol| Some(sol.internal_add_subsystem(fit_uid, *type_aid)),
+                    SolCore::internal_remove_subsystem,
+                ),
                 _ => continue,
+            };
+            if count > Count::ZERO {
+                valid.push(TryItemInfo {
+                    type_id: ItemTypeId::from_aid(*type_aid),
+                    count,
+                });
             }
         }
         if !charge_type_aids.is_empty() {
@@ -184,37 +206,51 @@ impl SolCore {
         }
         valid
     }
-    /// Adds an item, checks if the fit stays valid, and removes the item. Item which can't be
+    /// Adds items one after another for as long as the fit stays valid, up to the max count, and
+    /// removes them all. Returns count of items the fit stayed valid with; an item which can't be
     /// added is not valid.
     ///
-    /// Without recording, the item is removed directly instead of through a savepoint and
+    /// Without recording, the items are removed directly instead of through a savepoint and
     /// rollback, which call the same remove method.
     #[inline(always)]
     fn try_item(
         &mut self,
         fit_uid: UFitId,
         val_options: &ValOptionsInt,
-        add: impl FnOnce(&mut Self) -> Option<UItemId>,
-        remove: impl FnOnce(&mut Self, UItemId),
-    ) -> bool {
+        max_count: Count,
+        added_uids: &mut Vec<UItemId>,
+        add: impl Fn(&mut Self) -> Option<UItemId>,
+        remove: impl Fn(&mut Self, UItemId),
+    ) -> Count {
+        let mut count = Count::ZERO;
         match self.undo.is_recording() {
             true => {
                 let savepoint = self.internal_tx_savepoint();
-                let valid = add(self).is_some() && self.internal_validate_fit_fast(fit_uid, val_options);
+                while count < max_count && add(self).is_some() && self.internal_validate_fit_fast(fit_uid, val_options)
+                {
+                    count += Count::ONE;
+                }
                 self.internal_tx_rollback(savepoint);
-                valid
             }
             false => {
                 let item_id_counter = self.u_data.items.get_id_counter();
-                let Some(item_uid) = add(self) else {
-                    return false;
-                };
-                let valid = self.internal_validate_fit_fast(fit_uid, val_options);
-                remove(self, item_uid);
+                while count < max_count
+                    && let Some(item_uid) = add(self)
+                {
+                    added_uids.push(item_uid);
+                    if !self.internal_validate_fit_fast(fit_uid, val_options) {
+                        break;
+                    }
+                    count += Count::ONE;
+                }
+                // Last added item goes first, the way rollback removes them
+                while let Some(item_uid) = added_uids.pop() {
+                    remove(self, item_uid);
+                }
                 self.u_data.items.set_id_counter(item_id_counter);
-                valid
             }
         }
+        count
     }
 }
 
@@ -238,7 +274,7 @@ impl SolCore {
         fit_uid: UFitId,
         mut charge_type_aids: Vec<AItemId>,
         val_options: &ValOptionsInt,
-        valid: &mut Vec<AItemId>,
+        valid: &mut Vec<TryItemInfo>,
     ) {
         for module_uid in get_chargeable_modules(&self.u_data, fit_uid) {
             if charge_type_aids.is_empty() {
@@ -262,8 +298,12 @@ impl SolCore {
                 self.internal_set_module_charge(module_uid, charge_type_aid);
                 let charge_valid = self.internal_validate_fit_fast(fit_uid, val_options);
                 self.internal_tx_rollback(charge_savepoint);
+                // Charges are not counted, a charge leaves the list with the first module it fits
                 if charge_valid {
-                    valid.push(charge_type_aid);
+                    valid.push(TryItemInfo {
+                        type_id: ItemTypeId::from_aid(charge_type_aid),
+                        count: Count::ONE,
+                    });
                 }
                 !charge_valid
             });
@@ -295,7 +335,7 @@ impl SolCore {
         fit_uid: UFitId,
         stance_type_aids: Vec<AItemId>,
         val_options: &ValOptionsInt,
-        valid: &mut Vec<AItemId>,
+        valid: &mut Vec<TryItemInfo>,
     ) {
         // Setting a stance removes the one the fit has. The latter stays detached while stances are
         // tried, so tried stances never get its internal ID, and rollback puts it back as it was
@@ -309,7 +349,10 @@ impl SolCore {
             let stance_valid = self.internal_validate_fit_fast(fit_uid, val_options);
             self.internal_tx_rollback(stance_savepoint);
             if stance_valid {
-                valid.push(stance_type_aid);
+                valid.push(TryItemInfo {
+                    type_id: ItemTypeId::from_aid(stance_type_aid),
+                    count: Count::ONE,
+                });
             }
         }
         self.internal_tx_rollback(savepoint);

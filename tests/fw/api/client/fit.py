@@ -72,6 +72,7 @@ class ApiClientFit(ApiClientBase):
             type_ids: list[int],
             val_options: ValOptions | type[Absent],
             ignore_current_fails: bool | type[Absent],
+            max_count: int | type[Absent],
     ) -> Request:
         body = {'type_ids': type_ids}
         conditional_insert(
@@ -79,6 +80,7 @@ class ApiClientFit(ApiClientBase):
             path=['val_options'],
             value=val_options.to_dict() if isinstance(val_options, ValOptions) else val_options)
         conditional_insert(container=body, path=['ignore_current_fails'], value=ignore_current_fails)
+        conditional_insert(container=body, path=['max_count'], value=max_count)
         return Request(
             client=self,
             method='POST',

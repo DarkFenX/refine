@@ -2,6 +2,7 @@ import dataclasses
 import enum
 import typing
 
+from fw.api.types.helpers import try_items_http_to_fw
 from fw.api.types.item import Item
 
 if typing.TYPE_CHECKING:
@@ -16,7 +17,7 @@ if typing.TYPE_CHECKING:
 @enum.unique
 class DataFillKind(enum.StrEnum):
     copy_map = 'copy_map'
-    copy_seq = 'copy_seq'
+    try_items = 'try_items'
     id_regular = 'id_regular'
     id_charge = 'id_charge'
 
@@ -24,7 +25,7 @@ class DataFillKind(enum.StrEnum):
 @dataclasses.dataclass(kw_only=True)
 class EntityData:
     kind: DataFillKind
-    data: dict | list
+    data: dict
 
 
 class BaseCmdBatchCtx:
@@ -77,10 +78,10 @@ class BaseCmdBatchCtx:
         self._ret_datas[index] = EntityData(kind=DataFillKind.copy_map, data=data)
         return cls(data=data)
 
-    def _make_try_items(self) -> list[int]:
+    def _make_try_items(self) -> dict[int, int]:
         index = len(self._commands) - 1
-        data = []
-        self._ret_datas[index] = EntityData(kind=DataFillKind.copy_seq, data=data)
+        data = {}
+        self._ret_datas[index] = EntityData(kind=DataFillKind.try_items, data=data)
         return data
 
     def _make_val_result[T](self, *, cls: type[T]) -> T:
@@ -110,8 +111,8 @@ class BaseCmdBatchCtx:
             match entity_data.kind:
                 case DataFillKind.copy_map:
                     self.__copy_entity_map(entity_data=entity_data, cmd_result=cmd_result)
-                case DataFillKind.copy_seq:
-                    self.__copy_entity_seq(entity_data=entity_data, cmd_result=cmd_result)
+                case DataFillKind.try_items:
+                    self.__copy_try_items(entity_data=entity_data, cmd_result=cmd_result)
                 case DataFillKind.id_regular:
                     self.__fill_entity_ids_regular(entity_data=entity_data, cmd_result=cmd_result)
                 case DataFillKind.id_charge:
@@ -123,9 +124,9 @@ class BaseCmdBatchCtx:
         entity_data.data.update(cmd_result)
 
     @staticmethod
-    def __copy_entity_seq(*, entity_data: EntityData, cmd_result: list) -> None:
+    def __copy_try_items(*, entity_data: EntityData, cmd_result: dict) -> None:
         entity_data.data.clear()
-        entity_data.data.extend(cmd_result)
+        entity_data.data.update(try_items_http_to_fw(data=cmd_result))
 
     @staticmethod
     def __fill_entity_ids_regular(*, entity_data: EntityData, cmd_result: dict) -> None:

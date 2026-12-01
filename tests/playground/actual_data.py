@@ -471,9 +471,9 @@ def test_try_fit_items_nphoon(client, consts):
     api_val = api_fit.validate(options=ValOptions(default=True))
     assert api_val.passed is True
     try_fit_type_ids = get_try_fit_type_ids()
-    type_ids = api_fit.try_fit_items(
+    type_ids = list(api_fit.try_fit_items(
         type_ids=try_fit_type_ids,
-        val_options=ValOptions(default=True, drone_bandwidth_current=False, fighter_bay_inbay=False))
+        val_options=ValOptions(default=True, drone_bandwidth_current=False, fighter_bay_inbay=False)))
     print('---')  # ruff:ignore[print]
     # ruff:ignore[print]
     print(f'Sent {len(try_fit_type_ids)} items, received {len(type_ids)} eligible items')

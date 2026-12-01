@@ -1,8 +1,9 @@
 use crate::{
-    FitId, FleetId, ItemId, ItemTypeId,
+    FitId, FleetId, ItemId,
     ctl::{AddedFitIdResp, AddedFleetIdResp, AddedItemIdsResp, ChangedItemIdsResp},
     info::{FitInfo, FleetInfo, ItemInfo, SolInfo},
     stats::{FitStatsResp, FleetStatsResp, ItemStatsResp, SolStatsResp},
+    trial::FitTryItemsResp,
     val::{FitValResult, SolValResult},
 };
 
@@ -25,7 +26,7 @@ pub enum CmdResp {
     // Validation results are large
     SolVal(Box<SolValResult>),
     FitVal(Box<FitValResult>),
-    TryItems(Vec<ItemTypeId>),
+    TryItems(FitTryItemsResp),
     // Misc
     NoData,
 }
