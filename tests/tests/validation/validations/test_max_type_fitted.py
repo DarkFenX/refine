@@ -112,28 +112,20 @@ def test_rounding(client, consts):
 
 
 def test_non_positive(client, consts):
+    # Limits which round to 0 or less mean no limit
     eve_limit_attr_id = client.mk_eve_attr(id_=consts.EveAttr.max_type_fitted)
     eve_service1_id = client.mk_eve_item(attrs={eve_limit_attr_id: -2})
     eve_service2_id = client.mk_eve_item(attrs={eve_limit_attr_id: 0})
+    eve_service3_id = client.mk_eve_item(attrs={eve_limit_attr_id: 0.4})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_service1 = api_fit.add_service(type_id=eve_service1_id, state=consts.ApiServiceState.offline)
-    api_service2 = api_fit.add_service(type_id=eve_service2_id, state=consts.ApiServiceState.offline)
-    # Verification
-    api_val = api_fit.validate(options=ValOptions(max_type_fitted=True))
-    assert api_val.passed is False
-    assert api_val.details.max_type_fitted == {
-        eve_service1_id: [[api_service1.id], {api_service1.id: 0}],
-        eve_service2_id: [[api_service2.id], {api_service2.id: 0}]}
-    # Action
-    api_service1.remove()
-    # Verification
-    api_val = api_fit.validate(options=ValOptions(max_type_fitted=True))
-    assert api_val.passed is False
-    assert api_val.details.max_type_fitted == {eve_service2_id: [[api_service2.id], {api_service2.id: 0}]}
-    # Action
-    api_service2.remove()
+    api_fit.add_service(type_id=eve_service1_id, state=consts.ApiServiceState.offline)
+    api_fit.add_service(type_id=eve_service1_id, state=consts.ApiServiceState.offline)
+    api_fit.add_service(type_id=eve_service2_id, state=consts.ApiServiceState.offline)
+    api_fit.add_service(type_id=eve_service2_id, state=consts.ApiServiceState.offline)
+    api_fit.add_service(type_id=eve_service3_id, state=consts.ApiServiceState.offline)
+    api_fit.add_service(type_id=eve_service3_id, state=consts.ApiServiceState.offline)
     # Verification
     api_val = api_fit.validate(options=ValOptions(max_type_fitted=True))
     assert api_val.passed is True
@@ -450,17 +442,19 @@ def test_criterion_item_state(client, consts):
 def test_criterion_item_kind(client, consts):
     # Validation applies only to modules and services
     eve_limit_attr_id = client.mk_eve_attr(id_=consts.EveAttr.max_type_fitted)
-    eve_item_id = client.mk_eve_item(attrs={eve_limit_attr_id: 0})
+    eve_item_id = client.mk_eve_item(attrs={eve_limit_attr_id: 1})
     eve_autocharge_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_abil_launch_bomb_type)
     eve_autocharge_effect_id = client.mk_eve_effect(
         id_=consts.EveEffect.ftr_abil_launch_bomb,
         cat_id=consts.EveEffCat.active)
     eve_fighter_id = client.mk_eve_item(
-        attrs={eve_autocharge_attr_id: eve_item_id, eve_limit_attr_id: 0},
+        attrs={eve_autocharge_attr_id: eve_item_id, eve_limit_attr_id: 1},
         eff_ids=[eve_autocharge_effect_id])
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
+    # Module takes the only place the limit allows, so any other item counted would break it
+    api_fit.add_module(type_id=eve_item_id, state=consts.ApiModuleState.offline)
     api_fit.add_booster(type_id=eve_item_id)
     api_fit.set_character(type_id=eve_item_id)
     api_fit.add_drone(type_id=eve_item_id, state=consts.ApiMinionState.engaging)

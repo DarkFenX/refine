@@ -161,8 +161,10 @@ fn validate_fast(
             if !limited {
                 continue;
             }
-            let allowed = get_max_allowed_item_count(ctx, calc, item_uid, attr_rid);
-            if actual > allowed && !kfs.contains(&item_uid) {
+            if let Some(allowed) = get_max_allowed_item_count(ctx, calc, item_uid, attr_rid)
+                && actual > allowed
+                && !kfs.contains(&item_uid)
+            {
                 return false;
             }
         }
@@ -188,8 +190,10 @@ fn validate_verbose(
             if !limited {
                 continue;
             }
-            let item_limit = get_max_allowed_item_count(ctx, calc, item_uid, attr_rid);
-            if actual > item_limit && !kfs.contains(&item_uid) {
+            if let Some(item_limit) = get_max_allowed_item_count(ctx, calc, item_uid, attr_rid)
+                && actual > item_limit
+                && !kfs.contains(&item_uid)
+            {
                 items.push(ValMaxGroupItemInfo {
                     item_id: ctx.u_data.items.ext_id_by_int_id(item_uid),
                     limit: item_limit,
@@ -216,6 +220,11 @@ fn validate_verbose(
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Helpers
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-fn get_max_allowed_item_count(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId, attr_rid: RAttrId) -> Count {
-    Count::from_value_rounded(calc.get_item_attr_oextra(ctx, item_uid, attr_rid).unwrap())
+fn get_max_allowed_item_count(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId, attr_rid: RAttrId) -> Option<Count> {
+    let limit = Count::from_value_rounded(calc.get_item_attr_oextra(ctx, item_uid, attr_rid).unwrap());
+    // Limit of 0 means no limit
+    match limit > Count::ZERO {
+        true => Some(limit),
+        false => None,
+    }
 }

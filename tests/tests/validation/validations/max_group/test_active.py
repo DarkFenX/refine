@@ -27,6 +27,9 @@ def test_different_values(client, consts):
     eve_module1_id = client.mk_eve_item(grp_id=eve_grp_id)
     eve_module2_id = client.mk_eve_item(grp_id=eve_grp_id, attrs={eve_limit_attr_id: 2})
     eve_module3_id = client.mk_eve_item(grp_id=eve_grp_id, attrs={eve_limit_attr_id: 3})
+    eve_module4_id = client.mk_eve_item(grp_id=eve_grp_id, attrs={eve_limit_attr_id: -2})
+    eve_module5_id = client.mk_eve_item(grp_id=eve_grp_id, attrs={eve_limit_attr_id: 0})
+    eve_module6_id = client.mk_eve_item(grp_id=eve_grp_id, attrs={eve_limit_attr_id: 0.4})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
@@ -40,6 +43,26 @@ def test_different_values(client, consts):
         eve_grp_id: [sorted([api_module1.id, api_module2.id, api_module3.id]), {api_module2.id: 2}]}
     # Action
     api_module1.remove()
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(max_group_active=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+    # Action
+    api_module4 = api_fit.add_module(type_id=eve_module4_id, state=consts.ApiModuleState.active)
+    api_module5 = api_fit.add_module(type_id=eve_module5_id, state=consts.ApiModuleState.active)
+    api_module6 = api_fit.add_module(type_id=eve_module6_id, state=consts.ApiModuleState.active)
+    # Verification - items without a limit count towards limits of others, but do not fail. As of
+    # 2026-12-01, Gas Cloud Harvester have it set to 0 and are still activable
+    api_val = api_fit.validate(options=ValOptions(max_group_active=True))
+    assert api_val.passed is False
+    assert api_val.details.max_group_active == {
+        eve_grp_id: [
+            sorted([api_module2.id, api_module3.id, api_module4.id, api_module5.id, api_module6.id]),
+            {api_module2.id: 2, api_module3.id: 3}]}
+    # Action
+    api_module2.remove()
+    api_module3.remove()
     # Verification
     api_val = api_fit.validate(options=ValOptions(max_group_active=True))
     assert api_val.passed is True
@@ -362,18 +385,20 @@ def test_criterion_module_state(client, consts):
 def test_criterion_item_kind(client, consts):
     eve_grp_id = client.mk_eve_ship_group()
     eve_limit_attr_id = client.mk_eve_attr(id_=consts.EveAttr.max_group_active)
-    eve_item_id = client.mk_eve_item(grp_id=eve_grp_id, attrs={eve_limit_attr_id: 0})
+    eve_item_id = client.mk_eve_item(grp_id=eve_grp_id, attrs={eve_limit_attr_id: 1})
     eve_autocharge_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_abil_launch_bomb_type)
     eve_autocharge_effect_id = client.mk_eve_effect(
         id_=consts.EveEffect.ftr_abil_launch_bomb,
         cat_id=consts.EveEffCat.active)
     eve_fighter_id = client.mk_eve_item(
         grp_id=eve_grp_id,
-        attrs={eve_autocharge_attr_id: eve_item_id, eve_limit_attr_id: 0},
+        attrs={eve_autocharge_attr_id: eve_item_id, eve_limit_attr_id: 1},
         eff_ids=[eve_autocharge_effect_id])
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
+    # Module takes the only place the limit allows, so any other item counted would break it
+    api_fit.add_module(type_id=eve_item_id, state=consts.ApiModuleState.active)
     api_fit.add_booster(type_id=eve_item_id)
     api_fit.set_character(type_id=eve_item_id)
     api_fit.add_drone(type_id=eve_item_id, state=consts.ApiMinionState.engaging)

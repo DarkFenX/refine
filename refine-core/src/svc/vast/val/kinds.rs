@@ -29,16 +29,16 @@ pub enum ValKind {
     /// items.
     ShipLimit,
     /// When an item has limit on how many items from its group can be fitted, and count of fitted
-    /// items exceeds that, this validation fails.
+    /// items exceeds that, this validation fails. Limit of 0 means no limit.
     MaxGroupFitted,
     /// When an item has limit on how many items from its group can be online, and count of online
-    /// items exceeds that, this validation fails.
+    /// items exceeds that, this validation fails. Limit of 0 means no limit.
     MaxGroupOnline,
     /// When an item has limit on how many items from its group can be active, and count of active
-    /// items exceeds that, this validation fails.
+    /// items exceeds that, this validation fails. Limit of 0 means no limit.
     MaxGroupActive,
     /// When an item has limit on how many items with the same type ID can be fitted, and count of
-    /// fitted items exceeds that, this validation fails.
+    /// fitted items exceeds that, this validation fails. Limit of 0 means no limit.
     MaxTypeFitted,
     /// Checks that structure items are not fit to a ship fit, and ship items are not fit to a
     /// structure fit. Type of fit is defined by its ship kind.
