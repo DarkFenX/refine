@@ -1,14 +1,5 @@
 use crate::ad::AState;
 
-const STATES: [RState; 6] = [
-    RState::Ghost,
-    RState::Disabled,
-    RState::Offline,
-    RState::Online,
-    RState::Active,
-    RState::Overload,
-];
-
 #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum RState {
     Ghost,
@@ -19,9 +10,17 @@ pub(crate) enum RState {
     Overload,
 }
 impl RState {
-    pub(crate) const COUNT: usize = STATES.len();
+    const ALL: [Self; std::mem::variant_count::<Self>()] = [
+        Self::Ghost,
+        Self::Disabled,
+        Self::Offline,
+        Self::Online,
+        Self::Active,
+        Self::Overload,
+    ];
+    pub(crate) const COUNT: usize = Self::ALL.len();
     pub(crate) fn above_up_to(low: Self, high: Self) -> &'static [Self] {
-        &STATES[low as usize + 1..=high as usize]
+        &Self::ALL[low as usize + 1..=high as usize]
     }
 }
 

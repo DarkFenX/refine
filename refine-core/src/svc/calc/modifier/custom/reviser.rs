@@ -10,7 +10,8 @@ pub(in crate::svc::calc) enum ItemAddRemoveReviser {
     MissileFlightTime,
 }
 impl ItemAddRemoveReviser {
-    pub(in crate::svc::calc) const ALL: [Self; 2] = [Self::AarPaste, Self::MissileFlightTime];
+    pub(in crate::svc::calc) const ALL: [Self; std::mem::variant_count::<Self>()] =
+        [Self::AarPaste, Self::MissileFlightTime];
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
