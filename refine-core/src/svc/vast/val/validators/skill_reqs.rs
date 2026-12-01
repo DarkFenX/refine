@@ -5,7 +5,7 @@ use crate::{
     svc::{SvcCtx, vast::VastFitData},
     ud::UItemId,
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -45,6 +45,12 @@ pub struct ValSrqSkillInfo {
     pub current_lvl: Option<SkillLevel>,
     /// Skill level required by the item.
     pub required_lvl: SkillLevel,
+}
+
+impl ValFailItemIterator for ValSrqFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.items.iter().map(|item| item.item_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

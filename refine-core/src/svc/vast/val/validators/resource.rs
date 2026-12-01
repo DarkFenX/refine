@@ -7,7 +7,7 @@ use crate::{
     svc::{Calc, SvcCtx, vast::VastFitData},
     ud::{UFit, UItemId},
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -39,6 +39,12 @@ pub struct ValResourceItemInfo {
     /// How much resource is used by the item.
     #[cfg_attr(feature = "serde", vec_map(value))]
     pub used: Value,
+}
+
+impl ValFailItemIterator for ValResourceFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.users.iter().map(|user| user.item_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

@@ -6,7 +6,7 @@ use crate::{
     svc::{SvcCtx, vast::VastFitData},
     ud::{UData, UFit, UFitId, UItemId, UShipKind},
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -53,6 +53,12 @@ impl ValShipKind {
             UShipKind::Structure => Self::Structure,
             UShipKind::Unknown => Self::Unknown,
         }
+    }
+}
+
+impl ValFailItemIterator for ValItemVsShipKindFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.items.iter().map(|item| item.item_id)
     }
 }
 

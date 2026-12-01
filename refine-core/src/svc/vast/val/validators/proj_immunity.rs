@@ -4,7 +4,7 @@ use crate::{
     svc::{AttrSpec, Calc, EffectSpec, SvcCtx, Vast, funcs::is_oattr_flag_set, vast::VastFitData},
     ud::{UItem, UItemId},
     util::{RMap, RMapRSet, RSet},
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -33,6 +33,12 @@ pub struct ValProjImmunityItemInfo {
     /// Projectee item IDs the projector can't be projected to.
     #[cfg_attr(feature = "serde", vec_map(value))]
     pub projectee_item_ids: Vec<ItemId>,
+}
+
+impl ValFailItemIterator for ValProjImmunityFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.items.iter().map(|item| item.item_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

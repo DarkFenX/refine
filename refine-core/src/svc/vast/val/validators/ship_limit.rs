@@ -5,7 +5,7 @@ use crate::{
     svc::{SvcCtx, vast::VastFitData},
     ud::{UData, UFit, UFitId, UItemId, UShip},
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -52,6 +52,12 @@ impl ValShipLimitItemInfo {
                 .map(|&item_grp_aid| ItemGrpId::from_aid(item_grp_aid))
                 .collect(),
         }
+    }
+}
+
+impl ValFailItemIterator for ValShipLimitFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.items.iter().map(|item| item.item_id)
     }
 }
 

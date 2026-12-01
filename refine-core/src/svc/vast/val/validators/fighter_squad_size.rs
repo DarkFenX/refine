@@ -5,7 +5,7 @@ use crate::{
     svc::{SvcCtx, vast::VastFitData},
     ud::UItemId,
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -33,6 +33,12 @@ pub struct ValFighterSquadSizeFighterInfo {
     pub size: CountNz,
     /// Max allowed squad size.
     pub max_size: CountNz,
+}
+
+impl ValFailItemIterator for ValFighterSquadSizeFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.fighters.iter().map(|fighter| fighter.fighter_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

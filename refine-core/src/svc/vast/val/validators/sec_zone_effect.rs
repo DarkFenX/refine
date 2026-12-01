@@ -4,7 +4,7 @@ use crate::{
     svc::{SvcCtx, vast::VastFitData},
     ud::{UData, UItemId},
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -46,6 +46,12 @@ pub struct ValEffectSecZoneEffectInfo {
     /// Security zones the effect can be used in.
     #[cfg_attr(feature = "serde", vec_map(value))]
     pub allowed_zones: Vec<SecZone>,
+}
+
+impl ValFailItemIterator for ValEffectSecZoneFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.items.iter().map(|item| item.item_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

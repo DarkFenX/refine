@@ -9,7 +9,7 @@ use crate::{
     },
     ud::UItemId,
     util::{RMap, RSet},
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -38,6 +38,12 @@ pub struct ValItemSecZoneItemInfo {
     /// Security zones the item can be used in.
     #[cfg_attr(feature = "serde", vec_map(value))]
     pub allowed_zones: Vec<SecZone>,
+}
+
+impl ValFailItemIterator for ValItemSecZoneFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.items.iter().map(|item| item.item_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

@@ -4,7 +4,7 @@ use crate::{
     svc::{EffectSpec, SvcCtx, vast::VastFitData},
     ud::UItemId,
     util::{RMap, RSet},
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -33,6 +33,12 @@ pub struct ValProjFilterItemInfo {
     /// Projectee item IDs the projector can't be projected to.
     #[cfg_attr(feature = "serde", vec_map(value))]
     pub projectee_item_ids: Vec<ItemId>,
+}
+
+impl ValFailItemIterator for ValProjFilterFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.items.iter().map(|item| item.item_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

@@ -5,7 +5,7 @@ use crate::{
     svc::{Calc, SvcCtx, vast::VastFitData},
     ud::{UItem, UItemId},
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -34,6 +34,12 @@ pub struct ValUnusableCapItemInfo {
     /// Cap amount this item takes per cycle.
     #[cfg_attr(feature = "serde", vec_map(value))]
     pub cap_use: PValue,
+}
+
+impl ValFailItemIterator for ValUnusableCapFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.items.iter().map(|item| item.item_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

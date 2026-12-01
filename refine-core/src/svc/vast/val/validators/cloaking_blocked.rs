@@ -3,7 +3,7 @@ use crate::{
     svc::{Calc, SvcCtx, funcs::is_oattr_flag_set, vast::VastFitData},
     ud::{UFit, UItemId},
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -14,6 +14,12 @@ use crate::{
 pub struct ValCloakingBlockedFail {
     /// Cloaks which are active, but their activation is blocked by something.
     pub module_ids: Vec<ItemId>,
+}
+
+impl ValFailItemIterator for ValCloakingBlockedFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.module_ids.iter().copied()
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

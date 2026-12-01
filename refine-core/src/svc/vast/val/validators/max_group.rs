@@ -1,3 +1,5 @@
+use itertools::Itertools;
+
 use crate::{
     Count, ItemGrpId, ItemId,
     ad::AItemGrpId,
@@ -5,7 +7,7 @@ use crate::{
     svc::{Calc, SvcCtx, vast::VastFitData},
     ud::UItemId,
     util::{RMapRMap, RSet},
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -51,6 +53,16 @@ pub struct ValMaxGroupItemInfo {
     /// Max count of items in the group for this item not to fail the validation.
     #[cfg_attr(feature = "serde", vec_map(value))]
     pub limit: Count,
+}
+
+impl ValFailItemIterator for ValMaxGroupFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.groups
+            .iter()
+            .flat_map(|group| group.items.iter().map(|item| item.item_id))
+            .collect_vec()
+            .into_iter()
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

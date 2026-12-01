@@ -4,7 +4,7 @@ pub use rc::val::{
     ValActivationBlockedFail, ValCapitalModFail, ValCapitalModInfo, ValChargeGroupChargeInfo, ValChargeGroupFail,
     ValChargeSizeChargeInfo, ValChargeSizeFail, ValChargeVolumeChargeInfo, ValChargeVolumeFail, ValCloakingBlockedFail,
     ValDroneGroupFail, ValDroneGroupInfo, ValEffectSecZoneEffectInfo, ValEffectSecZoneFail, ValEffectSecZoneItemInfo,
-    ValEffectStopperFail, ValEffectStopperItemInfo, ValEnabled, ValFighterSquadSizeFail,
+    ValEffectStopperFail, ValEffectStopperItemInfo, ValEnabled, ValFailItemIterator, ValFighterSquadSizeFail,
     ValFighterSquadSizeFighterInfo, ValItemKindFail, ValItemKindItemInfo, ValItemSecZoneFail, ValItemSecZoneItemInfo,
     ValItemVsShipKindFail, ValItemVsShipKindItemInfo, ValKind, ValMaxGroupFail, ValMaxGroupGroupInfo,
     ValMaxGroupItemInfo, ValMaxTypeFail, ValMaxTypeItemInfo, ValMaxTypeTypeInfo, ValModuleStateFail,

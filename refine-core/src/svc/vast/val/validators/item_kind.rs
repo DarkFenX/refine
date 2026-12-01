@@ -5,7 +5,7 @@ use crate::{
     svc::{SvcCtx, vast::VastFitData},
     ud::{UItemId, UModule},
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -33,6 +33,12 @@ pub struct ValItemKindItemInfo {
     pub kind: Option<DetectedItemKind>,
     /// Expected item kind for position it was put in.
     pub expected_kind: DetectedItemKind,
+}
+
+impl ValFailItemIterator for ValItemKindFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.item_kinds.iter().map(|item| item.item_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

@@ -7,7 +7,7 @@ use crate::{
     svc::{SvcCtx, vast::VastFitData},
     ud::UItemId,
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -36,6 +36,12 @@ pub struct ValDroneGroupInfo {
     pub drone_id: ItemId,
     #[cfg_attr(feature = "serde", vec_map(value))]
     pub group_id: ItemGrpId,
+}
+
+impl ValFailItemIterator for ValDroneGroupFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.drone_groups.iter().map(|drone| drone.drone_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

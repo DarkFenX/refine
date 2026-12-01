@@ -3,7 +3,7 @@ use crate::{
     svc::{SvcCtx, vast::VastFitData},
     ud::{UData, UFit, UItemId, UShip},
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -32,6 +32,12 @@ pub struct ValRigSizeItemInfo {
     /// Size of the rig.
     #[cfg_attr(feature = "serde", vec_map(value))]
     pub size: Option<Value>,
+}
+
+impl ValFailItemIterator for ValRigSizeFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.rig_sizes.iter().map(|rig| rig.rig_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

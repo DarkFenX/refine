@@ -3,7 +3,7 @@ use crate::{
     svc::{Calc, SvcCtx, funcs::is_attr_flag_set, vast::VastFitData},
     ud::UItemId,
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -14,6 +14,12 @@ use crate::{
 pub struct ValActivationBlockedFail {
     /// Modules which are active, but their activation is blocked by something.
     pub module_ids: Vec<ItemId>,
+}
+
+impl ValFailItemIterator for ValActivationBlockedFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.module_ids.iter().copied()
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

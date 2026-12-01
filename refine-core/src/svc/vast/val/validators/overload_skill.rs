@@ -6,7 +6,7 @@ use crate::{
     svc::{SvcCtx, vast::VastFitData},
     ud::{UFit, UItemId},
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -36,6 +36,12 @@ pub struct ValOverloadSkillItemInfo {
     /// Level of the Thermodynamics skill it needs to be overloadable.
     #[cfg_attr(feature = "serde", vec_map(value))]
     pub level_req: SkillLevel,
+}
+
+impl ValFailItemIterator for ValOverloadSkillFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.module_reqs.iter().map(|module| module.item_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

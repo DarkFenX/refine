@@ -4,7 +4,7 @@ use crate::{
     svc::{SvcCtx, vast::VastFitData},
     ud::{UFit, UItemId, UShip},
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -16,6 +16,12 @@ use crate::{
 pub struct ValShipStanceFail {
     /// Stance item ID.
     pub stance_item_id: ItemId,
+}
+
+impl ValFailItemIterator for ValShipStanceFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        std::iter::once(self.stance_item_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

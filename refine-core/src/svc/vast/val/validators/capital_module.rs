@@ -7,7 +7,7 @@ use crate::{
     svc::{SvcCtx, vast::VastFitData},
     ud::{UItemId, UShip},
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -35,6 +35,12 @@ pub struct ValCapitalModInfo {
     pub module_id: ItemId,
     #[cfg_attr(feature = "serde", vec_map(value))]
     pub volume: PValue,
+}
+
+impl ValFailItemIterator for ValCapitalModFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.module_volumes.iter().map(|module| module.module_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

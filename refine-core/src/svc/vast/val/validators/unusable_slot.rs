@@ -9,7 +9,7 @@ use crate::{
     },
     ud::{UFit, UItemId},
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -22,6 +22,12 @@ pub struct ValUnusableSlotFail {
     pub max: Option<Count>,
     /// IDs of items which would attempt to take those slots if you used them.
     pub users: Vec<ItemId>,
+}
+
+impl ValFailItemIterator for ValUnusableSlotFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.users.iter().copied()
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

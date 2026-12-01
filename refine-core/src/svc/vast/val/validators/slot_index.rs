@@ -5,7 +5,7 @@ use crate::{
     svc::{SvcCtx, vast::VastFitData},
     ud::UItemId,
     util::{RMapRSet, RSet},
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -34,6 +34,16 @@ pub struct ValSlotIndexSlotInfo {
     /// Multiple items attempting to use one slot.
     #[cfg_attr(feature = "serde", vec_map(value))]
     pub item_ids: Vec<ItemId>,
+}
+
+impl ValFailItemIterator for ValSlotIndexFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.slot_users
+            .iter()
+            .flat_map(|slot| slot.item_ids.iter().copied())
+            .collect_vec()
+            .into_iter()
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

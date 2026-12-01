@@ -1,9 +1,11 @@
+use itertools::Itertools;
+
 use crate::{
     Count, ItemId, ItemTypeId,
     svc::{SvcCtx, vast::VastFitData},
     ud::UItemId,
     util::{RMap, RSet},
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -49,6 +51,16 @@ pub struct ValMaxTypeItemInfo {
     /// Max count of items of the same type ID this item allows to have.
     #[cfg_attr(feature = "serde", vec_map(value))]
     pub limit: Count,
+}
+
+impl ValFailItemIterator for ValMaxTypeFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.item_types
+            .iter()
+            .flat_map(|item_type| item_type.items.iter().map(|item| item.item_id))
+            .collect_vec()
+            .into_iter()
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

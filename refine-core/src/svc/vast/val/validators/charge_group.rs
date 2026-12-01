@@ -4,7 +4,7 @@ use crate::{
     svc::{SvcCtx, vast::VastFitData},
     ud::UItemId,
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -34,6 +34,12 @@ pub struct ValChargeGroupChargeInfo {
     pub charge_group_id: ItemGrpId,
     /// Group IDs allowed by containing module.
     pub allowed_group_ids: Vec<ItemGrpId>,
+}
+
+impl ValFailItemIterator for ValChargeGroupFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.charges.iter().map(|charge| charge.charge_item_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

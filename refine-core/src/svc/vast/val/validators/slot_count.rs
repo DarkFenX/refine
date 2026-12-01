@@ -9,7 +9,7 @@ use crate::{
     },
     ud::{UFit, UItemId, UItemVec},
     util::{RMap, RSet},
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -25,6 +25,12 @@ pub struct ValSlotCountFail {
     /// Items which fail the validation. For unordered containers - all items, for ordered
     /// containers - only those which go past the slot limit.
     pub users: Vec<ItemId>,
+}
+
+impl ValFailItemIterator for ValSlotCountFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.users.iter().copied()
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

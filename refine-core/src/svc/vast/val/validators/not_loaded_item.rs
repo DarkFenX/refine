@@ -5,7 +5,7 @@ use crate::{
     svc::{SvcCtx, Vast, vast::VastFitData},
     ud::UItemId,
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -16,6 +16,12 @@ use crate::{
 pub struct ValNotLoadedItemFail {
     /// Items which couldn't be loaded from current sol data source.
     pub item_ids: Vec<ItemId>,
+}
+
+impl ValFailItemIterator for ValNotLoadedItemFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.item_ids.iter().copied()
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

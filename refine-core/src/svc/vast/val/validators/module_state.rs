@@ -5,7 +5,7 @@ use crate::{
     svc::{SvcCtx, vast::VastFitData},
     ud::UItemId,
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -33,6 +33,12 @@ pub struct ValModuleStateModuleInfo {
     pub state: ModuleState,
     /// Highest state this module can be in.
     pub max_state: ModuleState,
+}
+
+impl ValFailItemIterator for ValModuleStateFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.modules.iter().map(|module| module.module_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
