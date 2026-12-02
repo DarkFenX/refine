@@ -288,6 +288,8 @@ pub(in crate::svc::vast::stats::dmg) struct AppliedBreacherAccum {
     data: RMap<AppliedBreacherData, Count>,
     crit_options: StatCritOptions,
     projectee_uid: UItemId,
+    // Read when the first breacher is added
+    projectee_hp: Option<PValue>,
 }
 impl AppliedBreacherAccum {
     pub(in crate::svc::vast::stats::dmg) fn new(crit_options: StatCritOptions, projectee_uid: UItemId) -> Self {
@@ -295,6 +297,7 @@ impl AppliedBreacherAccum {
             data: RMap::new(),
             crit_options,
             projectee_uid,
+            projectee_hp: None,
         }
     }
     fn get_dmg_for_tick_range(&self, tick_range: TickRange) -> PValue {
@@ -327,22 +330,24 @@ impl BreacherAccum for AppliedBreacherAccum {
             return;
         };
         // Applied output against target HP
-        let projectee_hp = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_extra(
-            ctx,
-            projectee_uid,
-            ctx.ac().shield_capacity,
-            Value::ZERO,
-        )) + PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_extra(
-            ctx,
-            projectee_uid,
-            ctx.ac().armor_hp,
-            Value::ZERO,
-        )) + PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_extra(
-            ctx,
-            projectee_uid,
-            ctx.ac().hp,
-            Value::ZERO,
-        ));
+        let projectee_hp = *self.projectee_hp.get_or_insert_with(|| {
+            PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_extra(
+                ctx,
+                projectee_uid,
+                ctx.ac().shield_capacity,
+                Value::ZERO,
+            )) + PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_extra(
+                ctx,
+                projectee_uid,
+                ctx.ac().armor_hp,
+                Value::ZERO,
+            )) + PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_extra(
+                ctx,
+                projectee_uid,
+                ctx.ac().hp,
+                Value::ZERO,
+            ))
+        });
         let mut applied = output
             .get_instance()
             .absolute_max
