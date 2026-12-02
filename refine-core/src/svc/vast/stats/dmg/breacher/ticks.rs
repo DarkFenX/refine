@@ -110,6 +110,8 @@ impl AbtCycleSimple {
         if self.cycle_dmg == Count::ZERO {
             return TickRange::NEVER;
         }
+        // The first cycle whose damage ticks are not over by the tick. For a tick in the gap of a
+        // cycle it is the next one
         let first_dmg_end = self.initial_delay + self.cycle_dmg;
         let cycle_index = match tick < first_dmg_end {
             true => Count::ZERO,
@@ -156,7 +158,8 @@ impl AbtCycleComplex {
         }
         let p1_total_ticks = self.cycle_p1_total * self.cycle_p1_repeats;
         let loop_total_ticks = p1_total_ticks + self.cycle_p2_total;
-        // Start of the loop the tick belongs to, and position of the tick within it
+        // Start of the loop the tick belongs to, and position of the tick within it. Ticks of the
+        // delay are taken as the start of the first loop
         let (mut loop_start, loop_tick) = match tick > self.initial_delay {
             true => {
                 let loop_tick = (tick - self.initial_delay) % loop_total_ticks;
@@ -166,6 +169,9 @@ impl AbtCycleComplex {
         };
         // Part 1 - limited
         if p1_has_dmg {
+            // The first cycle of the part whose damage ticks are not over by the tick, found the
+            // same way as for the simple cycle. If the part has no such cycle, the tick is past all
+            // its damage
             let cycle_index = match loop_tick < self.cycle_p1_dmg {
                 true => Count::ZERO,
                 false => (loop_tick - self.cycle_p1_dmg) / self.cycle_p1_total + Count::ONE,
@@ -178,7 +184,8 @@ impl AbtCycleComplex {
                 };
             }
         }
-        // Part 2 - single
+        // Part 2 - single. Its damage ticks start right after the cycles of part 1, and the range
+        // is theirs unless they are over by the tick too
         if p2_has_dmg && loop_tick < p1_total_ticks + self.cycle_p2_dmg {
             let p2_start = loop_start + p1_total_ticks;
             return TickRange {

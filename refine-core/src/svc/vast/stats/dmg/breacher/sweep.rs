@@ -26,18 +26,38 @@ impl<'a, const N: usize> BreacherSweep<'a, N> {
                 .collect_vec(),
         }
     }
-    /// For each value, sum of the highest one over ticks of the range.
-    pub(super) fn get_dmg_sums(self, tick_range: TickRange) -> [PValue; N] {
-        self.get_dmg_sums_with(|sweep| sweep.add_max_ticks(tick_range))
+    /// For each value, sum of the highest one over ticks of one loop of the breachers, and count
+    /// of those ticks. A loop longer than the limit is cut to it.
+    pub(super) fn get_loop_dmg_sums(self, tick_limit: Count) -> ([PValue; N], Count) {
+        let loop_tick_count = self.get_loop_tick_count().min(tick_limit);
+        let max_delay_tick = self.get_max_delay_tick();
+        let loop_range = TickRange {
+            start: max_delay_tick,
+            end: max_delay_tick + loop_tick_count,
+        };
+        let dmg_sums = self.get_dmg_sums_with(|sweep| sweep.add_max_ticks(loop_range));
+        (dmg_sums, loop_tick_count)
     }
     /// For each value, sum of the highest one over all the ticks before the stop tick.
-    pub(super) fn get_dmg_sums_until(
-        self,
-        stop_tick: Count,
-        max_delay_tick: Count,
-        loop_tick_count: Count,
-    ) -> [PValue; N] {
+    pub(super) fn get_dmg_sums_until(self, stop_tick: Count) -> [PValue; N] {
+        let loop_tick_count = self.get_loop_tick_count();
+        let max_delay_tick = self.get_max_delay_tick();
         self.get_dmg_sums_with(|sweep| sweep.add_max_ticks_until(stop_tick, max_delay_tick, loop_tick_count))
+    }
+    // Once the longest starting delay is over, breachers repeat what they do with this period
+    fn get_loop_tick_count(&self) -> Count {
+        self.tracked
+            .iter()
+            .map(|v| v.breacher.ticks.get_loop_len())
+            .reduce(Count::lcm_saturating)
+            .unwrap_or(Count::ONE)
+    }
+    fn get_max_delay_tick(&self) -> Count {
+        self.tracked
+            .iter()
+            .map(|v| v.breacher.ticks.get_initial_delay())
+            .max()
+            .unwrap_or(Count::ZERO)
     }
     fn get_dmg_sums_with<F>(mut self, count_ticks: F) -> [PValue; N]
     where

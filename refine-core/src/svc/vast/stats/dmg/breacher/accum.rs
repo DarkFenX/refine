@@ -19,7 +19,7 @@ use super::{
     conv::cseq_to_ticks,
     shared::{duration_to_ticks_floor, ticks_to_duration},
     sweep::BreacherSweep,
-    ticks::{AggrBreacherTicks, TickRange},
+    ticks::AggrBreacherTicks,
 };
 use crate::{
     Count, PValue, Value,
@@ -302,18 +302,7 @@ fn get_dps<const N: usize>(breachers: &[BreacherData<N>]) -> [PValue; N] {
     // General solution is go tick-to-tick until items are looped, pick max for each tick, and
     // then calculate average. Total count of ticks we consider is limited by 1 day to avoid
     // excessively cpu-heavy configurations
-    let loop_tick_count = breachers
-        .iter()
-        .map(|v| v.ticks.get_loop_len())
-        .reduce(Count::lcm_saturating)
-        .unwrap()
-        .min(TICKS_LIMIT);
-    let max_delay_tick = breachers.iter().map(|v| v.ticks.get_initial_delay()).max().unwrap();
-    let loop_range = TickRange {
-        start: max_delay_tick,
-        end: max_delay_tick + loop_tick_count,
-    };
-    let loop_dmg_sums = BreacherSweep::new(breachers).get_dmg_sums(loop_range);
+    let (loop_dmg_sums, loop_tick_count) = BreacherSweep::new(breachers).get_loop_dmg_sums(TICKS_LIMIT);
     loop_dmg_sums.map(|v| v / loop_tick_count.into_pvalue() * PValue::SERVER_TICK_HZ)
 }
 
@@ -333,14 +322,7 @@ fn get_dps_by_time<const N: usize>(breachers: &[BreacherData<N>], time: PValue) 
     }) {
         return max_values.map(|v| v * stop_tick.into_pvalue() / time);
     }
-    // How many ticks does a loop take
-    let loop_tick_count = breachers
-        .iter()
-        .map(|v| v.ticks.get_loop_len())
-        .reduce(Count::lcm_saturating)
-        .unwrap();
-    let max_delay_tick = breachers.iter().map(|v| v.ticks.get_initial_delay()).max().unwrap();
-    let dmg_sums = BreacherSweep::new(breachers).get_dmg_sums_until(stop_tick, max_delay_tick, loop_tick_count);
+    let dmg_sums = BreacherSweep::new(breachers).get_dmg_sums_until(stop_tick);
     dmg_sums.map(|v| v / time)
 }
 
