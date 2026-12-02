@@ -106,7 +106,7 @@ impl RegularBreacherAccum {
     where
         F: Fn(&mut [TrackedBreacher<BreacherData>]),
     {
-        let mut breachers = TrackedBreacher::track(breachers.iter().map(|v| (v, &v.ticks)));
+        let mut breachers = TrackedBreacher::track(breachers);
         sort_tracked(&mut breachers, |v| v.absolute_max);
         count_ticks(&mut breachers);
         let dmg_abs = breachers
@@ -316,7 +316,7 @@ impl AppliedBreacherAccum {
     where
         F: Fn(&mut [TrackedBreacher<AppliedBreacherData>]),
     {
-        let mut breachers = TrackedBreacher::track(breachers.iter().map(|v| (v, &v.ticks)));
+        let mut breachers = TrackedBreacher::track(breachers);
         sort_tracked(&mut breachers, |v| v.dmg);
         count_ticks(&mut breachers);
         breachers
@@ -582,21 +582,26 @@ where
 
 struct TrackedBreacher<'a, T> {
     breacher: &'a T,
-    ticks: &'a AggrBreacherTicks,
+    // What breachers are sorted by, kept here so that a comparison does not go to the breachers:
+    // the value of the current order, and length of the longest damage range
+    value: PValue,
+    max_dmg_range_len: Count,
     // The one the tick the breacher was last checked on belongs to, or the first one after it
     dmg_range: TickRange,
     // Count of ticks on which the breacher is the strongest of those which deal damage
     max_ticks: Count,
 }
-impl<'a, T> TrackedBreacher<'a, T> {
-    fn track<I>(breachers: I) -> Vec<Self>
-    where
-        I: Iterator<Item = (&'a T, &'a AggrBreacherTicks)>,
-    {
+impl<'a, T> TrackedBreacher<'a, T>
+where
+    T: TickedBreacher,
+{
+    fn track(breachers: &'a [T]) -> Vec<Self> {
         breachers
-            .map(|(breacher, ticks)| Self {
+            .iter()
+            .map(|breacher| Self {
                 breacher,
-                ticks,
+                value: PValue::ZERO,
+                max_dmg_range_len: breacher.get_ticks().get_max_dmg_range_len(),
                 dmg_range: TickRange::PAST,
                 max_ticks: Count::ZERO,
             })
@@ -612,20 +617,24 @@ fn sort_tracked<T, F>(breachers: &mut [TrackedBreacher<T>], get_value: F)
 where
     F: Fn(&T) -> PValue,
 {
-    // Of equally strong breachers, those which deal damage for longer without a break go first,
-    // to have less segments
-    breachers.sort_unstable_by_key(|v| Reverse((get_value(v.breacher), v.ticks.get_max_dmg_range_len())));
     for tracked in breachers.iter_mut() {
+        tracked.value = get_value(tracked.breacher);
         tracked.dmg_range = TickRange::PAST;
         tracked.max_ticks = Count::ZERO;
     }
+    // Of equally strong breachers, those which deal damage for longer without a break go first,
+    // to have less segments
+    breachers.sort_unstable_by_key(|v| Reverse((v.value, v.max_dmg_range_len)));
 }
 
 /// For each of sorted breachers count ticks of the range, on which it is the strongest of the
 /// breachers which deal damage, and add the count to what the breacher has.
 ///
 /// Tick ranges passed between sorts should go one after another.
-fn add_max_ticks<T>(breachers: &mut [TrackedBreacher<T>], tick_range: TickRange) {
+fn add_max_ticks<T>(breachers: &mut [TrackedBreacher<T>], tick_range: TickRange)
+where
+    T: TickedBreacher,
+{
     let mut tick = tick_range.start;
     while tick < tick_range.end {
         // The strongest breacher which deals damage on the tick stays the strongest one until it
@@ -634,7 +643,7 @@ fn add_max_ticks<T>(breachers: &mut [TrackedBreacher<T>], tick_range: TickRange)
         let mut segment_end = tick_range.end;
         for tracked in breachers.iter_mut() {
             if tracked.dmg_range.end <= tick {
-                tracked.dmg_range = tracked.ticks.get_dmg_range(tick);
+                tracked.dmg_range = tracked.breacher.get_ticks().get_dmg_range(tick);
             }
             if tracked.dmg_range.start <= tick {
                 segment_end = segment_end.min(tracked.dmg_range.end);
@@ -654,7 +663,9 @@ fn add_max_ticks_until<T>(
     stop_tick: Count,
     max_delay_tick: Count,
     loop_tick_count: Count,
-) {
+) where
+    T: TickedBreacher,
+{
     // Loops start only after longest starting delay is done
     let full_loops = match stop_tick > max_delay_tick {
         true => (stop_tick - max_delay_tick) / loop_tick_count,
