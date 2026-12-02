@@ -29,7 +29,9 @@ impl<'sol> Fit<'sol> {
     /// one after another, up to the max count. Count equal to the max count means the fit can
     /// take at least that many.
     ///
-    /// Charges are not counted: a charge which fits into any module of the fit has count of 1.
+    /// Implants, boosters and subsystems are not counted, their count is 1 when the fit stays valid
+    /// with one. Charges are not counted either: a charge which fits into any module of the fit has
+    /// count of 1.
     pub fn try_items(
         &mut self,
         type_ids: &[ItemTypeId],
@@ -78,7 +80,7 @@ impl SolCore {
                 DetectedItemKind::Booster => self.try_item(
                     fit_uid,
                     val_options,
-                    max_count,
+                    Count::ONE,
                     &mut added_uids,
                     |sol| Some(sol.internal_add_booster(fit_uid, *type_aid)),
                     SolCore::internal_remove_booster,
@@ -106,7 +108,7 @@ impl SolCore {
                 DetectedItemKind::Implant => self.try_item(
                     fit_uid,
                     val_options,
-                    max_count,
+                    Count::ONE,
                     &mut added_uids,
                     |sol| Some(sol.internal_add_implant(fit_uid, *type_aid)),
                     SolCore::internal_remove_implant,
@@ -184,7 +186,7 @@ impl SolCore {
                 DetectedItemKind::Subsystem => self.try_item(
                     fit_uid,
                     val_options,
-                    max_count,
+                    Count::ONE,
                     &mut added_uids,
                     |sol| Some(sol.internal_add_subsystem(fit_uid, *type_aid)),
                     SolCore::internal_remove_subsystem,
