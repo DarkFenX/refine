@@ -9,7 +9,7 @@
 // They are two different entities exactly because it is impossible to build the second one
 // (accurate solution) on top of the first one (approximate solution).
 
-use std::cmp::Reverse;
+use std::{cmp::Reverse, iter::once};
 
 use itertools::Itertools;
 
@@ -74,10 +74,24 @@ struct BreacherData {
     ticks: AggrBreacherTicks,
 }
 impl BreacherData {
+    fn covers_abs(&self, other: &Self) -> bool {
+        self.absolute_max >= other.absolute_max && self.ticks.covers(&other.ticks)
+    }
+    fn covers_rel(&self, other: &Self) -> bool {
+        self.relative_max >= other.relative_max && self.ticks.covers(&other.ticks)
+    }
     fn dominates(&self, other: &Self) -> bool {
         self.absolute_max >= other.absolute_max
             && self.relative_max >= other.relative_max
             && self.ticks.covers(&other.ticks)
+    }
+    // Each limit of the breacher is covered by some of the others, not necessarily by the same
+    // one, so it never sets either maximum
+    fn is_dominated<'a, O>(&self, mut others: O) -> bool
+    where
+        O: Iterator<Item = &'a Self> + Clone,
+    {
+        others.clone().any(|other| other.covers_abs(self)) && others.any(|other| other.covers_rel(self))
     }
 }
 
@@ -134,16 +148,33 @@ impl BreacherAccum for RegularBreacherAccum {
             relative_max: output.get_instance().relative_max,
             ticks,
         };
-        // Duplicates are left out, and so are breachers which never set the maximum, which keeps
+        // Breachers which never set a maximum are left out, duplicates among them, which keeps
         // the common loop short
-        if self
-            .data
-            .iter()
-            .any(|other| *other == accum_entry || other.dominates(&accum_entry))
-        {
+        if self.data.iter().any(|other| other.dominates(&accum_entry)) {
+            return;
+        }
+        // With more breachers, limits of one can be covered by two others, one limit each
+        if self.data.len() >= 2 && accum_entry.is_dominated(self.data.iter()) {
             return;
         }
         self.data.retain(|other| !accum_entry.dominates(other));
+        // Recorded breachers which the new one and another one cover together are removed one at
+        // a time, each checked against those which remain, since two breachers can cover each
+        // other
+        let mut i = 0;
+        while self.data.len() >= 2 && i < self.data.len() {
+            let other = self.data[i];
+            let dominated = (accum_entry.covers_abs(&other) || accum_entry.covers_rel(&other)) && {
+                let rest = self.data[..i].iter().chain(&self.data[i + 1..]);
+                other.is_dominated(rest.chain(once(&accum_entry)))
+            };
+            match dominated {
+                true => {
+                    self.data.remove(i);
+                }
+                false => i += 1,
+            }
+        }
         self.data.push(accum_entry);
     }
     fn get_dps(&self) -> StatDmgEntryBreacher {
@@ -388,13 +419,9 @@ impl BreacherAccum for AppliedBreacherAccum {
             return;
         };
         let accum_entry = AppliedBreacherData { dmg: applied, ticks };
-        // Duplicates are left out, and so are breachers which never set the maximum, which keeps
+        // Breachers which never set the maximum are left out, duplicates among them, which keeps
         // the common loop short
-        if self
-            .data
-            .iter()
-            .any(|other| *other == accum_entry || other.dominates(&accum_entry))
-        {
+        if self.data.iter().any(|other| other.dominates(&accum_entry)) {
             return;
         }
         self.data.retain(|other| !accum_entry.dominates(other));

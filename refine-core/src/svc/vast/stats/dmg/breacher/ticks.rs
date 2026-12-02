@@ -53,11 +53,12 @@ impl AggrBreacherTicks {
     }
     /// Checks if every damage tick of the other breacher is a damage tick of this one too.
     ///
-    /// Only breachers which never stop dealing damage after they start are recognized.
+    /// Only breachers which never stop dealing damage after they start, and breachers with the
+    /// same ticks are recognized.
     pub(super) fn covers(&self, other: &Self) -> bool {
         match self {
             Self::Infinite(inner) => inner.initial_delay <= other.get_initial_delay(),
-            _ => false,
+            _ => self == other,
         }
     }
     /// Returns damage range (range where damage occurs every tick) the tick belongs to, or the
