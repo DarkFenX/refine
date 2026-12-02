@@ -17,9 +17,6 @@ impl TickRange {
         start: Count::MAX,
         end: Count::MAX,
     };
-    pub(super) fn is_empty(&self) -> bool {
-        self.start >= self.end
-    }
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash)]
@@ -41,6 +38,13 @@ impl AggrBreacherTicks {
             Self::Infinite(inner) => inner.get_loop_len(),
             Self::CycleSimple(inner) => inner.get_loop_len(),
             Self::CycleComplex(inner) => inner.get_loop_len(),
+        }
+    }
+    /// Checks if damage occurs on every tick, from the very first one.
+    pub(super) fn is_permanent(&self) -> bool {
+        match self {
+            Self::Infinite(inner) => inner.initial_delay == Count::ZERO,
+            _ => false,
         }
     }
     /// Returns length of the longest damage range (range where damage occurs every tick).

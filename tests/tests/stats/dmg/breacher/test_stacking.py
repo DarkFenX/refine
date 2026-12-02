@@ -49,6 +49,48 @@ def test_simple(client, consts):
     assert api_src_fit_dmg_stats_applied.volley.breacher == approx(600)
 
 
+def test_simple_time(client, consts):
+    # Best relative/absolute breachers apply their damage on every tick, with time passed as well
+    eve_basic_info = setup_dmg_basics(client=client, consts=consts)
+    eve_module_id = make_eve_launcher(
+        client=client, basic_info=eve_basic_info, capacity=25, cycle_time=10000, reload_time=30000)
+    eve_charge1_id = make_eve_breacher(
+        client=client, basic_info=eve_basic_info, dmg_abs=750, dmg_rel=0.8, dmg_duration=60000, volume=0.5,
+        speed=3000, flight_time=4000, mass=1000, agility=8)
+    eve_charge2_id = make_eve_breacher(
+        client=client, basic_info=eve_basic_info, dmg_abs=600, dmg_rel=1, dmg_duration=60000, volume=0.5,
+        speed=3000, flight_time=4000, mass=1000, agility=8)
+    eve_tgt_ship_id = make_eve_ship(
+        client=client, basic_info=eve_basic_info,
+        hps=(0, 0, 75000), breach_resist=1,
+        radius=3000, speed=1000, sig_radius=40)
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_src_fit = api_sol.create_fit()
+    api_src_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.active, charge_type_id=eve_charge1_id)
+    api_src_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.active, charge_type_id=eve_charge2_id)
+    api_tgt_fit = api_sol.create_fit()
+    api_tgt_ship = api_tgt_fit.set_ship(type_id=eve_tgt_ship_id)
+    # Verification - 100 damage ticks during 99.9 seconds
+    api_src_fit_stats = api_src_fit.get_stats(options=FitStatsOptions(dmg=[
+        StatsOptionFitDmg(time=StatTime.sim(time=99.9)),
+        StatsOptionFitDmg(time=StatTime.sim(time=99.9), projectee_item_id=api_tgt_ship.id)]))
+    api_src_fit_dmg_stats_raw, api_src_fit_dmg_stats_applied = api_src_fit_stats.dmg
+    assert api_src_fit_dmg_stats_raw.dps.breacher == [approx(750.750751), approx(0.01001001)]
+    assert api_src_fit_dmg_stats_raw.volley.breacher == [approx(750), approx(0.01)]
+    assert api_src_fit_dmg_stats_applied.dps.breacher == approx(600.600601)
+    assert api_src_fit_dmg_stats_applied.volley.breacher == approx(600)
+    # Verification - a time long enough for launchers to reload
+    api_src_fit_stats = api_src_fit.get_stats(options=FitStatsOptions(dmg=[
+        StatsOptionFitDmg(time=StatTime.sim(time=1999.9)),
+        StatsOptionFitDmg(time=StatTime.sim(time=1999.9), projectee_item_id=api_tgt_ship.id)]))
+    api_src_fit_dmg_stats_raw, api_src_fit_dmg_stats_applied = api_src_fit_stats.dmg
+    assert api_src_fit_dmg_stats_raw.dps.breacher == [approx(750.037502), approx(0.0100005)]
+    assert api_src_fit_dmg_stats_raw.volley.breacher == [approx(750), approx(0.01)]
+    assert api_src_fit_dmg_stats_applied.dps.breacher == approx(600.030002)
+    assert api_src_fit_dmg_stats_applied.volley.breacher == approx(600)
+
+
 def test_reload_gap_realistic(client, consts):
     # Realistic case of 2 Tholoses - one with higher DPS and bad duration skill, and another with
     # permanently applied breacher with worse DPS

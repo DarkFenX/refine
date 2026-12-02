@@ -101,19 +101,22 @@ impl RegularBreacherAccum {
             data: BreacherGroups::new(),
         }
     }
-    fn get_dmg_for_tick_range(breachers: &[BreacherData], tick_range: TickRange) -> (PValue, PValue) {
-        if tick_range.is_empty() {
-            return (PValue::ZERO, PValue::ZERO);
-        }
+    // Sums of the highest absolute and relative values over ticks the function counts
+    fn get_dmg_sums<F>(breachers: &[BreacherData], count_ticks: F) -> (PValue, PValue)
+    where
+        F: Fn(&mut [TrackedBreacher<BreacherData>]),
+    {
         let mut breachers = TrackedBreacher::track(breachers.iter().map(|v| (v, &v.ticks)));
-        count_max_ticks(&mut breachers, tick_range, |v| v.absolute_max);
+        sort_tracked(&mut breachers, |v| v.absolute_max);
+        count_ticks(&mut breachers);
         let dmg_abs = breachers
             .iter()
             .map(|v| v.breacher.absolute_max * v.max_ticks.into_pvalue())
             .sum();
         // Ticks are counted again only if the order by relative value is different
         if !breachers.is_sorted_by(|a, b| a.breacher.relative_max >= b.breacher.relative_max) {
-            count_max_ticks(&mut breachers, tick_range, |v| v.relative_max.into_pvalue());
+            sort_tracked(&mut breachers, |v| v.relative_max.into_pvalue());
+            count_ticks(&mut breachers);
         }
         let dmg_rel = breachers
             .iter()
@@ -194,28 +197,41 @@ impl BreacherAccum for RegularBreacherAccum {
             .unwrap()
             .min(TICKS_LIMIT);
         let max_delay_tick = breachers.iter().map(|v| v.ticks.get_initial_delay()).max().unwrap();
-        let (loop_dmg_abs, loop_dmg_rel) = Self::get_dmg_for_tick_range(
-            breachers,
-            TickRange {
-                start: max_delay_tick,
-                end: max_delay_tick + loop_tick_count,
-            },
-        );
+        let loop_range = TickRange {
+            start: max_delay_tick,
+            end: max_delay_tick + loop_tick_count,
+        };
+        let (loop_dmg_abs, loop_dmg_rel) = Self::get_dmg_sums(breachers, |tracked| add_max_ticks(tracked, loop_range));
         StatDmgEntryBreacher {
             absolute_max: loop_dmg_abs / loop_tick_count.into_pvalue() * PValue::SERVER_TICK_HZ,
             relative_max: loop_dmg_rel / loop_tick_count.into_pvalue() * PValue::SERVER_TICK_HZ,
         }
     }
     fn get_dps_by_time(breachers: &[BreacherData], time: PValue) -> StatDmgEntryBreacher {
-        let mut dmg = StatDmgEntryBreacher {
-            absolute_max: PValue::ZERO,
-            relative_max: PValue::ZERO,
-        };
         if breachers.is_empty() {
-            return dmg;
+            return StatDmgEntryBreacher {
+                absolute_max: PValue::ZERO,
+                relative_max: PValue::ZERO,
+            };
         };
         // The tick after the last tick which should be included in stats
         let stop_tick = duration_to_ticks_floor(time) + Count::ONE;
+        let max_dmg_abs = breachers.iter().map(|v| v.absolute_max).max().unwrap();
+        let max_dmg_rel = breachers.iter().map(|v| v.relative_max).max().unwrap();
+        // Shortcut - if breacher with max damage is applying its damage on every tick, no complex
+        // calcs needed
+        if breachers
+            .iter()
+            .any(|v| v.absolute_max >= max_dmg_abs && v.ticks.is_permanent())
+            && breachers
+                .iter()
+                .any(|v| v.relative_max >= max_dmg_rel && v.ticks.is_permanent())
+        {
+            return StatDmgEntryBreacher {
+                absolute_max: max_dmg_abs * stop_tick.into_pvalue() / time * PValue::SERVER_TICK_HZ,
+                relative_max: max_dmg_rel.into_pvalue() * stop_tick.into_pvalue() / time * PValue::SERVER_TICK_HZ,
+            };
+        }
         // How many ticks does a loop take
         let loop_tick_count = breachers
             .iter()
@@ -223,49 +239,12 @@ impl BreacherAccum for RegularBreacherAccum {
             .reduce(Count::lcm_saturating)
             .unwrap();
         let max_delay_tick = breachers.iter().map(|v| v.ticks.get_initial_delay()).max().unwrap();
-        // Loops start only after longest starting delay is done
-        let full_loops = match stop_tick > max_delay_tick {
-            true => (stop_tick - max_delay_tick) / loop_tick_count,
-            false => Count::ZERO,
-        };
-        // Record damage done before loops start
-        let (early_dmg_abs, early_dmg_rel) = Self::get_dmg_for_tick_range(
-            breachers,
-            TickRange {
-                start: Count::ZERO,
-                end: max_delay_tick.min(stop_tick),
-            },
-        );
-        dmg.absolute_max += early_dmg_abs;
-        dmg.relative_max += early_dmg_rel;
-        // Record damage done during loops
-        if full_loops > Count::ZERO {
-            let (loop_dmg_abs, loop_dmg_rel) = Self::get_dmg_for_tick_range(
-                breachers,
-                TickRange {
-                    start: max_delay_tick,
-                    end: max_delay_tick + loop_tick_count,
-                },
-            );
-            dmg.absolute_max += loop_dmg_abs * full_loops.into_pvalue();
-            dmg.relative_max += loop_dmg_rel * full_loops.into_pvalue();
-        }
-        // Record damage done after loops
-        let loops_done_tick = max_delay_tick + loop_tick_count * full_loops;
-        if stop_tick > loops_done_tick {
-            let (late_dmg_abs, late_dmg_rel) = Self::get_dmg_for_tick_range(
-                breachers,
-                TickRange {
-                    start: loops_done_tick,
-                    end: stop_tick,
-                },
-            );
-            dmg.absolute_max += late_dmg_abs;
-            dmg.relative_max += late_dmg_rel;
-        }
+        let (dmg_abs, dmg_rel) = Self::get_dmg_sums(breachers, |tracked| {
+            add_max_ticks_until(tracked, stop_tick, max_delay_tick, loop_tick_count)
+        });
         StatDmgEntryBreacher {
-            absolute_max: dmg.absolute_max / time * PValue::SERVER_TICK_HZ,
-            relative_max: dmg.relative_max / time * PValue::SERVER_TICK_HZ,
+            absolute_max: dmg_abs / time * PValue::SERVER_TICK_HZ,
+            relative_max: dmg_rel / time * PValue::SERVER_TICK_HZ,
         }
     }
     fn get_volley(breachers: &[BreacherData]) -> StatDmgEntryBreacher {
@@ -332,12 +311,14 @@ impl AppliedBreacherAccum {
             projectee_hp: None,
         }
     }
-    fn get_dmg_for_tick_range(breachers: &[AppliedBreacherData], tick_range: TickRange) -> PValue {
-        if tick_range.is_empty() {
-            return PValue::ZERO;
-        }
+    // Sum of the highest damage over ticks the function counts
+    fn get_dmg_sum<F>(breachers: &[AppliedBreacherData], count_ticks: F) -> PValue
+    where
+        F: Fn(&mut [TrackedBreacher<AppliedBreacherData>]),
+    {
         let mut breachers = TrackedBreacher::track(breachers.iter().map(|v| (v, &v.ticks)));
-        count_max_ticks(&mut breachers, tick_range, |v| v.dmg);
+        sort_tracked(&mut breachers, |v| v.dmg);
+        count_ticks(&mut breachers);
         breachers
             .iter()
             .map(|v| v.breacher.dmg * v.max_ticks.into_pvalue())
@@ -444,22 +425,25 @@ impl BreacherAccum for AppliedBreacherAccum {
             .unwrap()
             .min(TICKS_LIMIT);
         let max_delay_tick = breachers.iter().map(|v| v.ticks.get_initial_delay()).max().unwrap();
-        let loop_dmg = Self::get_dmg_for_tick_range(
-            breachers,
-            TickRange {
-                start: max_delay_tick,
-                end: max_delay_tick + loop_tick_count,
-            },
-        );
+        let loop_range = TickRange {
+            start: max_delay_tick,
+            end: max_delay_tick + loop_tick_count,
+        };
+        let loop_dmg = Self::get_dmg_sum(breachers, |tracked| add_max_ticks(tracked, loop_range));
         loop_dmg / loop_tick_count.into_pvalue() * PValue::SERVER_TICK_HZ
     }
     fn get_dps_by_time(breachers: &[AppliedBreacherData], time: PValue) -> PValue {
-        let mut total_dmg = PValue::ZERO;
         if breachers.is_empty() {
-            return total_dmg;
+            return PValue::ZERO;
         };
         // The tick after the last tick which should be included in stats
         let stop_tick = duration_to_ticks_floor(time) + Count::ONE;
+        let max_dmg = breachers.iter().map(|v| v.dmg).max().unwrap();
+        // Shortcut - if breacher with max damage is applying its damage on every tick, no complex
+        // calcs needed
+        if breachers.iter().any(|v| v.dmg >= max_dmg && v.ticks.is_permanent()) {
+            return max_dmg * stop_tick.into_pvalue() / time;
+        }
         // How many ticks does a loop take
         let loop_tick_count = breachers
             .iter()
@@ -467,41 +451,9 @@ impl BreacherAccum for AppliedBreacherAccum {
             .reduce(Count::lcm_saturating)
             .unwrap();
         let max_delay_tick = breachers.iter().map(|v| v.ticks.get_initial_delay()).max().unwrap();
-        // Loops start only after longest starting delay is done
-        let full_loops = match stop_tick > max_delay_tick {
-            true => (stop_tick - max_delay_tick) / loop_tick_count,
-            false => Count::ZERO,
-        };
-        // Record damage done before loops start
-        total_dmg += Self::get_dmg_for_tick_range(
-            breachers,
-            TickRange {
-                start: Count::ZERO,
-                end: max_delay_tick.min(stop_tick),
-            },
-        );
-        // Record damage done during loops
-        if full_loops > Count::ZERO {
-            let loop_dmg = Self::get_dmg_for_tick_range(
-                breachers,
-                TickRange {
-                    start: max_delay_tick,
-                    end: max_delay_tick + loop_tick_count,
-                },
-            );
-            total_dmg += loop_dmg * full_loops.into_pvalue();
-        }
-        // Record damage done after loops
-        let loops_done_tick = max_delay_tick + loop_tick_count * full_loops;
-        if stop_tick > loops_done_tick {
-            total_dmg += Self::get_dmg_for_tick_range(
-                breachers,
-                TickRange {
-                    start: loops_done_tick,
-                    end: stop_tick,
-                },
-            );
-        }
+        let total_dmg = Self::get_dmg_sum(breachers, |tracked| {
+            add_max_ticks_until(tracked, stop_tick, max_delay_tick, loop_tick_count)
+        });
         total_dmg / time
     }
     fn get_volley(breachers: &[AppliedBreacherData]) -> PValue {
@@ -652,12 +604,11 @@ impl<'a, T> TrackedBreacher<'a, T> {
     }
 }
 
-/// Sort breachers from the strongest to the weakest by the value, and for each count ticks of the
-/// range, on which it is the strongest of the breachers which deal damage.
+/// Sort breachers from the strongest to the weakest by the value, and reset what is tracked.
 ///
-/// The counts depend only on the order, so they are valid for any other value the breachers have
+/// Tick counts depend only on the order, so they are valid for any other value the breachers have
 /// in the same order.
-fn count_max_ticks<T, F>(breachers: &mut [TrackedBreacher<T>], tick_range: TickRange, get_value: F)
+fn sort_tracked<T, F>(breachers: &mut [TrackedBreacher<T>], get_value: F)
 where
     F: Fn(&T) -> PValue,
 {
@@ -668,6 +619,13 @@ where
         tracked.dmg_range = TickRange::PAST;
         tracked.max_ticks = Count::ZERO;
     }
+}
+
+/// For each of sorted breachers count ticks of the range, on which it is the strongest of the
+/// breachers which deal damage, and add the count to what the breacher has.
+///
+/// Tick ranges passed between sorts should go one after another.
+fn add_max_ticks<T>(breachers: &mut [TrackedBreacher<T>], tick_range: TickRange) {
     let mut tick = tick_range.start;
     while tick < tick_range.end {
         // The strongest breacher which deals damage on the tick stays the strongest one until it
@@ -687,4 +645,44 @@ where
         }
         tick = segment_end;
     }
+}
+
+/// Count ticks as `add_max_ticks()` does, for all the ticks before the stop tick. Breachers should
+/// be just sorted.
+fn add_max_ticks_until<T>(
+    breachers: &mut [TrackedBreacher<T>],
+    stop_tick: Count,
+    max_delay_tick: Count,
+    loop_tick_count: Count,
+) {
+    // Loops start only after longest starting delay is done
+    let full_loops = match stop_tick > max_delay_tick {
+        true => (stop_tick - max_delay_tick) / loop_tick_count,
+        false => Count::ZERO,
+    };
+    // Ticks of one loop are walked once, however many loops there are. They go first, while there
+    // is nothing else in the counts to multiply
+    if full_loops > Count::ZERO {
+        let loop_range = TickRange {
+            start: max_delay_tick,
+            end: max_delay_tick + loop_tick_count,
+        };
+        add_max_ticks(breachers, loop_range);
+        for tracked in breachers.iter_mut() {
+            tracked.dmg_range = TickRange::PAST;
+            tracked.max_ticks = tracked.max_ticks * full_loops;
+        }
+    }
+    // Ticks before loops start
+    let early_range = TickRange {
+        start: Count::ZERO,
+        end: max_delay_tick.min(stop_tick),
+    };
+    add_max_ticks(breachers, early_range);
+    // Ticks after loops
+    let late_range = TickRange {
+        start: max_delay_tick + loop_tick_count * full_loops,
+        end: stop_tick,
+    };
+    add_max_ticks(breachers, late_range);
 }
