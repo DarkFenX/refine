@@ -11,6 +11,8 @@
 
 use std::collections::hash_map::Entry;
 
+use itertools::Itertools;
+
 use super::{
     conv::cseq_to_ticks,
     shared::{duration_to_ticks_floor, ticks_to_duration},
@@ -90,27 +92,17 @@ impl RegularBreacherAccum {
     fn get_dmg_for_tick_range(&self, tick_range: TickRange) -> (PValue, PValue) {
         let mut dmg_abs = PValue::ZERO;
         let mut dmg_rel = PValue::ZERO;
-        let breachers: Vec<&BreacherData> = self.data.keys().collect();
-        let events = collect_boundary_events(breachers.iter().map(|v| &v.ticks), tick_range);
-        let mut active = ActiveBreachers::new(breachers.len());
-        let mut segment_start_tick = tick_range.start;
-        let mut event_index = 0;
-        while event_index < events.len() {
-            let event_tick = events[event_index].tick;
-            if active.any() {
-                let mut segment_max_abs = PValue::ZERO;
-                let mut segment_max_rel = UnitInterval::ZERO;
-                for breacher in active.iter(&breachers) {
-                    segment_max_abs = segment_max_abs.max(breacher.absolute_max);
-                    segment_max_rel = segment_max_rel.max(breacher.relative_max);
-                }
-                let segment_ticks = (event_tick - segment_start_tick).into_pvalue();
-                dmg_abs += segment_max_abs * segment_ticks;
-                dmg_rel += segment_max_rel.into_pvalue() * segment_ticks;
-            }
-            event_index = active.apply_events(&events, event_index);
-            segment_start_tick = event_tick;
-        }
+        call_for_dmg_segments(
+            self.data.keys().map(|breacher| (breacher, &breacher.ticks)),
+            tick_range,
+            (PValue::ZERO, UnitInterval::ZERO),
+            |(max_abs, max_rel), breacher| (max_abs.max(breacher.absolute_max), max_rel.max(breacher.relative_max)),
+            |(max_abs, max_rel), segment_ticks| {
+                let segment_ticks = segment_ticks.into_pvalue();
+                dmg_abs += max_abs * segment_ticks;
+                dmg_rel += max_rel.into_pvalue() * segment_ticks;
+            },
+        );
         (dmg_abs, dmg_rel)
     }
 }
@@ -307,23 +299,13 @@ impl AppliedBreacherAccum {
     }
     fn get_dmg_for_tick_range(&self, tick_range: TickRange) -> PValue {
         let mut total_dmg = PValue::ZERO;
-        let breachers: Vec<&AppliedBreacherData> = self.data.keys().collect();
-        let events = collect_boundary_events(breachers.iter().map(|v| &v.ticks), tick_range);
-        let mut active = ActiveBreachers::new(breachers.len());
-        let mut segment_start_tick = tick_range.start;
-        let mut event_index = 0;
-        while event_index < events.len() {
-            let event_tick = events[event_index].tick;
-            if active.any() {
-                let mut segment_max_dmg = PValue::ZERO;
-                for breacher in active.iter(&breachers) {
-                    segment_max_dmg = segment_max_dmg.max(breacher.dmg);
-                }
-                total_dmg += segment_max_dmg * (event_tick - segment_start_tick).into_pvalue();
-            }
-            event_index = active.apply_events(&events, event_index);
-            segment_start_tick = event_tick;
-        }
+        call_for_dmg_segments(
+            self.data.keys().map(|breacher| (breacher, &breacher.ticks)),
+            tick_range,
+            PValue::ZERO,
+            |max_dmg, breacher| max_dmg.max(breacher.dmg),
+            |max_dmg, segment_ticks| total_dmg += max_dmg * segment_ticks.into_pvalue(),
+        );
         total_dmg
     }
 }
@@ -490,84 +472,50 @@ impl BreacherAccum for AppliedBreacherAccum {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Shared logic - ranges
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-struct BoundaryEvent {
-    tick: Count,
-    breacher_index: usize,
-    is_start: bool,
-}
-
-/// Aggregate damaging range starts/ends of all breachers into a single container
-fn collect_boundary_events<'a>(
-    breacher_ticks: impl Iterator<Item = &'a AggrBreacherTicks>,
+/// Split tick range into segments, where each segment has the same breachers dealing damage on
+/// all of its ticks, and call a function for every segment.
+///
+/// The function receives count of ticks of a segment, and the max value of the breachers which
+/// deal damage during it. The max value starts with `no_dmg`, and `pick_max` updates it for each
+/// of those breachers.
+fn call_for_dmg_segments<'a, T, M>(
+    breachers: impl Iterator<Item = (&'a T, &'a AggrBreacherTicks)>,
     tick_range: TickRange,
-) -> Vec<BoundaryEvent> {
-    let mut events = Vec::new();
-    for (breacher_index, ticks) in breacher_ticks.enumerate() {
-        ticks.call_for_dmg_ranges(tick_range, &mut |range| {
-            events.push(BoundaryEvent {
-                tick: range.start,
-                breacher_index,
-                is_start: true,
-            });
-            events.push(BoundaryEvent {
-                tick: range.end,
-                breacher_index,
-                is_start: false,
-            });
-        });
+    no_dmg: M,
+    pick_max: impl Fn(M, &T) -> M,
+    mut func: impl FnMut(M, Count),
+) where
+    T: 'a,
+    M: Copy,
+{
+    if tick_range.start >= tick_range.end {
+        return;
     }
-    events.sort_unstable_by_key(|v| v.tick);
-    events
-}
-
-// Using count instead of bool because the same breacher can have end+start events on the same tick,
-// and sorting of events is unstable
-struct ActiveBreachers {
-    counters: Vec<Count>,
-    active_count: Count,
-}
-impl ActiveBreachers {
-    fn new(breacher_count: usize) -> Self {
-        Self {
-            counters: vec![Count::ZERO; breacher_count],
-            active_count: Count::ZERO,
-        }
-    }
-    fn any(&self) -> bool {
-        self.active_count > Count::ZERO
-    }
-    fn iter<'a, T>(&'a self, breachers: &'a [&'a T]) -> impl Iterator<Item = &'a T> {
-        breachers
-            .iter()
-            .zip(self.counters.iter())
-            .filter_map(|(breacher, &counter)| match counter > Count::ZERO {
-                true => Some(*breacher),
-                false => None,
-            })
-    }
-    /// Apply changes from all the events which happen on the same tick as the event with the passed
-    /// index, and return index of the first event which happens after
-    fn apply_events(&mut self, events: &[BoundaryEvent], mut event_index: usize) -> usize {
-        let requested_tick = events[event_index].tick;
-        while event_index < events.len() && events[event_index].tick == requested_tick {
-            let current_event = &events[event_index];
-            let counter = &mut self.counters[current_event.breacher_index];
-            match current_event.is_start {
+    // Every breacher is tracked with its current damage range, which is the one the current tick
+    // belongs to, or the first one after the tick
+    let mut breachers = breachers
+        .map(|(breacher, ticks)| (breacher, ticks, ticks.get_dmg_range(tick_range.start)))
+        .collect_vec();
+    let mut tick = tick_range.start;
+    while tick < tick_range.end {
+        // Segment ends where any breacher starts or stops dealing damage
+        let mut segment_max = no_dmg;
+        let mut segment_end = tick_range.end;
+        for &(breacher, _, dmg_range) in breachers.iter() {
+            match dmg_range.start <= tick {
                 true => {
-                    if *counter == Count::ZERO {
-                        self.active_count += Count::ONE
-                    }
-                    *counter += Count::ONE;
+                    segment_max = pick_max(segment_max, breacher);
+                    segment_end = segment_end.min(dmg_range.end);
                 }
-                false => {
-                    *counter -= Count::ONE;
-                    if *counter == Count::ZERO {
-                        self.active_count -= Count::ONE;
-                    }
-                }
+                false => segment_end = segment_end.min(dmg_range.start),
             }
-            event_index += 1;
         }
-        event_index
+        func(segment_max, segment_end - tick);
+        tick = segment_end;
+        for (_, ticks, dmg_range) in breachers.iter_mut() {
+            if dmg_range.end <= tick {
+                *dmg_range = ticks.get_dmg_range(tick);
+            }
+        }
     }
 }
