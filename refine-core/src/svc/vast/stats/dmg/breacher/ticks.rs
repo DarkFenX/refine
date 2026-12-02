@@ -22,7 +22,7 @@ impl TickRange {
     }
 }
 
-#[derive(Copy, Clone, Eq, PartialEq)]
+#[derive(Copy, Clone, Eq, PartialEq, Hash)]
 pub(super) enum AggrBreacherTicks {
     Infinite(AbtInfinite),
     CycleSimple(AbtCycleSimple),
@@ -51,16 +51,6 @@ impl AggrBreacherTicks {
             Self::CycleComplex(inner) => inner.cycle_p1_dmg.max(inner.cycle_p2_dmg),
         }
     }
-    /// Checks if every damage tick of the other breacher is a damage tick of this one too.
-    ///
-    /// Only breachers which never stop dealing damage after they start, and breachers with the
-    /// same ticks are recognized.
-    pub(super) fn covers(&self, other: &Self) -> bool {
-        match self {
-            Self::Infinite(inner) => inner.initial_delay <= other.get_initial_delay(),
-            _ => self == other,
-        }
-    }
     /// Returns damage range (range where damage occurs every tick) the tick belongs to, or the
     /// first one after the tick, if the tick is not in any.
     pub(super) fn get_dmg_range(&self, tick: Count) -> TickRange {
@@ -75,7 +65,7 @@ impl AggrBreacherTicks {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Cycle: infinite damage ticks
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-#[derive(Copy, Clone, Eq, PartialEq)]
+#[derive(Copy, Clone, Eq, PartialEq, Hash)]
 pub(super) struct AbtInfinite {
     pub(super) initial_delay: Count,
 }
@@ -99,7 +89,7 @@ impl AbtInfinite {
 // - damage ticks
 // - gap ticks
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-#[derive(Copy, Clone, Eq, PartialEq)]
+#[derive(Copy, Clone, Eq, PartialEq, Hash)]
 pub(super) struct AbtCycleSimple {
     pub(super) initial_delay: Count,
     pub(super) cycle_dmg: Count,
@@ -137,7 +127,7 @@ impl AbtCycleSimple {
 // - damage ticks
 // - gap ticks
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-#[derive(Copy, Clone, Eq, PartialEq)]
+#[derive(Copy, Clone, Eq, PartialEq, Hash)]
 pub(super) struct AbtCycleComplex {
     pub(super) initial_delay: Count,
     pub(super) cycle_p1_dmg: Count,
