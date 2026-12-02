@@ -9,7 +9,7 @@
 // They are two different entities exactly because it is impossible to build the second one
 // (accurate solution) on top of the first one (approximate solution).
 
-use std::collections::hash_map::Entry;
+use std::{cmp::Reverse, collections::hash_map::Entry};
 
 use itertools::Itertools;
 
@@ -90,19 +90,23 @@ impl RegularBreacherAccum {
         Self { data: RMap::new() }
     }
     fn get_dmg_for_tick_range(&self, tick_range: TickRange) -> (PValue, PValue) {
-        let mut dmg_abs = PValue::ZERO;
-        let mut dmg_rel = PValue::ZERO;
-        call_for_dmg_segments(
-            self.data.keys().map(|breacher| (breacher, &breacher.ticks)),
-            tick_range,
-            (PValue::ZERO, UnitInterval::ZERO),
-            |(max_abs, max_rel), breacher| (max_abs.max(breacher.absolute_max), max_rel.max(breacher.relative_max)),
-            |(max_abs, max_rel), segment_ticks| {
-                let segment_ticks = segment_ticks.into_pvalue();
-                dmg_abs += max_abs * segment_ticks;
-                dmg_rel += max_rel.into_pvalue() * segment_ticks;
-            },
-        );
+        if tick_range.is_empty() {
+            return (PValue::ZERO, PValue::ZERO);
+        }
+        let mut breachers = TrackedBreacher::track(self.data.keys().map(|v| (v, &v.ticks)));
+        count_max_ticks(&mut breachers, tick_range, |v| v.absolute_max);
+        let dmg_abs = breachers
+            .iter()
+            .map(|v| v.breacher.absolute_max * v.max_ticks.into_pvalue())
+            .sum();
+        // Ticks are counted again only if the order by relative value is different
+        if !breachers.is_sorted_by(|a, b| a.breacher.relative_max >= b.breacher.relative_max) {
+            count_max_ticks(&mut breachers, tick_range, |v| v.relative_max.into_pvalue());
+        }
+        let dmg_rel = breachers
+            .iter()
+            .map(|v| v.breacher.relative_max.into_pvalue() * v.max_ticks.into_pvalue())
+            .sum();
         (dmg_abs, dmg_rel)
     }
 }
@@ -301,15 +305,15 @@ impl AppliedBreacherAccum {
         }
     }
     fn get_dmg_for_tick_range(&self, tick_range: TickRange) -> PValue {
-        let mut total_dmg = PValue::ZERO;
-        call_for_dmg_segments(
-            self.data.keys().map(|breacher| (breacher, &breacher.ticks)),
-            tick_range,
-            PValue::ZERO,
-            |max_dmg, breacher| max_dmg.max(breacher.dmg),
-            |max_dmg, segment_ticks| total_dmg += max_dmg * segment_ticks.into_pvalue(),
-        );
-        total_dmg
+        if tick_range.is_empty() {
+            return PValue::ZERO;
+        }
+        let mut breachers = TrackedBreacher::track(self.data.keys().map(|v| (v, &v.ticks)));
+        count_max_ticks(&mut breachers, tick_range, |v| v.dmg);
+        breachers
+            .iter()
+            .map(|v| v.breacher.dmg * v.max_ticks.into_pvalue())
+            .sum()
     }
 }
 impl BreacherAccum for AppliedBreacherAccum {
@@ -477,50 +481,57 @@ impl BreacherAccum for AppliedBreacherAccum {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Shared logic - ranges
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-/// Split tick range into segments, where each segment has the same breachers dealing damage on
-/// all of its ticks, and call a function for every segment.
-///
-/// The function receives count of ticks of a segment, and the max value of the breachers which
-/// deal damage during it. The max value starts with `no_dmg`, and `pick_max` updates it for each
-/// of those breachers.
-fn call_for_dmg_segments<'a, T, M>(
-    breachers: impl Iterator<Item = (&'a T, &'a AggrBreacherTicks)>,
-    tick_range: TickRange,
-    no_dmg: M,
-    pick_max: impl Fn(M, &T) -> M,
-    mut func: impl FnMut(M, Count),
-) where
-    T: 'a,
-    M: Copy,
-{
-    if tick_range.start >= tick_range.end {
-        return;
+struct TrackedBreacher<'a, T> {
+    breacher: &'a T,
+    ticks: &'a AggrBreacherTicks,
+    // The one the tick the breacher was last checked on belongs to, or the first one after it
+    dmg_range: TickRange,
+    // Count of ticks on which the breacher is the strongest of those which deal damage
+    max_ticks: Count,
+}
+impl<'a, T> TrackedBreacher<'a, T> {
+    fn track(breachers: impl Iterator<Item = (&'a T, &'a AggrBreacherTicks)>) -> Vec<Self> {
+        breachers
+            .map(|(breacher, ticks)| Self {
+                breacher,
+                ticks,
+                dmg_range: TickRange::PAST,
+                max_ticks: Count::ZERO,
+            })
+            .collect_vec()
     }
-    // Every breacher is tracked with its current damage range, which is the one the current tick
-    // belongs to, or the first one after the tick
-    let mut breachers = breachers
-        .map(|(breacher, ticks)| (breacher, ticks, ticks.get_dmg_range(tick_range.start)))
-        .collect_vec();
+}
+
+/// Sort breachers from the strongest to the weakest by the value, and for each count ticks of the
+/// range, on which it is the strongest of the breachers which deal damage.
+///
+/// The counts depend only on the order, so they are valid for any other value the breachers have
+/// in the same order.
+fn count_max_ticks<T>(breachers: &mut [TrackedBreacher<T>], tick_range: TickRange, get_value: impl Fn(&T) -> PValue) {
+    // Of equally strong breachers, those which deal damage for longer without a break go first,
+    // to have less segments
+    breachers.sort_unstable_by_key(|v| Reverse((get_value(v.breacher), v.ticks.get_max_dmg_range_len())));
+    for tracked in breachers.iter_mut() {
+        tracked.dmg_range = TickRange::PAST;
+        tracked.max_ticks = Count::ZERO;
+    }
     let mut tick = tick_range.start;
     while tick < tick_range.end {
-        // Segment ends where any breacher starts or stops dealing damage
-        let mut segment_max = no_dmg;
+        // The strongest breacher which deals damage on the tick stays the strongest one until it
+        // stops, or until a stronger one starts. Weaker ones change nothing meanwhile and are not
+        // checked
         let mut segment_end = tick_range.end;
-        for &(breacher, _, dmg_range) in breachers.iter() {
-            match dmg_range.start <= tick {
-                true => {
-                    segment_max = pick_max(segment_max, breacher);
-                    segment_end = segment_end.min(dmg_range.end);
-                }
-                false => segment_end = segment_end.min(dmg_range.start),
+        for tracked in breachers.iter_mut() {
+            if tracked.dmg_range.end <= tick {
+                tracked.dmg_range = tracked.ticks.get_dmg_range(tick);
             }
+            if tracked.dmg_range.start <= tick {
+                segment_end = segment_end.min(tracked.dmg_range.end);
+                tracked.max_ticks += segment_end - tick;
+                break;
+            }
+            segment_end = segment_end.min(tracked.dmg_range.start);
         }
-        func(segment_max, segment_end - tick);
         tick = segment_end;
-        for (_, ticks, dmg_range) in breachers.iter_mut() {
-            if dmg_range.end <= tick {
-                *dmg_range = ticks.get_dmg_range(tick);
-            }
-        }
     }
 }

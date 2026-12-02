@@ -7,11 +7,19 @@ pub(super) struct TickRange {
     pub(super) end: Count,
 }
 impl TickRange {
+    // Damage range which is over by any tick
+    pub(super) const PAST: Self = Self {
+        start: Count::ZERO,
+        end: Count::ZERO,
+    };
     // Damage range of a breacher which deals no damage
     const NEVER: Self = Self {
         start: Count::MAX,
         end: Count::MAX,
     };
+    pub(super) fn is_empty(&self) -> bool {
+        self.start >= self.end
+    }
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash)]
@@ -33,6 +41,14 @@ impl AggrBreacherTicks {
             Self::Infinite(inner) => inner.get_loop_len(),
             Self::CycleSimple(inner) => inner.get_loop_len(),
             Self::CycleComplex(inner) => inner.get_loop_len(),
+        }
+    }
+    /// Returns length of the longest damage range (range where damage occurs every tick).
+    pub(super) fn get_max_dmg_range_len(&self) -> Count {
+        match self {
+            Self::Infinite(..) => Count::MAX,
+            Self::CycleSimple(inner) => inner.cycle_dmg,
+            Self::CycleComplex(inner) => inner.cycle_p1_dmg.max(inner.cycle_p2_dmg),
         }
     }
     /// Checks if every damage tick of the other breacher is a damage tick of this one too.
