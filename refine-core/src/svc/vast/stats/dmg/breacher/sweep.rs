@@ -2,7 +2,7 @@ use std::cmp::Reverse;
 
 use itertools::Itertools;
 
-use super::{accum::BreacherData, ticks::TickRange};
+use super::{groups::BreacherData, ticks::TickRange};
 use crate::{Count, PValue};
 
 // Sums of the highest value per tick over a span of ticks. Ticks are not walked one by one:
