@@ -13,13 +13,12 @@
 // regular accumulator, one damage figure in the applied one. Everything after that is shared: for
 // each value on its own, the highest one among breachers which deal damage is taken on every tick.
 
-use std::cmp::Reverse;
-
 use itertools::Itertools;
 
 use super::{
     conv::cseq_to_ticks,
     shared::{duration_to_ticks_floor, ticks_to_duration},
+    sweep::BreacherSweep,
     ticks::{AggrBreacherTicks, TickRange},
 };
 use crate::{
@@ -217,10 +216,10 @@ impl BreacherAccum for AppliedBreacherAccum {
 // Shared logic
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 #[derive(Copy, Clone)]
-struct BreacherData<const N: usize> {
+pub(super) struct BreacherData<const N: usize> {
     // Each value is processed on its own, the same way
-    values: [PValue; N],
-    ticks: AggrBreacherTicks,
+    pub(super) values: [PValue; N],
+    pub(super) ticks: AggrBreacherTicks,
 }
 
 // Breachers grouped by their damage ticks, one entry per group
@@ -314,7 +313,7 @@ fn get_dps<const N: usize>(breachers: &[BreacherData<N>]) -> [PValue; N] {
         start: max_delay_tick,
         end: max_delay_tick + loop_tick_count,
     };
-    let loop_dmg_sums = get_dmg_sums(breachers, |tracked| add_max_ticks(tracked, loop_range));
+    let loop_dmg_sums = BreacherSweep::new(breachers).get_dmg_sums(loop_range);
     loop_dmg_sums.map(|v| v / loop_tick_count.into_pvalue() * PValue::SERVER_TICK_HZ)
 }
 
@@ -341,9 +340,7 @@ fn get_dps_by_time<const N: usize>(breachers: &[BreacherData<N>], time: PValue) 
         .reduce(Count::lcm_saturating)
         .unwrap();
     let max_delay_tick = breachers.iter().map(|v| v.ticks.get_initial_delay()).max().unwrap();
-    let dmg_sums = get_dmg_sums(breachers, |tracked| {
-        add_max_ticks_until(tracked, stop_tick, max_delay_tick, loop_tick_count)
-    });
+    let dmg_sums = BreacherSweep::new(breachers).get_dmg_sums_until(stop_tick, max_delay_tick, loop_tick_count);
     dmg_sums.map(|v| v / time)
 }
 
@@ -375,28 +372,6 @@ fn raise_values<const N: usize>(values: &mut [PValue; N], other_values: &[PValue
     for (value, &other_value) in values.iter_mut().zip(other_values) {
         *value = (*value).max(other_value);
     }
-}
-
-/// For each value, sum of the highest one over ticks the function counts.
-fn get_dmg_sums<const N: usize, F>(breachers: &[BreacherData<N>], count_ticks: F) -> [PValue; N]
-where
-    F: Fn(&mut [TrackedBreacher<N>]),
-{
-    let mut tracked = TrackedBreacher::track(breachers);
-    let mut dmg_sums = [PValue::ZERO; N];
-    for (i, dmg_sum) in dmg_sums.iter_mut().enumerate() {
-        // Tick counts depend only on the order of breachers, so after the first value they are
-        // counted again only if the order by the value is different
-        if i == 0 || !tracked.is_sorted_by(|a, b| a.breacher.values[i] >= b.breacher.values[i]) {
-            sort_tracked(&mut tracked, i);
-            count_ticks(&mut tracked);
-        }
-        *dmg_sum = tracked
-            .iter()
-            .map(|v| v.breacher.values[i] * v.max_ticks.into_pvalue())
-            .sum();
-    }
-    dmg_sums
 }
 
 /// Remove breachers which never set a maximum, because some breachers which have no downtime and
@@ -442,111 +417,4 @@ fn remove_dominated<const N: usize>(breachers: &mut Vec<BreacherData<N>>) {
             }
         }
     });
-}
-
-struct TrackedBreacher<'a, const N: usize> {
-    breacher: &'a BreacherData<N>,
-    // What breachers are sorted by, kept here so that a comparison does not go to the breachers:
-    // the value of the current order, and length of the longest damage range
-    value: PValue,
-    max_dmg_range_len: Count,
-    // The one the tick the breacher was last checked on belongs to, or the first one after it
-    dmg_range: TickRange,
-    // Count of ticks on which the breacher is the strongest of those which deal damage
-    max_ticks: Count,
-}
-impl<'a, const N: usize> TrackedBreacher<'a, N> {
-    fn track(breachers: &'a [BreacherData<N>]) -> Vec<Self> {
-        breachers
-            .iter()
-            .map(|breacher| Self {
-                breacher,
-                value: PValue::ZERO,
-                max_dmg_range_len: breacher.ticks.get_max_dmg_range_len(),
-                dmg_range: TickRange::PAST,
-                max_ticks: Count::ZERO,
-            })
-            .collect_vec()
-    }
-}
-
-/// Sort breachers from the strongest to the weakest by the value, and reset what is tracked.
-///
-/// Tick counts depend only on the order, so they are valid for any other value the breachers have
-/// in the same order.
-fn sort_tracked<const N: usize>(breachers: &mut [TrackedBreacher<N>], value_index: usize) {
-    for tracked in breachers.iter_mut() {
-        tracked.value = tracked.breacher.values[value_index];
-        tracked.dmg_range = TickRange::PAST;
-        tracked.max_ticks = Count::ZERO;
-    }
-    // Of equally strong breachers, those which deal damage for longer without a break go first,
-    // to have less segments
-    breachers.sort_unstable_by_key(|v| Reverse((v.value, v.max_dmg_range_len)));
-}
-
-/// For each of sorted breachers count ticks of the range, on which it is the strongest of the
-/// breachers which deal damage, and add the count to what the breacher has.
-///
-/// Tick ranges passed between sorts should go one after another.
-fn add_max_ticks<const N: usize>(breachers: &mut [TrackedBreacher<N>], tick_range: TickRange) {
-    let mut tick = tick_range.start;
-    while tick < tick_range.end {
-        // The strongest breacher which deals damage on the tick stays the strongest one until it
-        // stops, or until a stronger one starts. Weaker ones change nothing meanwhile and are not
-        // checked
-        let mut segment_end = tick_range.end;
-        for tracked in breachers.iter_mut() {
-            if tracked.dmg_range.end <= tick {
-                tracked.dmg_range = tracked.breacher.ticks.get_dmg_range(tick);
-            }
-            if tracked.dmg_range.start <= tick {
-                segment_end = segment_end.min(tracked.dmg_range.end);
-                tracked.max_ticks += segment_end - tick;
-                break;
-            }
-            segment_end = segment_end.min(tracked.dmg_range.start);
-        }
-        tick = segment_end;
-    }
-}
-
-/// Count ticks as `add_max_ticks()` does, for all the ticks before the stop tick. Breachers should
-/// be just sorted.
-fn add_max_ticks_until<const N: usize>(
-    breachers: &mut [TrackedBreacher<N>],
-    stop_tick: Count,
-    max_delay_tick: Count,
-    loop_tick_count: Count,
-) {
-    // Loops start only after longest starting delay is done
-    let full_loops = match stop_tick > max_delay_tick {
-        true => (stop_tick - max_delay_tick) / loop_tick_count,
-        false => Count::ZERO,
-    };
-    // Ticks of one loop are walked once, however many loops there are. They go first, while there
-    // is nothing else in the counts to multiply
-    if full_loops > Count::ZERO {
-        let loop_range = TickRange {
-            start: max_delay_tick,
-            end: max_delay_tick + loop_tick_count,
-        };
-        add_max_ticks(breachers, loop_range);
-        for tracked in breachers.iter_mut() {
-            tracked.dmg_range = TickRange::PAST;
-            tracked.max_ticks = tracked.max_ticks * full_loops;
-        }
-    }
-    // Ticks before loops start
-    let early_range = TickRange {
-        start: Count::ZERO,
-        end: max_delay_tick.min(stop_tick),
-    };
-    add_max_ticks(breachers, early_range);
-    // Ticks after loops
-    let late_range = TickRange {
-        start: max_delay_tick + loop_tick_count * full_loops,
-        end: stop_tick,
-    };
-    add_max_ticks(breachers, late_range);
 }
