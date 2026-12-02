@@ -285,3 +285,104 @@ def test_cycle_and_reload_gaps(client, consts):
     assert api_src_fit_dmg_stats_raw.volley.breacher == [approx(1000), approx(0.01)]
     assert api_src_fit_dmg_stats_applied.dps.breacher == approx(361.708172)
     assert api_src_fit_dmg_stats_applied.volley.breacher == approx(500)
+
+
+def test_dominated(client, consts):
+    # Third Tholos deals no more damage than the one with permanently applied breacher, so it never
+    # sets the maximum and results are the same as without it. Its loop (1030 ticks) and the loop
+    # of the first one (990 ticks) have no common loop within the time limit of a sim, and it
+    # should not make the result over infinite period approximate
+    eve_basic_info = setup_dmg_basics(client=client, consts=consts)
+    eve_module1_id = make_eve_launcher(
+        client=client, basic_info=eve_basic_info, capacity=4, cycle_time=24000, reload_time=30000)
+    eve_module2_id = make_eve_launcher(
+        client=client, basic_info=eve_basic_info, capacity=4, cycle_time=12000, reload_time=30000)
+    eve_module3_id = make_eve_launcher(
+        client=client, basic_info=eve_basic_info, capacity=5, cycle_time=20000, reload_time=30000)
+    eve_charge1_id = make_eve_breacher(
+        client=client, basic_info=eve_basic_info, dmg_abs=250, dmg_rel=0.75, dmg_duration=40000, volume=0.1,
+        speed=3000, flight_time=2000, mass=100, agility=8)
+    eve_charge2_id = make_eve_breacher(
+        client=client, basic_info=eve_basic_info, dmg_abs=200, dmg_rel=0.69, dmg_duration=60000, volume=0.1,
+        speed=3000, flight_time=2000, mass=100, agility=8)
+    eve_charge3_id = make_eve_breacher(
+        client=client, basic_info=eve_basic_info, dmg_abs=150, dmg_rel=0.5, dmg_duration=40000, volume=0.1,
+        speed=3000, flight_time=2000, mass=100, agility=8)
+    eve_tgt_ship_id = make_eve_ship(
+        client=client, basic_info=eve_basic_info,
+        hps=(0, 0, 33334), breach_resist=1,
+        radius=3000, speed=1000, sig_radius=40)
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_src_fit1 = api_sol.create_fit()
+    api_src_fit1.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.active, charge_type_id=eve_charge1_id)
+    api_src_fit2 = api_sol.create_fit()
+    api_src_fit2.add_module(type_id=eve_module2_id, state=consts.ApiModuleState.active, charge_type_id=eve_charge2_id)
+    api_src_fit3 = api_sol.create_fit()
+    api_src_fit3.add_module(type_id=eve_module3_id, state=consts.ApiModuleState.active, charge_type_id=eve_charge3_id)
+    api_fleet = api_sol.create_fleet(fit_ids=[api_src_fit1.id, api_src_fit2.id, api_src_fit3.id])
+    api_tgt_fit = api_sol.create_fit()
+    api_tgt_ship = api_tgt_fit.set_ship(type_id=eve_tgt_ship_id)
+    # Verification - sim stats over infinite period
+    api_fleet_stats = api_fleet.get_stats(options=FleetStatsOptions(dmg=[
+        StatsOptionFitDmg(time=StatTime.sim(time=None)),
+        StatsOptionFitDmg(time=StatTime.sim(time=None), projectee_item_id=api_tgt_ship.id)]))
+    api_fleet_dmg_stats_raw, api_fleet_dmg_stats_applied = api_fleet_stats.dmg
+    assert api_fleet_dmg_stats_raw.dps.breacher == [approx(249.292929), approx(0.007491515)]
+    assert api_fleet_dmg_stats_raw.volley.breacher == [approx(250), approx(0.0075)]
+    assert api_fleet_dmg_stats_applied.dps.breacher == approx(249.292929)
+    assert api_fleet_dmg_stats_applied.volley.breacher == approx(250)
+    # Verification - sim stats with time just after the last gap tick of the first launcher
+    api_fleet_stats = api_fleet.get_stats(options=FleetStatsOptions(dmg=[
+        StatsOptionFitDmg(time=StatTime.sim(time=990.1)),
+        StatsOptionFitDmg(time=StatTime.sim(time=990.1), projectee_item_id=api_tgt_ship.id)]))
+    api_fleet_dmg_stats_raw, api_fleet_dmg_stats_applied = api_fleet_stats.dmg
+    assert api_fleet_dmg_stats_raw.dps.breacher == [approx(249.52025), approx(0.007498334)]
+    assert api_fleet_dmg_stats_raw.volley.breacher == [approx(250), approx(0.0075)]
+    assert api_fleet_dmg_stats_applied.dps.breacher == approx(249.52025)
+    assert api_fleet_dmg_stats_applied.volley.breacher == approx(250)
+
+
+def test_dominated_one_limit(client, consts):
+    # Third Tholos has lower absolute limit than the one with permanently applied breacher, but
+    # higher relative limit, so it still counts for non-applied relative stats. Against the target
+    # its damage is lower, and applied stats are the same as without it
+    eve_basic_info = setup_dmg_basics(client=client, consts=consts)
+    eve_module1_id = make_eve_launcher(
+        client=client, basic_info=eve_basic_info, capacity=4, cycle_time=24000, reload_time=30000)
+    eve_module2_id = make_eve_launcher(
+        client=client, basic_info=eve_basic_info, capacity=4, cycle_time=12000, reload_time=30000)
+    eve_charge1_id = make_eve_breacher(
+        client=client, basic_info=eve_basic_info, dmg_abs=250, dmg_rel=0.75, dmg_duration=40000, volume=0.1,
+        speed=3000, flight_time=2000, mass=100, agility=8)
+    eve_charge2_id = make_eve_breacher(
+        client=client, basic_info=eve_basic_info, dmg_abs=200, dmg_rel=0.69, dmg_duration=60000, volume=0.1,
+        speed=3000, flight_time=2000, mass=100, agility=8)
+    eve_charge3_id = make_eve_breacher(
+        client=client, basic_info=eve_basic_info, dmg_abs=150, dmg_rel=0.9, dmg_duration=40000, volume=0.1,
+        speed=3000, flight_time=2000, mass=100, agility=8)
+    eve_tgt_ship_id = make_eve_ship(
+        client=client, basic_info=eve_basic_info,
+        hps=(0, 0, 33334), breach_resist=1,
+        radius=3000, speed=1000, sig_radius=40)
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_src_fit1 = api_sol.create_fit()
+    api_src_fit1.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.active, charge_type_id=eve_charge1_id)
+    api_src_fit2 = api_sol.create_fit()
+    api_src_fit2.add_module(type_id=eve_module2_id, state=consts.ApiModuleState.active, charge_type_id=eve_charge2_id)
+    api_src_fit3 = api_sol.create_fit()
+    api_src_fit3.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.active, charge_type_id=eve_charge3_id)
+    api_fleet = api_sol.create_fleet(fit_ids=[api_src_fit1.id, api_src_fit2.id, api_src_fit3.id])
+    api_tgt_fit = api_sol.create_fit()
+    api_tgt_ship = api_tgt_fit.set_ship(type_id=eve_tgt_ship_id)
+    # Verification - sim stats over infinite period. The third launcher has the same gaps as the
+    # first one, so relative limit is 0.9% for 976 ticks out of 990 and 0.69% for the rest
+    api_fleet_stats = api_fleet.get_stats(options=FleetStatsOptions(dmg=[
+        StatsOptionFitDmg(time=StatTime.sim(time=None)),
+        StatsOptionFitDmg(time=StatTime.sim(time=None), projectee_item_id=api_tgt_ship.id)]))
+    api_fleet_dmg_stats_raw, api_fleet_dmg_stats_applied = api_fleet_stats.dmg
+    assert api_fleet_dmg_stats_raw.dps.breacher == [approx(249.292929), approx(0.008970303)]
+    assert api_fleet_dmg_stats_raw.volley.breacher == [approx(250), approx(0.009)]
+    assert api_fleet_dmg_stats_applied.dps.breacher == approx(249.292929)
+    assert api_fleet_dmg_stats_applied.volley.breacher == approx(250)

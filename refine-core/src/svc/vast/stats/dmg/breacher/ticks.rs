@@ -28,6 +28,15 @@ impl AggrBreacherTicks {
             Self::CycleComplex(inner) => inner.get_loop_len(),
         }
     }
+    /// Checks if every damage tick of the other breacher is a damage tick of this one too.
+    ///
+    /// Only breachers which never stop dealing damage after they start are recognized.
+    pub(super) fn covers(&self, other: &Self) -> bool {
+        match self {
+            Self::Infinite(inner) => inner.initial_delay <= other.get_initial_delay(),
+            _ => false,
+        }
+    }
     /// Within requested range, find damage ranges (ranges where damage occurs every tick), and call
     /// passed function for each of them
     pub(super) fn call_for_dmg_ranges<F>(&self, req_range: TickRange, func: &mut F)

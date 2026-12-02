@@ -72,6 +72,13 @@ struct BreacherData {
     relative_max: UnitInterval,
     ticks: AggrBreacherTicks,
 }
+impl BreacherData {
+    fn dominates(&self, other: &Self) -> bool {
+        self.absolute_max >= other.absolute_max
+            && self.relative_max >= other.relative_max
+            && self.ticks.covers(&other.ticks)
+    }
+}
 
 pub(in crate::svc::vast::stats::dmg) struct RegularBreacherAccum {
     data: RMap<BreacherData, Count>,
@@ -132,6 +139,11 @@ impl BreacherAccum for RegularBreacherAccum {
             relative_max: output.get_instance().relative_max,
             ticks,
         };
+        // Breachers which never set the maximum are left out, which keeps the common loop short
+        if self.data.keys().any(|other| other.dominates(&accum_entry)) {
+            return;
+        }
+        self.data.retain(|other, _| !accum_entry.dominates(other));
         match self.data.entry(accum_entry) {
             Entry::Occupied(..) => (),
             Entry::Vacant(entry) => {
@@ -274,6 +286,11 @@ struct AppliedBreacherData {
     dmg: PValue,
     ticks: AggrBreacherTicks,
 }
+impl AppliedBreacherData {
+    fn dominates(&self, other: &Self) -> bool {
+        self.dmg >= other.dmg && self.ticks.covers(&other.ticks)
+    }
+}
 
 pub(in crate::svc::vast::stats::dmg) struct AppliedBreacherAccum {
     data: RMap<AppliedBreacherData, Count>,
@@ -376,6 +393,11 @@ impl BreacherAccum for AppliedBreacherAccum {
             return;
         };
         let accum_entry = AppliedBreacherData { dmg: applied, ticks };
+        // Breachers which never set the maximum are left out, which keeps the common loop short
+        if self.data.keys().any(|other| other.dominates(&accum_entry)) {
+            return;
+        }
+        self.data.retain(|other, _| !accum_entry.dominates(other));
         match self.data.entry(accum_entry) {
             Entry::Occupied(..) => (),
             Entry::Vacant(entry) => {
