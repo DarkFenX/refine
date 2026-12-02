@@ -22,7 +22,7 @@ impl TickRange {
     }
 }
 
-#[derive(Copy, Clone, Eq, PartialEq, Hash)]
+#[derive(Copy, Clone, Eq, PartialEq)]
 pub(super) enum AggrBreacherTicks {
     Infinite(AbtInfinite),
     CycleSimple(AbtCycleSimple),
@@ -74,7 +74,7 @@ impl AggrBreacherTicks {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Cycle: infinite damage ticks
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-#[derive(Copy, Clone, Eq, PartialEq, Hash)]
+#[derive(Copy, Clone, Eq, PartialEq)]
 pub(super) struct AbtInfinite {
     pub(super) initial_delay: Count,
 }
@@ -98,7 +98,7 @@ impl AbtInfinite {
 // - damage ticks
 // - gap ticks
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-#[derive(Copy, Clone, Eq, PartialEq, Hash)]
+#[derive(Copy, Clone, Eq, PartialEq)]
 pub(super) struct AbtCycleSimple {
     pub(super) initial_delay: Count,
     pub(super) cycle_dmg: Count,
@@ -136,7 +136,7 @@ impl AbtCycleSimple {
 // - damage ticks
 // - gap ticks
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-#[derive(Copy, Clone, Eq, PartialEq, Hash)]
+#[derive(Copy, Clone, Eq, PartialEq)]
 pub(super) struct AbtCycleComplex {
     pub(super) initial_delay: Count,
     pub(super) cycle_p1_dmg: Count,

@@ -9,7 +9,7 @@
 // They are two different entities exactly because it is impossible to build the second one
 // (accurate solution) on top of the first one (approximate solution).
 
-use std::{cmp::Reverse, collections::hash_map::Entry};
+use std::cmp::Reverse;
 
 use itertools::Itertools;
 
@@ -29,7 +29,6 @@ use crate::{
         cycle::{CSeqHardDtFull, CycleDataFull, CycleSeq},
     },
     ud::UItemId,
-    util::RMap,
 };
 
 const TICKS_LIMIT: Count = Count::from_f64_rounded(StatTime::MAX.into_f64()) * Count::from_u32(SERVER_TICK_HZ as u32);
@@ -68,7 +67,7 @@ pub(in crate::svc::vast::stats::dmg) trait BreacherAccum {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Regular accumulator
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-#[derive(Copy, Clone, Eq, PartialEq, Hash)]
+#[derive(Copy, Clone, Eq, PartialEq)]
 struct BreacherData {
     absolute_max: PValue,
     relative_max: UnitInterval,
@@ -83,17 +82,17 @@ impl BreacherData {
 }
 
 pub(in crate::svc::vast::stats::dmg) struct RegularBreacherAccum {
-    data: RMap<BreacherData, Count>,
+    data: Vec<BreacherData>,
 }
 impl RegularBreacherAccum {
     pub(in crate::svc::vast::stats::dmg) fn new() -> Self {
-        Self { data: RMap::new() }
+        Self { data: Vec::new() }
     }
     fn get_dmg_for_tick_range(&self, tick_range: TickRange) -> (PValue, PValue) {
         if tick_range.is_empty() {
             return (PValue::ZERO, PValue::ZERO);
         }
-        let mut breachers = TrackedBreacher::track(self.data.keys().map(|v| (v, &v.ticks)));
+        let mut breachers = TrackedBreacher::track(self.data.iter().map(|v| (v, &v.ticks)));
         count_max_ticks(&mut breachers, tick_range, |v| v.absolute_max);
         let dmg_abs = breachers
             .iter()
@@ -135,17 +134,17 @@ impl BreacherAccum for RegularBreacherAccum {
             relative_max: output.get_instance().relative_max,
             ticks,
         };
-        // Breachers which never set the maximum are left out, which keeps the common loop short
-        if self.data.keys().any(|other| other.dominates(&accum_entry)) {
+        // Duplicates are left out, and so are breachers which never set the maximum, which keeps
+        // the common loop short
+        if self
+            .data
+            .iter()
+            .any(|other| *other == accum_entry || other.dominates(&accum_entry))
+        {
             return;
         }
-        self.data.retain(|other, _| !accum_entry.dominates(other));
-        match self.data.entry(accum_entry) {
-            Entry::Occupied(..) => (),
-            Entry::Vacant(entry) => {
-                entry.insert(accum_entry.ticks.get_loop_len());
-            }
-        }
+        self.data.retain(|other| !accum_entry.dominates(other));
+        self.data.push(accum_entry);
     }
     fn get_dps(&self) -> StatDmgEntryBreacher {
         if self.data.is_empty() {
@@ -154,17 +153,17 @@ impl BreacherAccum for RegularBreacherAccum {
                 relative_max: PValue::ZERO,
             };
         };
-        let max_dmg_abs = self.data.keys().map(|v| v.absolute_max).max().unwrap();
-        let max_dmg_rel = self.data.keys().map(|v| v.relative_max).max().unwrap();
+        let max_dmg_abs = self.data.iter().map(|v| v.absolute_max).max().unwrap();
+        let max_dmg_rel = self.data.iter().map(|v| v.relative_max).max().unwrap();
         // Shortcut - if breacher with max damage is applying its damage without downtime, no
         // complex calcs needed
         if self
             .data
-            .keys()
+            .iter()
             .any(|v| v.absolute_max >= max_dmg_abs && matches!(v.ticks, AggrBreacherTicks::Infinite(..)))
             && self
                 .data
-                .keys()
+                .iter()
                 .any(|v| v.relative_max >= max_dmg_rel && matches!(v.ticks, AggrBreacherTicks::Infinite(..)))
         {
             return StatDmgEntryBreacher {
@@ -177,12 +176,12 @@ impl BreacherAccum for RegularBreacherAccum {
         // excessively cpu-heavy configurations
         let loop_tick_count = self
             .data
-            .values()
-            .copied()
+            .iter()
+            .map(|v| v.ticks.get_loop_len())
             .reduce(Count::lcm_saturating)
             .unwrap()
             .min(TICKS_LIMIT);
-        let max_delay_tick = self.data.keys().map(|v| v.ticks.get_initial_delay()).max().unwrap();
+        let max_delay_tick = self.data.iter().map(|v| v.ticks.get_initial_delay()).max().unwrap();
         let (loop_dmg_abs, loop_dmg_rel) = self.get_dmg_for_tick_range(TickRange {
             start: max_delay_tick,
             end: max_delay_tick + loop_tick_count,
@@ -203,8 +202,13 @@ impl BreacherAccum for RegularBreacherAccum {
         // The tick after the last tick which should be included in stats
         let stop_tick = duration_to_ticks_floor(time) + Count::ONE;
         // How many ticks does a loop take
-        let loop_tick_count = self.data.values().copied().reduce(Count::lcm_saturating).unwrap();
-        let max_delay_tick = self.data.keys().map(|v| v.ticks.get_initial_delay()).max().unwrap();
+        let loop_tick_count = self
+            .data
+            .iter()
+            .map(|v| v.ticks.get_loop_len())
+            .reduce(Count::lcm_saturating)
+            .unwrap();
+        let max_delay_tick = self.data.iter().map(|v| v.ticks.get_initial_delay()).max().unwrap();
         // Loops start only after longest starting delay is done
         let full_loops = match stop_tick > max_delay_tick {
             true => (stop_tick - max_delay_tick) / loop_tick_count,
@@ -249,7 +253,7 @@ impl BreacherAccum for RegularBreacherAccum {
         if self.data.is_empty() {
             return volley;
         };
-        for entry in self.data.keys() {
+        for entry in self.data.iter() {
             volley.absolute_max = volley.absolute_max.max(entry.absolute_max);
             volley.relative_max = volley.relative_max.max(entry.relative_max.into_pvalue());
         }
@@ -263,7 +267,7 @@ impl BreacherAccum for RegularBreacherAccum {
         if self.data.is_empty() {
             return volley;
         };
-        for entry in self.data.keys() {
+        for entry in self.data.iter() {
             if time < ticks_to_duration(entry.ticks.get_initial_delay()) {
                 continue;
             }
@@ -277,7 +281,7 @@ impl BreacherAccum for RegularBreacherAccum {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Applied accumulator
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-#[derive(Copy, Clone, Eq, PartialEq, Hash)]
+#[derive(Copy, Clone, Eq, PartialEq)]
 struct AppliedBreacherData {
     dmg: PValue,
     ticks: AggrBreacherTicks,
@@ -289,7 +293,7 @@ impl AppliedBreacherData {
 }
 
 pub(in crate::svc::vast::stats::dmg) struct AppliedBreacherAccum {
-    data: RMap<AppliedBreacherData, Count>,
+    data: Vec<AppliedBreacherData>,
     crit_options: StatCritOptions,
     projectee_uid: UItemId,
     // Read when the first breacher is added
@@ -298,7 +302,7 @@ pub(in crate::svc::vast::stats::dmg) struct AppliedBreacherAccum {
 impl AppliedBreacherAccum {
     pub(in crate::svc::vast::stats::dmg) fn new(crit_options: StatCritOptions, projectee_uid: UItemId) -> Self {
         Self {
-            data: RMap::new(),
+            data: Vec::new(),
             crit_options,
             projectee_uid,
             projectee_hp: None,
@@ -308,7 +312,7 @@ impl AppliedBreacherAccum {
         if tick_range.is_empty() {
             return PValue::ZERO;
         }
-        let mut breachers = TrackedBreacher::track(self.data.keys().map(|v| (v, &v.ticks)));
+        let mut breachers = TrackedBreacher::track(self.data.iter().map(|v| (v, &v.ticks)));
         count_max_ticks(&mut breachers, tick_range, |v| v.dmg);
         breachers
             .iter()
@@ -384,26 +388,26 @@ impl BreacherAccum for AppliedBreacherAccum {
             return;
         };
         let accum_entry = AppliedBreacherData { dmg: applied, ticks };
-        // Breachers which never set the maximum are left out, which keeps the common loop short
-        if self.data.keys().any(|other| other.dominates(&accum_entry)) {
+        // Duplicates are left out, and so are breachers which never set the maximum, which keeps
+        // the common loop short
+        if self
+            .data
+            .iter()
+            .any(|other| *other == accum_entry || other.dominates(&accum_entry))
+        {
             return;
         }
-        self.data.retain(|other, _| !accum_entry.dominates(other));
-        match self.data.entry(accum_entry) {
-            Entry::Occupied(..) => (),
-            Entry::Vacant(entry) => {
-                entry.insert(accum_entry.ticks.get_loop_len());
-            }
-        }
+        self.data.retain(|other| !accum_entry.dominates(other));
+        self.data.push(accum_entry);
     }
     fn get_dps(&self) -> PValue {
         if self.data.is_empty() {
             return PValue::ZERO;
         };
-        let max_dmg = self.data.keys().map(|v| v.dmg).max().unwrap();
+        let max_dmg = self.data.iter().map(|v| v.dmg).max().unwrap();
         // Shortcut - if breacher with max damage is applying its damage without downtime, no
         // complex calcs needed
-        for accum_entry in self.data.keys() {
+        for accum_entry in self.data.iter() {
             if accum_entry.dmg >= max_dmg && matches!(accum_entry.ticks, AggrBreacherTicks::Infinite(..)) {
                 return accum_entry.dmg * PValue::SERVER_TICK_HZ;
             }
@@ -413,12 +417,12 @@ impl BreacherAccum for AppliedBreacherAccum {
         // excessively cpu-heavy configurations
         let loop_tick_count = self
             .data
-            .values()
-            .copied()
+            .iter()
+            .map(|v| v.ticks.get_loop_len())
             .reduce(Count::lcm_saturating)
             .unwrap()
             .min(TICKS_LIMIT);
-        let max_delay_tick = self.data.keys().map(|v| v.ticks.get_initial_delay()).max().unwrap();
+        let max_delay_tick = self.data.iter().map(|v| v.ticks.get_initial_delay()).max().unwrap();
         let loop_dmg = self.get_dmg_for_tick_range(TickRange {
             start: max_delay_tick,
             end: max_delay_tick + loop_tick_count,
@@ -433,8 +437,13 @@ impl BreacherAccum for AppliedBreacherAccum {
         // The tick after the last tick which should be included in stats
         let stop_tick = duration_to_ticks_floor(time) + Count::ONE;
         // How many ticks does a loop take
-        let loop_tick_count = self.data.values().copied().reduce(Count::lcm_saturating).unwrap();
-        let max_delay_tick = self.data.keys().map(|v| v.ticks.get_initial_delay()).max().unwrap();
+        let loop_tick_count = self
+            .data
+            .iter()
+            .map(|v| v.ticks.get_loop_len())
+            .reduce(Count::lcm_saturating)
+            .unwrap();
+        let max_delay_tick = self.data.iter().map(|v| v.ticks.get_initial_delay()).max().unwrap();
         // Loops start only after longest starting delay is done
         let full_loops = match stop_tick > max_delay_tick {
             true => (stop_tick - max_delay_tick) / loop_tick_count,
@@ -464,11 +473,11 @@ impl BreacherAccum for AppliedBreacherAccum {
         total_dmg / time
     }
     fn get_volley(&self) -> PValue {
-        self.data.keys().map(|v| v.dmg).max().unwrap_or(PValue::ZERO)
+        self.data.iter().map(|v| v.dmg).max().unwrap_or(PValue::ZERO)
     }
     fn get_volley_by_time(&self, time: PValue) -> PValue {
         self.data
-            .keys()
+            .iter()
             .filter_map(|v| match time >= ticks_to_duration(v.ticks.get_initial_delay()) {
                 true => Some(v.dmg),
                 false => None,

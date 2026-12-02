@@ -157,12 +157,6 @@ where
     pub(crate) fn remove(&mut self, key: &K) -> Option<V> {
         self.data.remove(key)
     }
-    pub(crate) fn retain<F>(&mut self, func: F)
-    where
-        F: FnMut(&K, &mut V) -> bool,
-    {
-        self.data.retain(func)
-    }
     pub(crate) fn drain(&mut self) -> impl ExactSizeIterator<Item = (K, V)> {
         self.data.drain()
     }
