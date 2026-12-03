@@ -1,6 +1,6 @@
 pub use fit::{
     Fit, FitFleetSetError, FitGetError, FitStats, StatFitAppliedError, StatFitCharacterError, StatFitShipAppliedError,
-    StatFitShipError, TryItemInfo,
+    StatFitShipError, TryItemAddStates, TryItemInfo,
 };
 pub use fleet::{
     Fleet, FleetFitAddError, FleetFitGetError, FleetFitRemoveError, FleetGetError, FleetStats, StatFleetAppliedError,

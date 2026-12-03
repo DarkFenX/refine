@@ -13,6 +13,7 @@ mod current_fails;
 mod fit;
 mod resp;
 mod sol;
+mod changed_states;
 
 pub mod err {
     pub use crate::trial::{core::FitGetFitTryItemsError, sol::SolTryItemsEnumError};

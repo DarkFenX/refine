@@ -24,6 +24,45 @@ pub struct TryItemInfo {
     pub count: Count,
 }
 
+/// States in which items of tried types are added to a fit.
+#[derive(Copy, Clone)]
+pub struct TryItemAddStates {
+    module_max: ModuleState = ModuleState::Online,
+    drone: MinionState = MinionState::InBay,
+    fighter: MinionState = MinionState::InBay,
+}
+const impl Default for TryItemAddStates {
+    fn default() -> Self {
+        Self { .. }
+    }
+}
+impl TryItemAddStates {
+    pub const fn new() -> Self {
+        Self::default()
+    }
+    pub const fn with_module_max(mut self, state: ModuleState) -> Self {
+        self.module_max = state;
+        self
+    }
+    pub const fn with_drone(mut self, state: MinionState) -> Self {
+        self.drone = state;
+        self
+    }
+    pub const fn with_fighter(mut self, state: MinionState) -> Self {
+        self.fighter = state;
+        self
+    }
+    pub const fn get_module_max(&self) -> ModuleState {
+        self.module_max
+    }
+    pub const fn get_drone(&self) -> MinionState {
+        self.drone
+    }
+    pub const fn get_fighter(&self) -> MinionState {
+        self.fighter
+    }
+}
+
 impl<'sol> Fit<'sol> {
     /// Returns item types the fit stays valid with, and how many items of each type can be added
     /// one after another, up to the max count. Count equal to the max count means the fit can
@@ -36,12 +75,18 @@ impl<'sol> Fit<'sol> {
         &mut self,
         type_ids: &[ItemTypeId],
         max_count: TryMaxCount,
+        add_states: TryItemAddStates,
         val_options: &ValOptions,
     ) -> Vec<TryItemInfo> {
         let type_aids = type_ids.iter().map(|v| v.into_aid()).collect_vec();
         let int_val_options = ValOptionsInt::from_pub(val_options, self.sol);
-        self.sol
-            .internal_fit_try_items(self.uid, &type_aids, max_count.into_count(), &int_val_options)
+        self.sol.internal_fit_try_items(
+            self.uid,
+            &type_aids,
+            max_count.into_count(),
+            add_states,
+            &int_val_options,
+        )
     }
 }
 
@@ -54,8 +99,10 @@ impl SolCore {
         fit_uid: UFitId,
         type_aids: &[AItemId],
         max_count: Count,
+        add_states: TryItemAddStates,
         val_options: &ValOptionsInt,
     ) -> Vec<TryItemInfo> {
+        let module_max_state = add_states.module_max.into_r_state();
         let mut valid = Vec::new();
         let mut charge_type_aids = Vec::new();
         let mut stance_type_aids = Vec::new();
@@ -94,7 +141,7 @@ impl SolCore {
                     val_options,
                     max_count,
                     &mut added_uids,
-                    |sol| Some(sol.internal_add_drone(fit_uid, *type_aid, MinionState::InBay, None, u_physics)),
+                    |sol| Some(sol.internal_add_drone(fit_uid, *type_aid, add_states.drone, None, u_physics)),
                     SolCore::internal_remove_drone,
                 ),
                 DetectedItemKind::Fighter => self.try_item(
@@ -102,7 +149,7 @@ impl SolCore {
                     val_options,
                     max_count,
                     &mut added_uids,
-                    |sol| Some(sol.internal_add_fighter(fit_uid, *type_aid, MinionState::InBay, u_physics)),
+                    |sol| Some(sol.internal_add_fighter(fit_uid, *type_aid, add_states.fighter, u_physics)),
                     SolCore::internal_remove_fighter,
                 ),
                 DetectedItemKind::Implant => self.try_item(
@@ -114,7 +161,7 @@ impl SolCore {
                     SolCore::internal_remove_implant,
                 ),
                 DetectedItemKind::ModuleHigh => {
-                    let state = conv_state(r_item.base.max_state);
+                    let state = conv_state(r_item.base.max_state, module_max_state);
                     self.try_item(
                         fit_uid,
                         val_options,
@@ -136,7 +183,7 @@ impl SolCore {
                     )
                 }
                 DetectedItemKind::ModuleMid => {
-                    let state = conv_state(r_item.base.max_state);
+                    let state = conv_state(r_item.base.max_state, module_max_state);
                     self.try_item(
                         fit_uid,
                         val_options,
@@ -150,7 +197,7 @@ impl SolCore {
                     )
                 }
                 DetectedItemKind::ModuleLow => {
-                    let state = conv_state(r_item.base.max_state);
+                    let state = conv_state(r_item.base.max_state, module_max_state);
                     self.try_item(
                         fit_uid,
                         val_options,
@@ -256,15 +303,8 @@ impl SolCore {
     }
 }
 
-fn conv_state(r_state: RState) -> ModuleState {
-    match r_state {
-        RState::Ghost => ModuleState::Disabled,
-        RState::Disabled => ModuleState::Disabled,
-        RState::Offline => ModuleState::Offline,
-        RState::Online => ModuleState::Online,
-        RState::Active => ModuleState::Online,
-        RState::Overload => ModuleState::Online,
-    }
+fn conv_state(r_state: RState, max_state: RState) -> ModuleState {
+    ModuleState::from_r_state(r_state.min(max_state))
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

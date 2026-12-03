@@ -1,5 +1,5 @@
 pub use fit::Fit;
-pub use fit_try_items::TryItemInfo;
+pub use fit_try_items::{TryItemAddStates, TryItemInfo};
 pub use fleet::FitFleetSetError;
 pub use sol_get_fit::FitGetError;
 pub use stats::{FitStats, StatFitAppliedError, StatFitCharacterError, StatFitShipAppliedError, StatFitShipError};

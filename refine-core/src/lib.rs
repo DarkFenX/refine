@@ -89,7 +89,7 @@ pub use api::{
     EffectiveMutation, EntityIter, Fighter, Fit, Fleet, FullMAttr, FullMAttrIter, FwEffect, Implant, Item,
     ItemAttrValues, ItemCommon, ItemEffectInfo, Module, Movement, Mutation, Proj, ProjEffect, ProjIter, ProjRange,
     RangedProj, RangedProjIter, RawMAttr, RawMAttrIter, Rig, Service, Ship, SideEffect, SideEffectIter, SideEffectStr,
-    Skill, Stance, Subsystem, SwEffect, TryItemInfo,
+    Skill, Stance, Subsystem, SwEffect, TryItemAddStates, TryItemInfo,
 };
 pub use def::VERSION;
 pub use id::{
