@@ -1031,12 +1031,22 @@ class SolCmdBatchCtx(BaseCmdBatchCtx):
             val_options: ValOptions | type[Absent] = Absent,
             ignore_current_fails: bool | type[Absent] = Absent,
             max_count: int | type[Absent] = Absent,
+            state_add_module_max: ApiModuleState | type[Absent] = Absent,
+            state_add_drone: ApiMinionState | type[Absent] = Absent,
+            state_add_fighter: ApiMinionState | type[Absent] = Absent,
+            state_change_drone: ApiMinionState | type[Absent] = Absent,
+            state_change_fighter: ApiMinionState | type[Absent] = Absent,
     ) -> dict[int, int]:
         command = SolTryItemsFitCmd(
             fit_id=fit_id,
             type_ids=type_ids,
             val_options=val_options,
             ignore_current_fails=ignore_current_fails,
-            max_count=max_count)
+            max_count=max_count,
+            state_add_module_max=state_add_module_max,
+            state_add_drone=state_add_drone,
+            state_add_fighter=state_add_fighter,
+            state_change_drone=state_change_drone,
+            state_change_fighter=state_change_fighter)
         self._commands.append(command)
         return self._make_try_items()

@@ -240,6 +240,11 @@ class Fit(AttrDict):
             val_options: ValOptions | type[Absent],
             ignore_current_fails: bool | type[Absent] = Absent,
             max_count: int | type[Absent] = Absent,
+            state_add_module_max: ApiModuleState | type[Absent] = Absent,
+            state_add_drone: ApiMinionState | type[Absent] = Absent,
+            state_add_fighter: ApiMinionState | type[Absent] = Absent,
+            state_change_drone: ApiMinionState | type[Absent] = Absent,
+            state_change_fighter: ApiMinionState | type[Absent] = Absent,
             status_code: int = 200,
             json_predicate: JsonPredicate = None,
     ) -> dict[int, int] | None:
@@ -249,6 +254,11 @@ class Fit(AttrDict):
             val_options=val_options,
             ignore_current_fails=ignore_current_fails,
             max_count=max_count,
+            state_add_module_max=state_add_module_max,
+            state_add_drone=state_add_drone,
+            state_add_fighter=state_add_fighter,
+            state_change_drone=state_change_drone,
+            state_change_fighter=state_change_fighter,
             type_ids=type_ids).send()
         self._client.check_sol(sol_id=self._sol_id)
         resp.check(status_code=status_code, json_predicate=json_predicate)

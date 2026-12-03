@@ -10,7 +10,7 @@ if typing.TYPE_CHECKING:
     from fw.api.aliases import DpsProfileAlias
     from fw.api.commands import BaseCommand
     from fw.api.types import FitStatsOptions
-    from fw.consts import ApiFitInfoMode, ApiItemInfoMode, ApiValResultMode
+    from fw.consts import ApiFitInfoMode, ApiItemInfoMode, ApiMinionState, ApiModuleState, ApiValResultMode
 
 
 class ApiClientFit(ApiClientBase):
@@ -73,6 +73,11 @@ class ApiClientFit(ApiClientBase):
             val_options: ValOptions | type[Absent],
             ignore_current_fails: bool | type[Absent],
             max_count: int | type[Absent],
+            state_add_module_max: ApiModuleState | type[Absent],
+            state_add_drone: ApiMinionState | type[Absent],
+            state_add_fighter: ApiMinionState | type[Absent],
+            state_change_drone: ApiMinionState | type[Absent],
+            state_change_fighter: ApiMinionState | type[Absent],
     ) -> Request:
         body = {'type_ids': type_ids}
         conditional_insert(
@@ -81,6 +86,11 @@ class ApiClientFit(ApiClientBase):
             value=val_options.to_dict() if isinstance(val_options, ValOptions) else val_options)
         conditional_insert(container=body, path=['ignore_current_fails'], value=ignore_current_fails)
         conditional_insert(container=body, path=['max_count'], value=max_count)
+        conditional_insert(container=body, path=['state_add_module_max'], value=state_add_module_max)
+        conditional_insert(container=body, path=['state_add_drone'], value=state_add_drone)
+        conditional_insert(container=body, path=['state_add_fighter'], value=state_add_fighter)
+        conditional_insert(container=body, path=['state_change_drone'], value=state_change_drone)
+        conditional_insert(container=body, path=['state_change_fighter'], value=state_change_fighter)
         return Request(
             client=self,
             method='POST',
