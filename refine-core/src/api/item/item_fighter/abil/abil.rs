@@ -1,4 +1,4 @@
-use crate::{AbilityId, Count, ad::AAbilId, sol::SolCore, ud::UItemId};
+use crate::{AbilityId, Count, EffectId, ad::AAbilId, sol::SolCore, ud::UItemId};
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
@@ -12,6 +12,11 @@ pub struct Ability<'sol> {
 impl<'sol> Ability<'sol> {
     pub fn get_id(&self) -> AbilityId {
         AbilityId::from_aid(self.abil_aid)
+    }
+    pub fn get_effect_id(&self) -> EffectId {
+        // Only abilities which exist in source are exposed by API, just unwrap
+        let r_abil = self.sol.u_data.r_data.get_ability_by_aid(&self.abil_aid).unwrap();
+        EffectId::from_aid(r_abil.effect_aid)
     }
     pub fn get_charge_count(&self) -> Option<Count> {
         let abil_aid = &self.abil_aid;
