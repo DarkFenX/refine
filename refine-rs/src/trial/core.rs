@@ -1,4 +1,4 @@
-use super::{current_fails::add_fails_to_kfs, changed_states::ChangedStates};
+use super::{changed_states::ChangedStates, current_fails::add_fails_to_kfs};
 use crate::{
     CmdResps, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId, MinionState, ModuleState,
     err::BrResolveError,

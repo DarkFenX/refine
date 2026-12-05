@@ -8,12 +8,12 @@ pub use resp::FitTryItemsResp;
 pub(crate) use sol::SolTryItemsEnumCmd;
 pub use sol::SolTryItemsEnumCmdBr;
 
+mod changed_states;
 mod core;
 mod current_fails;
 mod fit;
 mod resp;
 mod sol;
-mod changed_states;
 
 pub mod err {
     pub use crate::trial::{core::FitGetFitTryItemsError, sol::SolTryItemsEnumError};
