@@ -184,6 +184,42 @@ def test_modified(client, consts):
         eve_grp_id: [sorted([api_module1.id, api_module2.id]), {api_module1.id: 1, api_module2.id: 1}]}
 
 
+def test_modified_no_base_value(client, consts):
+    # A limit set by a modifier does not apply to items which do not have the limit attribute
+    # themselves. Tested on Thunderdome on 2026-12-06: Minokawa can fit multiple cap boosters, but
+    # can't online them, despite setting maxGroupFitted and maxGroupOnline to 1. This likely happens
+    # because cap boosters specify maxGroupOnline, but not maxGroupFitted on their base attribute
+    # set.
+    eve_grp_id = client.mk_eve_item_group()
+    eve_limit_attr_id = client.mk_eve_attr(id_=consts.EveAttr.max_group_fitted)
+    eve_mod_attr_id = client.mk_eve_attr()
+    eve_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc_grp,
+        loc=consts.EveModLoc.ship,
+        grp=eve_grp_id,
+        op=consts.EveModOp.post_assign,
+        affector_attr_id=eve_mod_attr_id,
+        affectee_attr_id=eve_limit_attr_id)
+    eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
+    eve_module_id = client.mk_eve_item(grp_id=eve_grp_id)
+    eve_ship_id = client.mk_eve_ship(attrs={eve_mod_attr_id: 1}, eff_ids=[eve_effect_id])
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_module1 = api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.offline)
+    api_module2 = api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.offline)
+    # Verification
+    with check_no_field():
+        api_module1.update().attrs  # ruff:ignore[useless-expression]
+    with check_no_field():
+        api_module2.update().attrs  # ruff:ignore[useless-expression]
+    api_val = api_fit.validate(options=ValOptions(max_group_fitted=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+
+
 def test_mutation_limit_priority(client, consts):
     eve_grp_id = client.mk_eve_item_group()
     eve_limit_attr_id = client.mk_eve_attr(id_=consts.EveAttr.max_group_fitted)
