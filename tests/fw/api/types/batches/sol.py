@@ -74,7 +74,7 @@ if typing.TYPE_CHECKING:
 
     from fw.aliases import JsonPredicate, ReqHook
     from fw.api import ApiClient
-    from fw.api.aliases import DpsProfileAlias, InfoMode, MutaAdd, MutaChange, StatsOptions
+    from fw.api.aliases import DpsProfileAlias, InfoMode, MutaAdd, MutaChange, StateChanges, StatsOptions
     from fw.api.types.item import Item, ModMoveMode
     from fw.api.types.sol import Sol
     from fw.api.types.stats import FitStatsOptions, FleetStatsOptions, ItemStatsOptions
@@ -945,11 +945,13 @@ class SolCmdBatchCtx(BaseCmdBatchCtx):
             fleet_options: StatsOptions[FleetStatsOptions] | type[Absent] = Absent,
             fit_options: StatsOptions[FitStatsOptions] | type[Absent] = Absent,
             item_options: StatsOptions[ItemStatsOptions] | type[Absent] = Absent,
+            state_change_module: StateChanges[ApiModuleState] | type[Absent] = Absent,
     ) -> SolStatsResp:
         command = SolStatsSolCmd(
             fleet_options=fleet_options,
             fit_options=fit_options,
-            item_options=item_options)
+            item_options=item_options,
+            state_change_module=state_change_module)
         self._commands.append(command)
         return self._make_stats(cls=SolStatsResp)
 
@@ -959,12 +961,14 @@ class SolCmdBatchCtx(BaseCmdBatchCtx):
             fleet_options: FleetStatsOptions | type[Absent] = Absent,
             fit_options: StatsOptions[FitStatsOptions] | type[Absent] = Absent,
             item_options: StatsOptions[ItemStatsOptions] | type[Absent] = Absent,
+            state_change_module: StateChanges[ApiModuleState] | type[Absent] = Absent,
     ) -> FleetStatsResp:
         command = SolStatsFleetCmd(
             fleet_id=fleet_id,
             fleet_options=fleet_options,
             fit_options=fit_options,
-            item_options=item_options)
+            item_options=item_options,
+            state_change_module=state_change_module)
         self._commands.append(command)
         return self._make_stats(cls=FleetStatsResp)
 
@@ -973,11 +977,13 @@ class SolCmdBatchCtx(BaseCmdBatchCtx):
             fit_id: str,
             fit_options: FitStatsOptions | type[Absent] = Absent,
             item_options: StatsOptions[ItemStatsOptions] | type[Absent] = Absent,
+            state_change_module: StateChanges[ApiModuleState] | type[Absent] = Absent,
     ) -> FitStatsResp:
         command = SolStatsFitCmd(
             fit_id=fit_id,
             fit_options=fit_options,
-            item_options=item_options)
+            item_options=item_options,
+            state_change_module=state_change_module)
         self._commands.append(command)
         return self._make_stats(cls=FitStatsResp)
 

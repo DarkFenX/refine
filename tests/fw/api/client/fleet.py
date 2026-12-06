@@ -7,7 +7,8 @@ from fw.util import Absent, conditional_insert
 from .base import ApiClientBase
 
 if typing.TYPE_CHECKING:
-    from fw.consts import ApiFitInfoMode, ApiFleetInfoMode, ApiItemInfoMode
+    from fw.api.aliases import StateChanges
+    from fw.consts import ApiFitInfoMode, ApiFleetInfoMode, ApiItemInfoMode, ApiModuleState
 
 
 class ApiClientFleet(ApiClientBase):
@@ -35,14 +36,19 @@ class ApiClientFleet(ApiClientBase):
             sol_id: str,
             fleet_id: str,
             options: FleetStatsOptions | type[Absent],
+            state_change_module: StateChanges[ApiModuleState] | type[Absent],
     ) -> Request:
+        body = {}
+        if isinstance(options, FleetStatsOptions):
+            body['fleet_options'] = options.to_dict()
+        conditional_insert(container=body, path=['state_change_module'], value=state_change_module)
         kwargs = {
             'method': 'POST',
             'url': f'{self._base_url}/sol/{sol_id}/fleet/{fleet_id}/stats'}
         # Intentionally send request without body when we don't need it, to test case when the
         # server receives no content-type header
-        if isinstance(options, FleetStatsOptions):
-            kwargs['json'] = {'fleet_options': options.to_dict()}
+        if body:
+            kwargs['json'] = body
         return Request(client=self, **kwargs)
 
     def create_fleet_request(

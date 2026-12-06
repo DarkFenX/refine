@@ -7,7 +7,7 @@ from fw.util import Absent, conditional_insert
 from .base import ApiClientBase
 
 if typing.TYPE_CHECKING:
-    from fw.api.aliases import DpsProfileAlias
+    from fw.api.aliases import DpsProfileAlias, StateChanges
     from fw.api.commands import BaseCommand
     from fw.api.types import FitStatsOptions
     from fw.consts import ApiFitInfoMode, ApiItemInfoMode, ApiMinionState, ApiModuleState, ApiValResultMode
@@ -36,14 +36,19 @@ class ApiClientFit(ApiClientBase):
             sol_id: str,
             fit_id: str,
             options: FitStatsOptions | type[Absent],
+            state_change_module: StateChanges[ApiModuleState] | type[Absent],
     ) -> Request:
+        body = {}
+        if options is not Absent:
+            body['fit_options'] = options.to_dict()
+        conditional_insert(container=body, path=['state_change_module'], value=state_change_module)
         kwargs = {
             'method': 'POST',
             'url': f'{self._base_url}/sol/{sol_id}/fit/{fit_id}/stats'}
         # Intentionally send request without body when we don't need it, to test case when the
         # server receives no content-type header
-        if options is not Absent:
-            kwargs['json'] = {'fit_options': options.to_dict()}
+        if body:
+            kwargs['json'] = body
         return Request(client=self, **kwargs)
 
     def validate_fit_request(

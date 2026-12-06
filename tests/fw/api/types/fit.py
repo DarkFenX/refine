@@ -41,7 +41,7 @@ from fw.util import Absent, AttrDict, AttrHookDef, Default, NttRack, is_subset
 if typing.TYPE_CHECKING:
     from fw.aliases import JsonPredicate, ReqHook
     from fw.api import ApiClient
-    from fw.api.aliases import DpsProfileAlias, MutaAdd
+    from fw.api.aliases import DpsProfileAlias, MutaAdd, StateChanges
     from fw.api.types.stats import FitStatsOptions
     from fw.api.types.validation import ValOptions
     from fw.consts import ApiEffMode, ApiNpcProp, ApiOptionalReload, ApiRearmMinion
@@ -123,13 +123,15 @@ class Fit(AttrDict):
     def get_stats(
             self, *,
             options: FitStatsOptions | type[Absent],
+            state_change_module: StateChanges[ApiModuleState] | type[Absent] = Absent,
             status_code: int = 200,
             json_predicate: JsonPredicate = None,
     ) -> FitStats | None:
         resp = self._client.get_fit_stats_request(
             sol_id=self._sol_id,
             fit_id=self.id,
-            options=options).send()
+            options=options,
+            state_change_module=state_change_module).send()
         self._client.check_sol(sol_id=self._sol_id)
         resp.check(status_code=status_code, json_predicate=json_predicate)
         if resp.status_code == 200:

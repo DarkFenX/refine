@@ -8,6 +8,8 @@ from .stats import FleetStats
 if typing.TYPE_CHECKING:
     from fw.aliases import JsonPredicate
     from fw.api import ApiClient
+    from fw.api.aliases import StateChanges
+    from fw.consts import ApiModuleState
     from .stats import FleetStatsOptions
 
 
@@ -74,13 +76,15 @@ class Fleet(AttrDict):
     def get_stats(
             self, *,
             options: FleetStatsOptions | type[Absent],
+            state_change_module: StateChanges[ApiModuleState] | type[Absent] = Absent,
             status_code: int = 200,
             json_predicate: JsonPredicate = None,
     ) -> FleetStats | None:
         resp = self._client.get_fleet_stats_request(
             sol_id=self._sol_id,
             fleet_id=self.id,
-            options=options).send()
+            options=options,
+            state_change_module=state_change_module).send()
         self._client.check_sol(sol_id=self._sol_id)
         resp.check(status_code=status_code, json_predicate=json_predicate)
         if resp.status_code == 200:

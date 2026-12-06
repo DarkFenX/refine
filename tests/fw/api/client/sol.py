@@ -11,13 +11,14 @@ from .base import ApiClientBase
 
 if typing.TYPE_CHECKING:
     from fw.aliases import JsonPredicate
-    from fw.api.aliases import DpsProfileAlias, StatsOptions
+    from fw.api.aliases import DpsProfileAlias, StateChanges, StatsOptions
     from fw.api.commands import BaseCommand
     from fw.api.types import FitStatsOptions, FleetStatsOptions, ItemStatsOptions
     from fw.consts import (
         ApiFitInfoMode,
         ApiFleetInfoMode,
         ApiItemInfoMode,
+        ApiModuleState,
         ApiNpcProp,
         ApiOptionalReload,
         ApiRearmMinion,
@@ -204,6 +205,7 @@ class ApiClientSol(ApiClientBase, eve.EveDataManager):
             fleet_options: StatsOptions[FleetStatsOptions] | type[Absent],
             fit_options: StatsOptions[FitStatsOptions] | type[Absent],
             item_options: StatsOptions[ItemStatsOptions] | type[Absent],
+            state_change_module: StateChanges[ApiModuleState] | type[Absent],
     ) -> Request:
         body = {}
         conditional_insert(
@@ -218,6 +220,7 @@ class ApiClientSol(ApiClientBase, eve.EveDataManager):
             container=body,
             path=['item_options'],
             value=process_stats_options_request(options=item_options))
+        conditional_insert(container=body, path=['state_change_module'], value=state_change_module)
         kwargs = {
             'method': 'POST',
             'url': f'{self._base_url}/sol/{sol_id}/stats'}
