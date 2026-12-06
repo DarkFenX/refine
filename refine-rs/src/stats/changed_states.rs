@@ -11,7 +11,7 @@ pub(in crate::stats) struct ChangedStates {
 impl ChangedStates {
     pub(in crate::stats) fn switch<S>(scope: &mut S, module_states: AssignCompact<ItemId, ModuleState>) -> Self
     where
-        S: ModuleScope,
+        S: ModuleScope + ?Sized,
     {
         let mut old_states = Self {
             modules: RMap::default(),
@@ -20,30 +20,28 @@ impl ChangedStates {
             return old_states;
         }
         let new_states = module_states.into_map();
-        scope.for_each_module(&mut |core_module: &mut rc::Module| {
-            let item_id = core_module.get_item_id();
-            if let Some(&state) = new_states.get(&item_id) {
-                let old_state = core_module.get_state();
-                if old_state != state {
-                    old_states.modules.insert(item_id, old_state);
-                    core_module.set_state(state);
-                }
+        scope.for_each_module(&new_states, &mut |core_module: &mut rc::Module, state: ModuleState| {
+            let old_state = core_module.get_state();
+            if old_state != state {
+                old_states.modules.insert(core_module.get_item_id(), old_state);
+                core_module.set_state(state);
             }
         });
         old_states
     }
     pub(in crate::stats) fn restore<S>(self, scope: &mut S)
     where
-        S: ModuleScope,
+        S: ModuleScope + ?Sized,
     {
         if self.modules.is_empty() {
             return;
         }
-        scope.for_each_module(&mut |core_module: &mut rc::Module| {
-            if let Some(&old_state) = self.modules.get(&core_module.get_item_id()) {
+        scope.for_each_module(
+            &self.modules,
+            &mut |core_module: &mut rc::Module, old_state: ModuleState| {
                 core_module.set_state(old_state);
-            }
-        });
+            },
+        );
     }
 }
 
@@ -51,26 +49,44 @@ impl ChangedStates {
 // Scope traits
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 pub(in crate::stats) trait ModuleScope {
-    fn for_each_module<F>(&mut self, func: &mut F)
+    /// Calls the function for every module of the scope which is in the map, with its value.
+    fn for_each_module<F>(&mut self, states: &RMap<ItemId, ModuleState>, func: &mut F)
     where
-        F: FnMut(&mut rc::Module);
+        F: FnMut(&mut rc::Module, ModuleState);
 }
-impl ModuleScope for rc::Fit<'_> {
-    fn for_each_module<F>(&mut self, func: &mut F)
+impl ModuleScope for rc::Sol {
+    fn for_each_module<F>(&mut self, states: &RMap<ItemId, ModuleState>, func: &mut F)
     where
-        F: FnMut(&mut rc::Module),
+        F: FnMut(&mut rc::Module, ModuleState),
     {
-        for rack in [ModRack::High, ModRack::Mid, ModRack::Low] {
-            self.iter_modules(rack)
-                .for_each(|mut core_module| func(&mut core_module));
+        // Everything belongs to a solar system, so modules are looked up, not searched for
+        for (item_id, &state) in states.iter() {
+            if let Ok(mut core_module) = self.get_module(item_id) {
+                func(&mut core_module, state);
+            }
         }
     }
 }
 impl ModuleScope for rc::Fleet<'_> {
-    fn for_each_module<F>(&mut self, func: &mut F)
+    fn for_each_module<F>(&mut self, states: &RMap<ItemId, ModuleState>, func: &mut F)
     where
-        F: FnMut(&mut rc::Module),
+        F: FnMut(&mut rc::Module, ModuleState),
     {
-        self.iter_fits().for_each(|mut core_fit| core_fit.for_each_module(func));
+        self.iter_fits()
+            .for_each(|mut core_fit| core_fit.for_each_module(states, func));
+    }
+}
+impl ModuleScope for rc::Fit<'_> {
+    fn for_each_module<F>(&mut self, states: &RMap<ItemId, ModuleState>, func: &mut F)
+    where
+        F: FnMut(&mut rc::Module, ModuleState),
+    {
+        for rack in [ModRack::High, ModRack::Mid, ModRack::Low] {
+            self.iter_modules(rack).for_each(|mut core_module| {
+                if let Some(&state) = states.get(&core_module.get_item_id()) {
+                    func(&mut core_module, state);
+                }
+            });
+        }
     }
 }
