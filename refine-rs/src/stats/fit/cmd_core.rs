@@ -1,5 +1,6 @@
+use super::changed_states::ChangedStates;
 use crate::{
-    CmdResps, FitId, FitIdBr, ItemId, ItemIdBr,
+    CmdResps, FitId, FitIdBr, ItemId, ItemIdBr, ModuleState,
     err::BrResolveError,
     misc::BrResolveInfallible,
     stats::{
@@ -7,7 +8,7 @@ use crate::{
         exec_shared::{extend_stats_for_passed_items, get_stats_for_items_in_overrides},
         item::ItemStatsOptionsResolved,
     },
-    util::{OvrdCompact, OvrdMapHeavy},
+    util::{AssignCompact, OvrdCompact, OvrdMapHeavy},
 };
 
 // Core commands
@@ -26,12 +27,15 @@ pub struct FitStatsCmdGen<F, I> {
     fit_options: FitStatsOptionsGen<F, I>,
     #[cfg_attr(feature = "serde", serde(default))]
     item_options: OvrdCompact<I, ItemStatsOptionsGen<F, I>>,
+    #[cfg_attr(feature = "serde", serde(default))]
+    state_change_module: AssignCompact<I, ModuleState>,
 }
 const impl<F, I> Default for FitStatsCmdGen<F, I> {
     fn default() -> Self {
         Self {
             fit_options: Default::default(),
             item_options: Default::default(),
+            state_change_module: Default::default(),
         }
     }
 }
@@ -83,6 +87,12 @@ impl<F, I> FitStatsCmdGen<F, I> {
         self.item_options.add_overrides(options, item_ids);
         self
     }
+    /// Modules of the fit with passed IDs are switched to the state before stats are calculated,
+    /// and are put back after that. IDs of anything else are ignored.
+    pub fn with_state_change_module(mut self, state: ModuleState, item_ids: impl IntoIterator<Item = I>) -> Self {
+        self.state_change_module.add(state, item_ids);
+        self
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -105,6 +115,7 @@ impl FitStatsCmdBr {
         FitStatsCmd {
             fit_options: self.fit_options.br_resolve_infallible(resps),
             item_options: self.item_options.br_resolve(resps),
+            state_change_module: self.state_change_module.br_resolve(resps),
         }
     }
 }
@@ -123,6 +134,7 @@ impl FitStatsCmdCtxFitBr {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FitStatsCmd {
     pub(crate) fn execute(self, core_fit: &mut rc::Fit) -> FitStatsResp {
+        let changed_states = ChangedStates::switch(core_fit, self.state_change_module);
         let item_options: OvrdMapHeavy<_, ItemStatsOptionsResolved> =
             OvrdMapHeavy::from_compact_with_conversion(self.item_options);
         let mut core_fit_stats = core_fit.stats();
@@ -134,10 +146,9 @@ impl FitStatsCmd {
             }
             false => get_stats_for_items_in_overrides(&mut core_fit_stats, &item_options),
         };
-        FitStatsResp {
-            fit: self.fit_options.stat_resolve().execute(&mut core_fit_stats),
-            items,
-        }
+        let fit = self.fit_options.stat_resolve().execute(&mut core_fit_stats);
+        changed_states.restore(core_fit);
+        FitStatsResp { fit, items }
     }
 }
 impl FitStatsCmdCtxFit {
