@@ -7,7 +7,6 @@ pub(in crate::stats) use options_res::FitStatsOptionsResolved;
 pub use resp::FitStatsResp;
 pub use result::FitStats;
 
-mod changed_states;
 mod cmd_core;
 mod cmd_enum;
 mod exec;
