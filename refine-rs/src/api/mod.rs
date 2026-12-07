@@ -3,7 +3,7 @@ pub use fleet::{Fleet, FleetGetError};
 pub use item::{Item, ItemGetError};
 pub use refine::Refine;
 pub use sol::{
-    Sol, SolAddError, SolFittingAppEnforcedError, SolFittingAppEnforcedResp, SolFittingAppSimpleError,
+    AppStatsCmd, Sol, SolAddError, SolFittingAppEnforcedError, SolFittingAppEnforcedResp, SolFittingAppSimpleError,
     SolFittingAppSimpleResp, SolGetError, SolHybridBatchError, SolId, SolIdParseError, SolRemoveError,
     SolSwitchSrcError, StatsCmdBuilderInput, ValCheckerInput, ValCheckerResult, ValCheckerSol, ValEnforcer,
 };

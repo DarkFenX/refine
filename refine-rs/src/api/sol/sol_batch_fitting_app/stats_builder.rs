@@ -1,9 +1,5 @@
 use crate::{
-    CmdResps,
-    ctl::{SolChangeEnumCmdBr, err::SolChangeEnumError},
-    err::BrResolveError,
-    info::SolInfo,
-    stats::{SolStatsCmd, SolStatsResp},
+    CmdResps, app::AppStatsCmd, ctl::err::SolChangeEnumError, err::BrResolveError, info::SolInfo, stats::SolStatsResp,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -28,18 +24,18 @@ pub(super) enum StatsCmdsError {
 pub(super) fn execute_stats_cmds(
     core_sol: &mut rc::Sol,
     ctl_cmd_resps: &CmdResps,
-    stats_cmds: Vec<(Vec<SolChangeEnumCmdBr>, SolStatsCmd)>,
+    stats_cmds: Vec<AppStatsCmd>,
 ) -> Result<Vec<SolStatsResp>, StatsCmdsError> {
     let mut stats = Vec::with_capacity(stats_cmds.len());
-    for (stats_index, (temp_ctl_cmds, stats_cmd)) in stats_cmds.into_iter().enumerate() {
+    for (stats_index, AppStatsCmd { stats_cmd, ctl_cmds }) in stats_cmds.into_iter().enumerate() {
         // Avoid transactions when they are not necessary
-        if temp_ctl_cmds.is_empty() {
+        if ctl_cmds.is_empty() {
             stats.push(stats_cmd.execute(core_sol));
             continue;
         }
         let mut core_tx = core_sol.begin_tx();
-        for (ctl_index, temp_ctl_cmd) in temp_ctl_cmds.into_iter().enumerate() {
-            temp_ctl_cmd
+        for (ctl_index, ctl_cmd) in ctl_cmds.into_iter().enumerate() {
+            ctl_cmd
                 .br_resolve(ctl_cmd_resps)
                 .map_err(|br_err| StatsCmdsError::CtlBrResolve(stats_index, ctl_index, br_err))?
                 .execute(&mut core_tx)

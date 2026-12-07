@@ -1,6 +1,6 @@
 pub use crate::api::{
-    SolFittingAppEnforcedResp, SolFittingAppSimpleResp, StatsCmdBuilderInput, ValCheckerInput, ValCheckerResult,
-    ValCheckerSol, ValEnforcer,
+    AppStatsCmd, SolFittingAppEnforcedResp, SolFittingAppSimpleResp, StatsCmdBuilderInput, ValCheckerInput,
+    ValCheckerResult, ValCheckerSol, ValEnforcer,
 };
 
 pub mod err {

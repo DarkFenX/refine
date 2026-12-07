@@ -2,12 +2,12 @@ use super::super::stats_builder::execute_stats_cmds;
 use crate::{
     CmdResps, Sol,
     app::{
-        StatsCmdBuilderInput, ValCheckerInput, ValCheckerResult, ValCheckerSol, ValEnforcer,
+        AppStatsCmd, StatsCmdBuilderInput, ValCheckerInput, ValCheckerResult, ValCheckerSol, ValEnforcer,
         err::SolFittingAppEnforcedError,
     },
     ctl::SolChangeEnumCmdBr,
     info::{SolInfo, SolInfoCmdBr},
-    stats::{SolStatsCmd, SolStatsResp},
+    stats::SolStatsResp,
     val::{SolValCmdBr, SolValResult, ValResultMode},
 };
 
@@ -41,7 +41,7 @@ impl Sol<'_> {
     where
         VC: FnMut(ValCheckerInput<'_>) -> ValCheckerResult<VCE> + Send + 'static,
         VCE: std::error::Error + Send + Sync + 'static,
-        SB: FnOnce(StatsCmdBuilderInput<'_>) -> Vec<(Vec<SolChangeEnumCmdBr>, SolStatsCmd)> + Send + 'static,
+        SB: FnOnce(StatsCmdBuilderInput<'_>) -> Vec<AppStatsCmd> + Send + 'static,
     {
         // Variables for move
         let sol_ctx = self.get_ctx();

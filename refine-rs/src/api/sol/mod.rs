@@ -3,8 +3,8 @@ pub use refine_add_sol::SolAddError;
 pub use refine_get_sol::SolGetError;
 pub use sol::Sol;
 pub use sol_batch_fitting_app::{
-    SolFittingAppEnforcedError, SolFittingAppEnforcedResp, SolFittingAppSimpleError, SolFittingAppSimpleResp,
-    StatsCmdBuilderInput, ValCheckerInput, ValCheckerResult, ValCheckerSol, ValEnforcer,
+    AppStatsCmd, SolFittingAppEnforcedError, SolFittingAppEnforcedResp, SolFittingAppSimpleError,
+    SolFittingAppSimpleResp, StatsCmdBuilderInput, ValCheckerInput, ValCheckerResult, ValCheckerSol, ValEnforcer,
 };
 pub use sol_batch_hybrid::SolHybridBatchError;
 pub use sol_remove::SolRemoveError;

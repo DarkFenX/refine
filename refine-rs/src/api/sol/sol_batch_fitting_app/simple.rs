@@ -1,11 +1,11 @@
 use super::stats_builder::{StatsCmdsError, execute_stats_cmds};
 use crate::{
     CmdResps, Sol,
-    app::StatsCmdBuilderInput,
+    app::{AppStatsCmd, StatsCmdBuilderInput},
     ctl::{SolChangeEnumCmdBr, err::SolChangeEnumError},
     err::BrResolveError,
     info::{SolInfo, SolInfoCmdBr},
-    stats::{SolStatsCmd, SolStatsResp},
+    stats::SolStatsResp,
     val::{SolValCmdBr, SolValResult},
 };
 
@@ -30,7 +30,7 @@ impl Sol<'_> {
         stats_cmds_builder: SB,
     ) -> Result<SolFittingAppSimpleResp, SolFittingAppSimpleError>
     where
-        SB: FnOnce(StatsCmdBuilderInput<'_>) -> Vec<(Vec<SolChangeEnumCmdBr>, SolStatsCmd)> + Send + 'static,
+        SB: FnOnce(StatsCmdBuilderInput<'_>) -> Vec<AppStatsCmd> + Send + 'static,
     {
         // Variables for move
         let sol_ctx = self.get_ctx();
