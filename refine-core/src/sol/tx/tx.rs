@@ -1,56 +1,78 @@
 use std::ops::{Deref, DerefMut};
 
-use crate::{Sol, sol::Savepoint};
+use crate::sol::{Savepoint, TxTarget};
 
 /// Transaction on a solar system.
 ///
-/// Derefs to the solar system's interface. Commit to keep changes, roll back or drop to revert
-/// them.
+/// It is started on one of main API types (sol, fleet, fit, item) and derefs to that type. Commit
+/// to keep changes, roll back or drop to revert them.
 ///
 /// Transactions nest: one started within another is committed into it, and it is the outer one
 /// which finally keeps or reverts those changes.
 ///
 /// A guard dropped while panicking neither rolls back nor commits, since rolling back half-done
 /// changes could panic again; the solar system has to be discarded then.
-pub struct SolTx<'a> {
-    sol: &'a mut Sol,
+///
+/// A fleet, fit or item must not be replaced through the guard with one of another solar system
+/// (e.g. with [`std::mem::swap`]): the transaction would end on that solar system.
+#[expect(private_bounds)]
+pub struct Tx<'a, T>
+where
+    T: TxTarget + ?Sized,
+{
+    target: &'a mut T,
     // Taken on commit and rollback
     savepoint: Option<Savepoint>,
 }
-impl<'a> SolTx<'a> {
-    pub(crate) fn new(sol: &'a mut Sol, savepoint: Savepoint) -> Self {
+
+#[expect(private_bounds)]
+impl<'a, T> Tx<'a, T>
+where
+    T: TxTarget + ?Sized,
+{
+    pub(crate) fn new(target: &'a mut T) -> Self {
+        let savepoint = target.get_sol_core_mut().internal_tx_savepoint();
         Self {
-            sol,
+            target,
             savepoint: Some(savepoint),
         }
     }
     pub fn commit(mut self) {
         let savepoint = self.savepoint.take().unwrap();
-        self.sol.inner_mut().internal_tx_commit(savepoint);
+        self.target.get_sol_core_mut().internal_tx_commit(savepoint);
     }
     pub fn rollback(mut self) {
         let savepoint = self.savepoint.take().unwrap();
-        self.sol.inner_mut().internal_tx_rollback(savepoint);
+        self.target.get_sol_core_mut().internal_tx_rollback(savepoint);
     }
 }
-impl Deref for SolTx<'_> {
-    type Target = Sol;
+impl<T> Deref for Tx<'_, T>
+where
+    T: TxTarget + ?Sized,
+{
+    type Target = T;
 
-    fn deref(&self) -> &Sol {
-        self.sol
+    fn deref(&self) -> &T {
+        self.target
     }
 }
-impl DerefMut for SolTx<'_> {
-    fn deref_mut(&mut self) -> &mut Sol {
-        self.sol
+impl<T> DerefMut for Tx<'_, T>
+where
+    T: TxTarget + ?Sized,
+{
+    fn deref_mut(&mut self) -> &mut T {
+        self.target
     }
 }
-impl Drop for SolTx<'_> {
+impl<T> Drop for Tx<'_, T>
+where
+    T: TxTarget + ?Sized,
+{
     fn drop(&mut self) {
         if let Some(savepoint) = self.savepoint.take()
             && !std::thread::panicking()
         {
-            self.sol.inner_mut().internal_tx_rollback(savepoint);
+            self.target.get_sol_core_mut().internal_tx_rollback(savepoint);
         }
     }
 }

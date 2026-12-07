@@ -5,6 +5,7 @@ use crate::{
         ItemAttrGetError, ItemAttrsIterError, ItemEffectsIterError, ItemModifiersIterError,
         basic::{AttrFoundError, ItemLoadedError},
     },
+    sol::{SolCore, Tx, TxTarget},
     stats::ItemStats,
 };
 
@@ -120,5 +121,20 @@ pub trait ItemCommon: ItemSealed {
         let sol = self.get_sol_mut();
         sol.reuse.cseq_cache.clear();
         ItemStats::new(sol, item_uid)
+    }
+    fn begin_tx(&mut self) -> Tx<'_, Self> {
+        Tx::new(self)
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Private
+////////////////////////////////////////////////////////////////////////////////////////////////////
+impl<T> TxTarget for T
+where
+    T: ItemSealed,
+{
+    fn get_sol_core_mut(&mut self) -> &mut SolCore {
+        self.get_sol_mut()
     }
 }

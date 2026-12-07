@@ -8,9 +8,11 @@
 pub(crate) use log::UndoLog;
 pub(crate) use savepoint::Savepoint;
 pub(crate) use step::UndoStep;
-pub use tx::SolTx;
+pub(crate) use target::TxTarget;
+pub use tx::Tx;
 
 mod log;
 mod savepoint;
 mod step;
+mod target;
 mod tx;

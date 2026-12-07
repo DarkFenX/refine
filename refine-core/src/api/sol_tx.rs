@@ -1,23 +1,30 @@
 use crate::{
-    Sol, SolTx,
-    sol::{Savepoint, SolCore, UndoStep},
+    Sol,
+    sol::{Savepoint, SolCore, Tx, TxTarget, UndoStep},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+pub type SolTx<'a> = Tx<'a, Sol>;
+
 impl Sol {
     pub fn begin_tx(&mut self) -> SolTx<'_> {
-        let savepoint = self.inner_mut().internal_tx_savepoint();
-        SolTx::new(self, savepoint)
+        Tx::new(self)
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Private
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+impl TxTarget for Sol {
+    fn get_sol_core_mut(&mut self) -> &mut SolCore {
+        self.inner_mut()
+    }
+}
+
 impl SolCore {
-    pub(in crate::api) fn internal_tx_savepoint(&mut self) -> Savepoint {
+    pub(crate) fn internal_tx_savepoint(&mut self) -> Savepoint {
         self.undo.savepoint(
             self.u_data.fleets.get_id_counter(),
             self.u_data.fits.get_id_counter(),

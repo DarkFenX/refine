@@ -1,9 +1,10 @@
 pub use fit::{
-    Fit, FitFleetSetError, FitGetError, FitStats, StatFitAppliedError, StatFitCharacterError, StatFitShipAppliedError,
-    StatFitShipError, TryItemAddStates, TryItemInfo,
+    Fit, FitFleetSetError, FitGetError, FitStats, FitTx, StatFitAppliedError, StatFitCharacterError,
+    StatFitShipAppliedError, StatFitShipError, TryItemAddStates, TryItemInfo,
 };
 pub use fleet::{
-    Fleet, FleetFitAddError, FleetFitGetError, FleetFitRemoveError, FleetGetError, FleetStats, StatFleetAppliedError,
+    Fleet, FleetFitAddError, FleetFitGetError, FleetFitRemoveError, FleetGetError, FleetStats, FleetTx,
+    StatFleetAppliedError,
 };
 pub use item::{
     Ability, AbilityGetError, AbilityIter, AttrMutateRawError, Autocharge, AutochargeGetError, Booster,
@@ -23,6 +24,7 @@ pub use misc::{Coordinates, Direction, ItemAttrValues, ItemEffectInfo, Movement,
 use sol_ctl_affectors::AffectionDir;
 pub use sol_ctl_affectors::StatCtlAffectors;
 pub use sol_stats::SolStats;
+pub use sol_tx::SolTx;
 pub use util::EntityIter;
 
 mod default;
