@@ -8,6 +8,7 @@ use crate::{
         err::IntStatItemError,
         vast::{StatCapBlcNosfsOptionsInt, StatCapBlcSrcKindsInt},
     },
+    util::RSet,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -71,6 +72,7 @@ impl<'sol> Fit<'sol> {
             incoming_transfers: false,
             incoming_neuts: true,
         };
+        let cap_excluded_item_uids = RSet::new();
         let jump_range = StatJumpRange::Max;
         let jump_passengers = Vec::new();
         for _ in 0..iterations {
@@ -503,6 +505,7 @@ impl<'sol> Fit<'sol> {
                     ship_uid,
                     cap_src_kinds_all,
                     time_sim_inf,
+                    &cap_excluded_item_uids,
                 )
                 .unwrap();
             self.sol
@@ -513,6 +516,7 @@ impl<'sol> Fit<'sol> {
                     ship_uid,
                     cap_src_kinds_positive,
                     time_sim_inf,
+                    &cap_excluded_item_uids,
                 )
                 .unwrap();
             self.sol
@@ -523,6 +527,7 @@ impl<'sol> Fit<'sol> {
                     ship_uid,
                     cap_src_kinds_negative,
                     time_sim_inf,
+                    &cap_excluded_item_uids,
                 )
                 .unwrap();
             self.sol

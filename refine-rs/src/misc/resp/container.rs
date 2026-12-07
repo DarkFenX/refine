@@ -94,6 +94,15 @@ impl CmdResps {
         }
         Ok(item_ids)
     }
+    pub(crate) fn resolve_item_ids_lossy(&self, br_item_ids: Vec<ItemIdBr>) -> Vec<ItemId> {
+        let mut item_ids = Vec::with_capacity(br_item_ids.len());
+        item_ids.extend(
+            br_item_ids
+                .into_iter()
+                .filter_map(|br_item_id| self.resolve_item_id(br_item_id).ok()),
+        );
+        item_ids
+    }
     pub(crate) fn resolve_item_id_opt(&self, item_id: Option<ItemIdBr>) -> Result<Option<ItemId>, BrResolveError> {
         Ok(match item_id {
             Some(item_id) => Some(self.resolve_item_id(item_id)?),

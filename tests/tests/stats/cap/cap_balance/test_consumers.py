@@ -587,6 +587,81 @@ def test_time_self_killer(client, consts):
     assert api_ship_stats.cap_balance.one() == approx(-666.666667)
 
 
+def test_excluded_items(client, consts):
+    eve_use_attr_id = client.mk_eve_attr()
+    eve_cycle_time_attr_id = client.mk_eve_attr()
+    eve_effect_id = client.mk_eve_effect(
+        cat_id=consts.EveEffCat.active,
+        discharge_attr_id=eve_use_attr_id,
+        duration_attr_id=eve_cycle_time_attr_id)
+    eve_module1_id = client.mk_eve_item(
+        attrs={eve_use_attr_id: 30, eve_cycle_time_attr_id: 15000},
+        eff_ids=[eve_effect_id],
+        defeff_id=eve_effect_id)
+    eve_module2_id = client.mk_eve_item(
+        attrs={eve_use_attr_id: 60, eve_cycle_time_attr_id: 10000},
+        eff_ids=[eve_effect_id],
+        defeff_id=eve_effect_id)
+    eve_ship_id = client.mk_eve_ship()
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_ship = api_fit.set_ship(type_id=eve_ship_id)
+    api_module1 = api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.active)
+    api_module2 = api_fit.add_module(type_id=eve_module2_id, state=consts.ApiModuleState.active)
+    # Verification
+    api_options = [
+        StatsOptionCapBalance(),
+        StatsOptionCapBalance(excluded_item_ids=[]),
+        StatsOptionCapBalance(excluded_item_ids=[api_module1.id]),
+        StatsOptionCapBalance(excluded_item_ids=[api_module2.id]),
+        StatsOptionCapBalance(excluded_item_ids=[api_module1.id, api_module2.id])]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
+    assert api_fit_stats.cap_balance == [approx(-8), approx(-8), approx(-6), approx(-2), 0]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
+    assert api_ship_stats.cap_balance == [approx(-8), approx(-8), approx(-6), approx(-2), 0]
+
+
+def test_excluded_items_indirect(client, consts):
+    # An item which changes how much cap another item uses is not a consumer itself
+    eve_use_attr_id = client.mk_eve_attr()
+    eve_cycle_time_attr_id = client.mk_eve_attr()
+    eve_mod_attr_id = client.mk_eve_attr()
+    eve_consume_effect_id = client.mk_eve_effect(
+        cat_id=consts.EveEffCat.active,
+        discharge_attr_id=eve_use_attr_id,
+        duration_attr_id=eve_cycle_time_attr_id)
+    eve_module_id = client.mk_eve_item(
+        attrs={eve_use_attr_id: 30, eve_cycle_time_attr_id: 15000},
+        eff_ids=[eve_consume_effect_id],
+        defeff_id=eve_consume_effect_id)
+    eve_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc,
+        loc=consts.EveModLoc.ship,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_mod_attr_id,
+        affectee_attr_id=eve_cycle_time_attr_id)
+    eve_mod_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
+    eve_rig_id = client.mk_eve_item(attrs={eve_mod_attr_id: -20}, eff_ids=[eve_mod_effect_id])
+    eve_ship_id = client.mk_eve_ship()
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_ship = api_fit.set_ship(type_id=eve_ship_id)
+    api_module = api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.active)
+    api_rig = api_fit.add_rig(type_id=eve_rig_id)
+    # Verification
+    api_options = [
+        StatsOptionCapBalance(),
+        StatsOptionCapBalance(excluded_item_ids=[api_rig.id]),
+        StatsOptionCapBalance(excluded_item_ids=[api_module.id]),
+        StatsOptionCapBalance(excluded_item_ids=[api_rig.id, api_module.id])]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
+    assert api_fit_stats.cap_balance == [approx(-2.5), approx(-2.5), 0, 0]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
+    assert api_ship_stats.cap_balance == [approx(-2.5), approx(-2.5), 0, 0]
+
+
 def test_effect_no_discharge(client, consts):
     eve_use_attr_id = client.mk_eve_attr()
     eve_cycle_time_attr_id = client.mk_eve_attr()

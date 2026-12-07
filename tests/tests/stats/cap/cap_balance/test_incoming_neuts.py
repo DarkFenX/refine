@@ -358,6 +358,45 @@ def test_time(client, consts):
     assert api_tgt_ship_stats.cap_balance.one() == approx(-73.636364)
 
 
+def test_excluded_items(client, consts):
+    eve_ship_amount_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacitor_capacity)
+    eve_neut_amount_attr_id = client.mk_eve_attr(id_=consts.EveAttr.energy_neut_amount)
+    eve_sig_radius_attr_id = client.mk_eve_attr(id_=consts.EveAttr.sig_radius)
+    eve_cycle_time_attr_id = client.mk_eve_attr()
+    eve_effect_id = client.mk_eve_effect(
+        id_=consts.EveEffect.energy_neut_falloff,
+        cat_id=consts.EveEffCat.target,
+        duration_attr_id=eve_cycle_time_attr_id)
+    eve_module1_id = client.mk_eve_item(
+        attrs={eve_neut_amount_attr_id: 600, eve_cycle_time_attr_id: 24000},
+        eff_ids=[eve_effect_id],
+        defeff_id=eve_effect_id)
+    eve_module2_id = client.mk_eve_item(
+        attrs={eve_neut_amount_attr_id: 120, eve_cycle_time_attr_id: 12000},
+        eff_ids=[eve_effect_id],
+        defeff_id=eve_effect_id)
+    eve_ship_id = client.mk_eve_ship(attrs={eve_ship_amount_attr_id: 1000, eve_sig_radius_attr_id: 1})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_src_fit = api_sol.create_fit()
+    api_src_module1 = api_src_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.active)
+    api_src_module2 = api_src_fit.add_module(type_id=eve_module2_id, state=consts.ApiModuleState.active)
+    api_tgt_fit = api_sol.create_fit()
+    api_tgt_ship = api_tgt_fit.set_ship(type_id=eve_ship_id)
+    api_src_module1.change_module(add_proj_item_ids=[api_tgt_ship.id])
+    api_src_module2.change_module(add_proj_item_ids=[api_tgt_ship.id])
+    # Verification
+    api_options = [
+        StatsOptionCapBalance(),
+        StatsOptionCapBalance(excluded_item_ids=[api_src_module1.id]),
+        StatsOptionCapBalance(excluded_item_ids=[api_src_module2.id]),
+        StatsOptionCapBalance(excluded_item_ids=[api_src_module1.id, api_src_module2.id])]
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
+    assert api_tgt_fit_stats.cap_balance == [approx(-35), approx(-10), approx(-25), 0]
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
+    assert api_tgt_ship_stats.cap_balance == [approx(-35), approx(-10), approx(-25), 0]
+
+
 def test_effect_no_duration(client, consts):
     eve_ship_amount_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacitor_capacity)
     eve_neut_amount_attr_id = client.mk_eve_attr(id_=consts.EveAttr.energy_neut_amount)

@@ -12,10 +12,14 @@ use crate::{
                 SeqAccum, aggr_local_burst, aggr_local_looped, aggr_local_time, aggr_proj_burst, aggr_proj_looped,
                 aggr_proj_time,
             },
-            stats::{item_checks::check_ship, shared::calc_regen_for_attrs},
+            stats::{
+                item_checks::check_ship,
+                shared::{calc_regen_for_attrs, calc_regen_for_attrs_filtered},
+            },
         },
     },
     ud::UItemId,
+    util::RSet,
 };
 
 impl Vast {
@@ -27,15 +31,16 @@ impl Vast {
         item_uid: UItemId,
         src_kinds: StatCapBlcSrcKindsInt,
         time_options: StatTimeOptions,
+        excluded_item_uids: &RSet<UItemId>,
     ) -> Result<Value, IntStatItemError<!>> {
         let ship = check_ship(ctx.u_data, item_uid)?;
         let fit_data = self.get_fit_data(ship.get_fit_uid());
         let mut balance = Value::ZERO;
         if let Some(regen_options) = src_kinds.regen {
-            balance += get_cap_regen(ctx, calc, item_uid, regen_options.cap_perc);
+            balance += get_cap_regen(ctx, calc, item_uid, regen_options.cap_perc, excluded_item_uids);
         }
         if src_kinds.cap_injectors {
-            balance += get_cap_injects(cseq_cache, ctx, calc, time_options, fit_data);
+            balance += get_cap_injects(cseq_cache, ctx, calc, time_options, fit_data, excluded_item_uids);
         }
         if let Some(nosfs_options) = src_kinds.nosfs {
             balance += get_nosfs(
@@ -45,30 +50,52 @@ impl Vast {
                 time_options,
                 nosfs_options.projectee_item_uid,
                 fit_data,
+                excluded_item_uids,
             );
         }
         if src_kinds.consumers {
-            balance -= get_cap_consumed(cseq_cache, ctx, calc, time_options, fit_data);
+            balance -= get_cap_consumed(cseq_cache, ctx, calc, time_options, fit_data, excluded_item_uids);
         }
         if src_kinds.incoming_transfers {
-            balance += get_incoming_cap_transfers(cseq_cache, ctx, calc, time_options, item_uid, self);
+            balance +=
+                get_incoming_cap_transfers(cseq_cache, ctx, calc, time_options, item_uid, self, excluded_item_uids);
         }
         if src_kinds.incoming_neuts {
-            balance -= get_incoming_neuts(cseq_cache, ctx, calc, time_options, item_uid, self);
+            balance -= get_incoming_neuts(cseq_cache, ctx, calc, time_options, item_uid, self, excluded_item_uids);
         }
         Ok(balance)
     }
 }
 
-fn get_cap_regen(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId, cap_perc: UnitInterval) -> PValue {
-    calc_regen_for_attrs(
-        ctx,
-        calc,
-        item_uid,
-        ctx.ac().capacitor_capacity,
-        ctx.ac().recharge_rate,
-        cap_perc,
-    )
+fn get_cap_regen(
+    ctx: &SvcCtx,
+    calc: &mut Calc,
+    item_uid: UItemId,
+    cap_perc: UnitInterval,
+    excluded_item_uids: &RSet<UItemId>,
+) -> PValue {
+    let attr_consts = ctx.ac();
+    match excluded_item_uids.is_empty() {
+        true => calc_regen_for_attrs(
+            ctx,
+            calc,
+            item_uid,
+            attr_consts.capacitor_capacity,
+            attr_consts.recharge_rate,
+            cap_perc,
+        ),
+        // This one is much less efficient due to never using cached amount/regen values, so use it
+        // only when necessary
+        false => calc_regen_for_attrs_filtered(
+            ctx,
+            calc,
+            item_uid,
+            attr_consts.capacitor_capacity,
+            attr_consts.recharge_rate,
+            cap_perc,
+            |espec| !excluded_item_uids.contains(&espec.item_uid),
+        ),
+    }
 }
 
 fn get_cap_injects(
@@ -77,10 +104,14 @@ fn get_cap_injects(
     calc: &mut Calc,
     time_options: StatTimeOptions,
     fit_data: &VastFitData,
+    excluded_item_uids: &RSet<UItemId>,
 ) -> PValue {
     let mut cps = PValue::ZERO;
     let cycling_options = CyclingOptions::from_time_options(time_options);
     for (&item_uid, item_data) in fit_data.cap_injects.iter() {
+        if excluded_item_uids.contains(&item_uid) {
+            continue;
+        }
         let Some(cseq_map) = get_item_cseq_map(cseq_cache, ctx, calc, item_uid, cycling_options) else {
             continue;
         };
@@ -121,10 +152,14 @@ fn get_cap_consumed(
     calc: &mut Calc,
     time_options: StatTimeOptions,
     fit_data: &VastFitData,
+    excluded_item_uids: &RSet<UItemId>,
 ) -> Value {
     let mut cps = Value::ZERO;
     let cycling_options = CyclingOptions::from_time_options(time_options);
     for (&item_uid, item_data) in fit_data.cap_consumers.iter() {
+        if excluded_item_uids.contains(&item_uid) {
+            continue;
+        }
         let Some(cseq_map) = get_item_cseq_map(cseq_cache, ctx, calc, item_uid, cycling_options) else {
             continue;
         };
@@ -166,10 +201,14 @@ fn get_nosfs(
     time_options: StatTimeOptions,
     projectee_item_uid: Option<UItemId>,
     fit_data: &VastFitData,
+    excluded_item_uids: &RSet<UItemId>,
 ) -> Value {
     let mut cps = Value::ZERO;
     let cycling_options = CyclingOptions::from_time_options(time_options);
     for (&nosf_item_uid, item_data) in fit_data.cap_nosfs.iter() {
+        if excluded_item_uids.contains(&nosf_item_uid) {
+            continue;
+        }
         let Some(cseq_map) = get_item_cseq_map(cseq_cache, ctx, calc, nosf_item_uid, cycling_options) else {
             continue;
         };
@@ -234,6 +273,7 @@ fn get_incoming_cap_transfers(
     time_options: StatTimeOptions,
     cap_item_uid: UItemId,
     vast: &Vast,
+    excluded_item_uids: &RSet<UItemId>,
 ) -> PValue {
     let mut cps = PValue::ZERO;
     let cycling_options = CyclingOptions::from_time_options(time_options);
@@ -241,6 +281,9 @@ fn get_incoming_cap_transfers(
         return cps;
     };
     for (&transfer_item_uid, item_data) in transfer_data.iter() {
+        if excluded_item_uids.contains(&transfer_item_uid) {
+            continue;
+        }
         let Some(cseq_map) = get_item_cseq_map(cseq_cache, ctx, calc, transfer_item_uid, cycling_options) else {
             continue;
         };
@@ -305,6 +348,7 @@ fn get_incoming_neuts(
     time_options: StatTimeOptions,
     cap_item_uid: UItemId,
     vast: &Vast,
+    excluded_item_uids: &RSet<UItemId>,
 ) -> PValue {
     let mut nps = PValue::ZERO;
     let cycling_options = CyclingOptions::from_time_options(time_options);
@@ -312,6 +356,9 @@ fn get_incoming_neuts(
         return nps;
     };
     for (&neut_item_uid, item_data) in neut_data.iter() {
+        if excluded_item_uids.contains(&neut_item_uid) {
+            continue;
+        }
         let Some(cseq_map) = get_item_cseq_map(cseq_cache, ctx, calc, neut_item_uid, cycling_options) else {
             continue;
         };

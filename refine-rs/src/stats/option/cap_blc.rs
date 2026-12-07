@@ -14,13 +14,15 @@ pub type StatOptionCapBlcBr = StatOptionCapBlcGen<ItemIdBr>;
     derive(serde::Deserialize),
     serde(bound(deserialize = "I: serde::Deserialize<'de>"))
 )]
-#[derive(Copy, Clone)]
+#[derive(Clone)]
 pub struct StatOptionCapBlcGen<I> {
     #[cfg_attr(feature = "serde", serde(default))]
     pub(in crate::stats) src_kinds: StatCapBlcSrcKinds<I> = StatCapBlcSrcKinds::default(),
     /// Unlike other stats, default is sim mode over burst mode
     #[cfg_attr(feature = "serde", serde(default = "time_default"))]
     pub(in crate::stats) time: StatTimeOptions = StatTimeOptions::Sim(StatTimeOptionsSim { .. }),
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub(in crate::stats) excluded_item_ids: Vec<I> = Vec::new(),
 }
 const impl<I> Default for StatOptionCapBlcGen<I> {
     fn default() -> Self {
@@ -46,6 +48,18 @@ impl<I> StatOptionCapBlcGen<I> {
         self.time = time;
         self
     }
+    /// Excluded items do not contribute to the balance directly. Indirect contributions are not
+    /// covered by this.
+    ///
+    /// For example:
+    /// - a laser draining ship cap on every cycle is a direct contribution;
+    /// - a heat sink which increases rate of cap drain by lasers, is indirect;
+    /// - a cap battery is a direct contribution;
+    /// - some theoretical skill which increases cap provided by a cap battery is indirect.
+    pub fn with_excluded_item_ids(mut self, excluded_item_ids: impl IntoIterator<Item = I>) -> Self {
+        self.excluded_item_ids.extend(excluded_item_ids);
+        self
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -57,6 +71,7 @@ impl BrResolveFallible for StatOptionCapBlcBr {
         Ok(Self::Target {
             src_kinds: self.src_kinds.try_map_ids(|item_id| resps.resolve_item_id(item_id))?,
             time: self.time,
+            excluded_item_ids: resps.resolve_item_ids_lossy(self.excluded_item_ids),
         })
     }
 }

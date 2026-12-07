@@ -8,6 +8,7 @@ use crate::{
         vast::{StatCapBlcSrcKindsInt, StatCapSimStaggerInt, Vast},
     },
     ud::{UData, UItemId},
+    util::RSet,
 };
 
 impl Svc {
@@ -25,6 +26,7 @@ impl Svc {
         item_uid: UItemId,
         src_kinds: StatCapBlcSrcKindsInt,
         time_options: StatTimeOptions,
+        excluded_item_uids: &RSet<UItemId>,
     ) -> Result<Value, IntStatItemError<!>> {
         self.vast.get_stat_item_cap_balance(
             cseq_cache,
@@ -33,6 +35,7 @@ impl Svc {
             item_uid,
             src_kinds,
             time_options,
+            excluded_item_uids,
         )
     }
     pub(crate) fn get_stat_item_cap_sim(

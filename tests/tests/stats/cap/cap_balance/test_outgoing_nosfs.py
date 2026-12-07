@@ -291,6 +291,43 @@ def test_time(client, consts):
     assert api_ship_stats.cap_balance.one() == approx(10.909091)
 
 
+def test_excluded_items(client, consts):
+    eve_nosf_amount_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power_transfer_amount)
+    eve_override_attr_id = client.mk_eve_attr(id_=consts.EveAttr.nos_override)
+    eve_use_amount_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacitor_need)
+    eve_cycle_time_attr_id = client.mk_eve_attr()
+    eve_nosf_effect_id = client.mk_eve_effect(
+        id_=consts.EveEffect.energy_nosf_falloff,
+        cat_id=consts.EveEffCat.target,
+        discharge_attr_id=eve_use_amount_attr_id,
+        duration_attr_id=eve_cycle_time_attr_id)
+    eve_nosf1_id = client.mk_eve_item(
+        attrs={eve_nosf_amount_attr_id: 120, eve_cycle_time_attr_id: 10000, eve_override_attr_id: 0},
+        eff_ids=[eve_nosf_effect_id],
+        defeff_id=eve_nosf_effect_id)
+    eve_nosf2_id = client.mk_eve_item(
+        attrs={eve_nosf_amount_attr_id: 60, eve_cycle_time_attr_id: 20000, eve_override_attr_id: 0},
+        eff_ids=[eve_nosf_effect_id],
+        defeff_id=eve_nosf_effect_id)
+    eve_ship_id = client.mk_eve_ship()
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_ship = api_fit.set_ship(type_id=eve_ship_id)
+    api_nosf1 = api_fit.add_module(type_id=eve_nosf1_id, state=consts.ApiModuleState.active)
+    api_nosf2 = api_fit.add_module(type_id=eve_nosf2_id, state=consts.ApiModuleState.active)
+    # Verification
+    api_options = [
+        StatsOptionCapBalance(),
+        StatsOptionCapBalance(excluded_item_ids=[api_nosf1.id]),
+        StatsOptionCapBalance(excluded_item_ids=[api_nosf2.id]),
+        StatsOptionCapBalance(excluded_item_ids=[api_nosf1.id, api_nosf2.id])]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
+    assert api_fit_stats.cap_balance == [approx(15), approx(3), approx(12), 0]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
+    assert api_ship_stats.cap_balance == [approx(15), approx(3), approx(12), 0]
+
+
 def test_incorrect_projectee(client, consts):
     eve_ship_amount_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacitor_capacity)
     eve_nosf_amount_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power_transfer_amount)

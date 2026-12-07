@@ -13,6 +13,7 @@ class StatsOptionCapBalance:
 
     src_kinds: StatCapSrcKinds | type[Absent] = Absent
     time: StatTime | type[Absent] = Absent
+    excluded_item_ids: list[str] | type[Absent] = Absent
 
 
 @dataclasses.dataclass(kw_only=True)

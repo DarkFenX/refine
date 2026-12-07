@@ -345,7 +345,7 @@ fn get_cap_balance_stats(
     options: &[Result<StatOptionCapBlc, BrResolveError>],
 ) -> StatResult<Value, StatItemAppliedError<!>, StatBrFallibleError<StatItemAppliedError<!>>> {
     collect_stats_err_both_br(options, |option| {
-        core_item_stats.get_stat_cap_balance(option.src_kinds, option.time)
+        core_item_stats.get_stat_cap_balance(option.src_kinds, option.time, &option.excluded_item_ids)
     })
 }
 fn get_cap_sim_stats(
