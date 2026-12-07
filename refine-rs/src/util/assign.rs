@@ -1,9 +1,6 @@
-use std::hash::Hash;
-
 use crate::{
     CmdResps,
     misc::{BrResolveFallible, BrResolveInfallible},
-    util::RMap,
 };
 
 #[cfg_attr(feature = "serde", derive(serde::Deserialize), serde(transparent))]
@@ -72,24 +69,5 @@ where
             }
         }
         AssignCompact { groups }
-    }
-}
-
-////////////////////////////////////////////////////////////////////////////////////////////////////
-// Conversions
-////////////////////////////////////////////////////////////////////////////////////////////////////
-impl<K, V> AssignCompact<K, V>
-where
-    K: Eq + Hash,
-    V: Copy,
-{
-    /// When a key is met more than once, the last value assigned to it is taken.
-    pub(crate) fn into_map(self) -> RMap<K, V> {
-        let mut map =
-            RMap::with_capacity_and_hasher(self.groups.iter().map(|(_, keys)| keys.len()).sum(), Default::default());
-        for (value, keys) in self.groups.into_iter() {
-            map.extend(keys.into_iter().map(|key| (key, value)));
-        }
-        map
     }
 }

@@ -8,7 +8,6 @@ pub use resp::FitTryItemsResp;
 pub(crate) use sol::SolTryItemsEnumCmd;
 pub use sol::SolTryItemsEnumCmdBr;
 
-mod changed_states;
 mod core;
 mod current_fails;
 mod fit;

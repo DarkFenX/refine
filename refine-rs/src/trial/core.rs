@@ -1,4 +1,6 @@
-use super::{changed_states::ChangedStates, current_fails::add_fails_to_kfs};
+use rc::Lender;
+
+use super::current_fails::add_fails_to_kfs;
 use crate::{
     CmdResps, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId, MinionState, ModuleState,
     err::BrResolveError,
@@ -175,8 +177,28 @@ impl FitTryItemsCmdCtxFitBr {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FitTryItemsCmd {
     pub(crate) fn execute(self, core_fit: &mut rc::Fit) -> FitTryItemsResp {
-        // Current fails are those of the fit items are tried on, so the states are switched first
-        let changed_states = ChangedStates::switch(core_fit, self.state_change_drone, self.state_change_fighter);
+        // Avoid transactions when they are not necessary
+        if self.state_change_drone.is_none() && self.state_change_fighter.is_none() {
+            return self.execute_as_is(core_fit);
+        }
+        // States are changed within a transaction, rolling it back puts everything back
+        let mut core_tx = core_fit.begin_tx();
+        if let Some(state) = self.state_change_drone {
+            core_tx
+                .iter_drones()
+                .for_each(|mut core_drone| core_drone.set_state(state));
+        }
+        if let Some(state) = self.state_change_fighter {
+            core_tx
+                .iter_fighters()
+                .for_each(|mut core_fighter| core_fighter.set_state(state));
+        }
+        let resp = self.execute_as_is(&mut core_tx);
+        core_tx.rollback();
+        resp
+    }
+    fn execute_as_is(self, core_fit: &mut rc::Fit) -> FitTryItemsResp {
+        // Current fails are those of the fit items are tried on, with its states already changed
         let mut val_options = self.val_options;
         if self.ignore_current_fails {
             let val_result = core_fit.validate_verbose(&val_options);
@@ -187,7 +209,6 @@ impl FitTryItemsCmd {
             .with_drone(self.state_add_drone)
             .with_fighter(self.state_add_fighter);
         let counts = core_fit.try_items(&self.type_ids, self.max_count, add_states, &val_options);
-        changed_states.restore(core_fit);
         FitTryItemsResp { counts }
     }
 }

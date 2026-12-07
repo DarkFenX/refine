@@ -2,10 +2,10 @@ use crate::{
     CmdResps, FitId, FitIdBr, FleetId, FleetIdBr, ItemId, ItemIdBr, ModuleState,
     stats::{
         FitStatsOptionsGen, FleetStatsOptionsGen, ItemStatsOptionsGen, SolStatsResp,
-        changed_states::ChangedStates,
         exec_shared::{
             extend_stats_for_passed_items, get_stats_for_fits_in_overrides, get_stats_for_fleets_in_overrides,
             get_stats_for_items_in_overrides, get_stats_for_passed_fits, get_stats_for_passed_fleets,
+            switch_module_states,
         },
         fit::FitStatsOptionsResolved,
         fleet::FleetStatsOptionsResolved,
@@ -127,7 +127,17 @@ impl SolStatsCmdBr {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl SolStatsCmd {
     pub(crate) fn execute(self, core_sol: &mut rc::Sol) -> SolStatsResp {
-        let changed_states = ChangedStates::switch(core_sol, self.state_change_module);
+        // Avoid transactions when they are not necessary
+        if self.state_change_module.is_empty() {
+            return self.execute_as_is(core_sol);
+        }
+        let mut core_tx = core_sol.begin_tx();
+        switch_module_states(&mut *core_tx, &self.state_change_module);
+        let resp = self.execute_as_is(&mut core_tx);
+        core_tx.rollback();
+        resp
+    }
+    fn execute_as_is(self, core_sol: &mut rc::Sol) -> SolStatsResp {
         let fleet_options: OvrdMapHeavy<_, FleetStatsOptionsResolved> =
             OvrdMapHeavy::from_compact_with_conversion(self.fleet_options);
         let fit_options: OvrdMapHeavy<_, FitStatsOptionsResolved> =
@@ -153,7 +163,6 @@ impl SolStatsCmd {
             }
             false => get_stats_for_items_in_overrides(&mut core_sol_stats, &item_options),
         };
-        changed_states.restore(core_sol);
         SolStatsResp { fleets, fits, items }
     }
 }

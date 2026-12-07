@@ -60,7 +60,6 @@ pub use result_details::{
 pub use sol::{SolStatsCmd, SolStatsCmdBr, SolStatsEnumCmdBr, SolStatsResp};
 pub(crate) use sol::{SolStatsCmdGen, SolStatsEnumCmd};
 
-mod changed_states;
 pub mod err;
 mod exec_shared;
 mod fatal;

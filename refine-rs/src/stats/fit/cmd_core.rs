@@ -4,8 +4,7 @@ use crate::{
     misc::BrResolveInfallible,
     stats::{
         FitStatsOptionsGen, FitStatsResp, ItemStatsOptionsGen,
-        changed_states::ChangedStates,
-        exec_shared::{extend_stats_for_passed_items, get_stats_for_items_in_overrides},
+        exec_shared::{extend_stats_for_passed_items, get_stats_for_items_in_overrides, switch_module_states},
         item::ItemStatsOptionsResolved,
     },
     util::{AssignCompact, OvrdCompact, OvrdMapHeavy},
@@ -134,7 +133,17 @@ impl FitStatsCmdCtxFitBr {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FitStatsCmd {
     pub(crate) fn execute(self, core_fit: &mut rc::Fit) -> FitStatsResp {
-        let changed_states = ChangedStates::switch(core_fit, self.state_change_module);
+        // Avoid transactions when they are not necessary
+        if self.state_change_module.is_empty() {
+            return self.execute_as_is(core_fit);
+        }
+        let mut core_tx = core_fit.begin_tx();
+        switch_module_states(&mut *core_tx, &self.state_change_module);
+        let resp = self.execute_as_is(&mut core_tx);
+        core_tx.rollback();
+        resp
+    }
+    fn execute_as_is(self, core_fit: &mut rc::Fit) -> FitStatsResp {
         let item_options: OvrdMapHeavy<_, ItemStatsOptionsResolved> =
             OvrdMapHeavy::from_compact_with_conversion(self.item_options);
         let mut core_fit_stats = core_fit.stats();
@@ -147,7 +156,6 @@ impl FitStatsCmd {
             false => get_stats_for_items_in_overrides(&mut core_fit_stats, &item_options),
         };
         let fit = self.fit_options.stat_resolve().execute(&mut core_fit_stats);
-        changed_states.restore(core_fit);
         FitStatsResp { fit, items }
     }
 }

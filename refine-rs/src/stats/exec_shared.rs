@@ -1,13 +1,13 @@
 use rc::{ExactSizeLender, Lender, stats::ItemStatsCommon};
 
 use crate::{
-    FitId, FleetId, ItemId,
+    FitId, FleetId, ItemId, ModuleState,
     err::BrResolveError,
     stats::{
         FitStats, FleetStats, ItemStats, StatBrFallibleError, StatResult, fatal::StatErrorFatality,
         fit::FitStatsOptionsResolved, fleet::FleetStatsOptionsResolved, item::ItemStatsOptionsResolved,
     },
-    util::OvrdMapHeavy,
+    util::{AssignCompact, OvrdMapHeavy},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -127,6 +127,24 @@ where
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+// State changes
+////////////////////////////////////////////////////////////////////////////////////////////////////
+pub(in crate::stats) fn switch_module_states<S>(
+    core_module_src: &mut S,
+    module_states: &AssignCompact<ItemId, ModuleState>,
+) where
+    S: ModuleSource + ?Sized,
+{
+    for (state, item_ids) in module_states.iter() {
+        for item_id in item_ids {
+            if let Some(mut core_module) = core_module_src.get_core_module(item_id) {
+                core_module.set_state(*state);
+            }
+        }
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
 // Per-option stat getters
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 pub(in crate::stats) fn collect_stats_err_inner<O, T, E, F>(options: &[O], mut getter: F) -> StatResult<T, E, !>
@@ -217,5 +235,30 @@ impl ItemSource for rc::stats::FitStats<'_> {
 impl ItemSource for rc::stats::FleetStats<'_> {
     fn get_core_item_stats(&mut self, item_id: &ItemId) -> Option<rc::stats::ItemStats<'_>> {
         self.get_item(item_id).ok()
+    }
+}
+
+pub(in crate::stats) trait ModuleSource {
+    fn get_core_module(&mut self, item_id: &ItemId) -> Option<rc::Module<'_>>;
+}
+impl ModuleSource for rc::Sol {
+    fn get_core_module(&mut self, item_id: &ItemId) -> Option<rc::Module<'_>> {
+        self.get_module(item_id).ok()
+    }
+}
+impl ModuleSource for rc::Fleet<'_> {
+    fn get_core_module(&mut self, item_id: &ItemId) -> Option<rc::Module<'_>> {
+        match self.get_item(item_id) {
+            Ok(rc::Item::Module(core_module)) => Some(core_module),
+            _ => None,
+        }
+    }
+}
+impl ModuleSource for rc::Fit<'_> {
+    fn get_core_module(&mut self, item_id: &ItemId) -> Option<rc::Module<'_>> {
+        match self.get_item(item_id) {
+            Ok(rc::Item::Module(core_module)) => Some(core_module),
+            _ => None,
+        }
     }
 }

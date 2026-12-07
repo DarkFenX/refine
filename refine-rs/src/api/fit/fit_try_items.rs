@@ -13,7 +13,8 @@ impl Fit<'_, '_> {
         let fit_id = self.id;
         self.sol
             .exec_standard_infallible(move |core_sol| {
-                // Holding mutex on sol - nothing can remove the fit before we get it here
+                // Holding mutex on sol - nothing can remove the core fit without consuming the
+                // high-level Fit
                 let mut core_fit = core_sol.get_fit(&fit_id).unwrap();
                 try_cmd.execute(&mut core_fit)
             })
