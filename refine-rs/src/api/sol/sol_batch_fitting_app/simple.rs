@@ -14,18 +14,19 @@ impl Sol<'_> {
     ///
     /// If any of control commands fails, solar system state before any changes is restored.
     ///
-    /// Stats command is built by the passed function once the changes are applied and info is
-    /// generated, which lets it request stats for items the caller could not see in advance.
+    /// Stats commands are built by the passed function once the changes are applied and info is
+    /// generated, which lets it request stats for items the caller could not see in advance. Their
+    /// results are returned in the order of the commands.
     #[tracing::instrument(name = "sol-app", level = "error", skip_all)]
     pub async fn fitting_app_simple_batch<SB>(
         &mut self,
         ctl_cmds: Vec<SolChangeEnumCmdBr>,
         val_cmd: SolValCmdBr,
         info_cmd: SolInfoCmdBr,
-        stats_cmd_builder: SB,
+        stats_cmds_builder: SB,
     ) -> Result<SolFittingAppSimpleResp, SolFittingAppSimpleError>
     where
-        SB: FnOnce(StatsCmdBuilderInput<'_>) -> SolStatsCmd + Send + 'static,
+        SB: FnOnce(StatsCmdBuilderInput<'_>) -> Vec<SolStatsCmd> + Send + 'static,
     {
         // Variables for move
         let sol_ctx = self.get_ctx();
@@ -44,12 +45,15 @@ impl Sol<'_> {
             let info = info_cmd
                 .br_resolve(&ctl_cmd_resps)
                 .execute(sol_ctx.sol_id, sol_ctx.src_alias, core_sol);
-            let stats_cmd = stats_cmd_builder(StatsCmdBuilderInput {
+            let stats_cmds = stats_cmds_builder(StatsCmdBuilderInput {
                 ctl: &ctl_cmd_resps,
                 ctl_fix: &CmdResps::new(),
                 info: &info,
             });
-            let stats = stats_cmd.execute(core_sol);
+            let stats = stats_cmds
+                .into_iter()
+                .map(|stats_cmd| stats_cmd.execute(core_sol))
+                .collect();
             Ok(SolFittingAppSimpleResp {
                 ctl: ctl_cmd_resps,
                 val: val_result,
@@ -65,7 +69,7 @@ pub struct SolFittingAppSimpleResp {
     pub ctl: CmdResps,
     pub val: SolValResult,
     pub info: SolInfo,
-    pub stats: SolStatsResp,
+    pub stats: Vec<SolStatsResp>,
 }
 
 #[derive(Debug, thiserror::Error)]

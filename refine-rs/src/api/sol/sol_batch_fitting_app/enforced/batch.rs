@@ -22,9 +22,9 @@ impl Sol<'_> {
     /// attempt to fix it, and validation is re-run again. This can cycle until sol state is deemed
     /// acceptable, or fix limit is broken.
     ///
-    /// Stats command is built by the passed function once the changes and fixes are applied and
+    /// Stats commands are built by the passed function once the changes and fixes are applied and
     /// info is generated, which lets it request stats for items the caller could not see in
-    /// advance.
+    /// advance. Their results are returned in the order of the commands.
     #[tracing::instrument(name = "sol-app-enf", level = "error", skip_all)]
     pub async fn fitting_app_enforced_batch<VC, VCE, SB>(
         &mut self,
@@ -32,12 +32,12 @@ impl Sol<'_> {
         val_enforcer: ValEnforcer<VC>,
         val_cmd: SolValCmdBr,
         info_cmd: SolInfoCmdBr,
-        stats_cmd_builder: SB,
+        stats_cmds_builder: SB,
     ) -> Result<SolFittingAppEnforcedResp, SolFittingAppEnforcedError<VCE>>
     where
         VC: FnMut(ValCheckerInput<'_>) -> ValCheckerResult<VCE> + Send + 'static,
         VCE: std::error::Error + Send + Sync + 'static,
-        SB: FnOnce(StatsCmdBuilderInput<'_>) -> SolStatsCmd + Send + 'static,
+        SB: FnOnce(StatsCmdBuilderInput<'_>) -> Vec<SolStatsCmd> + Send + 'static,
     {
         // Variables for move
         let sol_ctx = self.get_ctx();
@@ -111,12 +111,15 @@ impl Sol<'_> {
             let info = info_cmd
                 .br_resolve(&ctl_cmd_resps)
                 .execute(sol_ctx.sol_id, sol_ctx.src_alias, core_sol);
-            let stats_cmd = stats_cmd_builder(StatsCmdBuilderInput {
+            let stats_cmds = stats_cmds_builder(StatsCmdBuilderInput {
                 ctl: &ctl_cmd_resps,
                 ctl_fix: &fix_ctl_cmd_resps,
                 info: &info,
             });
-            let stats = stats_cmd.execute(core_sol);
+            let stats = stats_cmds
+                .into_iter()
+                .map(|stats_cmd| stats_cmd.execute(core_sol))
+                .collect();
             Ok(SolFittingAppEnforcedResp {
                 ctl: ctl_cmd_resps,
                 ctl_fix: fix_ctl_cmd_resps,
@@ -134,5 +137,5 @@ pub struct SolFittingAppEnforcedResp {
     pub ctl_fix: CmdResps,
     pub val: SolValResult,
     pub info: SolInfo,
-    pub stats: SolStatsResp,
+    pub stats: Vec<SolStatsResp>,
 }
