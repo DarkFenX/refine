@@ -118,66 +118,6 @@ def test_fit_item_override_other_fit(client, consts):
     assert api_fit_stats.items[api_item.id].speed.one() == 500
 
 
-def test_fit_state_change(client, consts):
-    eve_mass_attr_id = client.mk_eve_attr(id_=consts.EveAttr.mass)
-    eve_mod_attr_id = client.mk_eve_attr()
-    eve_mod = client.mk_eve_effect_mod(
-        func=consts.EveModFunc.item,
-        loc=consts.EveModLoc.ship,
-        op=consts.EveModOp.mod_add,
-        affector_attr_id=eve_mod_attr_id,
-        affectee_attr_id=eve_mass_attr_id)
-    eve_online_effect_id = client.mk_eve_online_effect()
-    eve_mod_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.online, mod_info=[eve_mod])
-    eve_module_id = client.mk_eve_item(attrs={eve_mod_attr_id: 25}, eff_ids=[eve_mod_effect_id, eve_online_effect_id])
-    eve_ship_id = client.mk_eve_ship(attrs={eve_mass_attr_id: 100})
-    client.create_sources()
-    api_sol = client.create_sol()
-    api_fit = api_sol.create_fit()
-    api_ship = api_fit.set_ship(type_id=eve_ship_id)
-    api_module = api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.online)
-    with api_fit.batch() as api_fit_batch:
-        api_fit_stats1 = api_fit_batch.get_fit_stats(
-            fit_options=FitStatsOptions(mass=True),
-            item_options=(ItemStatsOptions(), [(ItemStatsOptions(mass=True), [api_ship.id])]),
-            state_change_module=[(consts.ApiModuleState.offline, [api_module.id])])
-        api_fit_stats2 = api_fit_batch.get_fit_stats(fit_options=FitStatsOptions(mass=True))
-    # Verification - fit and item stats of the command see the switched module, and the module has
-    # its state back before the next command
-    assert api_fit_stats1.fit.mass.one() == approx(100)
-    assert api_fit_stats1.items[api_ship.id].mass.one() == approx(100)
-    assert api_fit_stats2.fit.mass.one() == approx(125)
-    assert api_module.update().state == consts.ApiModuleState.online
-
-
-def test_fit_state_change_backref(client, consts):
-    eve_mass_attr_id = client.mk_eve_attr(id_=consts.EveAttr.mass)
-    eve_mod_attr_id = client.mk_eve_attr()
-    eve_mod = client.mk_eve_effect_mod(
-        func=consts.EveModFunc.item,
-        loc=consts.EveModLoc.ship,
-        op=consts.EveModOp.mod_add,
-        affector_attr_id=eve_mod_attr_id,
-        affectee_attr_id=eve_mass_attr_id)
-    eve_online_effect_id = client.mk_eve_online_effect()
-    eve_mod_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.online, mod_info=[eve_mod])
-    eve_module_id = client.mk_eve_item(attrs={eve_mod_attr_id: 25}, eff_ids=[eve_mod_effect_id, eve_online_effect_id])
-    eve_ship_id = client.mk_eve_ship(attrs={eve_mass_attr_id: 100})
-    client.create_sources()
-    api_sol = client.create_sol()
-    api_fit = api_sol.create_fit()
-    with api_fit.batch() as api_fit_batch:
-        api_fit_batch.change_fit(sec_status=2.5)
-        api_fit_batch.set_ship(type_id=eve_ship_id)
-        api_module = api_fit_batch.add_module(type_id=eve_module_id, state=consts.ApiModuleState.online)
-        api_fit_stats = api_fit_batch.get_fit_stats(
-            fit_options=FitStatsOptions(mass=True),
-            state_change_module=[(consts.ApiModuleState.offline, ['#0', '#9', api_module.id])])
-    # Verification
-    assert api_fit_stats.fit.mass.one() == approx(100)
-    assert api_module.update().state == consts.ApiModuleState.online
-
-
 def test_item_item(client, consts):
     eve_mass_attr_id = client.mk_eve_attr(id_=consts.EveAttr.mass)
     eve_speed_attr_id = client.mk_eve_attr(id_=consts.EveAttr.max_velocity)

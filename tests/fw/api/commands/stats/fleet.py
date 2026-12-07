@@ -6,9 +6,8 @@ from fw.api.commands.helpers import process_stats_options_request
 from fw.util import conditional_insert
 
 if typing.TYPE_CHECKING:
-    from fw.api.aliases import StateChanges, StatsOptions
+    from fw.api.aliases import StatsOptions
     from fw.api.types import FitStatsOptions, FleetStatsOptions, ItemStatsOptions
-    from fw.consts import ApiModuleState
     from fw.util import Absent
 
 
@@ -19,7 +18,6 @@ class SolStatsFleetCmd(BaseCommand):
     fleet_options: StatsOptions[FleetStatsOptions] | type[Absent]
     fit_options: StatsOptions[FitStatsOptions] | type[Absent]
     item_options: StatsOptions[ItemStatsOptions] | type[Absent]
-    state_change_module: StateChanges[ApiModuleState] | type[Absent]
 
     def serialize(self) -> dict:
         body = super().serialize()
@@ -37,5 +35,4 @@ class SolStatsFleetCmd(BaseCommand):
             container=body,
             path=['item_options'],
             value=process_stats_options_request(options=self.item_options))
-        conditional_insert(container=body, path=['state_change_module'], value=self.state_change_module)
         return body

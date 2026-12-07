@@ -15,10 +15,10 @@ if typing.TYPE_CHECKING:
     from fw import eve
     from fw.aliases import JsonPredicate, ReqHook
     from fw.api import ApiClient
-    from fw.api.aliases import DpsProfileAlias, StateChanges, StatsOptions
+    from fw.api.aliases import DpsProfileAlias, StatsOptions
     from fw.api.types.stats import FitStatsOptions, FleetStatsOptions, ItemStatsOptions
     from fw.api.types.validation import ValOptions
-    from fw.consts import ApiEffMode, ApiModuleState, ApiNpcProp, ApiOptionalReload, ApiRearmMinion, ApiSecZone
+    from fw.consts import ApiEffMode, ApiNpcProp, ApiOptionalReload, ApiRearmMinion, ApiSecZone
     from fw.response import Response
 
 
@@ -145,7 +145,6 @@ class Sol(AttrDict):
             fleet_options: StatsOptions[FleetStatsOptions] | type[Absent] = Absent,
             fit_options: StatsOptions[FitStatsOptions] | type[Absent] = Absent,
             item_options: StatsOptions[ItemStatsOptions] | type[Absent] = Absent,
-            state_change_module: StateChanges[ApiModuleState] | type[Absent] = Absent,
             hook_req: ReqHook | None = None,
             status_code: int = 200,
             json_predicate: JsonPredicate = None,
@@ -154,8 +153,7 @@ class Sol(AttrDict):
             sol_id=self.id,
             fleet_options=fleet_options,
             fit_options=fit_options,
-            item_options=item_options,
-            state_change_module=state_change_module)
+            item_options=item_options)
         if hook_req is not None:
             hook_req(req)
         resp = req.send()

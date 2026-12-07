@@ -41,6 +41,8 @@ from fw.api.commands import (
     FitStatsItemCmd,
     FitTryItemsFitCmd,
     FitValFitCmd,
+    TxRollbackCmd,
+    TxSavepointCmd,
 )
 from fw.api.types.item import ModAddMode
 from fw.api.types.stats import FitStatsResp, ItemStatsResp
@@ -54,7 +56,7 @@ if typing.TYPE_CHECKING:
 
     from fw.aliases import JsonPredicate, ReqHook
     from fw.api import ApiClient
-    from fw.api.aliases import DpsProfileAlias, InfoMode, MutaAdd, MutaChange, StateChanges, StatsOptions
+    from fw.api.aliases import DpsProfileAlias, InfoMode, MutaAdd, MutaChange, StatsOptions
     from fw.api.types.fit import Fit
     from fw.api.types.item import Item, ModMoveMode
     from fw.api.types.stats import FitStatsOptions, ItemStatsOptions
@@ -109,6 +111,15 @@ class FitCmdBatchCtx(BaseCmdBatchCtx):
         # In case of successful response, update entity data
         if resp.status_code == 200:
             self._fill_entity_data(resp_data=resp.json())
+
+    ################################################################################################
+    # Transactions
+    ################################################################################################
+    def savepoint(self) -> None:
+        self._commands.append(TxSavepointCmd())
+
+    def rollback(self) -> None:
+        self._commands.append(TxRollbackCmd())
 
     ################################################################################################
     # Control
@@ -667,12 +678,10 @@ class FitCmdBatchCtx(BaseCmdBatchCtx):
             self, *,
             fit_options: FitStatsOptions | type[Absent] = Absent,
             item_options: StatsOptions[ItemStatsOptions] | type[Absent] = Absent,
-            state_change_module: StateChanges[ApiModuleState] | type[Absent] = Absent,
     ) -> FitStatsResp:
         command = FitStatsFitCmd(
             fit_options=fit_options,
-            item_options=item_options,
-            state_change_module=state_change_module)
+            item_options=item_options)
         self._commands.append(command)
         return self._make_stats(cls=FitStatsResp)
 
