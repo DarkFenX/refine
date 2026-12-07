@@ -14,6 +14,11 @@ impl ApiError {
             },
             Self::BatchParse(..) => (StatusCode::BAD_REQUEST, "JSN-002"),
             Self::BatchBackrefResolve(..) => (StatusCode::BAD_REQUEST, "BRF-001"),
+            Self::BatchTx(err) => match &err.error {
+                rs::tx::err::TxEnumError::NoSavepoint => (StatusCode::BAD_REQUEST, "TXN-001"),
+                rs::tx::err::TxEnumError::SavepointLimit => (StatusCode::BAD_REQUEST, "TXN-002"),
+                rs::tx::err::TxEnumError::NoRollback => (StatusCode::BAD_REQUEST, "TXN-003"),
+            },
             Self::RequestRead(..) => (StatusCode::BAD_REQUEST, "REQ-001"),
             Self::RequestTooLarge(..) => (StatusCode::PAYLOAD_TOO_LARGE, "REQ-002"),
             ////////////////////////////////////////////////////////////////////////////////////////
@@ -236,6 +241,7 @@ impl ApiError {
         match self {
             Self::BatchParse(err) => Some(err.index),
             Self::BatchBackrefResolve(err) => Some(err.index),
+            Self::BatchTx(err) => Some(err.index),
             Self::SolBatchCtl(err) => Some(err.index),
             Self::SolBatchInfo(err) => Some(err.index),
             Self::SolBatchStats(err) => Some(err.index),

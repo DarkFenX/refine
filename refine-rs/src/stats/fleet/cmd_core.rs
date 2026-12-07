@@ -1,19 +1,19 @@
 use rc::Lender;
 
 use crate::{
-    CmdResps, FitId, FitIdBr, FleetId, FleetIdBr, ItemId, ItemIdBr, ModuleState,
+    CmdResps, FitId, FitIdBr, FleetId, FleetIdBr, ItemId, ItemIdBr,
     err::BrResolveError,
     misc::BrResolveInfallible,
     stats::{
         FitStatsOptionsGen, FleetStatsOptionsGen, FleetStatsResp, ItemStatsOptionsGen,
         exec_shared::{
             extend_stats_for_passed_items, get_stats_for_fits_in_overrides, get_stats_for_items_in_overrides,
-            get_stats_for_passed_fits, switch_module_states,
+            get_stats_for_passed_fits,
         },
         fit::FitStatsOptionsResolved,
         item::ItemStatsOptionsResolved,
     },
-    util::{AssignCompact, OvrdCompact, OvrdMapHeavy},
+    util::{OvrdCompact, OvrdMapHeavy},
 };
 
 // Core commands
@@ -34,8 +34,6 @@ pub struct FleetStatsCmdGen<F, I> {
     fit_options: OvrdCompact<F, FitStatsOptionsGen<F, I>>,
     #[cfg_attr(feature = "serde", serde(default))]
     item_options: OvrdCompact<I, ItemStatsOptionsGen<F, I>>,
-    #[cfg_attr(feature = "serde", serde(default))]
-    state_change_module: AssignCompact<I, ModuleState>,
 }
 const impl<F, I> Default for FleetStatsCmdGen<F, I> {
     fn default() -> Self {
@@ -43,7 +41,6 @@ const impl<F, I> Default for FleetStatsCmdGen<F, I> {
             fleet_options: Default::default(),
             fit_options: Default::default(),
             item_options: Default::default(),
-            state_change_module: Default::default(),
         }
     }
 }
@@ -110,12 +107,6 @@ impl<F, I> FleetStatsCmdGen<F, I> {
         self.item_options.add_overrides(options, item_ids);
         self
     }
-    /// Modules with passed IDs which belong to fits of the fleet are switched to the state before
-    /// stats are calculated, and are put back after that. IDs of anything else are ignored.
-    pub fn with_state_change_module(mut self, state: ModuleState, item_ids: impl IntoIterator<Item = I>) -> Self {
-        self.state_change_module.add(state, item_ids);
-        self
-    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -142,7 +133,6 @@ impl FleetStatsCmdBr {
             fleet_options: self.fleet_options.br_resolve_infallible(resps),
             fit_options: self.fit_options.br_resolve(resps),
             item_options: self.item_options.br_resolve(resps),
-            state_change_module: self.state_change_module.br_resolve(resps),
         }
     }
 }
@@ -161,17 +151,6 @@ impl FleetStatsCmdCtxFleetBr {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FleetStatsCmd {
     pub(crate) fn execute(self, core_fleet: &mut rc::Fleet) -> FleetStatsResp {
-        // Avoid transactions when they are not necessary
-        if self.state_change_module.is_empty() {
-            return self.execute_as_is(core_fleet);
-        }
-        let mut core_tx = core_fleet.begin_tx();
-        switch_module_states(&mut *core_tx, &self.state_change_module);
-        let resp = self.execute_as_is(&mut core_tx);
-        core_tx.rollback();
-        resp
-    }
-    fn execute_as_is(self, core_fleet: &mut rc::Fleet) -> FleetStatsResp {
         let fit_options: OvrdMapHeavy<_, FitStatsOptionsResolved> =
             OvrdMapHeavy::from_compact_with_conversion(self.fit_options);
         let item_options: OvrdMapHeavy<_, ItemStatsOptionsResolved> =
@@ -192,8 +171,11 @@ impl FleetStatsCmd {
             }
             false => get_stats_for_items_in_overrides(&mut core_fleet_stats, &item_options),
         };
-        let fleet = self.fleet_options.stat_resolve().execute(&mut core_fleet_stats);
-        FleetStatsResp { fleet, fits, items }
+        FleetStatsResp {
+            fleet: self.fleet_options.stat_resolve().execute(&mut core_fleet_stats),
+            fits,
+            items,
+        }
     }
 }
 

@@ -12,6 +12,7 @@ use crate::{
     info::{FitInfoCmdBr, FitInfoEnumCmd, FitInfoEnumCmdBr, ItemInfoCmdBr, err::FitInfoEnumError},
     stats::{FitStatsCmdBr, FitStatsEnumCmd, FitStatsEnumCmdBr, ItemStatsCmdBr, err::FitStatsEnumError},
     trial::{FitTryItemsCmdBr, FitTryItemsEnumCmd, FitTryItemsEnumCmdBr},
+    tx::{RollbackCmd, SavepointCmd, TxEnumCmd},
     val::{FitValCmdBr, FitValEnumCmd, FitValEnumCmdBr},
 };
 
@@ -24,9 +25,17 @@ pub(crate) enum FitHybridCmd {
     TryItems(FitTryItemsEnumCmd),
 }
 
+/// Single (non-backref) commands should not carry transaction-related variants, they are spared
+/// from that using this type.
+pub(crate) enum FitHybridStep {
+    Tx(TxEnumCmd),
+    Cmd(FitHybridCmd),
+}
+
 #[cfg_attr(feature = "serde", derive(serde::Deserialize), serde(untagged))]
 #[derive(Clone)]
 pub enum FitHybridCmdBr {
+    Tx(TxEnumCmd),
     Ctl(FitChangeEnumCmdBr),
     Info(FitInfoEnumCmdBr),
     Stats(FitStatsEnumCmdBr),
@@ -37,6 +46,17 @@ pub enum FitHybridCmdBr {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+// Transactions
+impl SavepointCmd {
+    pub const fn into_fit_hyb_br(self) -> FitHybridCmdBr {
+        FitHybridCmdBr::Tx(self.into_tx())
+    }
+}
+impl RollbackCmd {
+    pub const fn into_fit_hyb_br(self) -> FitHybridCmdBr {
+        FitHybridCmdBr::Tx(self.into_tx())
+    }
+}
 // Fit
 impl FitChangeCmd {
     pub const fn into_fit_hyb_br(self) -> FitHybridCmdBr {
@@ -263,14 +283,15 @@ impl FitTryItemsCmdBr {
 // Backref resolution
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FitHybridCmdBr {
-    pub(crate) fn br_resolve(self, resps: &CmdResps) -> Result<FitHybridCmd, BrResolveError> {
-        Ok(match self {
+    pub(crate) fn br_resolve(self, resps: &CmdResps) -> Result<FitHybridStep, BrResolveError> {
+        Ok(FitHybridStep::Cmd(match self {
+            Self::Tx(tx_cmd) => return Ok(FitHybridStep::Tx(tx_cmd)),
             Self::Ctl(ctl_cmd) => FitHybridCmd::Ctl(ctl_cmd.br_resolve(resps)?),
             Self::Info(info_cmd) => FitHybridCmd::Info(info_cmd.br_resolve(resps)?),
             Self::Stats(stats_cmd) => FitHybridCmd::Stats(stats_cmd.br_resolve(resps)?),
             Self::Val(val_cmd) => FitHybridCmd::Val(val_cmd.br_resolve(resps)),
             Self::TryItems(try_cmd) => FitHybridCmd::TryItems(try_cmd.br_resolve(resps)),
-        })
+        }))
     }
 }
 

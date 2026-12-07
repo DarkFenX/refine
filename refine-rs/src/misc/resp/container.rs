@@ -68,6 +68,9 @@ impl CmdResps {
     pub(crate) fn append(&mut self, resp: CmdResp) {
         self.data.push(resp);
     }
+    pub(crate) fn set_rolled_back(&mut self, index: usize) {
+        self.data[index] = CmdResp::RolledBack;
+    }
     pub(crate) fn resolve_fit_ids(&self, br_fit_ids: Vec<FitIdBr>) -> Result<Vec<FitId>, BrResolveError> {
         let mut fit_ids = Vec::with_capacity(br_fit_ids.len());
         for backref_fit_id in br_fit_ids.into_iter() {
@@ -117,6 +120,10 @@ impl CmdResps {
             .ok_or(BrResolveError::NoChargeItemId(index))
     }
     fn get_resp(&self, index: usize) -> Result<&CmdResp, BrResolveError> {
-        self.data.get(index).ok_or(BrResolveError::NotFound(index))
+        match self.data.get(index) {
+            Some(CmdResp::RolledBack) => Err(BrResolveError::RolledBack(index)),
+            Some(resp) => Ok(resp),
+            None => Err(BrResolveError::NotFound(index)),
+        }
     }
 }

@@ -22,6 +22,8 @@ pub(crate) enum ApiError {
     BatchParse(ApiErrorIndexed<serde_json::Error>),
     #[error(transparent)]
     BatchBackrefResolve(ApiErrorIndexed<rs::err::BrResolveError>),
+    #[error(transparent)]
+    BatchTx(ApiErrorIndexed<rs::tx::err::TxEnumError>),
     // Source-related
     #[error("\"{0}\" cannot be used as a source alias")]
     PathSrcParseOnAdd(String, #[source] rs::src::err::SrcAliasPruneInitError),
@@ -141,6 +143,9 @@ impl From<rs::hyb::err::SolHybridBatchError> for ApiError {
             rs::hyb::err::SolHybridBatchError::TryItemsExec(index, inner) => {
                 Self::SolBatchTryItems(ApiErrorIndexed { index, error: inner })
             }
+            rs::hyb::err::SolHybridBatchError::TxExec(index, inner) => {
+                Self::BatchTx(ApiErrorIndexed { index, error: inner })
+            }
         }
     }
 }
@@ -158,6 +163,9 @@ impl From<rs::hyb::err::FitHybridBatchError> for ApiError {
             }
             rs::hyb::err::FitHybridBatchError::StatsExec(index, inner) => {
                 Self::FitBatchStats(ApiErrorIndexed { index, error: inner })
+            }
+            rs::hyb::err::FitHybridBatchError::TxExec(index, inner) => {
+                Self::BatchTx(ApiErrorIndexed { index, error: inner })
             }
         }
     }

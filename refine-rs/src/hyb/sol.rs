@@ -21,6 +21,7 @@ use crate::{
     },
     svc::SolCtx,
     trial::{FitTryItemsCmdBr, SolTryItemsEnumCmd, SolTryItemsEnumCmdBr, err::SolTryItemsEnumError},
+    tx::{RollbackCmd, SavepointCmd, TxEnumCmd},
     val::{FitValCmdBr, SolValCmdBr, SolValEnumCmd, SolValEnumCmdBr, err::SolValEnumError},
 };
 
@@ -33,9 +34,17 @@ pub(crate) enum SolHybridCmd {
     TryItems(SolTryItemsEnumCmd),
 }
 
+/// Single (non-backref) commands should not carry transaction-related variants, they are spared
+/// from that using this type.
+pub(crate) enum SolHybridStep {
+    Tx(TxEnumCmd),
+    Cmd(SolHybridCmd),
+}
+
 #[cfg_attr(feature = "serde", derive(serde::Deserialize), serde(untagged))]
 #[derive(Clone)]
 pub enum SolHybridCmdBr {
+    Tx(TxEnumCmd),
     Ctl(SolChangeEnumCmdBr),
     Info(SolInfoEnumCmdBr),
     Stats(SolStatsEnumCmdBr),
@@ -46,6 +55,17 @@ pub enum SolHybridCmdBr {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+// Transactions
+impl SavepointCmd {
+    pub const fn into_sol_hyb_br(self) -> SolHybridCmdBr {
+        SolHybridCmdBr::Tx(self.into_tx())
+    }
+}
+impl RollbackCmd {
+    pub const fn into_sol_hyb_br(self) -> SolHybridCmdBr {
+        SolHybridCmdBr::Tx(self.into_tx())
+    }
+}
 // Solar system
 impl SolChangeCmd {
     pub const fn into_sol_hyb_br(self) -> SolHybridCmdBr {
@@ -360,14 +380,15 @@ impl FitTryItemsCmdBr {
 // Backref resolution
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl SolHybridCmdBr {
-    pub(crate) fn br_resolve(self, resps: &CmdResps) -> Result<SolHybridCmd, BrResolveError> {
-        Ok(match self {
+    pub(crate) fn br_resolve(self, resps: &CmdResps) -> Result<SolHybridStep, BrResolveError> {
+        Ok(SolHybridStep::Cmd(match self {
+            Self::Tx(tx_cmd) => return Ok(SolHybridStep::Tx(tx_cmd)),
             Self::Ctl(ctl_cmd) => SolHybridCmd::Ctl(ctl_cmd.br_resolve(resps)?),
             Self::Info(info_cmd) => SolHybridCmd::Info(info_cmd.br_resolve(resps)?),
             Self::Stats(stats_cmd) => SolHybridCmd::Stats(stats_cmd.br_resolve(resps)?),
             Self::Val(val_cmd) => SolHybridCmd::Val(val_cmd.br_resolve(resps)?),
             Self::TryItems(try_cmd) => SolHybridCmd::TryItems(try_cmd.br_resolve(resps)?),
-        })
+        }))
     }
 }
 

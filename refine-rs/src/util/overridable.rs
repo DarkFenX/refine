@@ -3,7 +3,7 @@ use std::hash::Hash;
 use crate::{
     CmdResps,
     misc::{BrResolveFallible, BrResolveInfallible},
-    util::{AssignCompact, RMap},
+    util::RMap,
 };
 
 /// Representation form which is compact; it is hard to use work with it directly, so types which
@@ -11,7 +11,7 @@ use crate::{
 #[derive(Clone)]
 pub(crate) struct OvrdCompact<K, V> {
     default: V,
-    overrides: AssignCompact<K, V>,
+    overrides: Vec<(V, Vec<K>)>,
 }
 const impl<K, V> Default for OvrdCompact<K, V>
 where
@@ -20,7 +20,7 @@ where
     fn default() -> Self {
         Self {
             default: V::default(),
-            overrides: AssignCompact::default(),
+            overrides: Vec::new(),
         }
     }
 }
@@ -32,7 +32,7 @@ impl<K, V> OvrdCompact<K, V> {
         self.default = default;
     }
     pub(crate) fn add_overrides(&mut self, value: V, keys: impl IntoIterator<Item = K>) {
-        self.overrides.add(value, keys)
+        self.overrides.push((value, keys.into_iter().collect()))
     }
 }
 
@@ -133,9 +133,24 @@ where
     V1: BrResolveInfallible<Target = V2>,
 {
     pub(crate) fn br_resolve(self, cmd_resps: &CmdResps) -> OvrdCompact<K2, V2> {
+        let mut overrides = Vec::with_capacity(self.overrides.len());
+        for override_ in self.overrides.into_iter() {
+            let value = override_.0.br_resolve_infallible(cmd_resps);
+            let mut keys = Vec::with_capacity(override_.1.len());
+            // Silently skip keys which cannot be resolved
+            keys.extend(
+                override_
+                    .1
+                    .into_iter()
+                    .filter_map(|key| key.br_resolve_fallible(cmd_resps).ok()),
+            );
+            if !keys.is_empty() {
+                overrides.push((value, keys))
+            }
+        }
         OvrdCompact {
             default: self.default.br_resolve_infallible(cmd_resps),
-            overrides: self.overrides.br_resolve_with_values(cmd_resps),
+            overrides,
         }
     }
 }
@@ -203,7 +218,7 @@ impl<K, V> OvrdMapLight<K, V> {
 }
 
 // This repeats filtering done in actual converting methods
-fn calc_needed_space<K, V>(default: V, overrides: &AssignCompact<K, V>) -> usize
+fn calc_needed_space<K, V>(default: V, overrides: &[(V, Vec<K>)]) -> usize
 where
     V: Copy + PartialEq,
 {
@@ -270,7 +285,7 @@ mod custom_serde {
             Ok(match OverridableFormats::deserialize(deserializer)? {
                 OverridableFormats::Simple(default) => Self {
                     default,
-                    overrides: AssignCompact::default(),
+                    overrides: Vec::new(),
                 },
                 OverridableFormats::Extended(default, overrides) => Self { default, overrides },
             })
@@ -281,6 +296,6 @@ mod custom_serde {
     #[serde(untagged)]
     enum OverridableFormats<K, V> {
         Simple(V),
-        Extended(V, AssignCompact<K, V>),
+        Extended(V, Vec<(V, Vec<K>)>),
     }
 }

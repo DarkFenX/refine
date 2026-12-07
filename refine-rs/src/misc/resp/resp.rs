@@ -29,6 +29,8 @@ pub enum CmdResp {
     TryItems(FitTryItemsResp),
     // Misc
     NoData,
+    /// Response of a control command whose changes were rolled back.
+    RolledBack,
 }
 impl CmdResp {
     pub fn get_fleet_id(&self) -> Option<FleetId> {
@@ -167,9 +169,9 @@ mod custom_serde {
                 Self::SolVal(inner) => inner.serialize(serializer),
                 Self::FitVal(inner) => inner.serialize(serializer),
                 Self::TryItems(inner) => inner.serialize(serializer),
-                // Command response has custom serialization implementation just for the NoData
-                // variant to be serialized as {} in JSON instead of null
-                Self::NoData => {
+                // Command response has custom serialization implementation just for the empty
+                // variants to be serialized as {} in JSON instead of null
+                Self::NoData | Self::RolledBack => {
                     let empty = serializer.serialize_struct("Empty", 0)?;
                     empty.end()
                 }

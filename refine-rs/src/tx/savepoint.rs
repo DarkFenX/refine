@@ -1,0 +1,29 @@
+/// In a batch request, marks a point the following rollback command returns to.
+///
+/// Savepoints nest: a rollback closes the latest savepoint which is still open. Every savepoint
+/// has to be rolled back.
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[derive(Copy, Clone)]
+pub struct SavepointCmd;
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Construction
+////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for SavepointCmd {
+    fn default() -> Self {
+        Self
+    }
+}
+impl SavepointCmd {
+    pub const fn new() -> Self {
+        Self
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Constants
+////////////////////////////////////////////////////////////////////////////////////////////////////
+impl SavepointCmd {
+    /// How many savepoints can be open at once.
+    pub const NESTING_LIMIT: usize = 16;
+}
