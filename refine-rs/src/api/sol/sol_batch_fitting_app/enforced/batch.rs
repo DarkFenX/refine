@@ -1,3 +1,4 @@
+use super::super::stats_builder::execute_stats_cmds;
 use crate::{
     CmdResps, Sol,
     app::{
@@ -25,6 +26,9 @@ impl Sol<'_> {
     /// Stats commands are built by the passed function once the changes and fixes are applied and
     /// info is generated, which lets it request stats for items the caller could not see in
     /// advance. Their results are returned in the order of the commands.
+    ///
+    /// Each stats command comes with control commands which are applied for that command only, and
+    /// are rolled back after it. Their backreferences refer to the control commands of the batch.
     #[tracing::instrument(name = "sol-app-enf", level = "error", skip_all)]
     pub async fn fitting_app_enforced_batch<VC, VCE, SB>(
         &mut self,
@@ -37,7 +41,7 @@ impl Sol<'_> {
     where
         VC: FnMut(ValCheckerInput<'_>) -> ValCheckerResult<VCE> + Send + 'static,
         VCE: std::error::Error + Send + Sync + 'static,
-        SB: FnOnce(StatsCmdBuilderInput<'_>) -> Vec<SolStatsCmd> + Send + 'static,
+        SB: FnOnce(StatsCmdBuilderInput<'_>) -> Vec<(Vec<SolChangeEnumCmdBr>, SolStatsCmd)> + Send + 'static,
     {
         // Variables for move
         let sol_ctx = self.get_ctx();
@@ -116,10 +120,8 @@ impl Sol<'_> {
                 ctl_fix: &fix_ctl_cmd_resps,
                 info: &info,
             });
-            let stats = stats_cmds
-                .into_iter()
-                .map(|stats_cmd| stats_cmd.execute(core_sol))
-                .collect();
+            let stats = execute_stats_cmds(core_sol, &ctl_cmd_resps, stats_cmds)
+                .map_err(SolFittingAppEnforcedError::from_stats_exec)?;
             Ok(SolFittingAppEnforcedResp {
                 ctl: ctl_cmd_resps,
                 ctl_fix: fix_ctl_cmd_resps,

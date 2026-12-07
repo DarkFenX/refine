@@ -1,4 +1,4 @@
-use super::batch::FIX_LIMIT;
+use super::{super::stats_builder::StatsCmdsError, batch::FIX_LIMIT};
 use crate::{ctl::err::SolChangeEnumError, err::BrResolveError};
 
 #[derive(Debug, thiserror::Error)]
@@ -18,6 +18,10 @@ where
     ValCheckerFixExec(usize, usize, #[source] SolChangeEnumError),
     #[error("validation fix attempted more than {} times", FIX_LIMIT)]
     ValCheckerFixLimit,
+    #[error("stats command #{0}'s control command #{1} failed")]
+    StatsCtlBrResolve(usize, usize, #[source] BrResolveError),
+    #[error("stats command #{0}'s control command #{1} failed")]
+    StatsCtlExec(usize, usize, #[source] SolChangeEnumError),
 }
 impl<E> SolFittingAppEnforcedError<E>
 where
@@ -34,5 +38,13 @@ where
     }
     pub(super) fn from_fix_exec(fix_cycle: usize, cmd_idx: usize, ctl_err: SolChangeEnumError) -> Self {
         Self::ValCheckerFixExec(fix_cycle, cmd_idx, ctl_err)
+    }
+    pub(super) fn from_stats_exec(stats_err: StatsCmdsError) -> Self {
+        match stats_err {
+            StatsCmdsError::CtlBrResolve(stats_idx, ctl_idx, br_err) => {
+                Self::StatsCtlBrResolve(stats_idx, ctl_idx, br_err)
+            }
+            StatsCmdsError::CtlExec(stats_idx, ctl_idx, ctl_err) => Self::StatsCtlExec(stats_idx, ctl_idx, ctl_err),
+        }
     }
 }
