@@ -13,7 +13,7 @@ use crate::{
 /// Solar system, owned by the user.
 ///
 /// Derefs to [`Sol`], which exposes the interface. Only operations unavailable within a
-/// transaction live here: starting one, switching source and cloning.
+/// transaction live here: switching source and cloning.
 pub type SolOwned = SolGen<[SolCore; 1]>;
 
 /// Interface to a solar system.

@@ -1,12 +1,12 @@
 use crate::{
-    SolOwned, SolTx,
+    Sol, SolTx,
     sol::{Savepoint, SolCore, UndoStep},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl SolOwned {
+impl Sol {
     pub fn begin_tx(&mut self) -> SolTx<'_> {
         let savepoint = self.inner_mut().internal_tx_savepoint();
         SolTx::new(self, savepoint)
@@ -24,8 +24,8 @@ impl SolCore {
             self.u_data.items.get_id_counter(),
         )
     }
-    pub(crate) fn internal_tx_commit(&mut self) {
-        self.undo.commit(&mut self.u_data);
+    pub(crate) fn internal_tx_commit(&mut self, savepoint: Savepoint) {
+        self.undo.commit(savepoint, &mut self.u_data);
     }
     pub(crate) fn internal_tx_rollback(&mut self, savepoint: Savepoint) {
         // Steps are undone by the same methods which record them, and we do not want to record it

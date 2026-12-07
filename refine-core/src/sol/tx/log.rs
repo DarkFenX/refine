@@ -64,9 +64,15 @@ impl UndoLog {
     pub(crate) fn close(&mut self, savepoint: Savepoint) {
         self.recording = savepoint.was_recording;
     }
-    /// Keeps all the recorded changes: stops recording, clears the log, and evicts entities which
-    /// were unmapped while recording.
-    pub(crate) fn commit(&mut self, u_data: &mut UData) {
+    /// Keeps the changes recorded since the savepoint.
+    ///
+    /// For the outermost savepoint, it stops recording, clears the log, and evicts entities which
+    /// were unmapped while recording. Changes of a nested one stay in the log, since the outer one
+    /// can still roll them back.
+    pub(crate) fn commit(&mut self, savepoint: Savepoint, u_data: &mut UData) {
+        if savepoint.was_recording {
+            return;
+        }
         self.steps.clear();
         self.recording = false;
         // Stacks of plain data are emptied by setting their length
