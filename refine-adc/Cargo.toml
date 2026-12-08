@@ -12,7 +12,7 @@ rc = { package = "refine-core", path = "../refine-core" }
 # Non-local
 postcard = { version = ">=1.2.0", features = ["use-std"], optional = true }
 serde = { version = ">=1.0.229", features = ["derive"], optional = true }
-serde_json = { version = ">=1.0.154", features = ["float_roundtrip"], optional = true }
+serde_json = { version = ">=1.0.157", features = ["float_roundtrip"], optional = true }
 thiserror = { version = ">=2.0.21", optional = true }
 zstd = { version = ">=0.14.5", optional = true }
 
