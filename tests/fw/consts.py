@@ -197,6 +197,7 @@ class EveEffect(IntEnum):
     micro_jump_portal_drive_capital = 12126
     dot_missile_launching = 12174
     mod_bonus_integrated_sensor_array = 12597
+    adaptive_shield_hardener = 13096
 
 
 @unique
@@ -452,6 +453,7 @@ class EveAttr(IntEnum):
     low_slot_modifier = 1376
     fits_to_ship_type = 1380
     armor_max_dmg_resonance = 1527
+    shield_max_dmg_resonance = 1528
     max_group_fitted = 1544
     rig_size = 1547
     allowed_drone_group1 = 1782

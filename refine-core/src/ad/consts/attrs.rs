@@ -22,7 +22,7 @@ impl AAttrId {
     pub(crate) const LIMITED_PRECISION_ATTRS: [Self; 4] =
         [Self::CPU, Self::POWER, Self::CPU_OUTPUT, Self::POWER_OUTPUT];
     // TODO: improve by running large set of realistic scenarios (can share with PGO profile)
-    pub(crate) const DENSE_ATTRS: [Self; 47] = [
+    pub(crate) const DENSE_ATTRS: [Self; 51] = [
         // Resource use - validation
         Self::POWER,
         Self::CPU,
@@ -83,6 +83,10 @@ impl AAttrId {
         Self::OPTIMAL_SIG_RADIUS,
         Self::SIG_RADIUS,
         // Reactive hardener sim attributes
+        Self::SHIELD_EM_DMG_RESONANCE,
+        Self::SHIELD_THERM_DMG_RESONANCE,
+        Self::SHIELD_KIN_DMG_RESONANCE,
+        Self::SHIELD_EXPL_DMG_RESONANCE,
         Self::ARMOR_EM_DMG_RESONANCE,
         Self::ARMOR_THERM_DMG_RESONANCE,
         Self::ARMOR_KIN_DMG_RESONANCE,

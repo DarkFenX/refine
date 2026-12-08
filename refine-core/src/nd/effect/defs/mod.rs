@@ -19,6 +19,7 @@ pub(in crate::nd::effect) mod d11691_debuff_lance;
 pub(in crate::nd::effect) mod d12126_micro_jump_portal_drive_capital;
 pub(in crate::nd::effect) mod d12174_dot_missile_launching;
 pub(in crate::nd::effect) mod d12916_mod_bonus_breacher_pod_damage_control;
+pub(in crate::nd::effect) mod d13096_adaptive_shield_hardener;
 pub(in crate::nd::effect) mod d132_skill_effect;
 pub(in crate::nd::effect) mod d16_online;
 pub(in crate::nd::effect) mod d1730_drone_dmg_bonus;

@@ -146,4 +146,5 @@ impl EEffectId {
     pub(crate) const MICRO_JUMP_PORTAL_DRIVE_CAPITAL: Self = Self::from_i32(12126);
     pub(crate) const DOT_MISSILE_LAUNCHING: Self = Self::from_i32(12174);
     pub(crate) const MOD_BONUS_BREACHER_POD_DAMAGE_CONTROL: Self = Self::from_i32(12916);
+    pub(crate) const ADAPTIVE_SHIELD_HARDENER: Self = Self::from_i32(13096);
 }

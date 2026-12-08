@@ -7,6 +7,7 @@ use super::{
     item_data::ItemData,
     item_history_entry::ItemHistoryEntry,
     item_info::ItemInfo,
+    kind::ReactiveKind,
     shared::{ItemDataVec, TickCount},
     ship_stats::ReactiveShipStats,
     tick_iter::ReactiveSimTickIter,
@@ -30,18 +31,18 @@ const FALLBACK_RESONANCE: CalcAttrVals = CalcAttrVals {
 };
 
 impl Calc {
-    pub(super) fn reactive_run_simulation(&mut self, ctx: &SvcCtx, fit_uid: UFitId) {
+    pub(super) fn reactive_run_simulation(&mut self, ctx: &SvcCtx, kind: ReactiveKind, fit_uid: UFitId) {
         let fit = ctx.u_data.fits.get(fit_uid);
         let Some(ship_uid) = fit.ship else {
             // Since there were no calculated values stored in sim prior to simulation, and we are
             // setting unadapted values - effectively values of resonances do not change, and no
             // updates needed
-            self.set_fit_reactives_unadapted(ctx, fit_uid, false);
+            self.set_fit_reactives_unadapted(ctx, kind, fit_uid, false);
             return;
         };
         // Keys in this map have to be sorted, since it defines reactive hardener order in
         // simulation history, which hashes vectors with history entries
-        let mut item_datas = self.get_fit_reactive_item_datas(ctx, fit_uid);
+        let mut item_datas = self.get_fit_reactive_item_datas(ctx, kind, fit_uid);
         // If the map is empty, no setting fallbacks needed, they were set in the data getter
         if item_datas.is_empty() {
             return;
@@ -53,7 +54,7 @@ impl Calc {
         let mut tick_history_entry = ItemDataVec::with_capacity(item_datas.len());
         for item_data in item_datas.iter() {
             // Sets unadapted values, since info contains unadapted resonance values
-            self.set_reactive_result(ctx, item_data.info.uid, item_data.info.resos, false);
+            self.set_reactive_result(ctx, kind, item_data.info.uid, item_data.info.resos, false);
             // Round resonances for the zero history tick. Later they will be rounded by function
             // which adapts resonances to damage
             let item_history_entry =
@@ -65,11 +66,11 @@ impl Calc {
         let mut tick_iter = ReactiveSimTickIter::new(item_datas.iter());
         while let Some(tick_data) = tick_iter.next() {
             // For each reactive hardener, calculate damage received during this tick
-            let Some(ship_stats) = self.get_ship_stats(ctx, ship_uid) else {
+            let Some(ship_stats) = self.get_ship_stats(ctx, kind, ship_uid) else {
                 for item_data in item_datas.iter() {
                     // Any issues with ship resonance fetch should happen on the very first sim
                     // tick, so results should coincide to default state
-                    self.set_reactive_unadapted(ctx, item_data.info.uid, false);
+                    self.set_reactive_unadapted(ctx, kind, item_data.info.uid, false);
                 }
                 return;
             };
@@ -100,6 +101,7 @@ impl Calc {
                 std::mem::swap(&mut taken_dmg, &mut cycled_item_data.taken_dmg);
                 let next_resos = get_next_resonances(
                     self.reactive
+                        .get_kind_data(kind)
                         .resonances
                         .get(&cycled_item_data.info.uid)
                         .unwrap()
@@ -109,13 +111,19 @@ impl Calc {
                 );
                 // Write new resonances to results, letting everyone know about the changes. This is
                 // needed to get updated ship resonances next tick.
-                self.set_reactive_result(ctx, cycled_item_data.info.uid, next_resos, true);
+                self.set_reactive_result(ctx, kind, cycled_item_data.info.uid, next_resos, true);
             }
             // Compose history entry of current tick
             let mut tick_history_entry = ItemDataVec::with_capacity(item_datas.len());
             for (item_idx, item_data) in item_datas.iter().enumerate() {
                 let item_cycle_time = *tick_data.cycle_times.get(item_idx);
-                let item_resos = self.reactive.resonances.get(&item_data.info.uid).unwrap().unwrap();
+                let item_resos = self
+                    .reactive
+                    .get_kind_data(kind)
+                    .resonances
+                    .get(&item_data.info.uid)
+                    .unwrap()
+                    .unwrap();
                 let item_history_entry = ItemHistoryEntry::new(item_data.info.uid, item_cycle_time, &item_resos, false);
                 tick_history_entry.push(item_history_entry);
             }
@@ -128,12 +136,12 @@ impl Calc {
                 // Normal process uses history values, which contains rounded resonances
                 if tick_history.len() <= 1 {
                     for item_data in item_datas.iter() {
-                        self.set_reactive_result(ctx, item_data.info.uid, item_data.info.resos, false);
+                        self.set_reactive_result(ctx, kind, item_data.info.uid, item_data.info.resos, false);
                     }
                     return;
                 }
                 let avg_resos = get_average_resonances(&tick_history[history_idx..]);
-                self.set_partial_fit_reactives_result(ctx, avg_resos, &item_datas);
+                self.set_partial_fit_reactives_result(ctx, kind, avg_resos, &item_datas);
                 return;
             }
         }
@@ -143,31 +151,20 @@ impl Calc {
         // Never ignore more than half of the history
         let ticks_to_ignore = ticks_to_ignore.min(tick_history.len() / 2);
         let avg_resos = get_average_resonances(&tick_history[ticks_to_ignore..]);
-        self.set_partial_fit_reactives_result(ctx, avg_resos, &item_datas);
+        self.set_partial_fit_reactives_result(ctx, kind, avg_resos, &item_datas);
     }
-    fn get_ship_stats(&mut self, ctx: &SvcCtx, ship_uid: UItemId) -> Option<ReactiveShipStats> {
+    fn get_ship_stats(&mut self, ctx: &SvcCtx, kind: ReactiveKind, ship_uid: UItemId) -> Option<ReactiveShipStats> {
         let attr_consts = ctx.ac();
+        let reso_attr_rids = kind.get_reso_attr_rids(ctx);
         // Fail if ship is not loaded, or any of resonance attributes are not available
-        let em_reso = PValue::from_finite_value_clamped(self.get_item_oattr_odogma(
-            ctx,
-            ship_uid,
-            attr_consts.armor_em_dmg_resonance,
-        )?);
-        let therm_reso = PValue::from_finite_value_clamped(self.get_item_oattr_odogma(
-            ctx,
-            ship_uid,
-            attr_consts.armor_therm_dmg_resonance,
-        )?);
-        let kin_reso = PValue::from_finite_value_clamped(self.get_item_oattr_odogma(
-            ctx,
-            ship_uid,
-            attr_consts.armor_kin_dmg_resonance,
-        )?);
-        let expl_reso = PValue::from_finite_value_clamped(self.get_item_oattr_odogma(
-            ctx,
-            ship_uid,
-            attr_consts.armor_expl_dmg_resonance,
-        )?);
+        let em_reso =
+            PValue::from_finite_value_clamped(self.get_item_oattr_odogma(ctx, ship_uid, reso_attr_rids.em)?);
+        let therm_reso =
+            PValue::from_finite_value_clamped(self.get_item_oattr_odogma(ctx, ship_uid, reso_attr_rids.thermal)?);
+        let kin_reso =
+            PValue::from_finite_value_clamped(self.get_item_oattr_odogma(ctx, ship_uid, reso_attr_rids.kinetic)?);
+        let expl_reso =
+            PValue::from_finite_value_clamped(self.get_item_oattr_odogma(ctx, ship_uid, reso_attr_rids.explosive)?);
         // Do not require breacher resist and HP attributes
         let breach_reso = PValue::from_finite_value_clamped(self.get_item_oattr_ffb_extra(
             ctx,
@@ -204,27 +201,39 @@ impl Calc {
             total_hp: shield_hp + armor_hp + hull_hp,
         })
     }
-    fn get_fit_reactive_item_datas(&mut self, ctx: &SvcCtx, fit_uid: UFitId) -> ItemDataVec<ItemData> {
+    fn get_fit_reactive_item_datas(
+        &mut self,
+        ctx: &SvcCtx,
+        kind: ReactiveKind,
+        fit_uid: UFitId,
+    ) -> ItemDataVec<ItemData> {
         let mut reactive_datas = ItemDataVec::new();
-        for item_uid in self.reactive.by_fit.get(fit_uid).copied().collect_vec() {
-            let Some(reactive_attrs) = self.get_reactive_item_data(ctx, item_uid) else {
+        for item_uid in self
+            .reactive
+            .get_kind_data(kind)
+            .by_fit
+            .get(fit_uid)
+            .copied()
+            .collect_vec()
+        {
+            let Some(reactive_attrs) = self.get_reactive_item_data(ctx, kind, item_uid) else {
                 // Whenever a reactive hardener has unacceptable for sim attributes, set unadapted
                 // values and don't add it to the map. No updates needed, since this method should
                 // be called before sim makes any change
-                self.set_reactive_unadapted(ctx, item_uid, false);
+                self.set_reactive_unadapted(ctx, kind, item_uid, false);
                 continue;
             };
             reactive_datas.push(reactive_attrs);
         }
         reactive_datas
     }
-    fn get_reactive_item_data(&mut self, ctx: &SvcCtx, item_uid: UItemId) -> Option<ItemData> {
+    fn get_reactive_item_data(&mut self, ctx: &SvcCtx, kind: ReactiveKind, item_uid: UItemId) -> Option<ItemData> {
         // Get resonances bypassing postprocessing functions, since we already installed them
-        let attr_consts = ctx.ac();
-        let res_em = self.get_item_oattr_ofull_nopp(ctx, item_uid, attr_consts.armor_em_dmg_resonance)?;
-        let res_therm = self.get_item_oattr_ofull_nopp(ctx, item_uid, attr_consts.armor_therm_dmg_resonance)?;
-        let res_kin = self.get_item_oattr_ofull_nopp(ctx, item_uid, attr_consts.armor_kin_dmg_resonance)?;
-        let res_expl = self.get_item_oattr_ofull_nopp(ctx, item_uid, attr_consts.armor_expl_dmg_resonance)?;
+        let reso_attr_rids = kind.get_reso_attr_rids(ctx);
+        let res_em = self.get_item_oattr_ofull_nopp(ctx, item_uid, reso_attr_rids.em)?;
+        let res_therm = self.get_item_oattr_ofull_nopp(ctx, item_uid, reso_attr_rids.thermal)?;
+        let res_kin = self.get_item_oattr_ofull_nopp(ctx, item_uid, reso_attr_rids.kinetic)?;
+        let res_expl = self.get_item_oattr_ofull_nopp(ctx, item_uid, reso_attr_rids.explosive)?;
         if res_em.dogma == Value::ONE
             && res_therm.dogma == Value::ONE
             && res_kin.dogma == Value::ONE
@@ -235,12 +244,12 @@ impl Calc {
         // Other attributes using regular getters
         // Divide by 100 for convenience - raw form of shift amount is defined in percentages, while
         // resonances are in absolute form
-        let shift_amount = self.get_item_oattr_odogma(ctx, item_uid, attr_consts.resist_shift_amount)? / Value::HUNDRED;
+        let shift_amount = self.get_item_oattr_odogma(ctx, item_uid, ctx.ac().resist_shift_amount)? / Value::HUNDRED;
         if shift_amount <= Value::ZERO {
             return None;
         }
-        let rah_espec = EffectSpec::new(item_uid, ctx.ec().adaptive_armor_hardener?);
-        let cycle_duration = funcs::get_espec_duration_s(ctx, self, rah_espec)?;
+        let reactive_espec = EffectSpec::new(item_uid, kind.get_effect_rid(ctx)?);
+        let cycle_duration = funcs::get_espec_duration_s(ctx, self, reactive_espec)?;
         let reactive_info = ItemInfo::new(
             item_uid,
             res_em,
@@ -254,24 +263,31 @@ impl Calc {
     }
     /// Set resonances to unadapted values in sim storage for all reactive hardeners of requested
     /// fit
-    fn set_fit_reactives_unadapted(&mut self, ctx: &SvcCtx, fit_uid: UFitId, trigger_recalc: bool) {
-        for item_uid in self.reactive.by_fit.get(fit_uid).copied().collect_vec() {
-            self.set_reactive_unadapted(ctx, item_uid, trigger_recalc);
+    fn set_fit_reactives_unadapted(&mut self, ctx: &SvcCtx, kind: ReactiveKind, fit_uid: UFitId, trigger_recalc: bool) {
+        for item_uid in self
+            .reactive
+            .get_kind_data(kind)
+            .by_fit
+            .get(fit_uid)
+            .copied()
+            .collect_vec()
+        {
+            self.set_reactive_unadapted(ctx, kind, item_uid, trigger_recalc);
         }
     }
-    fn set_reactive_unadapted(&mut self, ctx: &SvcCtx, item_uid: UItemId, trigger_recalc: bool) {
-        let attr_consts = ctx.ac();
+    fn set_reactive_unadapted(&mut self, ctx: &SvcCtx, kind: ReactiveKind, item_uid: UItemId, trigger_recalc: bool) {
+        let reso_attr_rids = kind.get_reso_attr_rids(ctx);
         let em = self
-            .get_item_oattr_ofull_nopp(ctx, item_uid, attr_consts.armor_em_dmg_resonance)
+            .get_item_oattr_ofull_nopp(ctx, item_uid, reso_attr_rids.em)
             .unwrap_or(FALLBACK_RESONANCE);
         let therm = self
-            .get_item_oattr_ofull_nopp(ctx, item_uid, attr_consts.armor_therm_dmg_resonance)
+            .get_item_oattr_ofull_nopp(ctx, item_uid, reso_attr_rids.thermal)
             .unwrap_or(FALLBACK_RESONANCE);
         let kin = self
-            .get_item_oattr_ofull_nopp(ctx, item_uid, attr_consts.armor_kin_dmg_resonance)
+            .get_item_oattr_ofull_nopp(ctx, item_uid, reso_attr_rids.kinetic)
             .unwrap_or(FALLBACK_RESONANCE);
         let expl = self
-            .get_item_oattr_ofull_nopp(ctx, item_uid, attr_consts.armor_expl_dmg_resonance)
+            .get_item_oattr_ofull_nopp(ctx, item_uid, reso_attr_rids.explosive)
             .unwrap_or(FALLBACK_RESONANCE);
         let reactive_resos = DmgKinds {
             em,
@@ -279,36 +295,45 @@ impl Calc {
             kinetic: kin,
             explosive: expl,
         };
-        self.set_reactive_result(ctx, item_uid, reactive_resos, trigger_recalc);
+        self.set_reactive_result(ctx, kind, item_uid, reactive_resos, trigger_recalc);
     }
     // Result application methods
     fn set_reactive_result(
         &mut self,
         ctx: &SvcCtx,
+        kind: ReactiveKind,
         item_uid: UItemId,
         new_resos: DmgKinds<CalcAttrVals>,
         trigger_recalc: bool,
     ) {
-        let old_resos = self.reactive.resonances.get_mut(&item_uid).unwrap().replace(new_resos);
+        let old_resos = self
+            .reactive
+            .get_kind_data_mut(kind)
+            .resonances
+            .get_mut(&item_uid)
+            .unwrap()
+            .replace(new_resos);
         if trigger_recalc {
+            let reso_attr_rids = kind.get_reso_attr_rids(ctx);
             // Do not force for attributes whose values did not change
             if old_resos.is_none_or(|o| o.em.dogma != new_resos.em.dogma) {
-                self.force_oattr_postproc_recalc(ctx, item_uid, ctx.ac().armor_em_dmg_resonance);
+                self.force_oattr_postproc_recalc(ctx, item_uid, reso_attr_rids.em);
             }
             if old_resos.is_none_or(|o| o.thermal.dogma != new_resos.thermal.dogma) {
-                self.force_oattr_postproc_recalc(ctx, item_uid, ctx.ac().armor_therm_dmg_resonance);
+                self.force_oattr_postproc_recalc(ctx, item_uid, reso_attr_rids.thermal);
             }
             if old_resos.is_none_or(|o| o.kinetic.dogma != new_resos.kinetic.dogma) {
-                self.force_oattr_postproc_recalc(ctx, item_uid, ctx.ac().armor_kin_dmg_resonance);
+                self.force_oattr_postproc_recalc(ctx, item_uid, reso_attr_rids.kinetic);
             }
             if old_resos.is_none_or(|o| o.explosive.dogma != new_resos.explosive.dogma) {
-                self.force_oattr_postproc_recalc(ctx, item_uid, ctx.ac().armor_expl_dmg_resonance);
+                self.force_oattr_postproc_recalc(ctx, item_uid, reso_attr_rids.explosive);
             }
         }
     }
     fn set_partial_fit_reactives_result(
         &mut self,
         ctx: &SvcCtx,
+        kind: ReactiveKind,
         resos: RMap<UItemId, DmgKinds<Value>>,
         item_datas: &ItemDataVec<ItemData>,
     ) {
@@ -341,7 +366,7 @@ impl Calc {
                 },
                 None => item_data.info.resos,
             };
-            self.set_reactive_result(ctx, item_data.info.uid, item_resos, true)
+            self.set_reactive_result(ctx, kind, item_data.info.uid, item_resos, true)
         }
     }
 }

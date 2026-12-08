@@ -46,6 +46,7 @@ pub(crate) struct RData {
     rmod_templates: RawModTemplates,
     rmod_template_affectors: RLocalRmtAffectors,
     // Extra data stored directly on RData for ease of access / optimization purposes
+    rsh_duration_attr_rid: Option<RAttrId>,
     rah_duration_attr_rid: Option<RAttrId>,
     charge_lists: PDense<RChargeListId, Box<[AItemId]>>,
     ship_stances: RMap<AItemId, Box<[AItemId]>>,
@@ -109,6 +110,9 @@ impl RData {
         self.abils.get(ability_aid)
     }
     // Extra data getters
+    pub(crate) fn get_rsh_duration_attr_rid(&self) -> Option<RAttrId> {
+        self.rsh_duration_attr_rid
+    }
     pub(crate) fn get_rah_duration_attr_rid(&self) -> Option<RAttrId> {
         self.rah_duration_attr_rid
     }
@@ -186,6 +190,9 @@ impl RData {
         fill_mutas(&mut mutas, &a_data.mutas, &attr_aid_rid_map);
         fill_abils(&mut abils, &effect_aid_rid_map);
         // Extra data
+        let rsh_duration_attr_rid = effect_consts
+            .adaptive_shield_hardener
+            .and_then(|effect_rid| effects.get(effect_rid).unwrap().duration_attr_rid);
         let rah_duration_attr_rid = effect_consts
             .adaptive_armor_hardener
             .and_then(|effect_rid| effects.get(effect_rid).unwrap().duration_attr_rid);
@@ -222,6 +229,7 @@ impl RData {
             abils,
             rmod_templates,
             rmod_template_affectors: local_rmt_affectors,
+            rsh_duration_attr_rid,
             rah_duration_attr_rid,
             charge_lists,
             ship_stances,
