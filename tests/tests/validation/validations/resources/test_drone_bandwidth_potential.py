@@ -688,6 +688,44 @@ def test_rounding(client, consts):
     assert api_val.details.drone_bandwidth_potential.users == {api_drone1.id: 0.002, api_drone2.id: 5.227}
 
 
+def test_float_tolerance(client, consts):
+    # Modified max value carries a float error, use equal to its exact value should still fit
+    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.drone_bandwidth_used)
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.drone_bandwidth)
+    eve_mod_attr_id = client.mk_eve_attr()
+    eve_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.ship,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_mod_attr_id,
+        affectee_attr_id=eve_max_attr_id)
+    eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
+    eve_drone1_id = client.mk_eve_item(attrs={eve_use_attr_id: 115})
+    eve_drone2_id = client.mk_eve_item(attrs={eve_use_attr_id: 0.001})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 100})
+    eve_implant_id = client.mk_eve_item(attrs={eve_mod_attr_id: 15}, eff_ids=[eve_effect_id])
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.add_implant(type_id=eve_implant_id)
+    api_ship = api_fit.set_ship(type_id=eve_ship_id)
+    api_drone1 = api_fit.add_drone(type_id=eve_drone1_id, state=consts.ApiMinionState.in_space)
+    # Verification - 100 * 1.15 is slightly below 115 in floats
+    assert api_ship.update().attrs[eve_max_attr_id].modified < 115
+    api_val = api_fit.validate(options=ValOptions(drone_bandwidth_potential=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+    # Action
+    api_drone2 = api_fit.add_drone(type_id=eve_drone2_id, state=consts.ApiMinionState.in_space)
+    # Verification - the tolerance does not hide real excess
+    api_val = api_fit.validate(options=ValOptions(drone_bandwidth_potential=True))
+    assert api_val.passed is False
+    assert api_val.details.drone_bandwidth_potential.used == approx(115.001)
+    assert api_val.details.drone_bandwidth_potential.max == approx(115)
+    assert api_val.details.drone_bandwidth_potential.users == {api_drone1.id: 115, api_drone2.id: 0.001}
+
+
 def test_no_ship(client, consts):
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.drone_bandwidth_used)
     client.mk_eve_attr(id_=consts.EveAttr.drone_bandwidth)

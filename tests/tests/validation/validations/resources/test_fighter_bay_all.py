@@ -414,6 +414,45 @@ def test_rounding(client, consts):
     assert api_val.details.fighter_bay_all.users == {api_fighter1.id: approx(0.002), api_fighter2.id: approx(5.227)}
 
 
+def test_float_tolerance(client, consts):
+    # Modified max value carries a float error, use equal to its exact value should still fit
+    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_capacity)
+    eve_count_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_sq_max_size)
+    eve_mod_attr_id = client.mk_eve_attr()
+    eve_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.ship,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_mod_attr_id,
+        affectee_attr_id=eve_max_attr_id)
+    eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
+    eve_fighter1_id = client.mk_eve_item(attrs={eve_use_attr_id: 23, eve_count_attr_id: 5})
+    eve_fighter2_id = client.mk_eve_item(attrs={eve_use_attr_id: 0.001, eve_count_attr_id: 1})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 100})
+    eve_implant_id = client.mk_eve_item(attrs={eve_mod_attr_id: 15}, eff_ids=[eve_effect_id])
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.add_implant(type_id=eve_implant_id)
+    api_ship = api_fit.set_ship(type_id=eve_ship_id)
+    api_fighter1 = api_fit.add_fighter(type_id=eve_fighter1_id)
+    # Verification - 100 * 1.15 is slightly below 115 in floats
+    assert api_ship.update().attrs[eve_max_attr_id].modified < 115
+    api_val = api_fit.validate(options=ValOptions(fighter_bay_all=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+    # Action
+    api_fighter2 = api_fit.add_fighter(type_id=eve_fighter2_id)
+    # Verification - the tolerance does not hide real excess
+    api_val = api_fit.validate(options=ValOptions(fighter_bay_all=True))
+    assert api_val.passed is False
+    assert api_val.details.fighter_bay_all.used == approx(115.001)
+    assert api_val.details.fighter_bay_all.max == approx(115)
+    assert api_val.details.fighter_bay_all.users == {api_fighter1.id: approx(115), api_fighter2.id: approx(0.001)}
+
+
 def test_no_ship(client, consts):
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
     client.mk_eve_attr(id_=consts.EveAttr.ftr_capacity)

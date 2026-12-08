@@ -1,6 +1,6 @@
 use itertools::Itertools;
 
-use super::shared::get_max_resource;
+use super::shared::{get_max_resource, is_use_within_max};
 use crate::{
     ItemId, Value,
     rd::{RAttrId, RState},
@@ -59,7 +59,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
-        validate_fast_fitting(
+        validate_fast_rounded(
             kfs,
             ctx,
             calc,
@@ -76,7 +76,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
-        validate_fast_fitting(
+        validate_fast_rounded(
             kfs,
             ctx,
             calc,
@@ -93,7 +93,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
-        validate_fast_other(
+        validate_fast(
             kfs,
             ctx,
             calc,
@@ -109,7 +109,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
-        validate_fast_other(
+        validate_fast(
             kfs,
             ctx,
             calc,
@@ -125,7 +125,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
-        validate_fast_other(
+        validate_fast(
             kfs,
             ctx,
             calc,
@@ -141,7 +141,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
-        validate_fast_other(
+        validate_fast(
             kfs,
             ctx,
             calc,
@@ -157,7 +157,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
-        validate_fast_other(
+        validate_fast(
             kfs,
             ctx,
             calc,
@@ -174,7 +174,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValResourceFail> {
-        validate_verbose_fitting(
+        validate_verbose_rounded(
             kfs,
             ctx,
             calc,
@@ -191,7 +191,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValResourceFail> {
-        validate_verbose_fitting(
+        validate_verbose_rounded(
             kfs,
             ctx,
             calc,
@@ -208,7 +208,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValResourceFail> {
-        validate_verbose_other(
+        validate_verbose(
             kfs,
             ctx,
             calc,
@@ -224,7 +224,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValResourceFail> {
-        validate_verbose_other(
+        validate_verbose(
             kfs,
             ctx,
             calc,
@@ -240,7 +240,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValResourceFail> {
-        validate_verbose_other(
+        validate_verbose(
             kfs,
             ctx,
             calc,
@@ -256,7 +256,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValResourceFail> {
-        validate_verbose_other(
+        validate_verbose(
             kfs,
             ctx,
             calc,
@@ -272,7 +272,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValResourceFail> {
-        validate_verbose_other(
+        validate_verbose(
             kfs,
             ctx,
             calc,
@@ -283,7 +283,29 @@ impl VastFitData {
     }
 }
 
-fn validate_fast_fitting(
+fn validate_fast(
+    kfs: &RSet<UItemId>,
+    ctx: &SvcCtx,
+    calc: &mut Calc,
+    fit: &UFit,
+    items: impl Iterator<Item = (UItemId, Value)>,
+    max_attr_rid: Option<RAttrId>,
+) -> bool {
+    let mut total_use = Value::ZERO;
+    let mut force_pass = true;
+    for (item_uid, item_use) in items {
+        if force_pass && item_use > Value::FLOAT_TOLERANCE && !kfs.contains(&item_uid) {
+            force_pass = false;
+        }
+        total_use += item_use;
+    }
+    if force_pass {
+        return true;
+    }
+    let max = get_max_resource(ctx, calc, fit.ship, max_attr_rid).unwrap_or(Value::ZERO);
+    is_use_within_max(total_use, max)
+}
+fn validate_fast_rounded(
     kfs: &RSet<UItemId>,
     ctx: &SvcCtx,
     calc: &mut Calc,
@@ -307,30 +329,41 @@ fn validate_fast_fitting(
     let max = get_max_resource(ctx, calc, fit.ship, max_attr_rid).unwrap_or(Value::ZERO);
     total_use.rounded_to_digits(2) <= max
 }
-fn validate_fast_other(
+
+fn validate_verbose(
     kfs: &RSet<UItemId>,
     ctx: &SvcCtx,
     calc: &mut Calc,
     fit: &UFit,
-    items: impl Iterator<Item = (UItemId, Value)>,
+    items: impl ExactSizeIterator<Item = (UItemId, Value)>,
     max_attr_rid: Option<RAttrId>,
-) -> bool {
+) -> ValResult<ValResourceFail> {
     let mut total_use = Value::ZERO;
-    let mut force_pass = true;
+    let mut users = Vec::with_capacity(items.len());
     for (item_uid, item_use) in items {
-        if force_pass && item_use > Value::FLOAT_TOLERANCE && !kfs.contains(&item_uid) {
-            force_pass = false;
-        }
         total_use += item_use;
+        if item_use > Value::FLOAT_TOLERANCE && !kfs.contains(&item_uid) {
+            let user = ValResourceItemInfo {
+                item_id: ctx.u_data.items.ext_id_by_int_id(item_uid),
+                used: item_use,
+            };
+            users.push(user);
+        }
     }
-    if force_pass {
-        return true;
+    if users.is_empty() {
+        return ValResult::Passed;
     }
-    let max = get_max_resource(ctx, calc, fit.ship, max_attr_rid).unwrap_or(Value::ZERO);
-    total_use <= max
+    let max = get_max_resource(ctx, calc, fit.ship, max_attr_rid);
+    if is_use_within_max(total_use, max.unwrap_or(Value::ZERO)) {
+        return ValResult::Passed;
+    }
+    ValResult::Failed(ValResourceFail {
+        used: total_use,
+        max,
+        users,
+    })
 }
-
-fn validate_verbose_fitting(
+fn validate_verbose_rounded(
     kfs: &RSet<UItemId>,
     ctx: &SvcCtx,
     calc: &mut Calc,
@@ -356,39 +389,6 @@ fn validate_verbose_fitting(
         return ValResult::Passed;
     }
     total_use.round_to_digits(2);
-    let max = get_max_resource(ctx, calc, fit.ship, max_attr_rid);
-    if total_use <= max.unwrap_or(Value::ZERO) {
-        return ValResult::Passed;
-    }
-    ValResult::Failed(ValResourceFail {
-        used: total_use,
-        max,
-        users,
-    })
-}
-fn validate_verbose_other(
-    kfs: &RSet<UItemId>,
-    ctx: &SvcCtx,
-    calc: &mut Calc,
-    fit: &UFit,
-    items: impl ExactSizeIterator<Item = (UItemId, Value)>,
-    max_attr_rid: Option<RAttrId>,
-) -> ValResult<ValResourceFail> {
-    let mut total_use = Value::ZERO;
-    let mut users = Vec::with_capacity(items.len());
-    for (item_uid, item_use) in items {
-        total_use += item_use;
-        if item_use > Value::FLOAT_TOLERANCE && !kfs.contains(&item_uid) {
-            let user = ValResourceItemInfo {
-                item_id: ctx.u_data.items.ext_id_by_int_id(item_uid),
-                used: item_use,
-            };
-            users.push(user);
-        }
-    }
-    if users.is_empty() {
-        return ValResult::Passed;
-    }
     let max = get_max_resource(ctx, calc, fit.ship, max_attr_rid);
     if total_use <= max.unwrap_or(Value::ZERO) {
         return ValResult::Passed;
