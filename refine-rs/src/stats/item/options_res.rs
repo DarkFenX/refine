@@ -18,6 +18,9 @@ pub(in crate::stats) struct ItemStatsOptionsResolved {
     pub(super) cpu_use: bool,
     pub(super) powergrid_use: bool,
     pub(super) calibration_use: bool,
+    pub(super) drone_bay_use: bool,
+    pub(super) drone_bandwidth_use: bool,
+    pub(super) fighter_bay_use: bool,
     // Tank
     pub(super) resists: bool,
     pub(super) hp: bool,
@@ -75,6 +78,9 @@ impl ItemStatsOptionsResolved {
             cpu_use: default,
             powergrid_use: default,
             calibration_use: default,
+            drone_bay_use: default,
+            drone_bandwidth_use: default,
+            fighter_bay_use: default,
             // Tank
             resists: default,
             hp: default,
@@ -135,6 +141,9 @@ impl ItemStatsOptionsResolved {
             cpu_use: _,
             powergrid_use: _,
             calibration_use: _,
+            drone_bay_use: _,
+            drone_bandwidth_use: _,
+            fighter_bay_use: _,
             resists: _,
             hp: _,
             wc_ehp: _,
@@ -192,6 +201,9 @@ impl ItemStatsOptionsResolved {
             cpu_use,
             powergrid_use,
             calibration_use,
+            drone_bay_use,
+            drone_bandwidth_use,
+            fighter_bay_use,
             resists,
             hp,
             ehp,
@@ -237,6 +249,9 @@ impl ItemStatsOptionsResolved {
             || *cpu_use
             || *powergrid_use
             || *calibration_use
+            || *drone_bay_use
+            || *drone_bandwidth_use
+            || *fighter_bay_use
             // Tank
             || *resists
             || *hp

@@ -1,6 +1,6 @@
 use crate::{
     svc::err::{IntStatItemError, UItemKindVsStatError, UItemLoadedError},
-    ud::{UData, UItem, UItemId, URig, UShip, UShipKind},
+    ud::{UData, UDrone, UFighter, UItem, UItemId, URig, UShip, UShipKind},
 };
 
 pub(super) fn check_character(u_data: &UData, item_uid: UItemId) -> Result<(), IntStatItemError<!>> {
@@ -203,6 +203,28 @@ pub(super) fn check_rig(u_data: &UData, item_uid: UItemId) -> Result<&URig, IntS
     };
     match rig.is_loaded() {
         true => Ok(rig),
+        false => Err(UItemLoadedError { item_uid }.into()),
+    }
+}
+
+pub(super) fn check_drone(u_data: &UData, item_uid: UItemId) -> Result<&UDrone, IntStatItemError<!>> {
+    let item = u_data.items.get(item_uid);
+    let UItem::Drone(drone) = item else {
+        return Err(UItemKindVsStatError { item_uid }.into());
+    };
+    match drone.is_loaded() {
+        true => Ok(drone),
+        false => Err(UItemLoadedError { item_uid }.into()),
+    }
+}
+
+pub(super) fn check_fighter(u_data: &UData, item_uid: UItemId) -> Result<&UFighter, IntStatItemError<!>> {
+    let item = u_data.items.get(item_uid);
+    let UItem::Fighter(fighter) = item else {
+        return Err(UItemKindVsStatError { item_uid }.into());
+    };
+    match fighter.is_loaded() {
+        true => Ok(fighter),
         false => Err(UItemLoadedError { item_uid }.into()),
     }
 }

@@ -31,6 +31,9 @@ class ItemStatsOptions:
     cpu_use: bool | type[Absent] = Absent
     powergrid_use: bool | type[Absent] = Absent
     calibration_use: bool | type[Absent] = Absent
+    drone_bay_use: bool | type[Absent] = Absent
+    drone_bandwidth_use: bool | type[Absent] = Absent
+    fighter_bay_use: bool | type[Absent] = Absent
     # Tank
     resists: bool | type[Absent] = Absent
     hp: bool | type[Absent] = Absent

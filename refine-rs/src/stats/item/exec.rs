@@ -25,6 +25,9 @@ impl ItemStatsOptionsResolved {
             cpu_use,
             powergrid_use,
             calibration_use,
+            drone_bay_use,
+            drone_bandwidth_use,
+            fighter_bay_use,
             resists,
             hp,
             ehp,
@@ -130,6 +133,15 @@ impl ItemStatsOptionsResolved {
         }
         if *calibration_use {
             stats.calibration_use = StatResult::from_result_outer(core_item_stats.get_stat_calibration_use());
+        }
+        if *drone_bay_use {
+            stats.drone_bay_use = StatResult::from_result_outer(core_item_stats.get_stat_drone_bay_use());
+        }
+        if *drone_bandwidth_use {
+            stats.drone_bandwidth_use = StatResult::from_result_outer(core_item_stats.get_stat_drone_bandwidth_use());
+        }
+        if *fighter_bay_use {
+            stats.fighter_bay_use = StatResult::from_result_outer(core_item_stats.get_stat_fighter_bay_use());
         }
         // Tank
         if *resists {

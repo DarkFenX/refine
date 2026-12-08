@@ -1,5 +1,5 @@
 use crate::{
-    Value,
+    PValue, Value,
     stats::{StatFighterBay, StatResource},
     svc::{Svc, SvcCtx, err::IntStatItemError, vast::Vast},
     ud::{UData, UFit, UFitId, UItemId},
@@ -58,5 +58,26 @@ impl Svc {
         item_uid: UItemId,
     ) -> Result<Value, IntStatItemError<!>> {
         Vast::get_stat_item_calibration_use(&SvcCtx::new(u_data, &self.eff_projs), item_uid)
+    }
+    pub(crate) fn get_stat_item_drone_bay_use(
+        &mut self,
+        u_data: &UData,
+        item_uid: UItemId,
+    ) -> Result<PValue, IntStatItemError<!>> {
+        Vast::get_stat_item_drone_bay_use(&SvcCtx::new(u_data, &self.eff_projs), item_uid)
+    }
+    pub(crate) fn get_stat_item_drone_bandwidth_use(
+        &mut self,
+        u_data: &UData,
+        item_uid: UItemId,
+    ) -> Result<Value, IntStatItemError<!>> {
+        Vast::get_stat_item_drone_bandwidth_use(&SvcCtx::new(u_data, &self.eff_projs), item_uid)
+    }
+    pub(crate) fn get_stat_item_fighter_bay_use(
+        &mut self,
+        u_data: &UData,
+        item_uid: UItemId,
+    ) -> Result<PValue, IntStatItemError<!>> {
+        Vast::get_stat_item_fighter_bay_use(&SvcCtx::new(u_data, &self.eff_projs), item_uid)
     }
 }

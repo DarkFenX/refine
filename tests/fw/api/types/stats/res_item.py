@@ -35,6 +35,9 @@ class ItemStats(AttrDict):
             'cpu_use': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
             'powergrid_use': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
             'calibration_use': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
+            'drone_bay_use': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
+            'drone_bandwidth_use': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
+            'fighter_bay_use': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
             # Tank
             'resists': AttrHookDef(func=lambda d: NttList(StatResists(data=e) for e in d) if d is not None else None),
             'hp': AttrHookDef(func=lambda d: NttList(StatHp(data=e) for e in d) if d is not None else None),

@@ -32,6 +32,12 @@ pub struct ItemStats {
     pub powergrid_use: StatResult<Value, StatItemError<!>, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub calibration_use: StatResult<Value, StatItemError<!>, !> = StatResult::NotRequested,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
+    pub drone_bay_use: StatResult<PValue, StatItemError<!>, !> = StatResult::NotRequested,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
+    pub drone_bandwidth_use: StatResult<Value, StatItemError<!>, !> = StatResult::NotRequested,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
+    pub fighter_bay_use: StatResult<PValue, StatItemError<!>, !> = StatResult::NotRequested,
     // Tank
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub resists: StatResult<StatResists, StatItemError<!>, !> = StatResult::NotRequested,

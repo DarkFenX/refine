@@ -39,6 +39,9 @@ enum ItemStatOption<F, I> {
     CpuUse(bool),
     PowergridUse(bool),
     CalibrationUse(bool),
+    DroneBayUse(bool),
+    DroneBandwidthUse(bool),
+    FighterBayUse(bool),
     // Tank
     Resists(bool),
     Hp(bool),
@@ -125,6 +128,18 @@ impl<F, I> ItemStatsOptionsGen<F, I> {
     }
     pub fn with_calibration_use(mut self, enabled: bool) -> Self {
         self.overrides.push(ItemStatOption::CalibrationUse(enabled));
+        self
+    }
+    pub fn with_drone_bay_use(mut self, enabled: bool) -> Self {
+        self.overrides.push(ItemStatOption::DroneBayUse(enabled));
+        self
+    }
+    pub fn with_drone_bandwidth_use(mut self, enabled: bool) -> Self {
+        self.overrides.push(ItemStatOption::DroneBandwidthUse(enabled));
+        self
+    }
+    pub fn with_fighter_bay_use(mut self, enabled: bool) -> Self {
+        self.overrides.push(ItemStatOption::FighterBayUse(enabled));
         self
     }
     pub fn with_resists(mut self, enabled: bool) -> Self {
@@ -284,6 +299,9 @@ impl BrResolveInfallible for ItemStatsOptionsBr {
                 ItemStatOption::CpuUse(option) => ItemStatOption::CpuUse(option),
                 ItemStatOption::PowergridUse(option) => ItemStatOption::PowergridUse(option),
                 ItemStatOption::CalibrationUse(option) => ItemStatOption::CalibrationUse(option),
+                ItemStatOption::DroneBayUse(option) => ItemStatOption::DroneBayUse(option),
+                ItemStatOption::DroneBandwidthUse(option) => ItemStatOption::DroneBandwidthUse(option),
+                ItemStatOption::FighterBayUse(option) => ItemStatOption::FighterBayUse(option),
                 // Tank
                 ItemStatOption::Resists(option) => ItemStatOption::Resists(option),
                 ItemStatOption::Hp(option) => ItemStatOption::Hp(option),
@@ -350,6 +368,9 @@ impl ItemStatsOptions {
                 ItemStatOption::CpuUse(option) => resolved.cpu_use = option,
                 ItemStatOption::PowergridUse(option) => resolved.powergrid_use = option,
                 ItemStatOption::CalibrationUse(option) => resolved.calibration_use = option,
+                ItemStatOption::DroneBayUse(option) => resolved.drone_bay_use = option,
+                ItemStatOption::DroneBandwidthUse(option) => resolved.drone_bandwidth_use = option,
+                ItemStatOption::FighterBayUse(option) => resolved.fighter_bay_use = option,
                 // Tank
                 ItemStatOption::Resists(option) => resolved.resists = option,
                 ItemStatOption::Hp(option) => resolved.hp = option,
@@ -440,6 +461,9 @@ mod custom_serde {
         CpuUse,
         PowergridUse,
         CalibrationUse,
+        DroneBayUse,
+        DroneBandwidthUse,
+        FighterBayUse,
         // Tank
         Resists,
         Hp,
@@ -529,6 +553,15 @@ mod custom_serde {
                     }
                     Key::CalibrationUse => {
                         overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::CalibrationUse));
+                    }
+                    Key::DroneBayUse => {
+                        overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::DroneBayUse));
+                    }
+                    Key::DroneBandwidthUse => {
+                        overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::DroneBandwidthUse));
+                    }
+                    Key::FighterBayUse => {
+                        overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::FighterBayUse));
                     }
                     // Tank
                     Key::Resists => {
