@@ -422,6 +422,30 @@ def test_time_mixed(client, consts):
         [approx(334.125), 0, 0, 0]]
 
 
+def test_time_float_error(client, consts):
+    # In-space time of 47s is exactly 5 primary ability cycles of 9.4s, but 9.4 has no exact float
+    # form. Count of cycles and time left after them have to agree, with no 6th cycle added
+    eve_basic_info = setup_dmg_basics(client=client, consts=consts)
+    eve_fighter_id = make_eve_fighter_assault(
+        client=client, basic_info=eve_basic_info,
+        prm_dmgs=(100, 0, 0, 0), prm_dmg_mult=1, prm_cycle_time=9400,
+        sec_dmgs=(50, 0, 0, 0), sec_dmg_mult=1, sec_cycle_time=1000,
+        sec_charge_count=47, sec_charge_rearm_time=4,
+        refuel_duration=5000, sq_size=6)
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.add_fighter(
+        type_id=eve_fighter_id,
+        state=consts.ApiMinionState.engaging,
+        abilities={eve_basic_info.missiles_abil_id: True})
+    # Verification - per 242s loop (47s in space, 195s of landing, refueling, rearming and
+    # launching), each of 6 fighters does 47 secondary and 5 primary volleys
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(dmg=[
+        StatsOptionFitDmg(time=StatTime.sim(rearm_minions=consts.ApiRearmMinion.on_first_empty))]))
+    assert api_fit_stats.dmg.one().dps == [approx(70.661157), 0, 0, 0]
+
+
 def test_count_override(client, consts):
     eve_basic_info = setup_dmg_basics(client=client, consts=consts)
     eve_fighter_id = make_eve_fighter_assault(

@@ -4,7 +4,7 @@ use super::{
     self_killers::{SelfKillerEffectInfo, SelfKillerItemInfo},
 };
 use crate::{
-    Count, PValue, RearmMinion, UnitInterval,
+    Count, PValue, RearmMinion, UnitInterval, Value,
     rd::REffectId,
     svc::{
         SvcCtx,
@@ -396,9 +396,14 @@ fn sim_rearm_other_info_to_cseq(
 ) -> Option<CycleSeq<CycleDataFull, CSeqHardDtFull>> {
     let active_and_cooldown_duration = effect_info.active_duration + effect_info.cooldown_duration;
     let full_cycle_count = Count::from_pvalue_trunced(in_space_duration / active_and_cooldown_duration);
-    let in_space_duration_left = in_space_duration % active_and_cooldown_duration;
-    let extra_cycle = if in_space_duration_left >= effect_info.active_duration {
-        ExtraCycle::ActiveFull(PValue::from_value_unchecked(
+    // Float errors are cancelled in the count, so time left is derived from it for them to agree
+    let in_space_duration_left = in_space_duration - active_and_cooldown_duration * full_cycle_count.into_pvalue();
+    let in_space_duration_left = match in_space_duration_left > Value::FLOAT_TOLERANCE {
+        true => PValue::from_value_unchecked(in_space_duration_left),
+        false => PValue::ZERO,
+    };
+    let extra_cycle = if in_space_duration_left + PValue::FLOAT_TOLERANCE >= effect_info.active_duration {
+        ExtraCycle::ActiveFull(PValue::from_finite_value_clamped(
             in_space_duration_left - effect_info.active_duration,
         ))
     } else if in_space_duration_left + PValue::FLOAT_TOLERANCE >= PValue::SERVER_TICK_S {
