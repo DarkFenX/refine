@@ -1,5 +1,5 @@
-pub(crate) use cap_blc::StatOptionCapBlcGen;
-pub use cap_blc::{StatOptionCapBlc, StatOptionCapBlcBr};
+pub(crate) use cap_delta::StatOptionCapDeltaGen;
+pub use cap_delta::{StatOptionCapDelta, StatOptionCapDeltaBr};
 pub(crate) use cap_sim::StatOptionCapSimGen;
 pub use cap_sim::{StatOptionCapSim, StatOptionCapSimBr};
 pub use dmg::{StatOptionFitDmg, StatOptionFitDmgBr, StatOptionItemDmg, StatOptionItemDmgBr};
@@ -23,7 +23,7 @@ pub use tank_ehp::StatOptionEhp;
 pub use tank_erps::StatOptionErps;
 pub use tank_rps::StatOptionRps;
 
-mod cap_blc;
+mod cap_delta;
 mod cap_sim;
 mod dmg;
 mod drone_bandwidth;

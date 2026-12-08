@@ -1,7 +1,7 @@
 use crate::{
     ItemId, OptionalReload, PValue, UnitInterval, Value,
     stats::{
-        FitStats, StatCapBlcSrcKinds, StatCapSim, StatCapSimStagger, StatTimeOptions,
+        FitStats, StatCapDeltaSrcKinds, StatCapSim, StatCapSimStagger, StatTimeOptions,
         err::{StatFitShipAppliedError, StatFitShipError},
     },
 };
@@ -13,17 +13,17 @@ impl<'sol> FitStats<'sol> {
     pub fn get_stat_cap_amount(&mut self) -> Result<PValue, StatFitShipError<!>> {
         Ok(self.get_ship_for_stats()?.get_stat_cap_amount()?)
     }
-    /// Excluded items do not contribute to the balance directly. Indirect contributions are not
+    /// Excluded items do not contribute to the delta directly. Indirect contributions are not
     /// covered by this.
-    pub fn get_stat_cap_balance(
+    pub fn get_stat_cap_delta(
         &mut self,
-        src_kinds: StatCapBlcSrcKinds,
+        src_kinds: StatCapDeltaSrcKinds,
         time_options: StatTimeOptions,
         excluded_item_ids: &[ItemId],
     ) -> Result<Value, StatFitShipAppliedError<!>> {
         Ok(self
             .get_ship_for_stats()?
-            .get_stat_cap_balance(src_kinds, time_options, excluded_item_ids)?)
+            .get_stat_cap_delta(src_kinds, time_options, excluded_item_ids)?)
     }
     pub fn get_stat_cap_sim(
         &mut self,

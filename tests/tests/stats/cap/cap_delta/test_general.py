@@ -1,5 +1,5 @@
 from fw import approx, check_no_field
-from fw.api import FitStatsOptions, ItemStatsOptions, StatsOptionCapBalance
+from fw.api import FitStatsOptions, ItemStatsOptions, StatsOptionCapDelta
 
 
 def test_no_cap_changes(client, consts):
@@ -10,10 +10,10 @@ def test_no_cap_changes(client, consts):
     api_fit = api_sol.create_fit()
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == 0
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == 0
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == 0
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == 0
 
 
 def test_ship_absent(client, consts):
@@ -35,8 +35,8 @@ def test_ship_absent(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.add_module(type_id=eve_nosf_id, state=consts.ApiModuleState.active)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance is None
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta is None
 
 
 def test_ship_not_loaded(client, consts):
@@ -60,10 +60,10 @@ def test_ship_not_loaded(client, consts):
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_nosf_id, state=consts.ApiModuleState.active)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance is None
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance is None
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta is None
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta is None
 
 
 def test_incorrect_item_kind(client, consts):
@@ -89,8 +89,8 @@ def test_incorrect_item_kind(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_nosf_id, state=consts.ApiModuleState.active)
     # Verification
-    api_char_stats = api_char.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_char_stats.cap_balance is None
+    api_char_stats = api_char.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_char_stats.cap_delta is None
 
 
 def test_not_requested(client, consts):
@@ -102,12 +102,12 @@ def test_not_requested(client, consts):
     api_fit = api_sol.create_fit()
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=False))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=False))
     with check_no_field():
-        api_fit_stats.cap_balance  # ruff:ignore[useless-expression]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=False))
+        api_fit_stats.cap_delta  # ruff:ignore[useless-expression]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=False))
     with check_no_field():
-        api_ship_stats.cap_balance  # ruff:ignore[useless-expression]
+        api_ship_stats.cap_delta  # ruff:ignore[useless-expression]
 
 
 def test_excluded_items_charge(client, consts):
@@ -139,14 +139,14 @@ def test_excluded_items_charge(client, consts):
     api_module = api_fit.add_module(type_id=eve_module_id, charge_type_id=eve_charge_id)
     # Verification
     api_options = [
-        StatsOptionCapBalance(),
-        StatsOptionCapBalance(excluded_item_ids=[api_module.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_module.charge.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_module.id, api_module.charge.id])]
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
-    assert api_fit_stats.cap_balance == [approx(37.5), approx(30), approx(31.25), approx(25)]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
-    assert api_ship_stats.cap_balance == [approx(37.5), approx(30), approx(31.25), approx(25)]
+        StatsOptionCapDelta(),
+        StatsOptionCapDelta(excluded_item_ids=[api_module.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_module.charge.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_module.id, api_module.charge.id])]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=api_options))
+    assert api_fit_stats.cap_delta == [approx(37.5), approx(30), approx(31.25), approx(25)]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=api_options))
+    assert api_ship_stats.cap_delta == [approx(37.5), approx(30), approx(31.25), approx(25)]
 
 
 def test_excluded_items_autocharge(client, consts):
@@ -189,14 +189,14 @@ def test_excluded_items_autocharge(client, consts):
     api_autocharge = api_fighter.autocharges[eve_autocharge_effect_id]
     # Verification
     api_options = [
-        StatsOptionCapBalance(),
-        StatsOptionCapBalance(excluded_item_ids=[api_fighter.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_autocharge.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_fighter.id, api_autocharge.id])]
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
-    assert api_fit_stats.cap_balance == [approx(37.5), approx(30), approx(31.25), approx(25)]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
-    assert api_ship_stats.cap_balance == [approx(37.5), approx(30), approx(31.25), approx(25)]
+        StatsOptionCapDelta(),
+        StatsOptionCapDelta(excluded_item_ids=[api_fighter.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_autocharge.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_fighter.id, api_autocharge.id])]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=api_options))
+    assert api_fit_stats.cap_delta == [approx(37.5), approx(30), approx(31.25), approx(25)]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=api_options))
+    assert api_ship_stats.cap_delta == [approx(37.5), approx(30), approx(31.25), approx(25)]
 
 
 def test_excluded_items_unknown_ids(client, consts):
@@ -222,13 +222,13 @@ def test_excluded_items_unknown_ids(client, consts):
     # Verification - IDs which lead to no item are skipped, they do not fail the option and do not
     # prevent other IDs from being applied
     api_options = [
-        StatsOptionCapBalance(excluded_item_ids=[api_other_module.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_other_module.id, api_module1.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_module1.id, api_module1.id])]
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
-    assert api_fit_stats.cap_balance == [approx(-4), approx(-2), approx(-2)]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
-    assert api_ship_stats.cap_balance == [approx(-4), approx(-2), approx(-2)]
+        StatsOptionCapDelta(excluded_item_ids=[api_other_module.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_other_module.id, api_module1.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_module1.id, api_module1.id])]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=api_options))
+    assert api_fit_stats.cap_delta == [approx(-4), approx(-2), approx(-2)]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=api_options))
+    assert api_ship_stats.cap_delta == [approx(-4), approx(-2), approx(-2)]
 
 
 def test_excluded_items_backref_sol(client, consts):
@@ -261,20 +261,20 @@ def test_excluded_items_backref_sol(client, consts):
             type_id=eve_module2_id,
             state=consts.ApiModuleState.active)
         api_options = [
-            StatsOptionCapBalance(),
-            StatsOptionCapBalance(excluded_item_ids=[api_module1.id]),
-            StatsOptionCapBalance(excluded_item_ids=['#0', api_module1.id]),
-            StatsOptionCapBalance(excluded_item_ids=['#10', api_module2.id])]
+            StatsOptionCapDelta(),
+            StatsOptionCapDelta(excluded_item_ids=[api_module1.id]),
+            StatsOptionCapDelta(excluded_item_ids=['#0', api_module1.id]),
+            StatsOptionCapDelta(excluded_item_ids=['#10', api_module2.id])]
         api_fit_stats = api_sol_batch.get_fit_stats(
             fit_id=api_fit.id,
-            fit_options=FitStatsOptions(cap_balance=api_options))
+            fit_options=FitStatsOptions(cap_delta=api_options))
         api_ship_stats = api_sol_batch.get_item_stats(
             item_id=api_ship.id,
-            item_options=ItemStatsOptions(cap_balance=api_options))
+            item_options=ItemStatsOptions(cap_delta=api_options))
     # Verification - backreferences which lead to no item are skipped, they do not fail the option
     # and do not prevent other IDs from being applied
-    assert api_fit_stats.fit.cap_balance == [approx(-8), approx(-6), approx(-6), approx(-2)]
-    assert api_ship_stats.item.cap_balance == [approx(-8), approx(-6), approx(-6), approx(-2)]
+    assert api_fit_stats.fit.cap_delta == [approx(-8), approx(-6), approx(-6), approx(-2)]
+    assert api_ship_stats.item.cap_delta == [approx(-8), approx(-6), approx(-6), approx(-2)]
 
 
 def test_excluded_items_backref_fit(client, consts):
@@ -302,15 +302,15 @@ def test_excluded_items_backref_fit(client, consts):
         api_module1 = api_fit_batch.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.active)
         api_module2 = api_fit_batch.add_module(type_id=eve_module2_id, state=consts.ApiModuleState.active)
         api_options = [
-            StatsOptionCapBalance(),
-            StatsOptionCapBalance(excluded_item_ids=[api_module1.id]),
-            StatsOptionCapBalance(excluded_item_ids=['#0', api_module1.id]),
-            StatsOptionCapBalance(excluded_item_ids=['#10', api_module2.id])]
-        api_fit_stats = api_fit_batch.get_fit_stats(fit_options=FitStatsOptions(cap_balance=api_options))
+            StatsOptionCapDelta(),
+            StatsOptionCapDelta(excluded_item_ids=[api_module1.id]),
+            StatsOptionCapDelta(excluded_item_ids=['#0', api_module1.id]),
+            StatsOptionCapDelta(excluded_item_ids=['#10', api_module2.id])]
+        api_fit_stats = api_fit_batch.get_fit_stats(fit_options=FitStatsOptions(cap_delta=api_options))
         api_ship_stats = api_fit_batch.get_item_stats(
             item_id=api_ship.id,
-            item_options=ItemStatsOptions(cap_balance=api_options))
+            item_options=ItemStatsOptions(cap_delta=api_options))
     # Verification - backreferences which lead to no item are skipped, they do not fail the option
     # and do not prevent other IDs from being applied
-    assert api_fit_stats.fit.cap_balance == [approx(-8), approx(-6), approx(-6), approx(-2)]
-    assert api_ship_stats.item.cap_balance == [approx(-8), approx(-6), approx(-6), approx(-2)]
+    assert api_fit_stats.fit.cap_delta == [approx(-8), approx(-6), approx(-6), approx(-2)]
+    assert api_ship_stats.item.cap_delta == [approx(-8), approx(-6), approx(-6), approx(-2)]

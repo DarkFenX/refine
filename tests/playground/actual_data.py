@@ -11,7 +11,7 @@ from fw import approx
 from fw.api import (
     FitStatsOptions,
     StatCapSrcKinds,
-    StatsOptionCapBalance,
+    StatsOptionCapDelta,
     StatsOptionCapSim,
     StatsOptionFitDmg,
     StatsOptionJump,
@@ -610,13 +610,13 @@ def test_stats(client, consts):
 
     api_src_fit_stats = api_src_fit.get_stats(options=FitStatsOptions(
         dmg=[StatsOptionFitDmg(projectee_item_id=api_tgt_ship.id)],
-        cap_balance=[
-            StatsOptionCapBalance(),
-            StatsOptionCapBalance(src_kinds=StatCapSrcKinds(default=False, regen=True, cap_injectors=True)),
-            StatsOptionCapBalance(src_kinds=StatCapSrcKinds(default=False, consumers=True))],
+        cap_delta=[
+            StatsOptionCapDelta(),
+            StatsOptionCapDelta(src_kinds=StatCapSrcKinds(default=False, regen=True, cap_injectors=True)),
+            StatsOptionCapDelta(src_kinds=StatCapSrcKinds(default=False, consumers=True))],
         cap_sim=[StatsOptionCapSim(cap_perc=1)]))
     print(api_src_fit_stats.dmg.one())  # ruff:ignore[print]
-    print(api_src_fit_stats.cap_balance)  # ruff:ignore[print]
+    print(api_src_fit_stats.cap_delta)  # ruff:ignore[print]
     print(api_src_fit_stats.cap_sim.one())  # ruff:ignore[print]
 
 

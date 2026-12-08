@@ -1,12 +1,13 @@
 use crate::{
     DpsProfile, Fit, ItemId, PValue, UnitInterval,
     stats::{
-        StatCapBlcRegen, StatCritOptions, StatDmgItemKinds, StatJumpRange, StatMiningItemKinds, StatMiningResourceKind,
-        StatNeutItemKinds, StatOutRepItemKinds, StatTime, StatTimeOptions, StatTimeOptionsBurst, StatTimeOptionsSim,
+        StatCapDeltaRegen, StatCritOptions, StatDmgItemKinds, StatJumpRange, StatMiningItemKinds,
+        StatMiningResourceKind, StatNeutItemKinds, StatOutRepItemKinds, StatTime, StatTimeOptions,
+        StatTimeOptionsBurst, StatTimeOptionsSim,
     },
     svc::{
         err::IntStatItemError,
-        vast::{StatCapBlcNosfsOptionsInt, StatCapBlcSrcKindsInt},
+        vast::{StatCapDeltaNosfsOptionsInt, StatCapDeltaSrcKindsInt},
     },
     util::RSet,
 };
@@ -48,23 +49,23 @@ impl<'sol> Fit<'sol> {
         let mining_item_kinds = StatMiningItemKinds::new(true);
         let neut_item_kinds = StatNeutItemKinds::new(true);
         let rr_item_kinds = StatOutRepItemKinds::new(true);
-        let cap_src_kinds_all = StatCapBlcSrcKindsInt {
-            regen: Some(StatCapBlcRegen::default()),
+        let cap_src_kinds_all = StatCapDeltaSrcKindsInt {
+            regen: Some(StatCapDeltaRegen::default()),
             cap_injectors: true,
-            nosfs: Some(StatCapBlcNosfsOptionsInt::default()),
+            nosfs: Some(StatCapDeltaNosfsOptionsInt::default()),
             consumers: true,
             incoming_transfers: true,
             incoming_neuts: true,
         };
-        let cap_src_kinds_positive = StatCapBlcSrcKindsInt {
-            regen: Some(StatCapBlcRegen::default()),
+        let cap_src_kinds_positive = StatCapDeltaSrcKindsInt {
+            regen: Some(StatCapDeltaRegen::default()),
             cap_injectors: true,
-            nosfs: Some(StatCapBlcNosfsOptionsInt::default()),
+            nosfs: Some(StatCapDeltaNosfsOptionsInt::default()),
             consumers: false,
             incoming_transfers: true,
             incoming_neuts: false,
         };
-        let cap_src_kinds_negative = StatCapBlcSrcKindsInt {
+        let cap_src_kinds_negative = StatCapDeltaSrcKindsInt {
             regen: None,
             cap_injectors: false,
             nosfs: None,
@@ -499,7 +500,7 @@ impl<'sol> Fit<'sol> {
                 .unwrap();
             self.sol
                 .svc
-                .get_stat_item_cap_balance(
+                .get_stat_item_cap_delta(
                     &mut self.sol.reuse.cseq_cache,
                     &self.sol.u_data,
                     ship_uid,
@@ -510,7 +511,7 @@ impl<'sol> Fit<'sol> {
                 .unwrap();
             self.sol
                 .svc
-                .get_stat_item_cap_balance(
+                .get_stat_item_cap_delta(
                     &mut self.sol.reuse.cseq_cache,
                     &self.sol.u_data,
                     ship_uid,
@@ -521,7 +522,7 @@ impl<'sol> Fit<'sol> {
                 .unwrap();
             self.sol
                 .svc
-                .get_stat_item_cap_balance(
+                .get_stat_item_cap_delta(
                     &mut self.sol.reuse.cseq_cache,
                     &self.sol.u_data,
                     ship_uid,

@@ -5,7 +5,7 @@ use crate::{
         Svc, SvcCtx,
         cycle::CseqCache,
         err::IntStatItemError,
-        vast::{StatCapBlcSrcKindsInt, StatCapSimStaggerInt, Vast},
+        vast::{StatCapDeltaSrcKindsInt, StatCapSimStaggerInt, Vast},
     },
     ud::{UData, UItemId},
     util::RSet,
@@ -19,16 +19,16 @@ impl Svc {
     ) -> Result<PValue, IntStatItemError<!>> {
         Vast::get_stat_item_cap_amount(&SvcCtx::new(u_data, &self.eff_projs), &mut self.calc, item_uid)
     }
-    pub(crate) fn get_stat_item_cap_balance(
+    pub(crate) fn get_stat_item_cap_delta(
         &mut self,
         cseq_cache: &mut CseqCache,
         u_data: &UData,
         item_uid: UItemId,
-        src_kinds: StatCapBlcSrcKindsInt,
+        src_kinds: StatCapDeltaSrcKindsInt,
         time_options: StatTimeOptions,
         excluded_item_uids: &RSet<UItemId>,
     ) -> Result<Value, IntStatItemError<!>> {
-        self.vast.get_stat_item_cap_balance(
+        self.vast.get_stat_item_cap_delta(
             cseq_cache,
             &SvcCtx::new(u_data, &self.eff_projs),
             &mut self.calc,

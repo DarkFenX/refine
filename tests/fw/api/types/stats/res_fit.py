@@ -93,7 +93,7 @@ class FitStats(AttrDict):
             'breach_resist': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
             # Ship cap
             'cap_amount': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
-            'cap_balance': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
+            'cap_delta': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
             'cap_sim': AttrHookDef(func=lambda d: (
                 NttList(StatCapSim.from_data(data=e) for e in d) if d is not None else None)),
             'neut_resist': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),

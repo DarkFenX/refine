@@ -1,5 +1,5 @@
 from fw import approx
-from fw.api import FitStatsOptions, ItemStatsOptions, StatCapRegenOptions, StatCapSrcKinds, StatsOptionCapBalance
+from fw.api import FitStatsOptions, ItemStatsOptions, StatCapRegenOptions, StatCapSrcKinds, StatsOptionCapDelta
 
 
 def test_ship_modified(client, consts):
@@ -20,24 +20,24 @@ def test_ship_modified(client, consts):
     api_fit = api_sol.create_fit()
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(5.555663)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(5.555663)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(5.555663)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(5.555663)
     # Action
     api_rig = api_fit.add_rig(type_id=eve_rig_id)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(4.44453)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(4.44453)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(4.44453)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(4.44453)
     # Action
     api_rig.remove()
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(5.555663)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(5.555663)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(5.555663)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(5.555663)
 
 
 def test_ship_no_value(client, consts):
@@ -49,10 +49,10 @@ def test_ship_no_value(client, consts):
     api_fit = api_sol.create_fit()
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == 0
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == 0
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == 0
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == 0
 
 
 def test_ship_absent(client, consts):
@@ -62,8 +62,8 @@ def test_ship_absent(client, consts):
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance is None
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta is None
 
 
 def test_struct(client, consts):
@@ -75,10 +75,10 @@ def test_struct(client, consts):
     api_fit = api_sol.create_fit()
     api_ship = api_fit.set_ship(type_id=eve_struct_id)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(419.773318)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(419.773318)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(419.773318)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(419.773318)
 
 
 def test_incorrect_item_kind(client, consts):
@@ -90,8 +90,8 @@ def test_incorrect_item_kind(client, consts):
     api_fit = api_sol.create_fit()
     api_drone = api_fit.add_drone(type_id=eve_drone_id)
     # Verification
-    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_drone_stats.cap_balance is None
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_drone_stats.cap_delta is None
 
 
 def test_src_kind(client, consts):
@@ -104,13 +104,13 @@ def test_src_kind(client, consts):
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     # Verification
     api_options = [
-        StatsOptionCapBalance(src_kinds=StatCapSrcKinds()),
-        StatsOptionCapBalance(src_kinds=StatCapSrcKinds(default=True, regen=False)),
-        StatsOptionCapBalance(src_kinds=StatCapSrcKinds(default=False, regen=True))]
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
-    assert api_fit_stats.cap_balance == [approx(5.555663), 0, approx(5.555663)]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
-    assert api_ship_stats.cap_balance == [approx(5.555663), 0, approx(5.555663)]
+        StatsOptionCapDelta(src_kinds=StatCapSrcKinds()),
+        StatsOptionCapDelta(src_kinds=StatCapSrcKinds(default=True, regen=False)),
+        StatsOptionCapDelta(src_kinds=StatCapSrcKinds(default=False, regen=True))]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=api_options))
+    assert api_fit_stats.cap_delta == [approx(5.555663), 0, approx(5.555663)]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=api_options))
+    assert api_ship_stats.cap_delta == [approx(5.555663), 0, approx(5.555663)]
 
 
 def test_cap_perc(client, consts):
@@ -123,18 +123,18 @@ def test_cap_perc(client, consts):
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     # Verification
     api_options = [
-        StatsOptionCapBalance(src_kinds=StatCapSrcKinds(regen=StatCapRegenOptions(cap_perc=0.25))),
-        StatsOptionCapBalance(),
-        StatsOptionCapBalance(src_kinds=StatCapSrcKinds(regen=StatCapRegenOptions(cap_perc=0))),
-        StatsOptionCapBalance(src_kinds=StatCapSrcKinds(regen=StatCapRegenOptions(cap_perc=0.7))),
-        StatsOptionCapBalance(src_kinds=StatCapSrcKinds(regen=StatCapRegenOptions())),
-        StatsOptionCapBalance(src_kinds=StatCapSrcKinds(regen=StatCapRegenOptions(cap_perc=0.9))),
-        StatsOptionCapBalance(src_kinds=StatCapSrcKinds(regen=StatCapRegenOptions(cap_perc=1)))]
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
-    assert api_fit_stats.cap_balance == [
+        StatsOptionCapDelta(src_kinds=StatCapSrcKinds(regen=StatCapRegenOptions(cap_perc=0.25))),
+        StatsOptionCapDelta(),
+        StatsOptionCapDelta(src_kinds=StatCapSrcKinds(regen=StatCapRegenOptions(cap_perc=0))),
+        StatsOptionCapDelta(src_kinds=StatCapSrcKinds(regen=StatCapRegenOptions(cap_perc=0.7))),
+        StatsOptionCapDelta(src_kinds=StatCapSrcKinds(regen=StatCapRegenOptions())),
+        StatsOptionCapDelta(src_kinds=StatCapSrcKinds(regen=StatCapRegenOptions(cap_perc=0.9))),
+        StatsOptionCapDelta(src_kinds=StatCapSrcKinds(regen=StatCapRegenOptions(cap_perc=1)))]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=api_options))
+    assert api_fit_stats.cap_delta == [
         approx(5.555663), approx(5.555663), 0, approx(3.036948), approx(5.555663), approx(1.081871), 0]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
-    assert api_ship_stats.cap_balance == [
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=api_options))
+    assert api_ship_stats.cap_delta == [
         approx(5.555663), approx(5.555663), 0, approx(3.036948), approx(5.555663), approx(1.081871), 0]
 
 
@@ -168,14 +168,14 @@ def test_excluded_items(client, consts):
     # Verification - regen is calculated without modifications excluded items apply to ship's cap
     # amount and recharge time, so the effect of two items is not the sum of their own effects
     api_options = [
-        StatsOptionCapBalance(),
-        StatsOptionCapBalance(excluded_item_ids=[api_amount_rig.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_regen_rig.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_amount_rig.id, api_regen_rig.id])]
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
-    assert api_fit_stats.cap_balance == [approx(37.5), approx(31.25), approx(30), approx(25)]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
-    assert api_ship_stats.cap_balance == [approx(37.5), approx(31.25), approx(30), approx(25)]
+        StatsOptionCapDelta(),
+        StatsOptionCapDelta(excluded_item_ids=[api_amount_rig.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_regen_rig.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_amount_rig.id, api_regen_rig.id])]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=api_options))
+    assert api_fit_stats.cap_delta == [approx(37.5), approx(31.25), approx(30), approx(25)]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=api_options))
+    assert api_ship_stats.cap_delta == [approx(37.5), approx(31.25), approx(30), approx(25)]
     # Verification - ship attributes themselves are not affected
     api_ship.update()
     assert api_ship.attrs[eve_amount_attr_id].modified == approx(1200)
@@ -204,14 +204,14 @@ def test_excluded_items_stacking(client, consts):
     api_rig2 = api_fit.add_rig(type_id=eve_rig2_id)
     # Verification - with the stronger modification excluded, the weaker one is no longer penalized
     api_options = [
-        StatsOptionCapBalance(),
-        StatsOptionCapBalance(excluded_item_ids=[api_rig1.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_rig2.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_rig1.id, api_rig2.id])]
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
-    assert api_fit_stats.cap_balance == [approx(32.60736), approx(27.5), approx(30), approx(25)]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
-    assert api_ship_stats.cap_balance == [approx(32.60736), approx(27.5), approx(30), approx(25)]
+        StatsOptionCapDelta(),
+        StatsOptionCapDelta(excluded_item_ids=[api_rig1.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_rig2.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_rig1.id, api_rig2.id])]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=api_options))
+    assert api_fit_stats.cap_delta == [approx(32.60736), approx(27.5), approx(30), approx(25)]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=api_options))
+    assert api_ship_stats.cap_delta == [approx(32.60736), approx(27.5), approx(30), approx(25)]
 
 
 def test_excluded_items_indirect(client, consts):
@@ -245,14 +245,14 @@ def test_excluded_items_indirect(client, consts):
     api_indirect_rig = api_fit.add_rig(type_id=eve_indirect_rig_id)
     # Verification
     api_options = [
-        StatsOptionCapBalance(),
-        StatsOptionCapBalance(excluded_item_ids=[api_indirect_rig.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_direct_rig.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_indirect_rig.id, api_direct_rig.id])]
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
-    assert api_fit_stats.cap_balance == [approx(32.5), approx(32.5), approx(25), approx(25)]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
-    assert api_ship_stats.cap_balance == [approx(32.5), approx(32.5), approx(25), approx(25)]
+        StatsOptionCapDelta(),
+        StatsOptionCapDelta(excluded_item_ids=[api_indirect_rig.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_direct_rig.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_indirect_rig.id, api_direct_rig.id])]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=api_options))
+    assert api_fit_stats.cap_delta == [approx(32.5), approx(32.5), approx(25), approx(25)]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=api_options))
+    assert api_ship_stats.cap_delta == [approx(32.5), approx(32.5), approx(25), approx(25)]
 
 
 def test_attr_regen_zero(client, consts):
@@ -264,10 +264,10 @@ def test_attr_regen_zero(client, consts):
     api_fit = api_sol.create_fit()
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == 0
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == 0
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == 0
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == 0
 
 
 def test_attr_both_zero(client, consts):
@@ -279,10 +279,10 @@ def test_attr_both_zero(client, consts):
     api_fit = api_sol.create_fit()
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == 0
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == 0
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == 0
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == 0
 
 
 def test_ship_not_loaded(client, consts):
@@ -294,7 +294,7 @@ def test_ship_not_loaded(client, consts):
     api_fit = api_sol.create_fit()
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance is None
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance is None
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta is None
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta is None

@@ -4,22 +4,22 @@ use crate::{
     ud::{ProjecteeUidError, UData, UItemId},
 };
 
-/// Capacitor change sources which will be considered for cap balance stats.
+/// Capacitor change sources which will be considered for cap delta stats.
 #[cfg_attr(
     feature = "serde",
     derive(serde::Deserialize),
     serde(bound(deserialize = "I: serde::Deserialize<'de>"))
 )]
 #[derive(Copy, Clone)]
-pub struct StatCapBlcSrcKinds<I = ItemId> {
+pub struct StatCapDeltaSrcKinds<I = ItemId> {
     #[cfg_attr(feature = "serde", serde(default = "custom_serde::src_default"))]
     default: bool = true,
     #[cfg_attr(feature = "serde", serde(default))]
-    regen: DefOptionExt<StatCapBlcRegen> = DefOptionExt::Default,
+    regen: DefOptionExt<StatCapDeltaRegen> = DefOptionExt::Default,
     #[cfg_attr(feature = "serde", serde(default))]
     cap_injectors: DefOption = DefOption::Default,
     #[cfg_attr(feature = "serde", serde(default))]
-    nosfs: DefOptionExt<StatCapBlcNosfs<I>> = DefOptionExt::Default,
+    nosfs: DefOptionExt<StatCapDeltaNosfs<I>> = DefOptionExt::Default,
     #[cfg_attr(feature = "serde", serde(default))]
     consumers: DefOption = DefOption::Default,
     #[cfg_attr(feature = "serde", serde(default))]
@@ -27,17 +27,17 @@ pub struct StatCapBlcSrcKinds<I = ItemId> {
     #[cfg_attr(feature = "serde", serde(default))]
     incoming_neuts: DefOption = DefOption::Default,
 }
-const impl<I> Default for StatCapBlcSrcKinds<I> {
+const impl<I> Default for StatCapDeltaSrcKinds<I> {
     fn default() -> Self {
         Self { .. }
     }
 }
-impl<I> StatCapBlcSrcKinds<I> {
+impl<I> StatCapDeltaSrcKinds<I> {
     /// True to have all supported sources enabled by default, false to have them disabled.
     pub const fn new(default: bool) -> Self {
         Self { default, .. }
     }
-    pub const fn with_regen(mut self, option: OptionExt<StatCapBlcRegen>) -> Self {
+    pub const fn with_regen(mut self, option: OptionExt<StatCapDeltaRegen>) -> Self {
         self.regen = option.into();
         self
     }
@@ -45,7 +45,7 @@ impl<I> StatCapBlcSrcKinds<I> {
         self.cap_injectors = enabled.into();
         self
     }
-    pub const fn with_nosfs(mut self, option: OptionExt<StatCapBlcNosfs<I>>) -> Self
+    pub const fn with_nosfs(mut self, option: OptionExt<StatCapDeltaNosfs<I>>) -> Self
     where
         I: [const] std::marker::Destruct,
     {
@@ -68,7 +68,7 @@ impl<I> StatCapBlcSrcKinds<I> {
 
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[derive(Copy, Clone, Default)]
-pub struct StatCapBlcRegen {
+pub struct StatCapDeltaRegen {
     #[cfg_attr(feature = "serde", serde(default = "custom_serde::cap_perc_default"))]
     pub cap_perc: UnitInterval = UnitInterval::from_f64_clamped(0.25),
 }
@@ -79,10 +79,10 @@ pub struct StatCapBlcRegen {
     serde(bound(deserialize = "I: serde::Deserialize<'de>"))
 )]
 #[derive(Copy, Clone)]
-pub struct StatCapBlcNosfs<I = ItemId> {
+pub struct StatCapDeltaNosfs<I = ItemId> {
     pub projectee_item_id: Option<I> = None,
 }
-const impl<I> Default for StatCapBlcNosfs<I> {
+const impl<I> Default for StatCapDeltaNosfs<I> {
     fn default() -> Self {
         Self { .. }
     }
@@ -91,12 +91,12 @@ const impl<I> Default for StatCapBlcNosfs<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl<I1> StatCapBlcSrcKinds<I1> {
-    pub fn try_map_ids<I2, E, M>(self, mut item_mapper: M) -> Result<StatCapBlcSrcKinds<I2>, E>
+impl<I1> StatCapDeltaSrcKinds<I1> {
+    pub fn try_map_ids<I2, E, M>(self, mut item_mapper: M) -> Result<StatCapDeltaSrcKinds<I2>, E>
     where
         M: FnMut(I1) -> Result<I2, E>,
     {
-        Ok(StatCapBlcSrcKinds {
+        Ok(StatCapDeltaSrcKinds {
             default: self.default,
             regen: self.regen,
             cap_injectors: self.cap_injectors,
@@ -104,7 +104,7 @@ impl<I1> StatCapBlcSrcKinds<I1> {
                 DefOptionExt::Default => DefOptionExt::Default,
                 DefOptionExt::Disabled => DefOptionExt::Disabled,
                 DefOptionExt::Enabled => DefOptionExt::Enabled,
-                DefOptionExt::EnabledExtended(nosfs) => DefOptionExt::EnabledExtended(StatCapBlcNosfs {
+                DefOptionExt::EnabledExtended(nosfs) => DefOptionExt::EnabledExtended(StatCapDeltaNosfs {
                     projectee_item_id: match nosfs.projectee_item_id {
                         Some(projectee_item_id) => Some(item_mapper(projectee_item_id)?),
                         None => None,
@@ -122,17 +122,17 @@ impl<I1> StatCapBlcSrcKinds<I1> {
 // Internal-only
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 #[derive(Copy, Clone)]
-pub(crate) struct StatCapBlcSrcKindsInt {
-    pub(crate) regen: Option<StatCapBlcRegen>,
+pub(crate) struct StatCapDeltaSrcKindsInt {
+    pub(crate) regen: Option<StatCapDeltaRegen>,
     pub(crate) cap_injectors: bool,
-    pub(crate) nosfs: Option<StatCapBlcNosfsOptionsInt>,
+    pub(crate) nosfs: Option<StatCapDeltaNosfsOptionsInt>,
     pub(crate) consumers: bool,
     pub(crate) incoming_transfers: bool,
     pub(crate) incoming_neuts: bool,
 }
-impl StatCapBlcSrcKindsInt {
-    pub(crate) fn from_pub(pub_opts: &StatCapBlcSrcKinds, u_data: &UData) -> Result<Self, ProjecteeUidError> {
-        let StatCapBlcSrcKinds {
+impl StatCapDeltaSrcKindsInt {
+    pub(crate) fn from_pub(pub_opts: &StatCapDeltaSrcKinds, u_data: &UData) -> Result<Self, ProjecteeUidError> {
+        let StatCapDeltaSrcKinds {
             default,
             regen,
             cap_injectors,
@@ -145,7 +145,7 @@ impl StatCapBlcSrcKindsInt {
             regen: regen.is_enabled(*default),
             cap_injectors: cap_injectors.is_enabled(*default),
             nosfs: match nosfs.is_enabled(*default) {
-                Some(pub_opt) => Some(StatCapBlcNosfsOptionsInt::from_pub(pub_opt, u_data)?),
+                Some(pub_opt) => Some(StatCapDeltaNosfsOptionsInt::from_pub(pub_opt, u_data)?),
                 None => None,
             },
             consumers: consumers.is_enabled(*default),
@@ -156,11 +156,11 @@ impl StatCapBlcSrcKindsInt {
 }
 
 #[derive(Copy, Clone, Default)]
-pub(crate) struct StatCapBlcNosfsOptionsInt {
+pub(crate) struct StatCapDeltaNosfsOptionsInt {
     pub(super) projectee_item_uid: Option<UItemId> = None,
 }
-impl StatCapBlcNosfsOptionsInt {
-    fn from_pub(pub_opt: StatCapBlcNosfs, u_data: &UData) -> Result<Self, ProjecteeUidError> {
+impl StatCapDeltaNosfsOptionsInt {
+    fn from_pub(pub_opt: StatCapDeltaNosfs, u_data: &UData) -> Result<Self, ProjecteeUidError> {
         Ok(Self {
             projectee_item_uid: match pub_opt.projectee_item_id {
                 Some(projectee_item_id) => Some(u_data.get_projectee_uid(projectee_item_id)?),

@@ -1,8 +1,8 @@
 pub use shared::OptionExt;
 #[cfg(feature = "dev")]
-pub(crate) use stats::StatCapBlcNosfsOptionsInt;
+pub(crate) use stats::StatCapDeltaNosfsOptionsInt;
 pub use stats::{
-    StatAgilityError, StatCapBlcNosfs, StatCapBlcRegen, StatCapBlcSrcKinds, StatCapSim, StatCapSimStagger,
+    StatAgilityError, StatCapDeltaNosfs, StatCapDeltaRegen, StatCapDeltaSrcKinds, StatCapSim, StatCapSimStagger,
     StatCritOptions, StatDmg, StatDmgApplied, StatDmgEntry, StatDmgEntryApplied, StatDmgEntryBreacher,
     StatDmgItemKinds, StatEhp, StatEhpLayer, StatErps, StatErpsLayer, StatErpsLayerRegen, StatFighterBay, StatHp,
     StatHpLayer, StatInJam, StatItemChargeOptions, StatJump, StatJumpConduit, StatJumpError, StatJumpPassenger,
@@ -12,7 +12,7 @@ pub use stats::{
     StatSensors, StatSensorsKind, StatSlot, StatTime, StatTimeError, StatTimeOptions, StatTimeOptionsBurst,
     StatTimeOptionsSim, StatWarpSpeedError,
 };
-pub(crate) use stats::{StatCapBlcSrcKindsInt, StatCapSimStaggerInt};
+pub(crate) use stats::{StatCapDeltaSrcKindsInt, StatCapSimStaggerInt};
 pub use val::{
     ValActivationBlockedFail, ValCapitalModFail, ValCapitalModInfo, ValChargeGroupChargeInfo, ValChargeGroupFail,
     ValChargeSizeChargeInfo, ValChargeSizeFail, ValChargeVolumeChargeInfo, ValChargeVolumeFail, ValCloakingBlockedFail,

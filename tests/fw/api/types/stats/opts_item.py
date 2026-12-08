@@ -4,7 +4,7 @@ import typing
 from fw.util import Absent, dc_to_dict
 
 if typing.TYPE_CHECKING:
-    from .opt_cap import StatsOptionCapBalance, StatsOptionCapSim
+    from .opt_cap import StatsOptionCapDelta, StatsOptionCapSim
     from .opt_dmg import StatsOptionItemDmg
     from .opt_ehp import StatsOptionEhp
     from .opt_incoming_jam import StatsOptionInJam
@@ -41,7 +41,7 @@ class ItemStatsOptions:
     breach_resist: bool | type[Absent] = Absent
     # Cap
     cap_amount: bool | type[Absent] = Absent
-    cap_balance: bool | list[StatsOptionCapBalance] | type[Absent] = Absent
+    cap_delta: bool | list[StatsOptionCapDelta] | type[Absent] = Absent
     cap_sim: bool | list[StatsOptionCapSim] | type[Absent] = Absent
     neut_resist: bool | type[Absent] = Absent
     # Sensors

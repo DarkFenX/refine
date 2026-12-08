@@ -1,7 +1,7 @@
 use crate::{
     err::BrResolveError,
     stats::{
-        StatOptionCapBlc, StatOptionCapSim, StatOptionEhp, StatOptionErps, StatOptionExt, StatOptionIncomingJam,
+        StatOptionCapDelta, StatOptionCapSim, StatOptionEhp, StatOptionErps, StatOptionExt, StatOptionIncomingJam,
         StatOptionInt, StatOptionItemDmg, StatOptionItemMining, StatOptionItemOutCps, StatOptionItemOutNps,
         StatOptionItemOutRps, StatOptionJump, StatOptionMass, StatOptionRps,
     },
@@ -28,7 +28,7 @@ pub(in crate::stats) struct ItemStatsOptionsResolved {
     pub(super) breach_resist: bool,
     // Cap
     pub(super) cap_amount: bool,
-    pub(super) cap_balance: Option<Vec<Result<StatOptionCapBlc, BrResolveError>>>,
+    pub(super) cap_delta: Option<Vec<Result<StatOptionCapDelta, BrResolveError>>>,
     pub(super) cap_sim: Option<Vec<Result<StatOptionCapSim, BrResolveError>>>,
     pub(super) neut_resist: bool,
     // Sensors
@@ -85,7 +85,7 @@ impl ItemStatsOptionsResolved {
             breach_resist: default,
             // Cap
             cap_amount: default,
-            cap_balance: StatOptionInt::blank_from_default(default),
+            cap_delta: StatOptionInt::blank_from_default(default),
             cap_sim: StatOptionInt::blank_from_default(default),
             neut_resist: default,
             // Sensors
@@ -126,7 +126,7 @@ impl ItemStatsOptionsResolved {
             ehp,
             rps,
             erps,
-            cap_balance,
+            cap_delta,
             cap_sim,
             incoming_jam,
             mass,
@@ -170,7 +170,7 @@ impl ItemStatsOptionsResolved {
         StatOptionExt::complete_blank_with_default(ehp);
         StatOptionExt::complete_blank_with_default(rps);
         StatOptionExt::complete_blank_with_default(erps);
-        StatOptionInt::complete_blank_with_default(cap_balance);
+        StatOptionInt::complete_blank_with_default(cap_delta);
         StatOptionInt::complete_blank_with_default(cap_sim);
         StatOptionExt::complete_blank_with_default(incoming_jam);
         StatOptionExt::complete_blank_with_default(mass);
@@ -200,7 +200,7 @@ impl ItemStatsOptionsResolved {
             erps,
             breach_resist,
             cap_amount,
-            cap_balance,
+            cap_delta,
             cap_sim,
             neut_resist,
             locks,
@@ -247,7 +247,7 @@ impl ItemStatsOptionsResolved {
             || *breach_resist
             // Cap
             || *cap_amount
-            || cap_balance.is_some()
+            || cap_delta.is_some()
             || cap_sim.is_some()
             || *neut_resist
             // Sensors

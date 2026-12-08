@@ -5,9 +5,9 @@ use crate::{
     err::BrResolveError,
     stats::{
         ItemStats, StatBrFallibleError, StatCapSim, StatDmg, StatEhp, StatErps, StatInJam, StatItemStateOptions,
-        StatJump, StatMining, StatOptionCapBlc, StatOptionCapSim, StatOptionEhp, StatOptionErps, StatOptionIncomingJam,
-        StatOptionItemDmg, StatOptionItemMining, StatOptionItemOutCps, StatOptionItemOutNps, StatOptionItemOutRps,
-        StatOptionJump, StatOptionMass, StatOptionRps, StatOutReps, StatResult, StatRps,
+        StatJump, StatMining, StatOptionCapDelta, StatOptionCapSim, StatOptionEhp, StatOptionErps,
+        StatOptionIncomingJam, StatOptionItemDmg, StatOptionItemMining, StatOptionItemOutCps, StatOptionItemOutNps,
+        StatOptionItemOutRps, StatOptionJump, StatOptionMass, StatOptionRps, StatOutReps, StatResult, StatRps,
         err::core::{StatItemAppliedError, StatItemError, StatJumpError},
         exec_shared::{collect_stats_err_both_br, collect_stats_err_inner},
         item::ItemStatsOptionsResolved,
@@ -33,7 +33,7 @@ impl ItemStatsOptionsResolved {
             erps,
             breach_resist,
             cap_amount,
-            cap_balance,
+            cap_delta,
             cap_sim,
             neut_resist,
             locks,
@@ -157,8 +157,8 @@ impl ItemStatsOptionsResolved {
         if *cap_amount {
             stats.cap_amount = StatResult::from_result_outer(core_item_stats.get_stat_cap_amount());
         }
-        if let Some(options) = cap_balance {
-            stats.cap_balance = get_cap_balance_stats(core_item_stats, options);
+        if let Some(options) = cap_delta {
+            stats.cap_delta = get_cap_delta_stats(core_item_stats, options);
         }
         if let Some(options) = cap_sim {
             stats.cap_sim = get_cap_sim_stats(core_item_stats, options);
@@ -340,12 +340,12 @@ fn get_erps_stats(
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Cap
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-fn get_cap_balance_stats(
+fn get_cap_delta_stats(
     core_item_stats: &mut rc::stats::ItemStats,
-    options: &[Result<StatOptionCapBlc, BrResolveError>],
+    options: &[Result<StatOptionCapDelta, BrResolveError>],
 ) -> StatResult<Value, StatItemAppliedError<!>, StatBrFallibleError<StatItemAppliedError<!>>> {
     collect_stats_err_both_br(options, |option| {
-        core_item_stats.get_stat_cap_balance(option.src_kinds, option.time, &option.excluded_item_ids)
+        core_item_stats.get_stat_cap_delta(option.src_kinds, option.time, &option.excluded_item_ids)
     })
 }
 fn get_cap_sim_stats(

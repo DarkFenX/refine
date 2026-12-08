@@ -1,5 +1,5 @@
 from fw import approx
-from fw.api import FitStatsOptions, ItemStatsOptions, StatCapSrcKinds, StatsOptionCapBalance, StatTime
+from fw.api import FitStatsOptions, ItemStatsOptions, StatCapSrcKinds, StatsOptionCapDelta, StatTime
 
 
 def test_state(client, consts):
@@ -20,24 +20,24 @@ def test_state(client, consts):
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_module = api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.active)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(-2)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(-2)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(-2)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(-2)
     # Action
     api_module.change_module(state=consts.ApiModuleState.online)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == 0
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == 0
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == 0
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == 0
     # Action
     api_module.change_module(state=consts.ApiModuleState.active)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(-2)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(-2)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(-2)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(-2)
 
 
 def test_modified(client, consts):
@@ -67,24 +67,24 @@ def test_modified(client, consts):
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.active)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(-2)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(-2)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(-2)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(-2)
     # Action
     api_rig = api_fit.add_rig(type_id=eve_rig_id)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(-1.6)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(-1.6)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(-1.6)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(-1.6)
     # Action
     api_rig.remove()
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(-2)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(-2)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(-2)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(-2)
 
 
 def test_src_kind(client, consts):
@@ -106,13 +106,13 @@ def test_src_kind(client, consts):
     api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.active)
     # Verification
     api_options = [
-        StatsOptionCapBalance(),
-        StatsOptionCapBalance(src_kinds=StatCapSrcKinds(default=False, consumers=True)),
-        StatsOptionCapBalance(src_kinds=StatCapSrcKinds(default=True, consumers=False))]
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
-    assert api_fit_stats.cap_balance == [approx(-2), approx(-2), 0]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
-    assert api_ship_stats.cap_balance == [approx(-2), approx(-2), 0]
+        StatsOptionCapDelta(),
+        StatsOptionCapDelta(src_kinds=StatCapSrcKinds(default=False, consumers=True)),
+        StatsOptionCapDelta(src_kinds=StatCapSrcKinds(default=True, consumers=False))]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=api_options))
+    assert api_fit_stats.cap_delta == [approx(-2), approx(-2), 0]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=api_options))
+    assert api_ship_stats.cap_delta == [approx(-2), approx(-2), 0]
 
 
 def test_time_reload(client, consts):
@@ -137,39 +137,39 @@ def test_time_reload(client, consts):
     api_fit = api_sol.create_fit()
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.active, charge_type_id=eve_charge_id)
-    # Verification - for cap balance default is sim with no time (looped stats)
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(-1.180328)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(-1.180328)
+    # Verification - for cap delta default is sim with no time (looped stats)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(-1.180328)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(-1.180328)
     # Burst stats - first cycle of the module
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.burst())]))
-    assert api_fit_stats.cap_balance.one() == approx(-1.2)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.burst())]))
+    assert api_fit_stats.cap_delta.one() == approx(-1.2)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.burst())]))
-    assert api_ship_stats.cap_balance.one() == approx(-1.2)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.burst())]))
+    assert api_ship_stats.cap_delta.one() == approx(-1.2)
     # Sim without specified time - looped stats
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=None))]))
-    assert api_fit_stats.cap_balance.one() == approx(-1.180328)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=None))]))
+    assert api_fit_stats.cap_delta.one() == approx(-1.180328)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=None))]))
-    assert api_ship_stats.cap_balance.one() == approx(-1.180328)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=None))]))
+    assert api_ship_stats.cap_delta.one() == approx(-1.180328)
     # Sim with time just after cap was used on 1st cycle
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=1))]))
-    assert api_fit_stats.cap_balance.one() == approx(-3)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=1))]))
+    assert api_fit_stats.cap_delta.one() == approx(-3)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=1))]))
-    assert api_ship_stats.cap_balance.one() == approx(-3)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=1))]))
+    assert api_ship_stats.cap_delta.one() == approx(-3)
     # Sim with time just after cap was used on 2nd cycle
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=3))]))
-    assert api_fit_stats.cap_balance.one() == approx(-2)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=3))]))
+    assert api_fit_stats.cap_delta.one() == approx(-2)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=3))]))
-    assert api_ship_stats.cap_balance.one() == approx(-2)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=3))]))
+    assert api_ship_stats.cap_delta.one() == approx(-2)
 
 
 def test_time_ancil_armor(client, consts):
@@ -201,59 +201,59 @@ def test_time_ancil_armor(client, consts):
         type_id=eve_module_id,
         state=consts.ApiModuleState.active,
         charge_type_id=eve_charge_id)
-    # Verification - for cap balance default is sim with no time (looped stats), optional reload
+    # Verification - for cap delta default is sim with no time (looped stats), optional reload
     # setting is taken from sol
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(-3.333333)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(-3.333333)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(-3.333333)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(-3.333333)
     # Burst stats - first cycle of the module
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.burst())]))
-    assert api_fit_stats.cap_balance.one() == approx(-8.888889)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.burst())]))
+    assert api_fit_stats.cap_delta.one() == approx(-8.888889)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.burst())]))
-    assert api_ship_stats.cap_balance.one() == approx(-8.888889)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.burst())]))
+    assert api_ship_stats.cap_delta.one() == approx(-8.888889)
     # Sim without specified time - looped stats
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=[
-        StatsOptionCapBalance(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.disabled)),
-        StatsOptionCapBalance(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.on_empty)),
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=[
+        StatsOptionCapDelta(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionCapDelta(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.on_empty)),
     ]))
-    assert api_fit_stats.cap_balance == [approx(-8.888889), approx(-3.333333)]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=[
-        StatsOptionCapBalance(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.disabled)),
-        StatsOptionCapBalance(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.on_empty)),
+    assert api_fit_stats.cap_delta == [approx(-8.888889), approx(-3.333333)]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=[
+        StatsOptionCapDelta(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionCapDelta(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.on_empty)),
     ]))
-    assert api_ship_stats.cap_balance == [approx(-8.888889), approx(-3.333333)]
+    assert api_ship_stats.cap_delta == [approx(-8.888889), approx(-3.333333)]
     # Sim with time within first clip - stats are the same
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=[
-        StatsOptionCapBalance(time=StatTime.sim(time=35, optional_reloads=consts.ApiOptionalReload.disabled)),
-        StatsOptionCapBalance(time=StatTime.sim(time=35, optional_reloads=consts.ApiOptionalReload.on_empty))]))
-    assert api_fit_stats.cap_balance == [approx(-9.142857), approx(-9.142857)]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=[
-        StatsOptionCapBalance(time=StatTime.sim(time=35, optional_reloads=consts.ApiOptionalReload.disabled)),
-        StatsOptionCapBalance(time=StatTime.sim(time=35, optional_reloads=consts.ApiOptionalReload.on_empty))]))
-    assert api_ship_stats.cap_balance == [approx(-9.142857), approx(-9.142857)]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=[
+        StatsOptionCapDelta(time=StatTime.sim(time=35, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionCapDelta(time=StatTime.sim(time=35, optional_reloads=consts.ApiOptionalReload.on_empty))]))
+    assert api_fit_stats.cap_delta == [approx(-9.142857), approx(-9.142857)]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=[
+        StatsOptionCapDelta(time=StatTime.sim(time=35, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionCapDelta(time=StatTime.sim(time=35, optional_reloads=consts.ApiOptionalReload.on_empty))]))
+    assert api_ship_stats.cap_delta == [approx(-9.142857), approx(-9.142857)]
     # Sim with time in the middle of reload
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=[
-        StatsOptionCapBalance(time=StatTime.sim(time=66, optional_reloads=consts.ApiOptionalReload.disabled)),
-        StatsOptionCapBalance(time=StatTime.sim(time=66, optional_reloads=consts.ApiOptionalReload.on_empty))]))
-    assert api_fit_stats.cap_balance == [approx(-9.090909), approx(-4.848485)]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=[
-        StatsOptionCapBalance(time=StatTime.sim(time=66, optional_reloads=consts.ApiOptionalReload.disabled)),
-        StatsOptionCapBalance(time=StatTime.sim(time=66, optional_reloads=consts.ApiOptionalReload.on_empty))]))
-    assert api_ship_stats.cap_balance == [approx(-9.090909), approx(-4.848485)]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=[
+        StatsOptionCapDelta(time=StatTime.sim(time=66, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionCapDelta(time=StatTime.sim(time=66, optional_reloads=consts.ApiOptionalReload.on_empty))]))
+    assert api_fit_stats.cap_delta == [approx(-9.090909), approx(-4.848485)]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=[
+        StatsOptionCapDelta(time=StatTime.sim(time=66, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionCapDelta(time=StatTime.sim(time=66, optional_reloads=consts.ApiOptionalReload.on_empty))]))
+    assert api_ship_stats.cap_delta == [approx(-9.090909), approx(-4.848485)]
     # Action
     api_module.change_module(charge_type_id=None)
     # Sim with time in the middle of reload - without charge stats are the same
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=[
-        StatsOptionCapBalance(time=StatTime.sim(time=66, optional_reloads=consts.ApiOptionalReload.disabled)),
-        StatsOptionCapBalance(time=StatTime.sim(time=66, optional_reloads=consts.ApiOptionalReload.on_empty))]))
-    assert api_fit_stats.cap_balance == [approx(-9.090909), approx(-9.090909)]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=[
-        StatsOptionCapBalance(time=StatTime.sim(time=66, optional_reloads=consts.ApiOptionalReload.disabled)),
-        StatsOptionCapBalance(time=StatTime.sim(time=66, optional_reloads=consts.ApiOptionalReload.on_empty))]))
-    assert api_ship_stats.cap_balance == [approx(-9.090909), approx(-9.090909)]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=[
+        StatsOptionCapDelta(time=StatTime.sim(time=66, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionCapDelta(time=StatTime.sim(time=66, optional_reloads=consts.ApiOptionalReload.on_empty))]))
+    assert api_fit_stats.cap_delta == [approx(-9.090909), approx(-9.090909)]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=[
+        StatsOptionCapDelta(time=StatTime.sim(time=66, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionCapDelta(time=StatTime.sim(time=66, optional_reloads=consts.ApiOptionalReload.on_empty))]))
+    assert api_ship_stats.cap_delta == [approx(-9.090909), approx(-9.090909)]
 
 
 def test_time_ancil_shield(client, consts):
@@ -288,59 +288,59 @@ def test_time_ancil_shield(client, consts):
         type_id=eve_module_id,
         state=consts.ApiModuleState.active,
         charge_type_id=eve_charge_id)
-    # Verification - for cap balance default is sim with no time (looped stats), optional reload
+    # Verification - for cap delta default is sim with no time (looped stats), optional reload
     # setting is taken from sol
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(-264)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(-264)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(-264)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(-264)
     # Burst stats - first cycle of the module
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.burst())]))
-    assert api_fit_stats.cap_balance.one() == 0
+        cap_delta=[StatsOptionCapDelta(time=StatTime.burst())]))
+    assert api_fit_stats.cap_delta.one() == 0
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.burst())]))
-    assert api_ship_stats.cap_balance.one() == 0
+        cap_delta=[StatsOptionCapDelta(time=StatTime.burst())]))
+    assert api_ship_stats.cap_delta.one() == 0
     # Sim without specified time - looped stats
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=[
-        StatsOptionCapBalance(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.disabled)),
-        StatsOptionCapBalance(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.on_empty)),
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=[
+        StatsOptionCapDelta(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionCapDelta(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.on_empty)),
     ]))
-    assert api_fit_stats.cap_balance == [approx(-264), 0]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=[
-        StatsOptionCapBalance(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.disabled)),
-        StatsOptionCapBalance(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.on_empty)),
+    assert api_fit_stats.cap_delta == [approx(-264), 0]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=[
+        StatsOptionCapDelta(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionCapDelta(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.on_empty)),
     ]))
-    assert api_ship_stats.cap_balance == [approx(-264), 0]
+    assert api_ship_stats.cap_delta == [approx(-264), 0]
     # Sim with time within first clip - stats are the same
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=[
-        StatsOptionCapBalance(time=StatTime.sim(time=44, optional_reloads=consts.ApiOptionalReload.disabled)),
-        StatsOptionCapBalance(time=StatTime.sim(time=44, optional_reloads=consts.ApiOptionalReload.on_empty))]))
-    assert api_fit_stats.cap_balance == [0, 0]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=[
-        StatsOptionCapBalance(time=StatTime.sim(time=44, optional_reloads=consts.ApiOptionalReload.disabled)),
-        StatsOptionCapBalance(time=StatTime.sim(time=44, optional_reloads=consts.ApiOptionalReload.on_empty))]))
-    assert api_ship_stats.cap_balance == [0, 0]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=[
+        StatsOptionCapDelta(time=StatTime.sim(time=44, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionCapDelta(time=StatTime.sim(time=44, optional_reloads=consts.ApiOptionalReload.on_empty))]))
+    assert api_fit_stats.cap_delta == [0, 0]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=[
+        StatsOptionCapDelta(time=StatTime.sim(time=44, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionCapDelta(time=StatTime.sim(time=44, optional_reloads=consts.ApiOptionalReload.on_empty))]))
+    assert api_ship_stats.cap_delta == [0, 0]
     # Sim with time in the middle of reload
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=[
-        StatsOptionCapBalance(time=StatTime.sim(time=76, optional_reloads=consts.ApiOptionalReload.disabled)),
-        StatsOptionCapBalance(time=StatTime.sim(time=76, optional_reloads=consts.ApiOptionalReload.on_empty))]))
-    assert api_fit_stats.cap_balance == [approx(-121.578947), 0]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=[
-        StatsOptionCapBalance(time=StatTime.sim(time=76, optional_reloads=consts.ApiOptionalReload.disabled)),
-        StatsOptionCapBalance(time=StatTime.sim(time=76, optional_reloads=consts.ApiOptionalReload.on_empty))]))
-    assert api_ship_stats.cap_balance == [approx(-121.578947), 0]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=[
+        StatsOptionCapDelta(time=StatTime.sim(time=76, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionCapDelta(time=StatTime.sim(time=76, optional_reloads=consts.ApiOptionalReload.on_empty))]))
+    assert api_fit_stats.cap_delta == [approx(-121.578947), 0]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=[
+        StatsOptionCapDelta(time=StatTime.sim(time=76, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionCapDelta(time=StatTime.sim(time=76, optional_reloads=consts.ApiOptionalReload.on_empty))]))
+    assert api_ship_stats.cap_delta == [approx(-121.578947), 0]
     # Action
     api_module.change_module(charge_type_id=None)
     # Sim with time in the middle of reload - without charge stats are the same
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=[
-        StatsOptionCapBalance(time=StatTime.sim(time=76, optional_reloads=consts.ApiOptionalReload.disabled)),
-        StatsOptionCapBalance(time=StatTime.sim(time=76, optional_reloads=consts.ApiOptionalReload.on_empty))]))
-    assert api_fit_stats.cap_balance == [approx(-277.894737), approx(-277.894737)]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=[
-        StatsOptionCapBalance(time=StatTime.sim(time=76, optional_reloads=consts.ApiOptionalReload.disabled)),
-        StatsOptionCapBalance(time=StatTime.sim(time=76, optional_reloads=consts.ApiOptionalReload.on_empty))]))
-    assert api_ship_stats.cap_balance == [approx(-277.894737), approx(-277.894737)]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=[
+        StatsOptionCapDelta(time=StatTime.sim(time=76, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionCapDelta(time=StatTime.sim(time=76, optional_reloads=consts.ApiOptionalReload.on_empty))]))
+    assert api_fit_stats.cap_delta == [approx(-277.894737), approx(-277.894737)]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=[
+        StatsOptionCapDelta(time=StatTime.sim(time=76, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionCapDelta(time=StatTime.sim(time=76, optional_reloads=consts.ApiOptionalReload.on_empty))]))
+    assert api_ship_stats.cap_delta == [approx(-277.894737), approx(-277.894737)]
 
 
 def test_time_no_autorepeat(client, consts):
@@ -363,39 +363,39 @@ def test_time_no_autorepeat(client, consts):
     api_fit = api_sol.create_fit()
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.active)
-    # Verification - for cap balance default is sim with no time (looped stats)
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(-2.352941)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(-2.352941)
+    # Verification - for cap delta default is sim with no time (looped stats)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(-2.352941)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(-2.352941)
     # Burst stats - first cycle of the module, non-reload downtime is still considered
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.burst())]))
-    assert api_fit_stats.cap_balance.one() == approx(-2.352941)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.burst())]))
+    assert api_fit_stats.cap_delta.one() == approx(-2.352941)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.burst())]))
-    assert api_ship_stats.cap_balance.one() == approx(-2.352941)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.burst())]))
+    assert api_ship_stats.cap_delta.one() == approx(-2.352941)
     # Sim without specified time - looped stats
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=None))]))
-    assert api_fit_stats.cap_balance.one() == approx(-2.352941)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=None))]))
+    assert api_fit_stats.cap_delta.one() == approx(-2.352941)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=None))]))
-    assert api_ship_stats.cap_balance.one() == approx(-2.352941)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=None))]))
+    assert api_ship_stats.cap_delta.one() == approx(-2.352941)
     # Sim with time just after cap was used on 1st cycle
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=1))]))
-    assert api_fit_stats.cap_balance.one() == approx(-5)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=1))]))
+    assert api_fit_stats.cap_delta.one() == approx(-5)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=1))]))
-    assert api_ship_stats.cap_balance.one() == approx(-5)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=1))]))
+    assert api_ship_stats.cap_delta.one() == approx(-5)
     # Sim with time during no-auto-repeat downtime
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=2))]))
-    assert api_fit_stats.cap_balance.one() == approx(-2.5)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=2))]))
+    assert api_fit_stats.cap_delta.one() == approx(-2.5)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=2))]))
-    assert api_ship_stats.cap_balance.one() == approx(-2.5)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=2))]))
+    assert api_ship_stats.cap_delta.one() == approx(-2.5)
 
 
 def test_time_reactivation_delay_every_cycle(client, consts):
@@ -419,39 +419,39 @@ def test_time_reactivation_delay_every_cycle(client, consts):
     api_fit = api_sol.create_fit()
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.active)
-    # Verification - for cap balance default is sim with no time (looped stats)
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(-0.5)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(-0.5)
+    # Verification - for cap delta default is sim with no time (looped stats)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(-0.5)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(-0.5)
     # Burst stats - first cycle of the module
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.burst())]))
-    assert api_fit_stats.cap_balance.one() == approx(-0.5)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.burst())]))
+    assert api_fit_stats.cap_delta.one() == approx(-0.5)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.burst())]))
-    assert api_ship_stats.cap_balance.one() == approx(-0.5)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.burst())]))
+    assert api_ship_stats.cap_delta.one() == approx(-0.5)
     # Sim without specified time - looped stats
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=None))]))
-    assert api_fit_stats.cap_balance.one() == approx(-0.5)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=None))]))
+    assert api_fit_stats.cap_delta.one() == approx(-0.5)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=None))]))
-    assert api_ship_stats.cap_balance.one() == approx(-0.5)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=None))]))
+    assert api_ship_stats.cap_delta.one() == approx(-0.5)
     # Sim with time just after cap was used on 1st cycle
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=1))]))
-    assert api_fit_stats.cap_balance.one() == approx(-30)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=1))]))
+    assert api_fit_stats.cap_delta.one() == approx(-30)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=1))]))
-    assert api_ship_stats.cap_balance.one() == approx(-30)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=1))]))
+    assert api_ship_stats.cap_delta.one() == approx(-30)
     # Sim with time in the middle of reactivation delay
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=37.5))]))
-    assert api_fit_stats.cap_balance.one() == approx(-0.8)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=37.5))]))
+    assert api_fit_stats.cap_delta.one() == approx(-0.8)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=37.5))]))
-    assert api_ship_stats.cap_balance.one() == approx(-0.8)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=37.5))]))
+    assert api_ship_stats.cap_delta.one() == approx(-0.8)
 
 
 def test_time_reactivation_delay_on_reload(client, consts):
@@ -483,53 +483,53 @@ def test_time_reactivation_delay_on_reload(client, consts):
     api_fit = api_sol.create_fit()
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.active, charge_type_id=eve_charge_id)
-    # Verification - for cap balance default is sim with no time (looped stats)
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(-8)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(-8)
+    # Verification - for cap delta default is sim with no time (looped stats)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(-8)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(-8)
     # Burst stats - first cycle of the module
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.burst())]))
-    assert api_fit_stats.cap_balance.one() == approx(-20)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.burst())]))
+    assert api_fit_stats.cap_delta.one() == approx(-20)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.burst())]))
-    assert api_ship_stats.cap_balance.one() == approx(-20)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.burst())]))
+    assert api_ship_stats.cap_delta.one() == approx(-20)
     # Sim without specified time - looped stats
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=None))]))
-    assert api_fit_stats.cap_balance.one() == approx(-8)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=None))]))
+    assert api_fit_stats.cap_delta.one() == approx(-8)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=None))]))
-    assert api_ship_stats.cap_balance.one() == approx(-8)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=None))]))
+    assert api_ship_stats.cap_delta.one() == approx(-8)
     # Sim with time just after cap was used on 1st cycle
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=1))]))
-    assert api_fit_stats.cap_balance.one() == approx(-200)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=1))]))
+    assert api_fit_stats.cap_delta.one() == approx(-200)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=1))]))
-    assert api_ship_stats.cap_balance.one() == approx(-200)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=1))]))
+    assert api_ship_stats.cap_delta.one() == approx(-200)
     # Sim with time just after last cycle in a clip
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=81))]))
-    assert api_fit_stats.cap_balance.one() == approx(-19.753086)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=81))]))
+    assert api_fit_stats.cap_delta.one() == approx(-19.753086)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=81))]))
-    assert api_ship_stats.cap_balance.one() == approx(-19.753086)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=81))]))
+    assert api_ship_stats.cap_delta.one() == approx(-19.753086)
     # Sim with time before 2nd clip starts
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=199))]))
-    assert api_fit_stats.cap_balance.one() == approx(-8.040201)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=199))]))
+    assert api_fit_stats.cap_delta.one() == approx(-8.040201)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=199))]))
-    assert api_ship_stats.cap_balance.one() == approx(-8.040201)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=199))]))
+    assert api_ship_stats.cap_delta.one() == approx(-8.040201)
     # Sim with time just after 1st cycle in 2nd clip
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=201))]))
-    assert api_fit_stats.cap_balance.one() == approx(-8.955224)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=201))]))
+    assert api_fit_stats.cap_delta.one() == approx(-8.955224)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=201))]))
-    assert api_ship_stats.cap_balance.one() == approx(-8.955224)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=201))]))
+    assert api_ship_stats.cap_delta.one() == approx(-8.955224)
 
 
 def test_time_self_killer(client, consts):
@@ -550,41 +550,41 @@ def test_time_self_killer(client, consts):
     api_fit = api_sol.create_fit()
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.active)
-    # Verification - for cap balance default is sim with no time (looped stats). For modules which
+    # Verification - for cap delta default is sim with no time (looped stats). For modules which
     # kill themselves, module cycles only once, so consumption over infinite period is 0
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == 0
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == 0
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == 0
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == 0
     # Burst stats - first cycle of the module
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.burst())]))
-    assert api_fit_stats.cap_balance.one() == approx(-685.714286)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.burst())]))
+    assert api_fit_stats.cap_delta.one() == approx(-685.714286)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.burst())]))
-    assert api_ship_stats.cap_balance.one() == approx(-685.714286)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.burst())]))
+    assert api_ship_stats.cap_delta.one() == approx(-685.714286)
     # Sim without specified time - looped stats
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=None))]))
-    assert api_fit_stats.cap_balance.one() == 0
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=None))]))
+    assert api_fit_stats.cap_delta.one() == 0
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=None))]))
-    assert api_ship_stats.cap_balance.one() == 0
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=None))]))
+    assert api_ship_stats.cap_delta.one() == 0
     # Sim with time just after cap was used on 1st cycle
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=1))]))
-    assert api_fit_stats.cap_balance.one() == approx(-12000)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=1))]))
+    assert api_fit_stats.cap_delta.one() == approx(-12000)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=1))]))
-    assert api_ship_stats.cap_balance.one() == approx(-12000)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=1))]))
+    assert api_ship_stats.cap_delta.one() == approx(-12000)
     # Sim with time just after cycle completed - there is no 2nd cycle, so use only by 1st is
     # considered
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=18))]))
-    assert api_fit_stats.cap_balance.one() == approx(-666.666667)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=18))]))
+    assert api_fit_stats.cap_delta.one() == approx(-666.666667)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=18))]))
-    assert api_ship_stats.cap_balance.one() == approx(-666.666667)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=18))]))
+    assert api_ship_stats.cap_delta.one() == approx(-666.666667)
 
 
 def test_excluded_items(client, consts):
@@ -611,15 +611,15 @@ def test_excluded_items(client, consts):
     api_module2 = api_fit.add_module(type_id=eve_module2_id, state=consts.ApiModuleState.active)
     # Verification
     api_options = [
-        StatsOptionCapBalance(),
-        StatsOptionCapBalance(excluded_item_ids=[]),
-        StatsOptionCapBalance(excluded_item_ids=[api_module1.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_module2.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_module1.id, api_module2.id])]
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
-    assert api_fit_stats.cap_balance == [approx(-8), approx(-8), approx(-6), approx(-2), 0]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
-    assert api_ship_stats.cap_balance == [approx(-8), approx(-8), approx(-6), approx(-2), 0]
+        StatsOptionCapDelta(),
+        StatsOptionCapDelta(excluded_item_ids=[]),
+        StatsOptionCapDelta(excluded_item_ids=[api_module1.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_module2.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_module1.id, api_module2.id])]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=api_options))
+    assert api_fit_stats.cap_delta == [approx(-8), approx(-8), approx(-6), approx(-2), 0]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=api_options))
+    assert api_ship_stats.cap_delta == [approx(-8), approx(-8), approx(-6), approx(-2), 0]
 
 
 def test_excluded_items_indirect(client, consts):
@@ -652,14 +652,14 @@ def test_excluded_items_indirect(client, consts):
     api_rig = api_fit.add_rig(type_id=eve_rig_id)
     # Verification
     api_options = [
-        StatsOptionCapBalance(),
-        StatsOptionCapBalance(excluded_item_ids=[api_rig.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_module.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_rig.id, api_module.id])]
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
-    assert api_fit_stats.cap_balance == [approx(-2.5), approx(-2.5), 0, 0]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
-    assert api_ship_stats.cap_balance == [approx(-2.5), approx(-2.5), 0, 0]
+        StatsOptionCapDelta(),
+        StatsOptionCapDelta(excluded_item_ids=[api_rig.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_module.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_rig.id, api_module.id])]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=api_options))
+    assert api_fit_stats.cap_delta == [approx(-2.5), approx(-2.5), 0, 0]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=api_options))
+    assert api_ship_stats.cap_delta == [approx(-2.5), approx(-2.5), 0, 0]
 
 
 def test_effect_no_discharge(client, consts):
@@ -677,10 +677,10 @@ def test_effect_no_discharge(client, consts):
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.active)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == 0
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == 0
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == 0
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == 0
 
 
 def test_effect_no_duration(client, consts):
@@ -698,10 +698,10 @@ def test_effect_no_duration(client, consts):
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.active)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == 0
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == 0
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == 0
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == 0
 
 
 def test_attr_zero_cycle_time(client, consts):
@@ -722,7 +722,7 @@ def test_attr_zero_cycle_time(client, consts):
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.active)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == 0
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == 0
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == 0
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == 0

@@ -1,5 +1,5 @@
 from fw import approx
-from fw.api import FitStatsOptions, ItemStatsOptions, StatCapSrcKinds, StatsOptionCapBalance, StatTime
+from fw.api import FitStatsOptions, ItemStatsOptions, StatCapSrcKinds, StatsOptionCapDelta, StatTime
 
 
 def test_state(client, consts):
@@ -24,24 +24,24 @@ def test_state(client, consts):
     api_tgt_ship = api_tgt_fit.set_ship(type_id=eve_ship_id)
     api_src_module.change_module(add_proj_item_ids=[api_tgt_ship.id])
     # Verification
-    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_tgt_fit_stats.cap_balance.one() == approx(-25)
-    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_tgt_ship_stats.cap_balance.one() == approx(-25)
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_tgt_fit_stats.cap_delta.one() == approx(-25)
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_tgt_ship_stats.cap_delta.one() == approx(-25)
     # Action
     api_src_module.change_module(state=consts.ApiModuleState.online)
     # Verification
-    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_tgt_fit_stats.cap_balance.one() == 0
-    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_tgt_ship_stats.cap_balance.one() == 0
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_tgt_fit_stats.cap_delta.one() == 0
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_tgt_ship_stats.cap_delta.one() == 0
     # Action
     api_src_module.change_module(state=consts.ApiModuleState.active)
     # Verification
-    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_tgt_fit_stats.cap_balance.one() == approx(-25)
-    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_tgt_ship_stats.cap_balance.one() == approx(-25)
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_tgt_fit_stats.cap_delta.one() == approx(-25)
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_tgt_ship_stats.cap_delta.one() == approx(-25)
 
 
 def test_nosf_override(client, consts):
@@ -71,17 +71,17 @@ def test_nosf_override(client, consts):
     api_tgt_ship = api_tgt_fit.set_ship(type_id=eve_ship_id)
     api_src_module.change_module(add_proj_item_ids=[api_tgt_ship.id])
     # Verification
-    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_tgt_fit_stats.cap_balance.one() == approx(-21)
-    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_tgt_ship_stats.cap_balance.one() == approx(-21)
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_tgt_fit_stats.cap_delta.one() == approx(-21)
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_tgt_ship_stats.cap_delta.one() == approx(-21)
     # Action
     api_src_module.change_module(type_id=eve_module2_id)
     # Verification - non-overridden nosfs are not considered as neuts
-    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_tgt_fit_stats.cap_balance.one() == 0
-    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_tgt_ship_stats.cap_balance.one() == 0
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_tgt_fit_stats.cap_delta.one() == 0
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_tgt_ship_stats.cap_delta.one() == 0
 
 
 def test_range_and_limit(client, consts):
@@ -120,17 +120,17 @@ def test_range_and_limit(client, consts):
     api_tgt_ship = api_tgt_fit.set_ship(type_id=eve_tgt_ship_id, coordinates=(0, 20520, 0))
     api_src_module.change_module(add_proj_item_ids=[api_tgt_ship.id])
     # Verification
-    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_tgt_fit_stats.cap_balance.one() == approx(-18.75)
-    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_tgt_ship_stats.cap_balance.one() == approx(-18.75)
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_tgt_fit_stats.cap_delta.one() == approx(-18.75)
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_tgt_ship_stats.cap_delta.one() == approx(-18.75)
     # Action
     api_tgt_ship.change_ship(coordinates=(0, 30520, 0))
     # Verification
-    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_tgt_fit_stats.cap_balance.one() == approx(-12.5)
-    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_tgt_ship_stats.cap_balance.one() == approx(-12.5)
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_tgt_fit_stats.cap_delta.one() == approx(-12.5)
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_tgt_ship_stats.cap_delta.one() == approx(-12.5)
 
 
 def test_resist_and_limit(client, consts):
@@ -162,17 +162,17 @@ def test_resist_and_limit(client, consts):
     api_tgt_ship = api_tgt_fit.set_ship(type_id=eve_tgt_ship1_id)
     api_src_module.change_module(add_proj_item_ids=[api_tgt_ship.id])
     # Verification
-    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_tgt_fit_stats.cap_balance.one() == approx(-18.75)
-    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_tgt_ship_stats.cap_balance.one() == approx(-18.75)
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_tgt_fit_stats.cap_delta.one() == approx(-18.75)
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_tgt_ship_stats.cap_delta.one() == approx(-18.75)
     # Action
     api_tgt_ship.change_ship(type_id=eve_tgt_ship2_id)
     # Verification
-    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_tgt_fit_stats.cap_balance.one() == approx(-10)
-    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_tgt_ship_stats.cap_balance.one() == approx(-10)
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_tgt_fit_stats.cap_delta.one() == approx(-10)
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_tgt_ship_stats.cap_delta.one() == approx(-10)
 
 
 def test_application_and_limit(client, consts):
@@ -201,17 +201,17 @@ def test_application_and_limit(client, consts):
     api_tgt_ship = api_tgt_fit.set_ship(type_id=eve_tgt_ship1_id)
     api_src_module.change_module(add_proj_item_ids=[api_tgt_ship.id])
     # Verification
-    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_tgt_fit_stats.cap_balance.one() == approx(-62.5)
-    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_tgt_ship_stats.cap_balance.one() == approx(-62.5)
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_tgt_fit_stats.cap_delta.one() == approx(-62.5)
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_tgt_ship_stats.cap_delta.one() == approx(-62.5)
     # Action
     api_tgt_ship.change_ship(type_id=eve_tgt_ship2_id)
     # Verification
-    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_tgt_fit_stats.cap_balance.one() == approx(-22.916667)
-    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_tgt_ship_stats.cap_balance.one() == approx(-22.916667)
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_tgt_fit_stats.cap_delta.one() == approx(-22.916667)
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_tgt_ship_stats.cap_delta.one() == approx(-22.916667)
 
 
 def test_bomb(client, consts):
@@ -251,10 +251,10 @@ def test_bomb(client, consts):
     api_tgt_ship = api_tgt_fit.set_ship(type_id=eve_tgt_ship_id)
     api_src_module.change_module(add_proj_item_ids=[api_tgt_ship.id])
     # Verification
-    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_tgt_fit_stats.cap_balance.one() == approx(-23.225806)
-    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_tgt_ship_stats.cap_balance.one() == approx(-23.225806)
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_tgt_fit_stats.cap_delta.one() == approx(-23.225806)
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_tgt_ship_stats.cap_delta.one() == approx(-23.225806)
 
 
 def test_src_kind(client, consts):
@@ -280,13 +280,13 @@ def test_src_kind(client, consts):
     api_src_module.change_module(add_proj_item_ids=[api_tgt_ship.id])
     # Verification
     api_options = [
-        StatsOptionCapBalance(),
-        StatsOptionCapBalance(src_kinds=StatCapSrcKinds(default=False, incoming_neuts=True)),
-        StatsOptionCapBalance(src_kinds=StatCapSrcKinds(default=True, incoming_neuts=False))]
-    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
-    assert api_tgt_fit_stats.cap_balance == [approx(-25.0), approx(-25.0), 0]
-    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
-    assert api_tgt_ship_stats.cap_balance == [approx(-25.0), approx(-25.0), 0]
+        StatsOptionCapDelta(),
+        StatsOptionCapDelta(src_kinds=StatCapSrcKinds(default=False, incoming_neuts=True)),
+        StatsOptionCapDelta(src_kinds=StatCapSrcKinds(default=True, incoming_neuts=False))]
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_delta=api_options))
+    assert api_tgt_fit_stats.cap_delta == [approx(-25.0), approx(-25.0), 0]
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_delta=api_options))
+    assert api_tgt_ship_stats.cap_delta == [approx(-25.0), approx(-25.0), 0]
 
 
 def test_time(client, consts):
@@ -322,40 +322,40 @@ def test_time(client, consts):
     api_tgt_ship = api_tgt_fit.set_ship(type_id=eve_ship_id)
     api_src_neut.change_module(add_proj_item_ids=[api_tgt_ship.id])
     api_src_nosf.change_module(add_proj_item_ids=[api_tgt_ship.id])
-    # Verification - for cap balance default is sim with no time (looped stats)
-    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_tgt_fit_stats.cap_balance.one() == approx(-46)
-    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_tgt_ship_stats.cap_balance.one() == approx(-46)
+    # Verification - for cap delta default is sim with no time (looped stats)
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_tgt_fit_stats.cap_delta.one() == approx(-46)
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_tgt_ship_stats.cap_delta.one() == approx(-46)
     # Burst stats - first cycle of each module
     api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.burst())]))
-    assert api_tgt_fit_stats.cap_balance.one() == approx(-46)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.burst())]))
+    assert api_tgt_fit_stats.cap_delta.one() == approx(-46)
     api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.burst())]))
-    assert api_tgt_ship_stats.cap_balance.one() == approx(-46)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.burst())]))
+    assert api_tgt_ship_stats.cap_delta.one() == approx(-46)
     # Sim without specified time - looped stats
     api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=None))]))
-    assert api_tgt_fit_stats.cap_balance.one() == approx(-46)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=None))]))
+    assert api_tgt_fit_stats.cap_delta.one() == approx(-46)
     api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=None))]))
-    assert api_tgt_ship_stats.cap_balance.one() == approx(-46)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=None))]))
+    assert api_tgt_ship_stats.cap_delta.one() == approx(-46)
     # Sim with time just after neut applied its deduction, and nosf did not (nosf cycle happens at
     # the end of its cycle)
     api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=1))]))
-    assert api_tgt_fit_stats.cap_balance.one() == approx(-600)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=1))]))
+    assert api_tgt_fit_stats.cap_delta.one() == approx(-600)
     api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=1))]))
-    assert api_tgt_ship_stats.cap_balance.one() == approx(-600)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=1))]))
+    assert api_tgt_ship_stats.cap_delta.one() == approx(-600)
     # Sim with time nosf applied its deduction as well
     api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=11))]))
-    assert api_tgt_fit_stats.cap_balance.one() == approx(-73.636364)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=11))]))
+    assert api_tgt_fit_stats.cap_delta.one() == approx(-73.636364)
     api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=11))]))
-    assert api_tgt_ship_stats.cap_balance.one() == approx(-73.636364)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=11))]))
+    assert api_tgt_ship_stats.cap_delta.one() == approx(-73.636364)
 
 
 def test_excluded_items(client, consts):
@@ -387,14 +387,14 @@ def test_excluded_items(client, consts):
     api_src_module2.change_module(add_proj_item_ids=[api_tgt_ship.id])
     # Verification
     api_options = [
-        StatsOptionCapBalance(),
-        StatsOptionCapBalance(excluded_item_ids=[api_src_module1.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_src_module2.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_src_module1.id, api_src_module2.id])]
-    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
-    assert api_tgt_fit_stats.cap_balance == [approx(-35), approx(-10), approx(-25), 0]
-    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
-    assert api_tgt_ship_stats.cap_balance == [approx(-35), approx(-10), approx(-25), 0]
+        StatsOptionCapDelta(),
+        StatsOptionCapDelta(excluded_item_ids=[api_src_module1.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_src_module2.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_src_module1.id, api_src_module2.id])]
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_delta=api_options))
+    assert api_tgt_fit_stats.cap_delta == [approx(-35), approx(-10), approx(-25), 0]
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_delta=api_options))
+    assert api_tgt_ship_stats.cap_delta == [approx(-35), approx(-10), approx(-25), 0]
 
 
 def test_effect_no_duration(client, consts):
@@ -416,10 +416,10 @@ def test_effect_no_duration(client, consts):
     api_tgt_ship = api_tgt_fit.set_ship(type_id=eve_ship_id)
     api_src_module.change_module(add_proj_item_ids=[api_tgt_ship.id])
     # Verification
-    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_tgt_fit_stats.cap_balance.one() == 0
-    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_tgt_ship_stats.cap_balance.one() == 0
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_tgt_fit_stats.cap_delta.one() == 0
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_tgt_ship_stats.cap_delta.one() == 0
 
 
 def test_attr_cycle_time_zero(client, consts):
@@ -444,7 +444,7 @@ def test_attr_cycle_time_zero(client, consts):
     api_tgt_ship = api_tgt_fit.set_ship(type_id=eve_ship_id)
     api_src_module.change_module(add_proj_item_ids=[api_tgt_ship.id])
     # Verification
-    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_tgt_fit_stats.cap_balance.one() == 0
-    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_tgt_ship_stats.cap_balance.one() == 0
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_tgt_fit_stats.cap_delta.one() == 0
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_tgt_ship_stats.cap_delta.one() == 0

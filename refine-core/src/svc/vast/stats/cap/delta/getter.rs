@@ -1,4 +1,4 @@
-use super::option::StatCapBlcSrcKindsInt;
+use super::option::StatCapDeltaSrcKindsInt;
 use crate::{
     PValue, UnitInterval, Value,
     stats::{StatCritOptions, StatTimeOptions},
@@ -23,27 +23,27 @@ use crate::{
 };
 
 impl Vast {
-    pub(in crate::svc) fn get_stat_item_cap_balance(
+    pub(in crate::svc) fn get_stat_item_cap_delta(
         &self,
         cseq_cache: &mut CseqCache,
         ctx: &SvcCtx,
         calc: &mut Calc,
         item_uid: UItemId,
-        src_kinds: StatCapBlcSrcKindsInt,
+        src_kinds: StatCapDeltaSrcKindsInt,
         time_options: StatTimeOptions,
         excluded_item_uids: &RSet<UItemId>,
     ) -> Result<Value, IntStatItemError<!>> {
         let ship = check_ship(ctx.u_data, item_uid)?;
         let fit_data = self.get_fit_data(ship.get_fit_uid());
-        let mut balance = Value::ZERO;
+        let mut delta = Value::ZERO;
         if let Some(regen_options) = src_kinds.regen {
-            balance += get_cap_regen(ctx, calc, item_uid, regen_options.cap_perc, excluded_item_uids);
+            delta += get_cap_regen(ctx, calc, item_uid, regen_options.cap_perc, excluded_item_uids);
         }
         if src_kinds.cap_injectors {
-            balance += get_cap_injects(cseq_cache, ctx, calc, time_options, fit_data, excluded_item_uids);
+            delta += get_cap_injects(cseq_cache, ctx, calc, time_options, fit_data, excluded_item_uids);
         }
         if let Some(nosfs_options) = src_kinds.nosfs {
-            balance += get_nosfs(
+            delta += get_nosfs(
                 cseq_cache,
                 ctx,
                 calc,
@@ -54,16 +54,16 @@ impl Vast {
             );
         }
         if src_kinds.consumers {
-            balance -= get_cap_consumed(cseq_cache, ctx, calc, time_options, fit_data, excluded_item_uids);
+            delta -= get_cap_consumed(cseq_cache, ctx, calc, time_options, fit_data, excluded_item_uids);
         }
         if src_kinds.incoming_transfers {
-            balance +=
+            delta +=
                 get_incoming_cap_transfers(cseq_cache, ctx, calc, time_options, item_uid, self, excluded_item_uids);
         }
         if src_kinds.incoming_neuts {
-            balance -= get_incoming_neuts(cseq_cache, ctx, calc, time_options, item_uid, self, excluded_item_uids);
+            delta -= get_incoming_neuts(cseq_cache, ctx, calc, time_options, item_uid, self, excluded_item_uids);
         }
-        Ok(balance)
+        Ok(delta)
     }
 }
 

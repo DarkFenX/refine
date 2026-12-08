@@ -26,7 +26,7 @@ impl AAttrId {
         // Resource use - validation
         Self::POWER,
         Self::CPU,
-        // Cap use on most items - validation (max cap use) & stats (cap balance/sim)
+        // Cap use on most items - validation (max cap use) & stats (cap delta/sim)
         Self::CAPACITOR_NEED,
         // Validation
         Self::ACTIVATION_BLOCKED,

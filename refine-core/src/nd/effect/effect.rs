@@ -62,7 +62,7 @@ pub(crate) struct NEffect {
     // Specs - cap
     pub(crate) cap_consume: Option<NEffectLocalOpcSpec<NEffectGeneralOutputGetter>> = None,
     pub(crate) neut: Option<NEffectNeut> = None,
-    /// Nosf spec is used only for purposes of cap balance/sim calcs
+    /// Nosf spec is used only for purposes of cap delta/sim calcs
     pub(crate) nosf: Option<NEffectProjOpcSpec<NEffectGeneralOutputGetter>> = None,
     pub(crate) outgoing_cap: Option<NEffectProjOpcSpec<NEffectGeneralOutputGetter>> = None,
     pub(crate) cap_inject: Option<NEffectLocalOpcSpec<NEffectGeneralOutputGetter>> = None,

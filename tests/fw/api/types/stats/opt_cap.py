@@ -9,7 +9,7 @@ if typing.TYPE_CHECKING:
 
 
 @dataclasses.dataclass(kw_only=True)
-class StatsOptionCapBalance:
+class StatsOptionCapDelta:
 
     src_kinds: StatCapSrcKinds | type[Absent] = Absent
     time: StatTime | type[Absent] = Absent

@@ -4,7 +4,7 @@ from fw.api import (
     ItemStatsOptions,
     StatCapNosfsOptions,
     StatCapSrcKinds,
-    StatsOptionCapBalance,
+    StatsOptionCapDelta,
     StatTime,
 )
 
@@ -30,17 +30,17 @@ def test_state(client, consts):
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_nosf = api_fit.add_module(type_id=eve_nosf_id, state=consts.ApiModuleState.active)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(12)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(12)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(12)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(12)
     # Action
     api_nosf.change_module(state=consts.ApiModuleState.online)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == 0
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == 0
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == 0
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == 0
 
 
 def test_override(client, consts):
@@ -68,17 +68,17 @@ def test_override(client, consts):
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_nosf = api_fit.add_module(type_id=eve_nosf1_id, state=consts.ApiModuleState.active)
     # Verification
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(21)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(21)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(21)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(21)
     # Action
     api_nosf.change_module(type_id=eve_nosf2_id)
-    # Verification - non-overridden nosfs also contribute to cap balance
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(12)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(12)
+    # Verification - non-overridden nosfs also contribute to cap delta
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(12)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(12)
 
 
 def test_src_kind(client, consts):
@@ -102,13 +102,13 @@ def test_src_kind(client, consts):
     api_fit.add_module(type_id=eve_nosf_id, state=consts.ApiModuleState.active)
     # Verification
     api_options = [
-        StatsOptionCapBalance(),
-        StatsOptionCapBalance(src_kinds=StatCapSrcKinds(default=False, nosfs=True)),
-        StatsOptionCapBalance(src_kinds=StatCapSrcKinds(default=True, nosfs=False))]
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
-    assert api_fit_stats.cap_balance == [approx(12), approx(12), 0]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
-    assert api_ship_stats.cap_balance == [approx(12), approx(12), 0]
+        StatsOptionCapDelta(),
+        StatsOptionCapDelta(src_kinds=StatCapSrcKinds(default=False, nosfs=True)),
+        StatsOptionCapDelta(src_kinds=StatCapSrcKinds(default=True, nosfs=False))]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=api_options))
+    assert api_fit_stats.cap_delta == [approx(12), approx(12), 0]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=api_options))
+    assert api_ship_stats.cap_delta == [approx(12), approx(12), 0]
 
 
 def test_projection_range_and_limit(client, consts):
@@ -151,29 +151,29 @@ def test_projection_range_and_limit(client, consts):
     api_src_kinds = StatCapSrcKinds(default=False, nosfs=StatCapNosfsOptions(projectee_item_id=api_tgt_ship.id))
     # Verification - gain limited by target ship cap amount
     api_src_fit_stats = api_src_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(src_kinds=api_src_kinds)]))
-    assert api_src_fit_stats.cap_balance.one() == approx(10)
+        cap_delta=[StatsOptionCapDelta(src_kinds=api_src_kinds)]))
+    assert api_src_fit_stats.cap_delta.one() == approx(10)
     api_src_ship_stats = api_src_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(src_kinds=api_src_kinds)]))
-    assert api_src_ship_stats.cap_balance.one() == approx(10)
+        cap_delta=[StatsOptionCapDelta(src_kinds=api_src_kinds)]))
+    assert api_src_ship_stats.cap_delta.one() == approx(10)
     # Action
     api_tgt_ship.change_ship(coordinates=(0, 30520, 0))
     # Verification - gain limited by range
     api_src_fit_stats = api_src_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(src_kinds=api_src_kinds)]))
-    assert api_src_fit_stats.cap_balance.one() == approx(6)
+        cap_delta=[StatsOptionCapDelta(src_kinds=api_src_kinds)]))
+    assert api_src_fit_stats.cap_delta.one() == approx(6)
     api_src_ship_stats = api_src_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(src_kinds=api_src_kinds)]))
-    assert api_src_ship_stats.cap_balance.one() == approx(6)
+        cap_delta=[StatsOptionCapDelta(src_kinds=api_src_kinds)]))
+    assert api_src_ship_stats.cap_delta.one() == approx(6)
     # Action
     api_src_ship.change_ship(type_id=eve_src_ship2_id)
     # Verification - gain limited by nosf carrier ship cap amount
     api_src_fit_stats = api_src_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(src_kinds=api_src_kinds)]))
-    assert api_src_fit_stats.cap_balance.one() == approx(5)
+        cap_delta=[StatsOptionCapDelta(src_kinds=api_src_kinds)]))
+    assert api_src_fit_stats.cap_delta.one() == approx(5)
     api_src_ship_stats = api_src_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(src_kinds=api_src_kinds)]))
-    assert api_src_ship_stats.cap_balance.one() == approx(5)
+        cap_delta=[StatsOptionCapDelta(src_kinds=api_src_kinds)]))
+    assert api_src_ship_stats.cap_delta.one() == approx(5)
 
 
 def test_projection_resist_and_limit(client, consts):
@@ -211,29 +211,29 @@ def test_projection_resist_and_limit(client, consts):
     api_src_kinds = StatCapSrcKinds(default=False, nosfs=StatCapNosfsOptions(projectee_item_id=api_tgt_ship.id))
     # Verification - gain limited by target ship cap amount
     api_src_fit_stats = api_src_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(src_kinds=api_src_kinds)]))
-    assert api_src_fit_stats.cap_balance.one() == approx(10)
+        cap_delta=[StatsOptionCapDelta(src_kinds=api_src_kinds)]))
+    assert api_src_fit_stats.cap_delta.one() == approx(10)
     api_src_ship_stats = api_src_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(src_kinds=api_src_kinds)]))
-    assert api_src_ship_stats.cap_balance.one() == approx(10)
+        cap_delta=[StatsOptionCapDelta(src_kinds=api_src_kinds)]))
+    assert api_src_ship_stats.cap_delta.one() == approx(10)
     # Action
     api_tgt_ship.change_ship(type_id=eve_tgt_ship2_id)
     # Verification - gain limited by resisted nosf amount
     api_src_fit_stats = api_src_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(src_kinds=api_src_kinds)]))
-    assert api_src_fit_stats.cap_balance.one() == approx(4.8)
+        cap_delta=[StatsOptionCapDelta(src_kinds=api_src_kinds)]))
+    assert api_src_fit_stats.cap_delta.one() == approx(4.8)
     api_src_ship_stats = api_src_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(src_kinds=api_src_kinds)]))
-    assert api_src_ship_stats.cap_balance.one() == approx(4.8)
+        cap_delta=[StatsOptionCapDelta(src_kinds=api_src_kinds)]))
+    assert api_src_ship_stats.cap_delta.one() == approx(4.8)
     # Action
     api_src_ship.change_ship(type_id=eve_src_ship2_id)
     # Verification - gain limited by nosf carrier ship cap amount
     api_src_fit_stats = api_src_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(src_kinds=api_src_kinds)]))
-    assert api_src_fit_stats.cap_balance.one() == approx(3)
+        cap_delta=[StatsOptionCapDelta(src_kinds=api_src_kinds)]))
+    assert api_src_fit_stats.cap_delta.one() == approx(3)
     api_src_ship_stats = api_src_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(src_kinds=api_src_kinds)]))
-    assert api_src_ship_stats.cap_balance.one() == approx(3)
+        cap_delta=[StatsOptionCapDelta(src_kinds=api_src_kinds)]))
+    assert api_src_ship_stats.cap_delta.one() == approx(3)
 
 
 def test_time(client, consts):
@@ -256,39 +256,39 @@ def test_time(client, consts):
     api_fit = api_sol.create_fit()
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_nosf_id, state=consts.ApiModuleState.active)
-    # Verification - for cap balance default is sim with no time (looped stats)
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=True))
-    assert api_fit_stats.cap_balance.one() == approx(12)
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=True))
-    assert api_ship_stats.cap_balance.one() == approx(12)
+    # Verification - for cap delta default is sim with no time (looped stats)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=True))
+    assert api_fit_stats.cap_delta.one() == approx(12)
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=True))
+    assert api_ship_stats.cap_delta.one() == approx(12)
     # Burst stats - first cycle of the module
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.burst())]))
-    assert api_fit_stats.cap_balance.one() == approx(12)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.burst())]))
+    assert api_fit_stats.cap_delta.one() == approx(12)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.burst())]))
-    assert api_ship_stats.cap_balance.one() == approx(12)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.burst())]))
+    assert api_ship_stats.cap_delta.one() == approx(12)
     # Sim without specified time - looped stats
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=None))]))
-    assert api_fit_stats.cap_balance.one() == approx(12)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=None))]))
+    assert api_fit_stats.cap_delta.one() == approx(12)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=None))]))
-    assert api_ship_stats.cap_balance.one() == approx(12)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=None))]))
+    assert api_ship_stats.cap_delta.one() == approx(12)
     # Sim with time at the end of nosf first cycle
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=9))]))
-    assert api_fit_stats.cap_balance.one() == 0
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=9))]))
+    assert api_fit_stats.cap_delta.one() == 0
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=9))]))
-    assert api_ship_stats.cap_balance.one() == 0
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=9))]))
+    assert api_ship_stats.cap_delta.one() == 0
     # Sim with time just after first cycle was completed
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=11))]))
-    assert api_fit_stats.cap_balance.one() == approx(10.909091)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=11))]))
+    assert api_fit_stats.cap_delta.one() == approx(10.909091)
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[StatsOptionCapBalance(time=StatTime.sim(time=11))]))
-    assert api_ship_stats.cap_balance.one() == approx(10.909091)
+        cap_delta=[StatsOptionCapDelta(time=StatTime.sim(time=11))]))
+    assert api_ship_stats.cap_delta.one() == approx(10.909091)
 
 
 def test_excluded_items(client, consts):
@@ -318,14 +318,14 @@ def test_excluded_items(client, consts):
     api_nosf2 = api_fit.add_module(type_id=eve_nosf2_id, state=consts.ApiModuleState.active)
     # Verification
     api_options = [
-        StatsOptionCapBalance(),
-        StatsOptionCapBalance(excluded_item_ids=[api_nosf1.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_nosf2.id]),
-        StatsOptionCapBalance(excluded_item_ids=[api_nosf1.id, api_nosf2.id])]
-    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_balance=api_options))
-    assert api_fit_stats.cap_balance == [approx(15), approx(3), approx(12), 0]
-    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_balance=api_options))
-    assert api_ship_stats.cap_balance == [approx(15), approx(3), approx(12), 0]
+        StatsOptionCapDelta(),
+        StatsOptionCapDelta(excluded_item_ids=[api_nosf1.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_nosf2.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_nosf1.id, api_nosf2.id])]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=api_options))
+    assert api_fit_stats.cap_delta == [approx(15), approx(3), approx(12), 0]
+    api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=api_options))
+    assert api_ship_stats.cap_delta == [approx(15), approx(3), approx(12), 0]
 
 
 def test_incorrect_projectee(client, consts):
@@ -357,23 +357,23 @@ def test_incorrect_projectee(client, consts):
     api_tmp.remove()
     # Verification - specifying incorrect projectee item IDs should fail only that specific option,
     # not whole stat batch
-    api_src_fit_stats = api_src_fit.get_stats(options=FitStatsOptions(cap_balance=[
-        StatsOptionCapBalance(src_kinds=StatCapSrcKinds(
+    api_src_fit_stats = api_src_fit.get_stats(options=FitStatsOptions(cap_delta=[
+        StatsOptionCapDelta(src_kinds=StatCapSrcKinds(
             default=False, nosfs=StatCapNosfsOptions(projectee_item_id=api_tmp.id))),
-        StatsOptionCapBalance(src_kinds=StatCapSrcKinds(
+        StatsOptionCapDelta(src_kinds=StatCapSrcKinds(
             default=False, nosfs=StatCapNosfsOptions(projectee_item_id=api_src_nosf.id))),
-        StatsOptionCapBalance(src_kinds=StatCapSrcKinds(
+        StatsOptionCapDelta(src_kinds=StatCapSrcKinds(
             default=False, nosfs=StatCapNosfsOptions(projectee_item_id=api_tgt_ship.id)))]))
-    assert api_src_fit_stats.cap_balance == [None, None, approx(10)]
+    assert api_src_fit_stats.cap_delta == [None, None, approx(10)]
     api_src_ship_stats = api_src_ship.get_stats(options=ItemStatsOptions(
-        cap_balance=[
-            StatsOptionCapBalance(src_kinds=StatCapSrcKinds(
+        cap_delta=[
+            StatsOptionCapDelta(src_kinds=StatCapSrcKinds(
                 default=False, nosfs=StatCapNosfsOptions(projectee_item_id=api_tmp.id))),
-            StatsOptionCapBalance(src_kinds=StatCapSrcKinds(
+            StatsOptionCapDelta(src_kinds=StatCapSrcKinds(
                 default=False, nosfs=StatCapNosfsOptions(projectee_item_id=api_src_nosf.id))),
-            StatsOptionCapBalance(src_kinds=StatCapSrcKinds(
+            StatsOptionCapDelta(src_kinds=StatCapSrcKinds(
                 default=False, nosfs=StatCapNosfsOptions(projectee_item_id=api_tgt_ship.id)))]))
-    assert api_src_ship_stats.cap_balance == [None, None, approx(10)]
+    assert api_src_ship_stats.cap_delta == [None, None, approx(10)]
 
 
 def test_incorrect_projectee_backref_sol(client, consts):
@@ -404,26 +404,26 @@ def test_incorrect_projectee_backref_sol(client, consts):
         api_sol_batch.add_module(fit_id=api_src_fit.id, type_id=eve_src_nosf_id, state=consts.ApiModuleState.active)
         api_src_fit_stats = api_sol_batch.get_fit_stats(
             fit_id=api_src_fit.id,
-            fit_options=FitStatsOptions(cap_balance=[
-                StatsOptionCapBalance(src_kinds=StatCapSrcKinds(
+            fit_options=FitStatsOptions(cap_delta=[
+                StatsOptionCapDelta(src_kinds=StatCapSrcKinds(
                     default=False, nosfs=StatCapNosfsOptions(projectee_item_id='#0'))),
-                StatsOptionCapBalance(src_kinds=StatCapSrcKinds(
+                StatsOptionCapDelta(src_kinds=StatCapSrcKinds(
                     default=False, nosfs=StatCapNosfsOptions(projectee_item_id='#10'))),
-                StatsOptionCapBalance(src_kinds=StatCapSrcKinds(
+                StatsOptionCapDelta(src_kinds=StatCapSrcKinds(
                     default=False, nosfs=StatCapNosfsOptions(projectee_item_id=api_tgt_ship.id)))]))
         api_src_ship_stats = api_sol_batch.get_item_stats(
             item_id=api_src_ship.id,
-            item_options=ItemStatsOptions(cap_balance=[
-                StatsOptionCapBalance(src_kinds=StatCapSrcKinds(
+            item_options=ItemStatsOptions(cap_delta=[
+                StatsOptionCapDelta(src_kinds=StatCapSrcKinds(
                     default=False, nosfs=StatCapNosfsOptions(projectee_item_id='#0'))),
-                StatsOptionCapBalance(src_kinds=StatCapSrcKinds(
+                StatsOptionCapDelta(src_kinds=StatCapSrcKinds(
                     default=False, nosfs=StatCapNosfsOptions(projectee_item_id='#10'))),
-                StatsOptionCapBalance(src_kinds=StatCapSrcKinds(
+                StatsOptionCapDelta(src_kinds=StatCapSrcKinds(
                     default=False, nosfs=StatCapNosfsOptions(projectee_item_id=api_tgt_ship.id)))]))
     # Verification - specifying incorrect projectee item backref should fail only that specific
     # option, not whole stat batch or even request
-    assert api_src_fit_stats.fit.cap_balance == [None, None, approx(10)]
-    assert api_src_ship_stats.item.cap_balance == [None, None, approx(10)]
+    assert api_src_fit_stats.fit.cap_delta == [None, None, approx(10)]
+    assert api_src_ship_stats.item.cap_delta == [None, None, approx(10)]
 
 
 def test_incorrect_projectee_backref_fit(client, consts):
@@ -453,23 +453,23 @@ def test_incorrect_projectee_backref_fit(client, consts):
         api_fit_batch.add_module(type_id=eve_src_nosf_id, state=consts.ApiModuleState.active)
         api_tgt_drone = api_fit_batch.add_drone(type_id=eve_tgt_drone_id)
         api_fit_stats = api_fit_batch.get_fit_stats(
-            fit_options=FitStatsOptions(cap_balance=[
-                StatsOptionCapBalance(src_kinds=StatCapSrcKinds(
+            fit_options=FitStatsOptions(cap_delta=[
+                StatsOptionCapDelta(src_kinds=StatCapSrcKinds(
                     default=False, nosfs=StatCapNosfsOptions(projectee_item_id='#0'))),
-                StatsOptionCapBalance(src_kinds=StatCapSrcKinds(
+                StatsOptionCapDelta(src_kinds=StatCapSrcKinds(
                     default=False, nosfs=StatCapNosfsOptions(projectee_item_id='#10'))),
-                StatsOptionCapBalance(src_kinds=StatCapSrcKinds(
+                StatsOptionCapDelta(src_kinds=StatCapSrcKinds(
                     default=False, nosfs=StatCapNosfsOptions(projectee_item_id=api_tgt_drone.id)))]))
         api_src_ship_stats = api_fit_batch.get_item_stats(
             item_id=api_src_ship.id,
-            item_options=ItemStatsOptions(cap_balance=[
-                StatsOptionCapBalance(src_kinds=StatCapSrcKinds(
+            item_options=ItemStatsOptions(cap_delta=[
+                StatsOptionCapDelta(src_kinds=StatCapSrcKinds(
                     default=False, nosfs=StatCapNosfsOptions(projectee_item_id='#0'))),
-                StatsOptionCapBalance(src_kinds=StatCapSrcKinds(
+                StatsOptionCapDelta(src_kinds=StatCapSrcKinds(
                     default=False, nosfs=StatCapNosfsOptions(projectee_item_id='#10'))),
-                StatsOptionCapBalance(src_kinds=StatCapSrcKinds(
+                StatsOptionCapDelta(src_kinds=StatCapSrcKinds(
                     default=False, nosfs=StatCapNosfsOptions(projectee_item_id=api_tgt_drone.id)))]))
     # Verification - specifying incorrect projectee item backref should fail only that specific
     # option, not whole stat batch or even request
-    assert api_fit_stats.fit.cap_balance == [None, None, approx(10)]
-    assert api_src_ship_stats.item.cap_balance == [None, None, approx(10)]
+    assert api_fit_stats.fit.cap_delta == [None, None, approx(10)]
+    assert api_src_ship_stats.item.cap_delta == [None, None, approx(10)]

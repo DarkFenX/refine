@@ -2,9 +2,10 @@ use crate::{
     CmdResps, FitId, FitIdBr, ItemId, ItemIdBr,
     misc::BrResolveInfallible,
     stats::{
-        StatOptionCapBlcGen, StatOptionCapSimGen, StatOptionEhp, StatOptionErps, StatOptionExt, StatOptionIncomingJam,
-        StatOptionInt, StatOptionItemDmgGen, StatOptionItemMining, StatOptionItemOutCpsGen, StatOptionItemOutNpsGen,
-        StatOptionItemOutRpsGen, StatOptionJumpGen, StatOptionMass, StatOptionRps, item::ItemStatsOptionsResolved,
+        StatOptionCapDeltaGen, StatOptionCapSimGen, StatOptionEhp, StatOptionErps, StatOptionExt,
+        StatOptionIncomingJam, StatOptionInt, StatOptionItemDmgGen, StatOptionItemMining, StatOptionItemOutCpsGen,
+        StatOptionItemOutNpsGen, StatOptionItemOutRpsGen, StatOptionJumpGen, StatOptionMass, StatOptionRps,
+        item::ItemStatsOptionsResolved,
     },
 };
 
@@ -48,7 +49,7 @@ enum ItemStatOption<F, I> {
     BreachResist(bool),
     // Cap
     CapAmount(bool),
-    CapBalance(StatOptionInt<StatOptionCapBlcGen<I>>),
+    CapDelta(StatOptionInt<StatOptionCapDeltaGen<I>>),
     CapSim(StatOptionInt<StatOptionCapSimGen<I>>),
     NeutResist(bool),
     // Sensors
@@ -158,8 +159,8 @@ impl<F, I> ItemStatsOptionsGen<F, I> {
         self.overrides.push(ItemStatOption::CapAmount(enabled));
         self
     }
-    pub fn with_cap_balance(mut self, option: StatOptionExt<StatOptionCapBlcGen<I>>) -> Self {
-        self.overrides.push(ItemStatOption::CapBalance(option.into_internal()));
+    pub fn with_cap_delta(mut self, option: StatOptionExt<StatOptionCapDeltaGen<I>>) -> Self {
+        self.overrides.push(ItemStatOption::CapDelta(option.into_internal()));
         self
     }
     pub fn with_cap_sim(mut self, option: StatOptionExt<StatOptionCapSimGen<I>>) -> Self {
@@ -293,7 +294,7 @@ impl BrResolveInfallible for ItemStatsOptionsBr {
                 ItemStatOption::BreachResist(option) => ItemStatOption::BreachResist(option),
                 // Cap
                 ItemStatOption::CapAmount(option) => ItemStatOption::CapAmount(option),
-                ItemStatOption::CapBalance(option) => ItemStatOption::CapBalance(option.br_resolve_stored(resps)),
+                ItemStatOption::CapDelta(option) => ItemStatOption::CapDelta(option.br_resolve_stored(resps)),
                 ItemStatOption::CapSim(option) => ItemStatOption::CapSim(option.br_resolve_stored(resps)),
                 ItemStatOption::NeutResist(option) => ItemStatOption::NeutResist(option),
                 // Sensors
@@ -359,7 +360,7 @@ impl ItemStatsOptions {
                 ItemStatOption::BreachResist(option) => resolved.breach_resist = option,
                 // Cap
                 ItemStatOption::CapAmount(option) => resolved.cap_amount = option,
-                ItemStatOption::CapBalance(option) => resolved.cap_balance = option.into_resolved(),
+                ItemStatOption::CapDelta(option) => resolved.cap_delta = option.into_resolved(),
                 ItemStatOption::CapSim(option) => resolved.cap_sim = option.into_resolved(),
                 ItemStatOption::NeutResist(option) => resolved.neut_resist = option,
                 // Sensors
@@ -449,7 +450,7 @@ mod custom_serde {
         BreachResist,
         // Cap
         CapAmount,
-        CapBalance,
+        CapDelta,
         CapSim,
         NeutResist,
         // Sensors
@@ -555,8 +556,8 @@ mod custom_serde {
                     Key::CapAmount => {
                         overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::CapAmount));
                     }
-                    Key::CapBalance => {
-                        overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::CapBalance));
+                    Key::CapDelta => {
+                        overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::CapDelta));
                     }
                     Key::CapSim => {
                         overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::CapSim));

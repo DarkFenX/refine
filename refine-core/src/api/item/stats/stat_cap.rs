@@ -1,10 +1,10 @@
 use crate::{
     ItemId, OptionalReload, PValue, UnitInterval, Value,
     stats::{
-        ItemStats, StatCapBlcSrcKinds, StatCapSim, StatCapSimStagger, StatTimeOptions,
+        ItemStats, StatCapDeltaSrcKinds, StatCapSim, StatCapSimStagger, StatTimeOptions,
         err::{StatItemAppliedError, StatItemError},
     },
-    svc::vast::{StatCapBlcSrcKindsInt, StatCapSimStaggerInt},
+    svc::vast::{StatCapDeltaSrcKindsInt, StatCapSimStaggerInt},
     util::RSet,
 };
 
@@ -19,17 +19,17 @@ impl<'sol> ItemStats<'sol> {
             .get_stat_item_cap_amount(&sol.u_data, item_uid)
             .map_err(|e| StatItemError::from_svc_err(e, &sol.u_data.items))
     }
-    /// Excluded items do not contribute to the balance directly. Indirect contributions are not
+    /// Excluded items do not contribute to the delta directly. Indirect contributions are not
     /// covered by this.
-    pub fn get_stat_cap_balance(
+    pub fn get_stat_cap_delta(
         &mut self,
-        src_kinds: StatCapBlcSrcKinds,
+        src_kinds: StatCapDeltaSrcKinds,
         time_options: StatTimeOptions,
         excluded_item_ids: &[ItemId],
     ) -> Result<Value, StatItemAppliedError<!>> {
         let item_uid = self.uid;
         let sol = &mut *self.sol;
-        let src_kinds = StatCapBlcSrcKindsInt::from_pub(&src_kinds, &sol.u_data)?;
+        let src_kinds = StatCapDeltaSrcKindsInt::from_pub(&src_kinds, &sol.u_data)?;
         // Not collected, to allocate the set once
         let mut excluded_item_uids = RSet::with_capacity(excluded_item_ids.len());
         excluded_item_uids.extend(
@@ -38,7 +38,7 @@ impl<'sol> ItemStats<'sol> {
                 .filter_map(|item_id| sol.u_data.items.int_id_by_ext_id(item_id)),
         );
         sol.svc
-            .get_stat_item_cap_balance(
+            .get_stat_item_cap_delta(
                 &mut sol.reuse.cseq_cache,
                 &sol.u_data,
                 item_uid,
