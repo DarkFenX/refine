@@ -4,8 +4,8 @@ use crate::{DpsProfile, Fit, sol::SolCore, ud::UFitId};
 // Public
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl<'sol> Fit<'sol> {
-    pub fn get_rah_incoming_dps(&self) -> Option<DpsProfile> {
-        self.sol.internal_get_fit_rah_incoming_dps(self.uid)
+    pub fn get_reactive_incoming_dps(&self) -> Option<DpsProfile> {
+        self.sol.internal_get_fit_reactive_incoming_dps(self.uid)
     }
 }
 
@@ -13,7 +13,7 @@ impl<'sol> Fit<'sol> {
 // Private
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl SolCore {
-    pub(in crate::api) fn internal_get_fit_rah_incoming_dps(&self, fit_uid: UFitId) -> Option<DpsProfile> {
-        self.u_data.fits.get(fit_uid).rah_incoming_dps
+    pub(in crate::api) fn internal_get_fit_reactive_incoming_dps(&self, fit_uid: UFitId) -> Option<DpsProfile> {
+        self.u_data.fits.get(fit_uid).reactive_incoming_dps
     }
 }

@@ -14,13 +14,13 @@ class BaseCtlFitCmd(BaseCommand):
 
     fleet_id: str | type[Absent] | None
     sec_status: float | type[Absent]
-    rah_incoming_dps: DpsProfileAlias | type[Absent] | None
+    reactive_incoming_dps: DpsProfileAlias | type[Absent] | None
 
     def serialize(self) -> dict:
         body = super().serialize()
         conditional_insert(container=body, path=['fleet_id'], value=self.fleet_id)
         conditional_insert(container=body, path=['sec_status'], value=self.sec_status)
-        conditional_insert(container=body, path=['rah_incoming_dps'], value=self.rah_incoming_dps)
+        conditional_insert(container=body, path=['reactive_incoming_dps'], value=self.reactive_incoming_dps)
         return body
 
 

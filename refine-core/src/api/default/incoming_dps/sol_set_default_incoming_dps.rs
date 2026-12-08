@@ -28,8 +28,8 @@ impl SolCore {
         }
         // Update services
         for (fit_uid, fit) in self.u_data.fits.iter() {
-            if fit.rah_incoming_dps.is_none() {
-                self.svc.notify_fit_rah_dps_profile_changed(&self.u_data, fit_uid);
+            if fit.reactive_incoming_dps.is_none() {
+                self.svc.notify_fit_reactive_dps_profile_changed(&self.u_data, fit_uid);
             }
         }
     }

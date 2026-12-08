@@ -1,5 +1,5 @@
 from fw import approx
-from tests.features.reactive_armor_hardener import make_eve_rah, make_eve_ship, setup_rah_basics
+from tests.features.reactive_hardener.armor import make_eve_rah, make_eve_ship, setup_rah_basics
 
 
 def test_rah_to_rah(client, consts):
@@ -23,7 +23,7 @@ def test_rah_to_rah(client, consts):
     eve_implant_id = client.mk_eve_item(attrs={eve_implant_attr_id: -10}, eff_ids=[eve_implant_effect_id])
     client.create_sources()
     api_sol = client.create_sol()
-    api_fit = api_sol.create_fit(rah_incoming_dps=(1, 1, 0, 0))
+    api_fit = api_sol.create_fit(reactive_incoming_dps=(1, 1, 0, 0))
     api_fit.add_implant(type_id=eve_implant_id)
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_rah = api_fit.add_module(type_id=eve_rah_id, state=consts.ApiModuleState.active)
@@ -39,7 +39,7 @@ def test_rah_to_rah(client, consts):
     assert api_ship.attrs[eve_basic_info.res_kin_attr_id].modified == approx(0.75)
     assert api_ship.attrs[eve_basic_info.res_expl_attr_id].modified == approx(0.9)
     # Action
-    api_fit.change(rah_incoming_dps=(0, 0, 1, 1))
+    api_fit.change(reactive_incoming_dps=(0, 0, 1, 1))
     # Verification
     api_rah.update()
     assert api_rah.attrs[eve_basic_info.res_em_attr_id].modified == approx(1)
@@ -78,7 +78,7 @@ def test_rah_to_rah_no_dmg(client, consts):
     eve_implant_id = client.mk_eve_item(attrs={eve_implant_attr_id: -10}, eff_ids=[eve_implant_effect_id])
     client.create_sources()
     api_sol = client.create_sol()
-    api_fit = api_sol.create_fit(rah_incoming_dps=(0, 0, 0, 0))
+    api_fit = api_sol.create_fit(reactive_incoming_dps=(0, 0, 0, 0))
     api_implant = api_fit.add_implant(type_id=eve_implant_id)
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_rah = api_fit.add_module(type_id=eve_rah_id, state=consts.ApiModuleState.active)
@@ -99,7 +99,7 @@ def test_rah_to_rah_no_dmg(client, consts):
     assert api_ship.attrs[eve_basic_info.res_kin_attr_id].modified == approx(0.57375)
     assert api_ship.attrs[eve_basic_info.res_expl_attr_id].modified == approx(0.6885)
     # Action
-    api_fit.change(rah_incoming_dps=(1, 1, 0, 0))
+    api_fit.change(reactive_incoming_dps=(1, 1, 0, 0))
     # Verification
     api_rah.update()
     assert api_rah.attrs[eve_basic_info.res_em_attr_id].modified == approx(0.53)
@@ -112,7 +112,7 @@ def test_rah_to_rah_no_dmg(client, consts):
     assert api_ship.attrs[eve_basic_info.res_kin_attr_id].modified == approx(0.75)
     assert api_ship.attrs[eve_basic_info.res_expl_attr_id].modified == approx(0.9)
     # Action
-    api_fit.change(rah_incoming_dps=(0, 0, 0, 0, (0, 0)))
+    api_fit.change(reactive_incoming_dps=(0, 0, 0, 0, (0, 0)))
     # Verification - same as 0 case before, but with breacher info
     api_rah.update()
     assert api_rah.attrs[eve_basic_info.res_em_attr_id].base == approx(0.85000000001, accuracy=11)
@@ -188,7 +188,7 @@ def test_rah_to_default(client, consts):
     eve_ship_id = make_eve_ship(client=client, basic_info=eve_basic_info, resos=(0.5, 0.65, 0.75, 0.9))
     client.create_sources()
     api_sol = client.create_sol(default_incoming_dps=(0, 0, 1, 1))
-    api_fit = api_sol.create_fit(rah_incoming_dps=(1, 1, 0, 0))
+    api_fit = api_sol.create_fit(reactive_incoming_dps=(1, 1, 0, 0))
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_rah = api_fit.add_module(type_id=eve_rah_id, state=consts.ApiModuleState.active)
     # Verification
@@ -203,7 +203,7 @@ def test_rah_to_default(client, consts):
     assert api_ship.attrs[eve_basic_info.res_kin_attr_id].modified == approx(0.75)
     assert api_ship.attrs[eve_basic_info.res_expl_attr_id].modified == approx(0.9)
     # Action
-    api_fit.change(rah_incoming_dps=None)
+    api_fit.change(reactive_incoming_dps=None)
     # Verification
     api_rah.update()
     assert api_rah.attrs[eve_basic_info.res_em_attr_id].modified == approx(1)
@@ -238,7 +238,7 @@ def test_default_to_rah(client, consts):
     assert api_ship.attrs[eve_basic_info.res_kin_attr_id].modified == approx(0.75)
     assert api_ship.attrs[eve_basic_info.res_expl_attr_id].modified == approx(0.9)
     # Action
-    api_fit.change(rah_incoming_dps=(0, 0, 1, 1))
+    api_fit.change(reactive_incoming_dps=(0, 0, 1, 1))
     # Verification
     api_rah.update()
     assert api_rah.attrs[eve_basic_info.res_em_attr_id].modified == approx(1)

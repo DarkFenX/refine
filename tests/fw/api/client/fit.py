@@ -102,7 +102,7 @@ class ApiClientFit(ApiClientBase):
             sol_id: str,
             fleet_id: str | type[Absent],
             sec_status: float | type[Absent],
-            rah_incoming_dps: DpsProfileAlias | type[Absent],
+            reactive_incoming_dps: DpsProfileAlias | type[Absent],
             fit_info_mode: ApiFitInfoMode | type[Absent],
             item_info_mode: ApiItemInfoMode | type[Absent],
     ) -> Request:
@@ -110,7 +110,7 @@ class ApiClientFit(ApiClientBase):
         body = FitCtlFitAddCmd(
             fleet_id=fleet_id,
             sec_status=sec_status,
-            rah_incoming_dps=rah_incoming_dps).serialize()
+            reactive_incoming_dps=reactive_incoming_dps).serialize()
         # Params
         params = {}
         conditional_insert(container=params, path=['fit'], value=fit_info_mode)

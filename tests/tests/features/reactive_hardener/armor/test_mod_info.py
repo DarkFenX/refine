@@ -1,5 +1,5 @@
 from fw import approx
-from tests.features.reactive_armor_hardener import make_eve_rah, make_eve_ship, setup_rah_basics
+from tests.features.reactive_hardener.armor import make_eve_rah, make_eve_ship, setup_rah_basics
 
 
 def test_normal(client, consts):
@@ -26,7 +26,7 @@ def test_normal(client, consts):
         eff_ids=[eve_implant_effect_id])
     client.create_sources()
     api_sol = client.create_sol()
-    api_fit = api_sol.create_fit(rah_incoming_dps=(1, 1, 1, 1))
+    api_fit = api_sol.create_fit(reactive_incoming_dps=(1, 1, 1, 1))
     api_implant = api_fit.add_implant(type_id=eve_implant_id)
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_rah = api_fit.add_module(type_id=eve_rah_id, state=consts.ApiModuleState.active)
@@ -137,7 +137,7 @@ def test_incoming(client, consts):
     eve_implant_id = client.mk_eve_item(attrs={eve_implant_attr_id: -10}, eff_ids=[eve_implant_effect_id])
     client.create_sources()
     api_sol = client.create_sol()
-    api_fit = api_sol.create_fit(rah_incoming_dps=(1, 1, 1, 1))
+    api_fit = api_sol.create_fit(reactive_incoming_dps=(1, 1, 1, 1))
     api_implant = api_fit.add_implant(type_id=eve_implant_id)
     api_fit.set_ship(type_id=eve_ship_id)
     api_rah = api_fit.add_module(type_id=eve_rah_id, state=consts.ApiModuleState.active)
@@ -204,7 +204,7 @@ def test_outgoing_insignificance(client, consts):
         eff_ids=[eve_implant_effect_id])
     client.create_sources()
     api_sol = client.create_sol()
-    api_fit = api_sol.create_fit(rah_incoming_dps=(0, 1, 0, 0))
+    api_fit = api_sol.create_fit(reactive_incoming_dps=(0, 1, 0, 0))
     api_fit.add_implant(type_id=eve_implant_id)
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_rah = api_fit.add_module(type_id=eve_rah_id, state=consts.ApiModuleState.active)

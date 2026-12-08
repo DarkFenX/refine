@@ -50,7 +50,7 @@ pub struct FitInfoFull {
     pub fw_effects: Vec<FwEffectInfo>,
     pub sec_status: FitSecStatus,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    pub rah_incoming_dps: Option<DpsProfile>,
+    pub reactive_incoming_dps: Option<DpsProfile>,
 }
 
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
@@ -138,7 +138,7 @@ impl FitInfo {
                         })
                         .collect(),
                     sec_status: core_fit.get_sec_status(),
-                    rah_incoming_dps: core_fit.get_rah_incoming_dps(),
+                    reactive_incoming_dps: core_fit.get_reactive_incoming_dps(),
                 }),
             },
         }

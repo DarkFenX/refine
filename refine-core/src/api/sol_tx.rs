@@ -98,9 +98,9 @@ impl SolCore {
             UndoStep::FitAdded(fit_uid) => self.internal_remove_fit(fit_uid),
             UndoStep::FitRemoved(fit_uid) => self.internal_reattach_fit(fit_uid),
             UndoStep::FitFleet(fit_uid, fleet_uid) => self.internal_set_fit_fleet(fit_uid, fleet_uid),
-            UndoStep::FitRahIncomingDps(fit_uid) => {
+            UndoStep::FitReactiveIncomingDps(fit_uid) => {
                 let dps_profile = self.undo.pop_dps_profile();
-                self.internal_set_fit_rah_incoming_dps(fit_uid, dps_profile);
+                self.internal_set_fit_reactive_incoming_dps(fit_uid, dps_profile);
             }
             UndoStep::FitSecStatus(fit_uid, sec_status) => self.internal_set_fit_sec_status(fit_uid, sec_status),
             // Item - general

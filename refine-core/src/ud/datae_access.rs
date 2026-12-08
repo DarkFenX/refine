@@ -46,12 +46,12 @@ impl UData {
 // Multi-tiered data fetchers (with priorities override > on-item/on-fit > on-sol)
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl UData {
-    pub(crate) fn get_fit_uid_rah_incoming_dps_resolved(&self, fit_uid: UFitId) -> DpsProfile {
+    pub(crate) fn get_fit_uid_reactive_incoming_dps_resolved(&self, fit_uid: UFitId) -> DpsProfile {
         let fit = self.fits.get(fit_uid);
-        self.get_fit_rah_incoming_dps_resolved(fit)
+        self.get_fit_reactive_incoming_dps_resolved(fit)
     }
-    pub(crate) fn get_fit_rah_incoming_dps_resolved(&self, fit: &UFit) -> DpsProfile {
-        match fit.rah_incoming_dps {
+    pub(crate) fn get_fit_reactive_incoming_dps_resolved(&self, fit: &UFit) -> DpsProfile {
+        match fit.reactive_incoming_dps {
             Some(dps_profile) => dps_profile,
             None => self.default_incoming_dps,
         }

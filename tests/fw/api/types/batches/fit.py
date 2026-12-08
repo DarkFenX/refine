@@ -129,12 +129,12 @@ class FitCmdBatchCtx(BaseCmdBatchCtx):
             self, *,
             fleet_id: str | type[Absent] = Absent,
             sec_status: float | type[Absent] = Absent,
-            rah_incoming_dps: DpsProfileAlias | type[Absent] = Absent,
+            reactive_incoming_dps: DpsProfileAlias | type[Absent] = Absent,
     ) -> None:
         command = FitCtlFitChangeCmd(
             fleet_id=fleet_id,
             sec_status=sec_status,
-            rah_incoming_dps=rah_incoming_dps)
+            reactive_incoming_dps=reactive_incoming_dps)
         self._commands.append(command)
 
     # Item

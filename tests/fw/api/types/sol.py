@@ -327,7 +327,7 @@ class Sol(AttrDict):
             self, *,
             fleet_id: str | type[Absent] = Absent,
             sec_status: float | type[Absent] = Absent,
-            rah_incoming_dps: DpsProfileAlias | type[Absent] = Absent,
+            reactive_incoming_dps: DpsProfileAlias | type[Absent] = Absent,
             fit_info_mode: ApiFitInfoMode | type[Absent] = ApiFitInfoMode.id,
             item_info_mode: ApiItemInfoMode | type[Absent] = Absent,
             status_code: int = 201,
@@ -337,7 +337,7 @@ class Sol(AttrDict):
             sol_id=self.id,
             fleet_id=fleet_id,
             sec_status=sec_status,
-            rah_incoming_dps=rah_incoming_dps,
+            reactive_incoming_dps=reactive_incoming_dps,
             fit_info_mode=fit_info_mode,
             item_info_mode=item_info_mode).send()
         self.check()

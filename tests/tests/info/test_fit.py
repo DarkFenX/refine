@@ -26,7 +26,7 @@ def test_mode_id(client, consts):
     api_fit = api_sol.create_fit(
         fleet_id=api_fleet.id,
         sec_status=2.5,
-        rah_incoming_dps=(0, 0, 1, 1),
+        reactive_incoming_dps=(0, 0, 1, 1),
         fit_info_mode=consts.ApiFitInfoMode.id)
     # Verification
     with check_no_field():
@@ -34,7 +34,7 @@ def test_mode_id(client, consts):
     with check_no_field():
         api_fit.sec_status  # ruff:ignore[useless-expression]
     with check_no_field():
-        api_fit.rah_incoming_dps  # ruff:ignore[useless-expression]
+        api_fit.reactive_incoming_dps  # ruff:ignore[useless-expression]
     # Action
     api_fit.set_ship(type_id=eve_ship_id)
     api_fit.update(fit_info_mode=consts.ApiFitInfoMode.id)
@@ -46,7 +46,7 @@ def test_mode_id(client, consts):
     with check_no_field():
         api_fit.sec_status  # ruff:ignore[useless-expression]
     with check_no_field():
-        api_fit.rah_incoming_dps  # ruff:ignore[useless-expression]
+        api_fit.reactive_incoming_dps  # ruff:ignore[useless-expression]
 
 
 def test_mode_full(client, consts):
@@ -58,12 +58,12 @@ def test_mode_full(client, consts):
     api_fit = api_sol.create_fit(
         fleet_id=api_fleet.id,
         sec_status=2.5,
-        rah_incoming_dps=(0, 0, 1, 1),
+        reactive_incoming_dps=(0, 0, 1, 1),
         fit_info_mode=consts.ApiFitInfoMode.full)
     # Verification
     assert api_fit.fleet_id == api_fleet.id
     assert api_fit.sec_status == 2.5
-    assert api_fit.rah_incoming_dps == (0, 0, 1, 1)
+    assert api_fit.reactive_incoming_dps == (0, 0, 1, 1)
     # Action
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_fit.update(fit_info_mode=consts.ApiFitInfoMode.full)
@@ -71,7 +71,7 @@ def test_mode_full(client, consts):
     assert api_fit.fleet_id == api_fleet.id
     assert api_fit.ship.id == api_ship.id
     assert api_fit.sec_status == 2.5
-    assert api_fit.rah_incoming_dps == (0, 0, 1, 1)
+    assert api_fit.reactive_incoming_dps == (0, 0, 1, 1)
 
 
 def test_fleet(client):

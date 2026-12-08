@@ -22,7 +22,7 @@ pub(crate) enum UndoStep {
     FitAdded(UFitId),
     FitRemoved(UFitId),
     FitFleet(UFitId, Option<UFleetId>),
-    FitRahIncomingDps(UFitId),
+    FitReactiveIncomingDps(UFitId),
     FitSecStatus(UFitId, FitSecStatus),
     // Item - general
     ItemEffectMode(UItemId, AEffectId, EffectMode),

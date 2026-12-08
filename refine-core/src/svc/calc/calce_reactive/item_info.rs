@@ -1,6 +1,6 @@
 use crate::{PValue, svc::calc::CalcAttrVals, ud::UItemId, util::DmgKinds};
 
-/// Initial values of a RAH, non-rounded
+/// Initial values of a reactive hardener, non-rounded
 #[derive(Copy, Clone)]
 pub(super) struct ItemInfo {
     pub(super) uid: UItemId,

@@ -5,12 +5,12 @@ use crate::{
 };
 
 #[derive(Clone)]
-pub(in crate::svc::calc) struct RahSim {
+pub(in crate::svc::calc) struct ReactiveSim {
     pub(super) resonances: RMap<UItemId, Option<DmgKinds<CalcAttrVals>>>,
     pub(super) by_fit: SDenseRSet<UFitId, UItemId>,
     pub(super) sim_running: bool,
 }
-impl RahSim {
+impl ReactiveSim {
     pub(in crate::svc::calc) fn new() -> Self {
         Self {
             resonances: RMap::new(),
@@ -28,7 +28,7 @@ mod debug {
     use super::*;
     use crate::{dbg::DebugResult, ud::UData};
 
-    impl RahSim {
+    impl ReactiveSim {
         pub(in crate::svc) fn consistency_check(&self, u_data: &UData) -> DebugResult {
             let Self {
                 resonances,
@@ -37,7 +37,7 @@ mod debug {
             } = self;
             for item_uid in resonances.keys() {
                 item_uid.consistency_check(u_data, true)?;
-                // RAH sim should never be running during debug requests
+                // Reactive hardener sim should never be running during debug requests
                 if *sim_running {
                     return Err(Default::default());
                 }

@@ -8,15 +8,15 @@ use super::{
     item_history_entry::ItemHistoryEntry,
     item_info::ItemInfo,
     shared::{ItemDataVec, TickCount},
-    ship_stats::RahShipStats,
-    tick_iter::RahSimTickIter,
+    ship_stats::ReactiveShipStats,
+    tick_iter::ReactiveSimTickIter,
 };
 use crate::{
     Count, PValue, Value,
     num::ValueNiched,
     svc::{
         EffectSpec, SvcCtx,
-        calc::{Calc, CalcAttrVals, calce_rah::shared::SIG_ROUND_DIGITS},
+        calc::{Calc, CalcAttrVals, calce_reactive::shared::SIG_ROUND_DIGITS},
         funcs,
     },
     ud::{UFitId, UItemId},
@@ -30,30 +30,30 @@ const FALLBACK_RESONANCE: CalcAttrVals = CalcAttrVals {
 };
 
 impl Calc {
-    pub(super) fn rah_run_simulation(&mut self, ctx: &SvcCtx, fit_uid: UFitId) {
+    pub(super) fn reactive_run_simulation(&mut self, ctx: &SvcCtx, fit_uid: UFitId) {
         let fit = ctx.u_data.fits.get(fit_uid);
         let Some(ship_uid) = fit.ship else {
             // Since there were no calculated values stored in sim prior to simulation, and we are
             // setting unadapted values - effectively values of resonances do not change, and no
             // updates needed
-            self.set_fit_rahs_unadapted(ctx, fit_uid, false);
+            self.set_fit_reactives_unadapted(ctx, fit_uid, false);
             return;
         };
-        // Keys in this map have to be sorted, since it defines RAH order in simulation history,
-        // which hashes vectors with history entries
-        let mut item_datas = self.get_fit_rah_item_datas(ctx, fit_uid);
+        // Keys in this map have to be sorted, since it defines reactive hardener order in
+        // simulation history, which hashes vectors with history entries
+        let mut item_datas = self.get_fit_reactive_item_datas(ctx, fit_uid);
         // If the map is empty, no setting fallbacks needed, they were set in the data getter
         if item_datas.is_empty() {
             return;
         }
-        let dps_profile = ctx.u_data.get_fit_rah_incoming_dps_resolved(fit);
+        let dps_profile = ctx.u_data.get_fit_reactive_incoming_dps_resolved(fit);
         // Most simulations find a loop within this many ticks
         let mut tick_history = ROrdSet::with_capacity(16);
         // Run "zero" simulation tick - write initial results and record initial state in history
         let mut tick_history_entry = ItemDataVec::with_capacity(item_datas.len());
         for item_data in item_datas.iter() {
             // Sets unadapted values, since info contains unadapted resonance values
-            self.set_rah_result(ctx, item_data.info.uid, item_data.info.resos, false);
+            self.set_reactive_result(ctx, item_data.info.uid, item_data.info.resos, false);
             // Round resonances for the zero history tick. Later they will be rounded by function
             // which adapts resonances to damage
             let item_history_entry =
@@ -62,14 +62,14 @@ impl Calc {
         }
         tick_history.insert(tick_history_entry);
         // Run simulation
-        let mut tick_iter = RahSimTickIter::new(item_datas.iter());
+        let mut tick_iter = ReactiveSimTickIter::new(item_datas.iter());
         while let Some(tick_data) = tick_iter.next() {
-            // For each RAH, calculate damage received during this tick
+            // For each reactive hardener, calculate damage received during this tick
             let Some(ship_stats) = self.get_ship_stats(ctx, ship_uid) else {
                 for item_data in item_datas.iter() {
                     // Any issues with ship resonance fetch should happen on the very first sim
                     // tick, so results should coincide to default state
-                    self.set_rah_unadapted(ctx, item_data.info.uid, false);
+                    self.set_reactive_unadapted(ctx, item_data.info.uid, false);
                 }
                 return;
             };
@@ -87,7 +87,7 @@ impl Calc {
                     item_data.taken_dmg.em += breacher_dps * ship_stats.breacher_reso * tick_data.time_passed;
                 }
             }
-            // If RAH just finished its cycle, make resist switch
+            // If reactive hardener just finished its cycle, make resist switch
             for &cycled_item_idx in tick_data.cycled.iter() {
                 let cycled_item_data = item_datas.get_mut(cycled_item_idx);
                 let mut taken_dmg = DmgKinds {
@@ -96,22 +96,26 @@ impl Calc {
                     kinetic: Value::ZERO,
                     explosive: Value::ZERO,
                 };
-                // Extract damage ship taken during RAH cycle, replacing it with 0's
+                // Extract damage ship taken during reactive hardener cycle, replacing it with 0's
                 std::mem::swap(&mut taken_dmg, &mut cycled_item_data.taken_dmg);
                 let next_resos = get_next_resonances(
-                    self.rah.resonances.get(&cycled_item_data.info.uid).unwrap().unwrap(),
+                    self.reactive
+                        .resonances
+                        .get(&cycled_item_data.info.uid)
+                        .unwrap()
+                        .unwrap(),
                     taken_dmg,
                     cycled_item_data.info.shift_amount,
                 );
                 // Write new resonances to results, letting everyone know about the changes. This is
                 // needed to get updated ship resonances next tick.
-                self.set_rah_result(ctx, cycled_item_data.info.uid, next_resos, true);
+                self.set_reactive_result(ctx, cycled_item_data.info.uid, next_resos, true);
             }
             // Compose history entry of current tick
             let mut tick_history_entry = ItemDataVec::with_capacity(item_datas.len());
             for (item_idx, item_data) in item_datas.iter().enumerate() {
                 let item_cycle_time = *tick_data.cycle_times.get(item_idx);
-                let item_resos = self.rah.resonances.get(&item_data.info.uid).unwrap().unwrap();
+                let item_resos = self.reactive.resonances.get(&item_data.info.uid).unwrap().unwrap();
                 let item_history_entry = ItemHistoryEntry::new(item_data.info.uid, item_cycle_time, &item_resos, false);
                 tick_history_entry.push(item_history_entry);
             }
@@ -124,24 +128,24 @@ impl Calc {
                 // Normal process uses history values, which contains rounded resonances
                 if tick_history.len() <= 1 {
                     for item_data in item_datas.iter() {
-                        self.set_rah_result(ctx, item_data.info.uid, item_data.info.resos, false);
+                        self.set_reactive_result(ctx, item_data.info.uid, item_data.info.resos, false);
                     }
                     return;
                 }
                 let avg_resos = get_average_resonances(&tick_history[history_idx..]);
-                self.set_partial_fit_rahs_result(ctx, avg_resos, &item_datas);
+                self.set_partial_fit_reactives_result(ctx, avg_resos, &item_datas);
                 return;
             }
         }
-        // If we didn't find any RAH state loops during specified count of sim ticks, calculate
-        // average resonances based on whole history, excluding initial adaptation period
+        // If we didn't find any reactive hardener state loops during specified count of sim ticks,
+        // calculate average resonances based on whole history, excluding initial adaptation period
         let ticks_to_ignore = estimate_initial_adaptation_ticks(&item_datas, &tick_history);
         // Never ignore more than half of the history
         let ticks_to_ignore = ticks_to_ignore.min(tick_history.len() / 2);
         let avg_resos = get_average_resonances(&tick_history[ticks_to_ignore..]);
-        self.set_partial_fit_rahs_result(ctx, avg_resos, &item_datas);
+        self.set_partial_fit_reactives_result(ctx, avg_resos, &item_datas);
     }
-    fn get_ship_stats(&mut self, ctx: &SvcCtx, ship_uid: UItemId) -> Option<RahShipStats> {
+    fn get_ship_stats(&mut self, ctx: &SvcCtx, ship_uid: UItemId) -> Option<ReactiveShipStats> {
         let attr_consts = ctx.ac();
         // Fail if ship is not loaded, or any of resonance attributes are not available
         let em_reso = PValue::from_finite_value_clamped(self.get_item_oattr_odogma(
@@ -189,7 +193,7 @@ impl Calc {
             attr_consts.hp,
             Value::ZERO,
         ));
-        Some(RahShipStats {
+        Some(ReactiveShipStats {
             resos: DmgKinds {
                 em: em_reso,
                 thermal: therm_reso,
@@ -200,21 +204,21 @@ impl Calc {
             total_hp: shield_hp + armor_hp + hull_hp,
         })
     }
-    fn get_fit_rah_item_datas(&mut self, ctx: &SvcCtx, fit_uid: UFitId) -> ItemDataVec<ItemData> {
-        let mut rah_datas = ItemDataVec::new();
-        for item_uid in self.rah.by_fit.get(fit_uid).copied().collect_vec() {
-            let Some(rah_attrs) = self.get_rah_item_data(ctx, item_uid) else {
-                // Whenever a RAH has unacceptable for sim attributes, set unadapted values and
-                // don't add it to the map. No updates needed, since this method should be called
-                // before sim makes any change
-                self.set_rah_unadapted(ctx, item_uid, false);
+    fn get_fit_reactive_item_datas(&mut self, ctx: &SvcCtx, fit_uid: UFitId) -> ItemDataVec<ItemData> {
+        let mut reactive_datas = ItemDataVec::new();
+        for item_uid in self.reactive.by_fit.get(fit_uid).copied().collect_vec() {
+            let Some(reactive_attrs) = self.get_reactive_item_data(ctx, item_uid) else {
+                // Whenever a reactive hardener has unacceptable for sim attributes, set unadapted
+                // values and don't add it to the map. No updates needed, since this method should
+                // be called before sim makes any change
+                self.set_reactive_unadapted(ctx, item_uid, false);
                 continue;
             };
-            rah_datas.push(rah_attrs);
+            reactive_datas.push(reactive_attrs);
         }
-        rah_datas
+        reactive_datas
     }
-    fn get_rah_item_data(&mut self, ctx: &SvcCtx, item_uid: UItemId) -> Option<ItemData> {
+    fn get_reactive_item_data(&mut self, ctx: &SvcCtx, item_uid: UItemId) -> Option<ItemData> {
         // Get resonances bypassing postprocessing functions, since we already installed them
         let attr_consts = ctx.ac();
         let res_em = self.get_item_oattr_ofull_nopp(ctx, item_uid, attr_consts.armor_em_dmg_resonance)?;
@@ -237,7 +241,7 @@ impl Calc {
         }
         let rah_espec = EffectSpec::new(item_uid, ctx.ec().adaptive_armor_hardener?);
         let cycle_duration = funcs::get_espec_duration_s(ctx, self, rah_espec)?;
-        let rah_info = ItemInfo::new(
+        let reactive_info = ItemInfo::new(
             item_uid,
             res_em,
             res_therm,
@@ -246,15 +250,16 @@ impl Calc {
             cycle_duration,
             PValue::from_finite_value_clamped(shift_amount),
         );
-        Some(ItemData::new(rah_info))
+        Some(ItemData::new(reactive_info))
     }
-    /// Set resonances to unadapted values in sim storage for all RAHs of requested fit
-    fn set_fit_rahs_unadapted(&mut self, ctx: &SvcCtx, fit_uid: UFitId, trigger_recalc: bool) {
-        for item_uid in self.rah.by_fit.get(fit_uid).copied().collect_vec() {
-            self.set_rah_unadapted(ctx, item_uid, trigger_recalc);
+    /// Set resonances to unadapted values in sim storage for all reactive hardeners of requested
+    /// fit
+    fn set_fit_reactives_unadapted(&mut self, ctx: &SvcCtx, fit_uid: UFitId, trigger_recalc: bool) {
+        for item_uid in self.reactive.by_fit.get(fit_uid).copied().collect_vec() {
+            self.set_reactive_unadapted(ctx, item_uid, trigger_recalc);
         }
     }
-    fn set_rah_unadapted(&mut self, ctx: &SvcCtx, item_uid: UItemId, trigger_recalc: bool) {
+    fn set_reactive_unadapted(&mut self, ctx: &SvcCtx, item_uid: UItemId, trigger_recalc: bool) {
         let attr_consts = ctx.ac();
         let em = self
             .get_item_oattr_ofull_nopp(ctx, item_uid, attr_consts.armor_em_dmg_resonance)
@@ -268,23 +273,23 @@ impl Calc {
         let expl = self
             .get_item_oattr_ofull_nopp(ctx, item_uid, attr_consts.armor_expl_dmg_resonance)
             .unwrap_or(FALLBACK_RESONANCE);
-        let rah_resos = DmgKinds {
+        let reactive_resos = DmgKinds {
             em,
             thermal: therm,
             kinetic: kin,
             explosive: expl,
         };
-        self.set_rah_result(ctx, item_uid, rah_resos, trigger_recalc);
+        self.set_reactive_result(ctx, item_uid, reactive_resos, trigger_recalc);
     }
     // Result application methods
-    fn set_rah_result(
+    fn set_reactive_result(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,
         new_resos: DmgKinds<CalcAttrVals>,
         trigger_recalc: bool,
     ) {
-        let old_resos = self.rah.resonances.get_mut(&item_uid).unwrap().replace(new_resos);
+        let old_resos = self.reactive.resonances.get_mut(&item_uid).unwrap().replace(new_resos);
         if trigger_recalc {
             // Do not force for attributes whose values did not change
             if old_resos.is_none_or(|o| o.em.dogma != new_resos.em.dogma) {
@@ -301,7 +306,7 @@ impl Calc {
             }
         }
     }
-    fn set_partial_fit_rahs_result(
+    fn set_partial_fit_reactives_result(
         &mut self,
         ctx: &SvcCtx,
         resos: RMap<UItemId, DmgKinds<Value>>,
@@ -309,8 +314,8 @@ impl Calc {
     ) {
         for item_data in item_datas.iter() {
             // Average resonance is what passed as resonances for this method; average resonance
-            // getter might not return resonances for all RAHs, and it's hard to trace when/why this
-            // might happen. For safety, just use unadapted values in that case
+            // getter might not return resonances for all reactive hardeners, and it's hard to trace
+            // when/why this might happen. For safety, just use unadapted values in that case
             let item_resos = match resos.get(&item_data.info.uid) {
                 Some(item_avg_resos) => DmgKinds {
                     em: CalcAttrVals {
@@ -336,7 +341,7 @@ impl Calc {
                 },
                 None => item_data.info.resos,
             };
-            self.set_rah_result(ctx, item_data.info.uid, item_resos, true)
+            self.set_reactive_result(ctx, item_data.info.uid, item_resos, true)
         }
     }
 }
@@ -348,8 +353,8 @@ fn get_next_resonances(
 ) -> DmgKinds<CalcAttrVals> {
     // Rounding in this function to avoid float errors serves two purposes:
     // 1) it helps in history loop detection;
-    // 2) it helps to avoid weird results in unrealistic edge cases, e.g. RAH which starts 0/0/100/0
-    // and shifts towards 0/100/0/0 with steps of 10.
+    // 2) it helps to avoid weird results in unrealistic edge cases, e.g. reactive hardener which
+    // starts 0/0/100/0 and shifts towards 0/100/0/0 with steps of 10.
     // We borrow resistances from at least 2 resist types, possibly more if ship didn't take any
     // damage of those types
     let donors = taken_dmg.iter().filter(|v| **v <= Value::ZERO).count().max(2);
@@ -413,7 +418,7 @@ where
     let mut summed_resos = RMap::new();
     for tick_history_entry in tick_history {
         for item_history_entry in tick_history_entry.iter() {
-            // Add resonances only when RAH cycle is just starting
+            // Add resonances only when reactive hardener cycle is just starting
             if item_history_entry.cycle_time_rounded == PValue::ZERO {
                 match summed_resos.entry(item_history_entry.item_uid) {
                     Entry::Vacant(entry) => {
@@ -459,7 +464,7 @@ fn estimate_initial_adaptation_ticks(
     item_datas: &ItemDataVec<ItemData>,
     tick_history: &ROrdSet<ItemDataVec<ItemHistoryEntry>>,
 ) -> TickCount {
-    // Get count of cycles it takes for each RAH to exhaust its highest resistance
+    // Get count of cycles it takes for each reactive hardener to exhaust its highest resistance
     let mut exhaustion_cycles = ItemDataVec::with_capacity(item_datas.len());
     for item_data in item_datas.iter() {
         let min_reso = [
@@ -474,8 +479,8 @@ fn estimate_initial_adaptation_ticks(
         let item_exhaustion_cycles = Count::from_value_ceiled((Value::ONE - min_reso) / item_data.info.shift_amount);
         exhaustion_cycles.push(item_exhaustion_cycles);
     }
-    // Slowest RAH is the one which takes the most time to exhaust its highest resistance when it's
-    // used strictly as donor
+    // Slowest reactive hardener is the one which takes the most time to exhaust its highest
+    // resistance when it's used strictly as donor
     let (slowest_item_idx, slowest_item_uid) = item_datas
         .iter()
         .enumerate()
@@ -484,20 +489,21 @@ fn estimate_initial_adaptation_ticks(
         })
         .map(|(i, d)| (i, d.info.uid))
         .unwrap();
-    // Multiply count of resistance exhaustion cycles by 2, to give RAH more time for 'finer'
-    // adjustments
+    // Multiply count of resistance exhaustion cycles by 2, to give reactive hardener more time for
+    // 'finer' adjustments
     let slowest_cycles = *exhaustion_cycles.get(slowest_item_idx) * Count::TWO;
     if slowest_cycles == Count::ZERO {
         return 0;
     }
     // We rely on cycling time attribute to be zero in order to determine that cycle for the slowest
-    // RAH has just ended. It is zero for the very first tick in the history too, thus we skip it,
-    // but take it into initial tick count
+    // reactive hardener has just ended. It is zero for the very first tick in the history too, thus
+    // we skip it, but take it into initial tick count
     let ignored_tick_count = 1;
     let mut tick_count = ignored_tick_count;
     let mut cycle_count = Count::ZERO;
     for tick_history_entry in tick_history[ignored_tick_count..].iter() {
-        // Once slowest RAH finished last cycle, do not count this tick and break the loop
+        // Once slowest reactive hardener finished last cycle, do not count this tick and break the
+        // loop
         for item_history_entry in tick_history_entry.iter() {
             if item_history_entry.item_uid == slowest_item_uid {
                 if item_history_entry.cycle_time_rounded == PValue::ZERO {

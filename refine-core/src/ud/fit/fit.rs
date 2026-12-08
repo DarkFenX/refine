@@ -31,7 +31,7 @@ pub(crate) struct UFit {
     pub(crate) fighters: RSet<UItemId>,
     pub(crate) fw_effects: RSet<UItemId>,
     pub(crate) sec_status: FitSecStatus,
-    pub(crate) rah_incoming_dps: Option<DpsProfile>,
+    pub(crate) reactive_incoming_dps: Option<DpsProfile>,
     // Extra info for fast access
     pub(crate) ship_kind: UShipKind,
 }
@@ -56,7 +56,7 @@ impl UFit {
             fighters: RSet::new(),
             fw_effects: RSet::new(),
             sec_status: FitSecStatus::default(),
-            rah_incoming_dps: None,
+            reactive_incoming_dps: None,
             ship_kind: UShipKind::Unknown,
         }
     }
@@ -88,7 +88,7 @@ impl UFit {
             id: _,
             fleet: _,
             sec_status: _,
-            rah_incoming_dps: _,
+            reactive_incoming_dps: _,
             ship_kind: _,
         } = self;
         chain!(
@@ -159,7 +159,7 @@ mod debug {
                 fw_effects,
                 // Not checked
                 sec_status: _,
-                rah_incoming_dps: _,
+                reactive_incoming_dps: _,
                 ship_kind: _,
             } = self;
             let Some(fit_uid) = u_data.fits.int_id_by_ext_id(id) else {

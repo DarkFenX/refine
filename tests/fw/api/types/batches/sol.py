@@ -217,12 +217,12 @@ class SolCmdBatchCtx(BaseCmdBatchCtx):
             self, *,
             fleet_id: str | type[Absent] = Absent,
             sec_status: float | type[Absent] = Absent,
-            rah_incoming_dps: DpsProfileAlias | type[Absent] = Absent,
+            reactive_incoming_dps: DpsProfileAlias | type[Absent] = Absent,
     ) -> Fit:
         command = SolCtlFitAddCmd(
             fleet_id=fleet_id,
             sec_status=sec_status,
-            rah_incoming_dps=rah_incoming_dps)
+            reactive_incoming_dps=reactive_incoming_dps)
         self._commands.append(command)
         return self._make_fit()
 
@@ -231,13 +231,13 @@ class SolCmdBatchCtx(BaseCmdBatchCtx):
             fit_id: str,
             fleet_id: str | type[Absent] = Absent,
             sec_status: float | type[Absent] = Absent,
-            rah_incoming_dps: DpsProfileAlias | type[Absent] = Absent,
+            reactive_incoming_dps: DpsProfileAlias | type[Absent] = Absent,
     ) -> None:
         command = SolCtlFitChangeCmd(
             fit_id=fit_id,
             fleet_id=fleet_id,
             sec_status=sec_status,
-            rah_incoming_dps=rah_incoming_dps)
+            reactive_incoming_dps=reactive_incoming_dps)
         self._commands.append(command)
 
     def remove_fit(self, *, fit_id: str) -> None:

@@ -5,7 +5,7 @@ pub(super) const TICK_LIMIT: TickCount = 500;
 pub(super) const SIG_ROUND_DIGITS: u32 = 10;
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-// RAH-specific, but still general data container, which is optimized for storing 1 entry
+// Sim-specific, but still general data container, which is optimized for storing 1 entry
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 #[derive(Clone, Eq, PartialEq, Hash)]
 pub(super) struct ItemDataVec<T> {
@@ -22,11 +22,13 @@ impl<T> ItemDataVec<T> {
     }
     #[inline(always)]
     pub(super) fn get(&self, index: usize) -> &T {
-        // Logic in RAH sim guarantees that stored item count coincides to simulated item count
+        // Logic in reactive hardener sim guarantees that stored item count coincides to simulated
+        // item count
         self.data.get(index).unwrap()
     }
     pub(super) fn get_mut(&mut self, index: usize) -> &mut T {
-        // Logic in RAH sim guarantees that stored item count coincides to simulated item count
+        // Logic in reactive hardener sim guarantees that stored item count coincides to simulated
+        // item count
         self.data.get_mut(index).unwrap()
     }
     pub(super) fn push(&mut self, value: T) {

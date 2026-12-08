@@ -74,7 +74,7 @@ class Fit(AttrDict):
             'drones': AttrHookDef(func=lambda d: mk_items(data=d)),
             'fighters': AttrHookDef(func=lambda d: mk_items(data=d)),
             'fw_effects': AttrHookDef(func=lambda d: mk_items(data=d)),
-            'rah_incoming_dps': AttrHookDef(func=lambda dp: DpsProfile(data=dp))})
+            'reactive_incoming_dps': AttrHookDef(func=lambda dp: DpsProfile(data=dp))})
         self._client = client
         self._sol_id = sol_id
 
@@ -284,7 +284,7 @@ class Fit(AttrDict):
             self, *,
             fleet_id: str | type[Absent] | None = Absent,
             sec_status: float | type[Absent] = Absent,
-            rah_incoming_dps: DpsProfileAlias | type[Absent] | None = Absent,
+            reactive_incoming_dps: DpsProfileAlias | type[Absent] | None = Absent,
             fit_info_mode: ApiFitInfoMode | type[Absent] = ApiFitInfoMode.full,
             item_info_mode: ApiItemInfoMode | type[Absent] = ApiItemInfoMode.id,
             status_code: int = 200,
@@ -293,7 +293,7 @@ class Fit(AttrDict):
         command = FitCtlFitChangeCmd(
             fleet_id=fleet_id,
             sec_status=sec_status,
-            rah_incoming_dps=rah_incoming_dps)
+            reactive_incoming_dps=reactive_incoming_dps)
         resp = self._client.fit_command_request(
             sol_id=self._sol_id,
             fit_id=self.id,

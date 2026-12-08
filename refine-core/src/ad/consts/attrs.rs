@@ -82,7 +82,7 @@ impl AAttrId {
         Self::TRACKING_SPEED,
         Self::OPTIMAL_SIG_RADIUS,
         Self::SIG_RADIUS,
-        // RAH sim attributes
+        // Reactive hardener sim attributes
         Self::ARMOR_EM_DMG_RESONANCE,
         Self::ARMOR_THERM_DMG_RESONANCE,
         Self::ARMOR_KIN_DMG_RESONANCE,

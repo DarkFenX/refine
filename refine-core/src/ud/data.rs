@@ -16,7 +16,7 @@ pub(crate) struct UData {
     pub(crate) proj_effects: RSet<UItemId>,
     pub(crate) items: UItems,
     pub(crate) sec_zone: SecZone,
-    // Default setting used in stats / RAH sim
+    // Default setting used in stats / reactive hardener sim
     pub(crate) default_incoming_dps: DpsProfile,
     // Default settings related to item cycles
     pub(crate) default_spool: Spool,

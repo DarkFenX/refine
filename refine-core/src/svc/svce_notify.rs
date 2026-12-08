@@ -21,9 +21,9 @@ impl Svc {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
         self.calc.fit_removed_from_fleet(svc_ctx, fleet, fit_uid);
     }
-    pub(crate) fn notify_fit_rah_dps_profile_changed(&mut self, u_data: &UData, fit_uid: UFitId) {
+    pub(crate) fn notify_fit_reactive_dps_profile_changed(&mut self, u_data: &UData, fit_uid: UFitId) {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
-        self.calc.fit_rah_dps_profile_changed(svc_ctx, fit_uid);
+        self.calc.fit_reactive_dps_profile_changed(svc_ctx, fit_uid);
     }
     pub(crate) fn notify_item_added(&mut self, u_data: &UData, item_uid: UItemId, item: &UItem) {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);

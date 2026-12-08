@@ -25,7 +25,7 @@ def test_add(client):
     api_fit = api_sol.create_fit(fleet_id=api_fleet.id)
     # Action & verification
     with rollback_batch(api_sol=api_sol) as api_sol_batch:
-        api_sol_batch.create_fit(fleet_id=api_fleet.id, sec_status=-5, rah_incoming_dps=(1, 1, 0, 0))
+        api_sol_batch.create_fit(fleet_id=api_fleet.id, sec_status=-5, reactive_incoming_dps=(1, 1, 0, 0))
     assert api_sol.update().fits.keys() == {api_fit.id}
     assert api_fleet.update().fits.keys() == {api_fit.id}
 
@@ -183,7 +183,7 @@ def test_change(client, consts):
     assert api_ship.attrs[eve_sec_affectee_attr_id].modified == approx(200)
 
 
-def test_change_rah_incoming_dps(client, consts):
+def test_change_reactive_incoming_dps(client, consts):
     eve_res_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.armor_max_dmg_resonance, def_val=1)
     eve_res_em_attr_id = client.mk_eve_attr(
         id_=consts.EveAttr.armor_em_dmg_resonance,
@@ -235,9 +235,9 @@ def test_change_rah_incoming_dps(client, consts):
     assert api_ship.attrs[eve_res_expl_attr_id].modified == approx(0.63)
     # Action & verification - fit gets its own profile instead of the default one
     with rollback_batch(api_sol=api_sol) as api_sol_batch:
-        api_sol_batch.change_fit(fit_id=api_fit.id, rah_incoming_dps=(1, 1, 0, 0))
+        api_sol_batch.change_fit(fit_id=api_fit.id, reactive_incoming_dps=(1, 1, 0, 0))
     with check_no_field():
-        api_fit.update().rah_incoming_dps  # ruff:ignore[useless-expression]
+        api_fit.update().reactive_incoming_dps  # ruff:ignore[useless-expression]
     api_rah.update()
     assert api_rah.attrs[eve_res_em_attr_id].modified == approx(1)
     assert api_rah.attrs[eve_res_therm_attr_id].modified == approx(1)

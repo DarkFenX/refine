@@ -160,13 +160,13 @@ def test_fleet_unset_absent(client):
         api_fit.fleet_id  # ruff:ignore[useless-expression]
 
 
-def test_rah_incoming_dps_unset_absent(client):
+def test_reactive_incoming_dps_unset_absent(client):
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     # Action
-    api_fit.change(rah_incoming_dps=None)
+    api_fit.change(reactive_incoming_dps=None)
     # Verification
     api_fit.update()
     with check_no_field():
-        api_fit.rah_incoming_dps  # ruff:ignore[useless-expression]
+        api_fit.reactive_incoming_dps  # ruff:ignore[useless-expression]

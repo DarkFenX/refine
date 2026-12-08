@@ -18,14 +18,14 @@ pub struct FitChangeCmdGen<L> {
     fleet_id: TriStateField<L>,
     sec_status: Option<FitSecStatus>,
     #[cfg_attr(feature = "serde", serde(default))]
-    rah_incoming_dps: TriStateField<DpsProfile>,
+    reactive_incoming_dps: TriStateField<DpsProfile>,
 }
 const impl<L> Default for FitChangeCmdGen<L> {
     fn default() -> Self {
         Self {
             fleet_id: Default::default(),
             sec_status: Default::default(),
-            rah_incoming_dps: Default::default(),
+            reactive_incoming_dps: Default::default(),
         }
     }
 }
@@ -64,8 +64,8 @@ impl<L> FitChangeCmdGen<L> {
         self.sec_status = Some(sec_status);
         self
     }
-    pub const fn with_rah_incoming_dps(mut self, rah_incoming_dps: Option<DpsProfile>) -> Self {
-        self.rah_incoming_dps = rah_incoming_dps.into();
+    pub const fn with_reactive_incoming_dps(mut self, reactive_incoming_dps: Option<DpsProfile>) -> Self {
+        self.reactive_incoming_dps = reactive_incoming_dps.into();
         self
     }
 }
@@ -94,7 +94,7 @@ impl FitChangeCmdBr {
     pub(in crate::ctl) fn br_resolve(self, resps: &CmdResps) -> Result<FitChangeCmd, BrResolveError> {
         Ok(FitChangeCmd {
             sec_status: self.sec_status,
-            rah_incoming_dps: self.rah_incoming_dps,
+            reactive_incoming_dps: self.reactive_incoming_dps,
             fleet_id: match self.fleet_id {
                 TriStateField::Value(fleet_id) => TriStateField::Value(resps.resolve_fleet_id(fleet_id)?),
                 TriStateField::None => TriStateField::None,
@@ -121,7 +121,7 @@ impl FitChangeCmd {
         let Self {
             fleet_id,
             sec_status,
-            rah_incoming_dps,
+            reactive_incoming_dps,
         } = self;
         match fleet_id {
             TriStateField::Value(fleet_id) => core_fit.set_fleet(Some(&fleet_id))?,
@@ -131,9 +131,11 @@ impl FitChangeCmd {
         if let Some(sec_status) = sec_status {
             core_fit.set_sec_status(sec_status);
         }
-        match rah_incoming_dps {
-            TriStateField::Value(rah_incoming_dps) => core_fit.set_rah_incoming_dps(Some(rah_incoming_dps)),
-            TriStateField::None => core_fit.set_rah_incoming_dps(None),
+        match reactive_incoming_dps {
+            TriStateField::Value(reactive_incoming_dps) => {
+                core_fit.set_reactive_incoming_dps(Some(reactive_incoming_dps))
+            }
+            TriStateField::None => core_fit.set_reactive_incoming_dps(None),
             TriStateField::Absent => (),
         }
         Ok(())

@@ -28,8 +28,8 @@ impl Calc {
     pub(in crate::svc) fn fit_removed_from_fleet(&mut self, ctx: &SvcCtx, fleet: &UFleet, fit_uid: UFitId) {
         self.process_fleet_fit::<{ RegOp::Unreg }>(ctx, fleet, fit_uid);
     }
-    pub(in crate::svc) fn fit_rah_dps_profile_changed(&mut self, ctx: &SvcCtx, fit_uid: UFitId) {
-        self.rah_fit_rah_dps_profile_changed(ctx, fit_uid);
+    pub(in crate::svc) fn fit_reactive_dps_profile_changed(&mut self, ctx: &SvcCtx, fit_uid: UFitId) {
+        self.reactive_fit_reactive_dps_profile_changed(ctx, fit_uid);
     }
     pub(in crate::svc) fn item_added(&mut self, ctx: &SvcCtx, item_uid: UItemId, item: &UItem) {
         // Custom modifiers
@@ -87,12 +87,12 @@ impl Calc {
         // Notify core calc services
         self.attrs.item_loaded(ctx.u_data, item_uid, item);
         self.process_affectee::<{ RegOp::Reg }>(ctx, item_uid, item);
-        // Notify RAH sim
-        self.rah_item_loaded(ctx, item);
+        // Notify reactive hardener sim
+        self.reactive_item_loaded(ctx, item);
     }
     pub(in crate::svc) fn item_unloaded(&mut self, ctx: &SvcCtx, item_uid: UItemId, item: &UItem) {
-        // Notify RAH sim
-        self.rah_item_unloaded(ctx, item);
+        // Notify reactive hardener sim
+        self.reactive_item_unloaded(ctx, item);
         // Notify core calc services
         self.process_affectee::<{ RegOp::Unreg }>(ctx, item_uid, item);
         self.deps.remove_item(item_uid);
@@ -126,8 +126,8 @@ impl Calc {
             self.reg_buff_effects(&mut reuse_items, ctx, item_uid, item, effects);
         }
         self.reuse.items.put(reuse_items);
-        // Notify RAH sim
-        self.rah_effects_started(ctx, item_uid, item, effect_rids);
+        // Notify reactive hardener sim
+        self.reactive_effects_started(ctx, item_uid, item, effect_rids);
     }
     pub(in crate::svc) fn effects_stopped(
         &mut self,
@@ -137,8 +137,8 @@ impl Calc {
         effect_rids: &[REffectId],
     ) {
         let r_data: &RData = &ctx.u_data.r_data;
-        // Notify RAH sim
-        self.rah_effects_stopped(ctx, item_uid, item, effect_rids);
+        // Notify reactive hardener sim
+        self.reactive_effects_stopped(ctx, item_uid, item, effect_rids);
         // Notify core calc services
         // Buff maintenance - remove info about effects which use default buff attributes before
         // removing any modifiers. Removal can change buff attribute values, and buff modifiers
@@ -306,8 +306,8 @@ impl Calc {
                 self.reuse.cmods.put(reuse_cmods);
             }
         }
-        // Notify RAH sim
-        self.rah_attr_value_changed(ctx, aspec);
+        // Notify reactive hardener sim
+        self.reactive_attr_value_changed(ctx, aspec);
     }
     pub(in crate::svc) fn force_attr_value_recalc(&mut self, ctx: &SvcCtx, aspec: AttrSpec) {
         // Sometimes calc service receives requests to clear attributes it does not know yet; this

@@ -14,14 +14,14 @@ pub type FitAddCmdBr = FitAddCmdGen<FleetIdBr>;
 pub struct FitAddCmdGen<L> {
     fleet_id: Option<L>,
     sec_status: Option<FitSecStatus>,
-    rah_incoming_dps: Option<DpsProfile>,
+    reactive_incoming_dps: Option<DpsProfile>,
 }
 const impl<L> Default for FitAddCmdGen<L> {
     fn default() -> Self {
         Self {
             fleet_id: Default::default(),
             sec_status: Default::default(),
-            rah_incoming_dps: Default::default(),
+            reactive_incoming_dps: Default::default(),
         }
     }
 }
@@ -44,8 +44,8 @@ impl<L> FitAddCmdGen<L> {
         self.sec_status = Some(sec_status);
         self
     }
-    pub const fn with_rah_incoming_dps(mut self, rah_incoming_dps: DpsProfile) -> Self {
-        self.rah_incoming_dps = Some(rah_incoming_dps);
+    pub const fn with_reactive_incoming_dps(mut self, reactive_incoming_dps: DpsProfile) -> Self {
+        self.reactive_incoming_dps = Some(reactive_incoming_dps);
         self
     }
 }
@@ -57,7 +57,7 @@ impl FitAddCmdBr {
     pub(in crate::ctl) fn br_resolve(self, resps: &CmdResps) -> Result<FitAddCmd, BrResolveError> {
         Ok(FitAddCmd {
             sec_status: self.sec_status,
-            rah_incoming_dps: self.rah_incoming_dps,
+            reactive_incoming_dps: self.reactive_incoming_dps,
             fleet_id: match self.fleet_id {
                 Some(fleet_id) => Some(resps.resolve_fleet_id(fleet_id)?),
                 None => None,
@@ -74,7 +74,7 @@ impl FitAddCmd {
         let Self {
             fleet_id,
             sec_status,
-            rah_incoming_dps,
+            reactive_incoming_dps,
         } = self;
         let mut core_fit = core_sol.add_fit();
         if let Some(fleet_id) = fleet_id {
@@ -83,8 +83,8 @@ impl FitAddCmd {
         if let Some(sec_status) = sec_status {
             core_fit.set_sec_status(sec_status);
         }
-        if let Some(rah_incoming_dps) = rah_incoming_dps {
-            core_fit.set_rah_incoming_dps(Some(rah_incoming_dps));
+        if let Some(reactive_incoming_dps) = reactive_incoming_dps {
+            core_fit.set_reactive_incoming_dps(Some(reactive_incoming_dps));
         }
         Ok(AddedFitIdResp::from_core_fit(core_fit))
     }

@@ -1,5 +1,5 @@
 use crate::svc::calc::{
-    calce_rah::RahSim,
+    calce_reactive::ReactiveSim,
     misc::{AttrValData, CalcReuse},
     registers::{BuffRegister, DependencyRegister, RawModStorage, RevisionRegister, StandardRegister},
 };
@@ -13,7 +13,7 @@ pub(crate) struct Calc {
     pub(in crate::svc::calc) buffs: BuffRegister,
     pub(in crate::svc::calc) deps: DependencyRegister,
     pub(in crate::svc::calc) revs: RevisionRegister,
-    pub(in crate::svc::calc) rah: RahSim,
+    pub(in crate::svc::calc) reactive: ReactiveSim,
 }
 impl Calc {
     pub(in crate::svc) fn new() -> Self {
@@ -25,7 +25,7 @@ impl Calc {
             buffs: BuffRegister::new(),
             deps: DependencyRegister::new(),
             revs: RevisionRegister::new(),
-            rah: RahSim::new(),
+            reactive: ReactiveSim::new(),
         }
     }
 }
@@ -47,7 +47,7 @@ mod debug {
                 buffs,
                 deps,
                 revs,
-                rah,
+                reactive,
                 // Scratch containers
                 reuse: _,
             } = self;
@@ -57,7 +57,7 @@ mod debug {
             buffs.consistency_check(u_data, rmods)?;
             deps.consistency_check(u_data)?;
             revs.consistency_check(u_data, rmods)?;
-            rah.consistency_check(u_data)?;
+            reactive.consistency_check(u_data)?;
             self.rmods_source_consistency_check(u_data)?;
             Ok(())
         }

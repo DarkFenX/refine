@@ -2,8 +2,8 @@ use crate::{PValue, UnitInterval};
 
 /// Damage profile received by an item.
 ///
-/// Absolute values of damage do not matter, only relative. It is used to affect RAH adaptation and
-/// effective tank calculations.
+/// Absolute values of damage do not matter, only relative. It is used to affect reactive hardener
+/// adaptation and effective tank calculations.
 #[derive(Copy, Clone, Eq, PartialEq)]
 pub struct DpsProfile {
     pub em: PValue = PValue::ZERO,

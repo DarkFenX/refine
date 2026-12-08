@@ -8,7 +8,7 @@ use crate::{
         SvcCtx,
         calc::{
             AttrValInfo, Calc, CalcAttrVals,
-            calce_rah::{
+            calce_reactive::{
                 rah_em_resonance_postproc_fast, rah_em_resonance_postproc_info, rah_expl_resonance_postproc_fast,
                 rah_expl_resonance_postproc_info, rah_kin_resonance_postproc_fast, rah_kin_resonance_postproc_info,
                 rah_therm_resonance_postproc_fast, rah_therm_resonance_postproc_info,

@@ -1,4 +1,4 @@
-pub(in crate::svc::calc) use data::RahSim;
+pub(in crate::svc::calc) use data::ReactiveSim;
 pub(in crate::svc::calc) use postproc::{
     rah_em_resonance_postproc_fast, rah_em_resonance_postproc_info, rah_expl_resonance_postproc_fast,
     rah_expl_resonance_postproc_info, rah_kin_resonance_postproc_fast, rah_kin_resonance_postproc_info,
