@@ -21,14 +21,6 @@ pub struct FitValCmdGen<I> {
     #[cfg_attr(feature = "serde", serde(default))]
     result_mode: ValResultMode,
 }
-const impl<I> Default for FitValCmdGen<I> {
-    fn default() -> Self {
-        Self {
-            options: Default::default(),
-            result_mode: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type FitValCmdCtxFit = FitValCmdCtxFitGen<FitId, ItemId>;
@@ -49,6 +41,14 @@ pub struct FitValCmdCtxFitGen<F, I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<I> Default for FitValCmdGen<I> {
+    fn default() -> Self {
+        Self {
+            options: Default::default(),
+            result_mode: Default::default(),
+        }
+    }
+}
 impl<I> FitValCmdGen<I> {
     pub const fn new() -> Self {
         Self::default()

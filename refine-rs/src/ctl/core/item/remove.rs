@@ -6,13 +6,6 @@ use crate::{CmdResps, ItemId, ItemIdBr, RemoveMode, err::BrResolveError};
 pub struct ItemRemoveCmd {
     rm_mode: Option<RemoveMode>,
 }
-const impl Default for ItemRemoveCmd {
-    fn default() -> Self {
-        Self {
-            rm_mode: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type ItemRemoveCmdCtxItem = ItemRemoveCmdCtxItemGen<ItemId>;
@@ -33,6 +26,13 @@ pub struct ItemRemoveCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for ItemRemoveCmd {
+    fn default() -> Self {
+        Self {
+            rm_mode: Default::default(),
+        }
+    }
+}
 impl ItemRemoveCmd {
     pub const fn new() -> Self {
         Self::default()

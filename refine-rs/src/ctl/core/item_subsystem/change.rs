@@ -13,15 +13,6 @@ pub struct SubsystemChangeCmd {
     #[cfg_attr(feature = "serde", serde(default))]
     effect_modes: EffectModes,
 }
-const impl Default for SubsystemChangeCmd {
-    fn default() -> Self {
-        Self {
-            type_id: Default::default(),
-            state: Default::default(),
-            effect_modes: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type SubsystemChangeCmdCtxItem = SubsystemChangeCmdCtxItemGen<ItemId>;
@@ -42,6 +33,15 @@ pub struct SubsystemChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for SubsystemChangeCmd {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            state: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl SubsystemChangeCmd {
     pub const fn new() -> Self {
         Self::default()

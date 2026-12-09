@@ -13,15 +13,6 @@ pub struct ServiceChangeCmd {
     #[cfg_attr(feature = "serde", serde(default))]
     effect_modes: EffectModes,
 }
-const impl Default for ServiceChangeCmd {
-    fn default() -> Self {
-        Self {
-            type_id: Default::default(),
-            state: Default::default(),
-            effect_modes: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type ServiceChangeCmdCtxItem = ServiceChangeCmdCtxItemGen<ItemId>;
@@ -42,6 +33,15 @@ pub struct ServiceChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for ServiceChangeCmd {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            state: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl ServiceChangeCmd {
     pub const fn new() -> Self {
         Self::default()

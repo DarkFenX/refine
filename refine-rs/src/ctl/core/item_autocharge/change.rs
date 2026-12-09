@@ -12,14 +12,6 @@ pub struct AutochargeChangeCmd {
     #[cfg_attr(feature = "serde", serde(default))]
     effect_modes: EffectModes,
 }
-const impl Default for AutochargeChangeCmd {
-    fn default() -> Self {
-        Self {
-            state: Default::default(),
-            effect_modes: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type AutochargeChangeCmdCtxItem = AutochargeChangeCmdCtxItemGen<ItemId>;
@@ -40,6 +32,14 @@ pub struct AutochargeChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for AutochargeChangeCmd {
+    fn default() -> Self {
+        Self {
+            state: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl AutochargeChangeCmd {
     pub const fn new() -> Self {
         Self::default()

@@ -14,16 +14,6 @@ pub struct SkillChangeCmd {
     #[cfg_attr(feature = "serde", serde(default))]
     effect_modes: EffectModes,
 }
-const impl Default for SkillChangeCmd {
-    fn default() -> Self {
-        Self {
-            type_id: Default::default(),
-            level: Default::default(),
-            state: Default::default(),
-            effect_modes: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type SkillChangeCmdCtxItem = SkillChangeCmdCtxItemGen<ItemId>;
@@ -44,6 +34,16 @@ pub struct SkillChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for SkillChangeCmd {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            level: Default::default(),
+            state: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl SkillChangeCmd {
     pub const fn new() -> Self {
         Self::default()

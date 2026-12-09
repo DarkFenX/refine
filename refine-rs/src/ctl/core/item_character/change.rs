@@ -13,15 +13,6 @@ pub struct CharacterChangeCmd {
     #[cfg_attr(feature = "serde", serde(default))]
     effect_modes: EffectModes,
 }
-const impl Default for CharacterChangeCmd {
-    fn default() -> Self {
-        Self {
-            type_id: Default::default(),
-            state: Default::default(),
-            effect_modes: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type CharacterChangeCmdCtxAny = CharacterChangeCmdCtxAnyGen<FitId, ItemId>;
@@ -74,6 +65,15 @@ pub struct CharacterChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for CharacterChangeCmd {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            state: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl CharacterChangeCmd {
     pub const fn new() -> Self {
         Self::default()

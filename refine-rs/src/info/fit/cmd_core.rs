@@ -14,14 +14,6 @@ pub struct FitInfoCmd {
     #[cfg_attr(feature = "serde", serde(flatten))]
     shared: FitInfoCmdShared,
 }
-const impl Default for FitInfoCmd {
-    fn default() -> Self {
-        Self {
-            item_mode: Default::default(),
-            shared: Default::default(),
-        }
-    }
-}
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[derive(Clone)]
 pub struct FitInfoCmdBr {
@@ -30,26 +22,11 @@ pub struct FitInfoCmdBr {
     #[cfg_attr(feature = "serde", serde(flatten))]
     shared: FitInfoCmdShared,
 }
-const impl Default for FitInfoCmdBr {
-    fn default() -> Self {
-        Self {
-            item_mode: Default::default(),
-            shared: Default::default(),
-        }
-    }
-}
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[derive(Copy, Clone)]
 struct FitInfoCmdShared {
     #[cfg_attr(feature = "serde", serde(default))]
     fit_mode: FitInfoMode,
-}
-const impl Default for FitInfoCmdShared {
-    fn default() -> Self {
-        Self {
-            fit_mode: Default::default(),
-        }
-    }
 }
 
 // Extra context commands
@@ -70,6 +47,14 @@ pub struct FitInfoCmdCtxFitBr {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for FitInfoCmd {
+    fn default() -> Self {
+        Self {
+            item_mode: Default::default(),
+            shared: Default::default(),
+        }
+    }
+}
 impl FitInfoCmd {
     pub const fn new() -> Self {
         Self::default()
@@ -88,6 +73,14 @@ impl FitInfoCmd {
     }
 }
 
+const impl Default for FitInfoCmdBr {
+    fn default() -> Self {
+        Self {
+            item_mode: Default::default(),
+            shared: Default::default(),
+        }
+    }
+}
 impl FitInfoCmdBr {
     pub const fn new() -> Self {
         Self::default()
@@ -103,6 +96,14 @@ impl FitInfoCmdBr {
     pub fn with_item_overrides(mut self, mode: ItemInfoMode, item_ids: impl IntoIterator<Item = ItemIdBr>) -> Self {
         self.item_mode.add_overrides(mode, item_ids);
         self
+    }
+}
+
+const impl Default for FitInfoCmdShared {
+    fn default() -> Self {
+        Self {
+            fit_mode: Default::default(),
+        }
     }
 }
 

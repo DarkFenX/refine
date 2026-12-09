@@ -38,21 +38,6 @@ pub struct FitTryItemsCmdGen<I> {
     #[cfg_attr(feature = "serde", serde(default))]
     state_change_fighter: Option<MinionState>,
 }
-const impl<I> Default for FitTryItemsCmdGen<I> {
-    fn default() -> Self {
-        Self {
-            type_ids: Default::default(),
-            max_count: Default::default(),
-            val_options: Default::default(),
-            ignore_current_fails: Default::default(),
-            state_add_module_max: rc::TryItemAddStates::new().get_module_max(),
-            state_add_drone: rc::TryItemAddStates::new().get_drone(),
-            state_add_fighter: rc::TryItemAddStates::new().get_fighter(),
-            state_change_drone: Default::default(),
-            state_change_fighter: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type FitTryItemsCmdCtxFit = FitTryItemsCmdCtxFitGen<FitId, ItemId>;
@@ -73,6 +58,21 @@ pub struct FitTryItemsCmdCtxFitGen<F, I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<I> Default for FitTryItemsCmdGen<I> {
+    fn default() -> Self {
+        Self {
+            type_ids: Default::default(),
+            max_count: Default::default(),
+            val_options: Default::default(),
+            ignore_current_fails: Default::default(),
+            state_add_module_max: rc::TryItemAddStates::new().get_module_max(),
+            state_add_drone: rc::TryItemAddStates::new().get_drone(),
+            state_add_fighter: rc::TryItemAddStates::new().get_fighter(),
+            state_change_drone: Default::default(),
+            state_change_fighter: Default::default(),
+        }
+    }
+}
 impl<I> FitTryItemsCmdGen<I> {
     pub const fn new() -> Self {
         Self::default()

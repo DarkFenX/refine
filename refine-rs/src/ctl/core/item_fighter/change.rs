@@ -37,22 +37,6 @@ pub struct FighterChangeCmdGen<I> {
     #[cfg_attr(feature = "serde", serde(default))]
     effect_modes: EffectModes,
 }
-const impl<I> Default for FighterChangeCmdGen<I> {
-    fn default() -> Self {
-        Self {
-            type_id: Default::default(),
-            state: Default::default(),
-            count_override: Default::default(),
-            rearm_minion_override: Default::default(),
-            coordinates: Default::default(),
-            movement: Default::default(),
-            add_proj_item_ids: Default::default(),
-            rm_proj_item_ids: Default::default(),
-            abilities: Default::default(),
-            effect_modes: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type FighterChangeCmdCtxItem = FighterChangeCmdCtxItemGen<ItemId>;
@@ -73,6 +57,22 @@ pub struct FighterChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<I> Default for FighterChangeCmdGen<I> {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            state: Default::default(),
+            count_override: Default::default(),
+            rearm_minion_override: Default::default(),
+            coordinates: Default::default(),
+            movement: Default::default(),
+            add_proj_item_ids: Default::default(),
+            rm_proj_item_ids: Default::default(),
+            abilities: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl<I> FighterChangeCmdGen<I> {
     pub const fn new() -> Self {
         Self::default()

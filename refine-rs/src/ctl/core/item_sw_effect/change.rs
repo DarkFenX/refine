@@ -13,15 +13,6 @@ pub struct SwEffectChangeCmd {
     #[cfg_attr(feature = "serde", serde(default))]
     effect_modes: EffectModes,
 }
-const impl Default for SwEffectChangeCmd {
-    fn default() -> Self {
-        Self {
-            type_id: Default::default(),
-            state: Default::default(),
-            effect_modes: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type SwEffectChangeCmdCtxItem = SwEffectChangeCmdCtxItemGen<ItemId>;
@@ -42,6 +33,15 @@ pub struct SwEffectChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for SwEffectChangeCmd {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            state: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl SwEffectChangeCmd {
     pub const fn new() -> Self {
         Self::default()

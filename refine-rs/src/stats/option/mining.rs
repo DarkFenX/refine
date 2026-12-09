@@ -10,11 +10,6 @@ pub struct StatOptionFitMining {
     #[cfg_attr(feature = "serde", serde(default))]
     pub(in crate::stats) resource_kind: StatMiningResourceKind = StatMiningResourceKind::default(),
 }
-const impl Default for StatOptionFitMining {
-    fn default() -> Self {
-        Self { .. }
-    }
-}
 
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[derive(Copy, Clone)]
@@ -26,15 +21,15 @@ pub struct StatOptionItemMining {
     #[cfg_attr(feature = "serde", serde(default))]
     pub(in crate::stats) state: StatItemStateOptions = StatItemStateOptions::default(),
 }
-const impl Default for StatOptionItemMining {
-    fn default() -> Self {
-        Self { .. }
-    }
-}
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for StatOptionFitMining {
+    fn default() -> Self {
+        Self { .. }
+    }
+}
 impl StatOptionFitMining {
     pub const fn new() -> Self {
         Self::default()
@@ -53,6 +48,11 @@ impl StatOptionFitMining {
     }
 }
 
+const impl Default for StatOptionItemMining {
+    fn default() -> Self {
+        Self { .. }
+    }
+}
 impl StatOptionItemMining {
     pub const fn new() -> Self {
         Self::default()

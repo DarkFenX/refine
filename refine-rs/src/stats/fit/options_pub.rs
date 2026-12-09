@@ -21,11 +21,6 @@ pub struct FitStatsOptionsGen<F, I> {
     default: bool = false,
     overrides: Vec<FitStatOption<F, I>> = Vec::new(),
 }
-const impl<F, I> Default for FitStatsOptionsGen<F, I> {
-    fn default() -> Self {
-        Self { .. }
-    }
-}
 
 #[derive(Clone)]
 enum FitStatOption<F, I> {
@@ -103,6 +98,11 @@ enum FitStatOption<F, I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<F, I> Default for FitStatsOptionsGen<F, I> {
+    fn default() -> Self {
+        Self { .. }
+    }
+}
 impl<F, I> FitStatsOptionsGen<F, I> {
     /// True to have all supported stats enabled by default, false to have them disabled.
     pub const fn new(default: bool) -> Self {

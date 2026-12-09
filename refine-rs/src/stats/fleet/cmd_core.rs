@@ -35,15 +35,6 @@ pub struct FleetStatsCmdGen<F, I> {
     #[cfg_attr(feature = "serde", serde(default))]
     item_options: OvrdCompact<I, ItemStatsOptionsGen<F, I>>,
 }
-const impl<F, I> Default for FleetStatsCmdGen<F, I> {
-    fn default() -> Self {
-        Self {
-            fleet_options: Default::default(),
-            fit_options: Default::default(),
-            item_options: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type FleetStatsCmdCtxFleet = FleetStatsCmdCtxFleetGen<FleetId, FitId, ItemId>;
@@ -64,6 +55,15 @@ pub struct FleetStatsCmdCtxFleetGen<L, F, I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<F, I> Default for FleetStatsCmdGen<F, I> {
+    fn default() -> Self {
+        Self {
+            fleet_options: Default::default(),
+            fit_options: Default::default(),
+            item_options: Default::default(),
+        }
+    }
+}
 impl<F, I> FleetStatsCmdGen<F, I> {
     pub const fn new() -> Self {
         Self::default()

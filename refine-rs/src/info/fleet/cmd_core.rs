@@ -16,15 +16,6 @@ pub struct FleetInfoCmd {
     #[cfg_attr(feature = "serde", serde(flatten))]
     shared: FleetInfoCmdShared,
 }
-const impl Default for FleetInfoCmd {
-    fn default() -> Self {
-        Self {
-            fit_mode: Default::default(),
-            item_mode: Default::default(),
-            shared: Default::default(),
-        }
-    }
-}
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[derive(Clone)]
 pub struct FleetInfoCmdBr {
@@ -35,27 +26,11 @@ pub struct FleetInfoCmdBr {
     #[cfg_attr(feature = "serde", serde(flatten))]
     shared: FleetInfoCmdShared,
 }
-const impl Default for FleetInfoCmdBr {
-    fn default() -> Self {
-        Self {
-            fit_mode: Default::default(),
-            item_mode: Default::default(),
-            shared: Default::default(),
-        }
-    }
-}
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[derive(Copy, Clone)]
 struct FleetInfoCmdShared {
     #[cfg_attr(feature = "serde", serde(default))]
     fleet_mode: FleetInfoMode,
-}
-const impl Default for FleetInfoCmdShared {
-    fn default() -> Self {
-        Self {
-            fleet_mode: Default::default(),
-        }
-    }
 }
 
 // Extra context commands
@@ -76,6 +51,15 @@ pub struct FleetInfoCmdCtxFleetBr {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for FleetInfoCmd {
+    fn default() -> Self {
+        Self {
+            fit_mode: Default::default(),
+            item_mode: Default::default(),
+            shared: Default::default(),
+        }
+    }
+}
 impl FleetInfoCmd {
     pub const fn new() -> Self {
         Self::default()
@@ -102,6 +86,15 @@ impl FleetInfoCmd {
     }
 }
 
+const impl Default for FleetInfoCmdBr {
+    fn default() -> Self {
+        Self {
+            fit_mode: Default::default(),
+            item_mode: Default::default(),
+            shared: Default::default(),
+        }
+    }
+}
 impl FleetInfoCmdBr {
     pub const fn new() -> Self {
         Self::default()
@@ -125,6 +118,14 @@ impl FleetInfoCmdBr {
     pub fn with_item_overrides(mut self, mode: ItemInfoMode, item_ids: impl IntoIterator<Item = ItemIdBr>) -> Self {
         self.item_mode.add_overrides(mode, item_ids);
         self
+    }
+}
+
+const impl Default for FleetInfoCmdShared {
+    fn default() -> Self {
+        Self {
+            fleet_mode: Default::default(),
+        }
     }
 }
 

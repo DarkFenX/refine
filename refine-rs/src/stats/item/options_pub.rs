@@ -21,11 +21,6 @@ pub struct ItemStatsOptionsGen<F, I> {
     default: bool = false,
     overrides: Vec<ItemStatOption<F, I>> = Vec::new(),
 }
-const impl<F, I> Default for ItemStatsOptionsGen<F, I> {
-    fn default() -> Self {
-        Self { .. }
-    }
-}
 
 #[derive(Clone)]
 enum ItemStatOption<F, I> {
@@ -86,6 +81,11 @@ enum ItemStatOption<F, I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<F, I> Default for ItemStatsOptionsGen<F, I> {
+    fn default() -> Self {
+        Self { .. }
+    }
+}
 impl<F, I> ItemStatsOptionsGen<F, I> {
     /// True to have all supported stats enabled by default, false to have them disabled.
     pub const fn new(default: bool) -> Self {

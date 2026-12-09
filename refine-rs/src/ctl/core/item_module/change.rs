@@ -38,22 +38,6 @@ pub struct ModuleChangeCmdGen<I> {
     #[cfg_attr(feature = "serde", serde(default))]
     effect_modes: EffectModes,
 }
-const impl<I> Default for ModuleChangeCmdGen<I> {
-    fn default() -> Self {
-        Self {
-            type_id: Default::default(),
-            move_: Default::default(),
-            state: Default::default(),
-            mutation: Default::default(),
-            charge_type_id: Default::default(),
-            spool_override: Default::default(),
-            optional_reload_override: Default::default(),
-            add_proj_item_ids: Default::default(),
-            rm_proj_item_ids: Default::default(),
-            effect_modes: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type ModuleChangeCmdCtxItem = ModuleChangeCmdCtxItemGen<ItemId>;
@@ -74,6 +58,22 @@ pub struct ModuleChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<I> Default for ModuleChangeCmdGen<I> {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            move_: Default::default(),
+            state: Default::default(),
+            mutation: Default::default(),
+            charge_type_id: Default::default(),
+            spool_override: Default::default(),
+            optional_reload_override: Default::default(),
+            add_proj_item_ids: Default::default(),
+            rm_proj_item_ids: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl<I> ModuleChangeCmdGen<I> {
     pub const fn new() -> Self {
         Self::default()

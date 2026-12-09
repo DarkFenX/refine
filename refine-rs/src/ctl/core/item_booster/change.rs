@@ -18,16 +18,6 @@ pub struct BoosterChangeCmd {
     #[cfg_attr(feature = "serde", serde(default))]
     effect_modes: EffectModes,
 }
-const impl Default for BoosterChangeCmd {
-    fn default() -> Self {
-        Self {
-            type_id: Default::default(),
-            state: Default::default(),
-            side_effects: Default::default(),
-            effect_modes: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type BoosterChangeCmdCtxItem = BoosterChangeCmdCtxItemGen<ItemId>;
@@ -48,6 +38,16 @@ pub struct BoosterChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for BoosterChangeCmd {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            state: Default::default(),
+            side_effects: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl BoosterChangeCmd {
     pub const fn new() -> Self {
         Self::default()

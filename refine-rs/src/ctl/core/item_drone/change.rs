@@ -34,21 +34,6 @@ pub struct DroneChangeCmdGen<I> {
     #[cfg_attr(feature = "serde", serde(default))]
     effect_modes: EffectModes,
 }
-const impl<I> Default for DroneChangeCmdGen<I> {
-    fn default() -> Self {
-        Self {
-            type_id: Default::default(),
-            state: Default::default(),
-            mutation: Default::default(),
-            npc_prop_override: Default::default(),
-            coordinates: Default::default(),
-            movement: Default::default(),
-            add_proj_item_ids: Default::default(),
-            rm_proj_item_ids: Default::default(),
-            effect_modes: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type DroneChangeCmdCtxItem = DroneChangeCmdCtxItemGen<ItemId>;
@@ -69,6 +54,21 @@ pub struct DroneChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<I> Default for DroneChangeCmdGen<I> {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            state: Default::default(),
+            mutation: Default::default(),
+            npc_prop_override: Default::default(),
+            coordinates: Default::default(),
+            movement: Default::default(),
+            add_proj_item_ids: Default::default(),
+            rm_proj_item_ids: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl<I> DroneChangeCmdGen<I> {
     pub const fn new() -> Self {
         Self::default()

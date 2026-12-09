@@ -24,11 +24,6 @@ pub struct StatOptionFitDmgGen<I> {
     pub(in crate::stats) crits: StatCritOptions = StatCritOptions::default(),
     pub(in crate::stats) projectee_item_id: Option<I> = None,
 }
-const impl<I> Default for StatOptionFitDmgGen<I> {
-    fn default() -> Self {
-        Self { .. }
-    }
-}
 
 pub type StatOptionItemDmg = StatOptionItemDmgGen<ItemId>;
 pub type StatOptionItemDmgBr = StatOptionItemDmgGen<ItemIdBr>;
@@ -51,15 +46,15 @@ pub struct StatOptionItemDmgGen<I> {
     pub(in crate::stats) state: StatItemStateOptions = StatItemStateOptions::default(),
     pub(in crate::stats) projectee_item_id: Option<I> = None,
 }
-const impl<I> Default for StatOptionItemDmgGen<I> {
-    fn default() -> Self {
-        Self { .. }
-    }
-}
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<I> Default for StatOptionFitDmgGen<I> {
+    fn default() -> Self {
+        Self { .. }
+    }
+}
 impl<I> StatOptionFitDmgGen<I> {
     pub const fn new() -> Self {
         Self::default()
@@ -85,6 +80,11 @@ impl<I> StatOptionFitDmgGen<I> {
     }
 }
 
+const impl<I> Default for StatOptionItemDmgGen<I> {
+    fn default() -> Self {
+        Self { .. }
+    }
+}
 impl<I> StatOptionItemDmgGen<I> {
     pub const fn new() -> Self {
         Self::default()

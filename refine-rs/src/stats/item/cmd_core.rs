@@ -22,13 +22,6 @@ pub struct ItemStatsCmdGen<F, I> {
     #[cfg_attr(feature = "serde", serde(default))]
     item_options: ItemStatsOptionsGen<F, I>,
 }
-const impl<F, I> Default for ItemStatsCmdGen<F, I> {
-    fn default() -> Self {
-        Self {
-            item_options: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type ItemStatsCmdCtxItem = ItemStatsCmdCtxItemGen<FitId, ItemId>;
@@ -49,6 +42,13 @@ pub struct ItemStatsCmdCtxItemGen<F, I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<F, I> Default for ItemStatsCmdGen<F, I> {
+    fn default() -> Self {
+        Self {
+            item_options: Default::default(),
+        }
+    }
+}
 impl<F, I> ItemStatsCmdGen<F, I> {
     pub const fn new() -> Self {
         Self::default()

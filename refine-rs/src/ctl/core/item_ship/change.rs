@@ -15,17 +15,6 @@ pub struct ShipChangeCmd {
     #[cfg_attr(feature = "serde", serde(default))]
     effect_modes: EffectModes,
 }
-const impl Default for ShipChangeCmd {
-    fn default() -> Self {
-        Self {
-            type_id: Default::default(),
-            state: Default::default(),
-            coordinates: Default::default(),
-            movement: Default::default(),
-            effect_modes: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type ShipChangeCmdCtxAny = ShipChangeCmdCtxAnyGen<FitId, ItemId>;
@@ -78,6 +67,17 @@ pub struct ShipChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for ShipChangeCmd {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            state: Default::default(),
+            coordinates: Default::default(),
+            movement: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl ShipChangeCmd {
     pub const fn new() -> Self {
         Self::default()

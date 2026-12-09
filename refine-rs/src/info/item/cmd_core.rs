@@ -12,25 +12,11 @@ pub struct ItemInfoCmd {
     #[cfg_attr(feature = "serde", serde(default))]
     item_mode: OvrdMapLight<ItemId, ItemInfoMode>,
 }
-const impl Default for ItemInfoCmd {
-    fn default() -> Self {
-        Self {
-            item_mode: Default::default(),
-        }
-    }
-}
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[derive(Clone)]
 pub struct ItemInfoCmdBr {
     #[cfg_attr(feature = "serde", serde(default))]
     item_mode: OvrdCompact<ItemIdBr, ItemInfoMode>,
-}
-const impl Default for ItemInfoCmdBr {
-    fn default() -> Self {
-        Self {
-            item_mode: Default::default(),
-        }
-    }
 }
 
 // Extra context commands
@@ -51,6 +37,13 @@ pub struct ItemInfoCmdCtxItemBr {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for ItemInfoCmd {
+    fn default() -> Self {
+        Self {
+            item_mode: Default::default(),
+        }
+    }
+}
 impl ItemInfoCmd {
     pub const fn new() -> Self {
         Self::default()
@@ -65,6 +58,13 @@ impl ItemInfoCmd {
     }
 }
 
+const impl Default for ItemInfoCmdBr {
+    fn default() -> Self {
+        Self {
+            item_mode: Default::default(),
+        }
+    }
+}
 impl ItemInfoCmdBr {
     pub const fn new() -> Self {
         Self::default()

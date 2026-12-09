@@ -6,11 +6,6 @@ pub struct SrcMutatedItemInfosCmd {
     /// None means all mutations the source can apply.
     mutations: Option<Vec<SrcMutation>>,
 }
-const impl Default for SrcMutatedItemInfosCmd {
-    fn default() -> Self {
-        Self { mutations: None }
-    }
-}
 
 /// Base item type and mutator which is applied to it.
 #[cfg_attr(feature = "serde", derive(serde_tuple::Deserialize_tuple))]
@@ -23,6 +18,11 @@ pub struct SrcMutation {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for SrcMutatedItemInfosCmd {
+    fn default() -> Self {
+        Self { mutations: None }
+    }
+}
 impl SrcMutatedItemInfosCmd {
     /// Command which requests all mutations, until it is limited by [`Self::with_mutations`].
     pub const fn new() -> Self {

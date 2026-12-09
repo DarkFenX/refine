@@ -20,15 +20,6 @@ pub struct FitChangeCmdGen<L> {
     #[cfg_attr(feature = "serde", serde(default))]
     reactive_incoming_dps: TriStateField<DpsProfile>,
 }
-const impl<L> Default for FitChangeCmdGen<L> {
-    fn default() -> Self {
-        Self {
-            fleet_id: Default::default(),
-            sec_status: Default::default(),
-            reactive_incoming_dps: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type FitChangeCmdCtxFit = FitChangeCmdCtxFitGen<FleetId, FitId>;
@@ -49,6 +40,15 @@ pub struct FitChangeCmdCtxFitGen<L, F> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<L> Default for FitChangeCmdGen<L> {
+    fn default() -> Self {
+        Self {
+            fleet_id: Default::default(),
+            sec_status: Default::default(),
+            reactive_incoming_dps: Default::default(),
+        }
+    }
+}
 impl<L> FitChangeCmdGen<L> {
     pub const fn new() -> Self {
         Self::default()

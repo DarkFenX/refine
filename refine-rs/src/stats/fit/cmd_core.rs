@@ -27,14 +27,6 @@ pub struct FitStatsCmdGen<F, I> {
     #[cfg_attr(feature = "serde", serde(default))]
     item_options: OvrdCompact<I, ItemStatsOptionsGen<F, I>>,
 }
-const impl<F, I> Default for FitStatsCmdGen<F, I> {
-    fn default() -> Self {
-        Self {
-            fit_options: Default::default(),
-            item_options: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type FitStatsCmdCtxFit = FitStatsCmdCtxFitGen<FitId, ItemId>;
@@ -55,6 +47,14 @@ pub struct FitStatsCmdCtxFitGen<F, I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<F, I> Default for FitStatsCmdGen<F, I> {
+    fn default() -> Self {
+        Self {
+            fit_options: Default::default(),
+            item_options: Default::default(),
+        }
+    }
+}
 impl<F, I> FitStatsCmdGen<F, I> {
     pub const fn new() -> Self {
         Self::default()

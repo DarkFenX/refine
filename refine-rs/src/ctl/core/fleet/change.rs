@@ -17,14 +17,6 @@ pub struct FleetChangeCmdGen<F> {
     #[cfg_attr(feature = "serde", serde(default))]
     rm_fit_ids: Vec<F>,
 }
-const impl<F> Default for FleetChangeCmdGen<F> {
-    fn default() -> Self {
-        Self {
-            add_fit_ids: Default::default(),
-            rm_fit_ids: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type FleetChangeCmdCtxFleet = FleetChangeCmdCtxFleetGen<FleetId, FitId>;
@@ -45,6 +37,14 @@ pub struct FleetChangeCmdCtxFleetGen<L, F> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<F> Default for FleetChangeCmdGen<F> {
+    fn default() -> Self {
+        Self {
+            add_fit_ids: Default::default(),
+            rm_fit_ids: Default::default(),
+        }
+    }
+}
 impl<F> FleetChangeCmdGen<F> {
     pub const fn new() -> Self {
         Self::default()

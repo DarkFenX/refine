@@ -22,11 +22,6 @@ pub struct StatOptionFitOutRpsGen<I> {
     pub(in crate::stats) time: StatTimeOptions = StatTimeOptions::default(),
     pub(in crate::stats) projectee_item_id: Option<I> = None,
 }
-const impl<I> Default for StatOptionFitOutRpsGen<I> {
-    fn default() -> Self {
-        Self { .. }
-    }
-}
 
 pub type StatOptionItemOutRps = StatOptionItemOutRpsGen<ItemId>;
 pub type StatOptionItemOutRpsBr = StatOptionItemOutRpsGen<ItemIdBr>;
@@ -45,15 +40,15 @@ pub struct StatOptionItemOutRpsGen<I> {
     pub(in crate::stats) state: StatItemStateOptions = StatItemStateOptions::default(),
     pub(in crate::stats) projectee_item_id: Option<I> = None,
 }
-const impl<I> Default for StatOptionItemOutRpsGen<I> {
-    fn default() -> Self {
-        Self { .. }
-    }
-}
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<I> Default for StatOptionFitOutRpsGen<I> {
+    fn default() -> Self {
+        Self { .. }
+    }
+}
 impl<I> StatOptionFitOutRpsGen<I> {
     pub const fn new() -> Self {
         Self::default()
@@ -75,6 +70,11 @@ impl<I> StatOptionFitOutRpsGen<I> {
     }
 }
 
+const impl<I> Default for StatOptionItemOutRpsGen<I> {
+    fn default() -> Self {
+        Self { .. }
+    }
+}
 impl<I> StatOptionItemOutRpsGen<I> {
     pub const fn new() -> Self {
         Self::default()
