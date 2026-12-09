@@ -79,16 +79,16 @@ pub(in crate::svc) struct VastFitData {
     pub(in crate::svc::vast) mods_turret: RSet<UItemId>,
     pub(in crate::svc::vast) mods_launcher: RSet<UItemId>,
     pub(in crate::svc::vast) fighters_online: RSet<UItemId>,
-    pub(in crate::svc::vast) light_fighters: RSet<UItemId>,
-    pub(in crate::svc::vast) light_fighters_online: RSet<UItemId>,
     pub(in crate::svc::vast) heavy_fighters: RSet<UItemId>,
     pub(in crate::svc::vast) heavy_fighters_online: RSet<UItemId>,
+    pub(in crate::svc::vast) light_fighters: RSet<UItemId>,
+    pub(in crate::svc::vast) light_fighters_online: RSet<UItemId>,
     pub(in crate::svc::vast) support_fighters: RSet<UItemId>,
     pub(in crate::svc::vast) support_fighters_online: RSet<UItemId>,
-    pub(in crate::svc::vast) st_light_fighters: RSet<UItemId>,
-    pub(in crate::svc::vast) st_light_fighters_online: RSet<UItemId>,
     pub(in crate::svc::vast) st_heavy_fighters: RSet<UItemId>,
     pub(in crate::svc::vast) st_heavy_fighters_online: RSet<UItemId>,
+    pub(in crate::svc::vast) st_light_fighters: RSet<UItemId>,
+    pub(in crate::svc::vast) st_light_fighters_online: RSet<UItemId>,
     pub(in crate::svc::vast) st_support_fighters: RSet<UItemId>,
     pub(in crate::svc::vast) st_support_fighters_online: RSet<UItemId>,
     // Validation-related - slot index
@@ -197,16 +197,16 @@ impl VastFitData {
             mods_turret: RSet::new(),
             mods_launcher: RSet::new(),
             fighters_online: RSet::new(),
-            light_fighters: RSet::new(),
-            light_fighters_online: RSet::new(),
             heavy_fighters: RSet::new(),
             heavy_fighters_online: RSet::new(),
+            light_fighters: RSet::new(),
+            light_fighters_online: RSet::new(),
             support_fighters: RSet::new(),
             support_fighters_online: RSet::new(),
-            st_light_fighters: RSet::new(),
-            st_light_fighters_online: RSet::new(),
             st_heavy_fighters: RSet::new(),
             st_heavy_fighters_online: RSet::new(),
+            st_light_fighters: RSet::new(),
+            st_light_fighters_online: RSet::new(),
             st_support_fighters: RSet::new(),
             st_support_fighters_online: RSet::new(),
             // Validation-related - slot index
@@ -442,16 +442,16 @@ mod debug {
                 mods_turret,
                 mods_launcher,
                 fighters_online,
-                light_fighters,
-                light_fighters_online,
                 heavy_fighters,
                 heavy_fighters_online,
+                light_fighters,
+                light_fighters_online,
                 support_fighters,
                 support_fighters_online,
-                st_light_fighters,
-                st_light_fighters_online,
                 st_heavy_fighters,
                 st_heavy_fighters_online,
+                st_light_fighters,
+                st_light_fighters_online,
                 st_support_fighters,
                 st_support_fighters_online,
                 slotted_implants,
@@ -567,6 +567,12 @@ mod debug {
                 // Holds not loaded fighters as well
                 item_uid.consistency_check(u_data, false)?;
             }
+            for item_uid in heavy_fighters.iter() {
+                item_uid.consistency_check(u_data, true)?;
+            }
+            for item_uid in heavy_fighters_online.iter() {
+                item_uid.consistency_check(u_data, true)?;
+            }
             for item_uid in light_fighters.iter() {
                 item_uid.consistency_check(u_data, true)?;
             }
@@ -579,22 +585,16 @@ mod debug {
             for item_uid in support_fighters_online.iter() {
                 item_uid.consistency_check(u_data, true)?;
             }
-            for item_uid in heavy_fighters.iter() {
+            for item_uid in st_heavy_fighters.iter() {
                 item_uid.consistency_check(u_data, true)?;
             }
-            for item_uid in heavy_fighters_online.iter() {
+            for item_uid in st_heavy_fighters_online.iter() {
                 item_uid.consistency_check(u_data, true)?;
             }
             for item_uid in st_light_fighters.iter() {
                 item_uid.consistency_check(u_data, true)?;
             }
             for item_uid in st_light_fighters_online.iter() {
-                item_uid.consistency_check(u_data, true)?;
-            }
-            for item_uid in st_heavy_fighters.iter() {
-                item_uid.consistency_check(u_data, true)?;
-            }
-            for item_uid in st_heavy_fighters_online.iter() {
                 item_uid.consistency_check(u_data, true)?;
             }
             for item_uid in st_support_fighters.iter() {

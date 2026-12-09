@@ -52,17 +52,17 @@ impl<'sol> FitStats<'sol> {
             .svc
             .get_stat_fit_launched_fighters(&self.sol.u_data, self.uid, fit)
     }
-    pub fn get_stat_launched_light_fighters(&mut self) -> StatSlot {
-        let fit = self.sol.u_data.fits.get(self.uid);
-        self.sol
-            .svc
-            .get_stat_fit_launched_light_fighters(&self.sol.u_data, self.uid, fit)
-    }
     pub fn get_stat_launched_heavy_fighters(&mut self) -> StatSlot {
         let fit = self.sol.u_data.fits.get(self.uid);
         self.sol
             .svc
             .get_stat_fit_launched_heavy_fighters(&self.sol.u_data, self.uid, fit)
+    }
+    pub fn get_stat_launched_light_fighters(&mut self) -> StatSlot {
+        let fit = self.sol.u_data.fits.get(self.uid);
+        self.sol
+            .svc
+            .get_stat_fit_launched_light_fighters(&self.sol.u_data, self.uid, fit)
     }
     pub fn get_stat_launched_support_fighters(&mut self) -> StatSlot {
         let fit = self.sol.u_data.fits.get(self.uid);
@@ -70,17 +70,17 @@ impl<'sol> FitStats<'sol> {
             .svc
             .get_stat_fit_launched_support_fighters(&self.sol.u_data, self.uid, fit)
     }
-    pub fn get_stat_launched_st_light_fighters(&mut self) -> StatSlot {
-        let fit = self.sol.u_data.fits.get(self.uid);
-        self.sol
-            .svc
-            .get_stat_fit_launched_st_light_fighters(&self.sol.u_data, self.uid, fit)
-    }
     pub fn get_stat_launched_st_heavy_fighters(&mut self) -> StatSlot {
         let fit = self.sol.u_data.fits.get(self.uid);
         self.sol
             .svc
             .get_stat_fit_launched_st_heavy_fighters(&self.sol.u_data, self.uid, fit)
+    }
+    pub fn get_stat_launched_st_light_fighters(&mut self) -> StatSlot {
+        let fit = self.sol.u_data.fits.get(self.uid);
+        self.sol
+            .svc
+            .get_stat_fit_launched_st_light_fighters(&self.sol.u_data, self.uid, fit)
     }
     pub fn get_stat_launched_st_support_fighters(&mut self) -> StatSlot {
         let fit = self.sol.u_data.fits.get(self.uid);

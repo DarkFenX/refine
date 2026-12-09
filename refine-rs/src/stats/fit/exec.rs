@@ -40,11 +40,11 @@ impl FitStatsOptionsResolved {
             subsystem_slots,
             launched_drones,
             launched_fighters,
-            launched_light_fighters,
             launched_heavy_fighters,
+            launched_light_fighters,
             launched_support_fighters,
-            launched_st_light_fighters,
             launched_st_heavy_fighters,
+            launched_st_light_fighters,
             launched_st_support_fighters,
             resists,
             hp,
@@ -148,23 +148,23 @@ impl FitStatsOptionsResolved {
         if *launched_fighters {
             stats.launched_fighters = StatResult::from_stat(core_fit_stats.get_stat_launched_fighters());
         }
-        if *launched_light_fighters {
-            stats.launched_light_fighters = StatResult::from_stat(core_fit_stats.get_stat_launched_light_fighters());
-        }
         if *launched_heavy_fighters {
             stats.launched_heavy_fighters = StatResult::from_stat(core_fit_stats.get_stat_launched_heavy_fighters());
+        }
+        if *launched_light_fighters {
+            stats.launched_light_fighters = StatResult::from_stat(core_fit_stats.get_stat_launched_light_fighters());
         }
         if *launched_support_fighters {
             stats.launched_support_fighters =
                 StatResult::from_stat(core_fit_stats.get_stat_launched_support_fighters());
         }
-        if *launched_st_light_fighters {
-            stats.launched_st_light_fighters =
-                StatResult::from_stat(core_fit_stats.get_stat_launched_st_light_fighters());
-        }
         if *launched_st_heavy_fighters {
             stats.launched_st_heavy_fighters =
                 StatResult::from_stat(core_fit_stats.get_stat_launched_st_heavy_fighters());
+        }
+        if *launched_st_light_fighters {
+            stats.launched_st_light_fighters =
+                StatResult::from_stat(core_fit_stats.get_stat_launched_st_light_fighters());
         }
         if *launched_st_support_fighters {
             stats.launched_st_support_fighters =

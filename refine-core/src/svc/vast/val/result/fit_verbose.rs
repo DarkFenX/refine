@@ -109,29 +109,29 @@ pub struct ValResultFit {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
     pub launched_fighter_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub launched_light_fighter_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
     pub launched_heavy_fighter_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
+    pub launched_light_fighter_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
     pub launched_support_fighter_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub launched_st_light_fighter_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
     pub launched_st_heavy_fighter_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
+    pub launched_st_light_fighter_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
     pub launched_st_support_fighter_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
     pub unlaunchable_fighter: ValResult<ValUnusableSlotFail> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub unlaunchable_light_fighter: ValResult<ValUnusableSlotFail> = ValResult::NotRequested,
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
     pub unlaunchable_heavy_fighter: ValResult<ValUnusableSlotFail> = ValResult::NotRequested,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
+    pub unlaunchable_light_fighter: ValResult<ValUnusableSlotFail> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
     pub unlaunchable_support_fighter: ValResult<ValUnusableSlotFail> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub unlaunchable_st_light_fighter: ValResult<ValUnusableSlotFail> = ValResult::NotRequested,
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
     pub unlaunchable_st_heavy_fighter: ValResult<ValUnusableSlotFail> = ValResult::NotRequested,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
+    pub unlaunchable_st_light_fighter: ValResult<ValUnusableSlotFail> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
     pub unlaunchable_st_support_fighter: ValResult<ValUnusableSlotFail> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
@@ -221,18 +221,18 @@ impl ValResultFit {
             fighter_bay_all,
             fighter_bay_inbay,
             launched_fighter_count,
-            launched_light_fighter_count,
             launched_heavy_fighter_count,
+            launched_light_fighter_count,
             launched_support_fighter_count,
-            launched_st_light_fighter_count,
             launched_st_heavy_fighter_count,
+            launched_st_light_fighter_count,
             launched_st_support_fighter_count,
             unlaunchable_fighter,
-            unlaunchable_light_fighter,
             unlaunchable_heavy_fighter,
+            unlaunchable_light_fighter,
             unlaunchable_support_fighter,
-            unlaunchable_st_light_fighter,
             unlaunchable_st_heavy_fighter,
+            unlaunchable_st_light_fighter,
             unlaunchable_st_support_fighter,
             fighter_squad_size,
             // Projection, destination side
@@ -304,18 +304,18 @@ impl ValResultFit {
             && !fighter_bay_all.is_failed()
             && !fighter_bay_inbay.is_failed()
             && !launched_fighter_count.is_failed()
-            && !launched_light_fighter_count.is_failed()
             && !launched_heavy_fighter_count.is_failed()
+            && !launched_light_fighter_count.is_failed()
             && !launched_support_fighter_count.is_failed()
-            && !launched_st_light_fighter_count.is_failed()
             && !launched_st_heavy_fighter_count.is_failed()
+            && !launched_st_light_fighter_count.is_failed()
             && !launched_st_support_fighter_count.is_failed()
             && !unlaunchable_fighter.is_failed()
-            && !unlaunchable_light_fighter.is_failed()
             && !unlaunchable_heavy_fighter.is_failed()
+            && !unlaunchable_light_fighter.is_failed()
             && !unlaunchable_support_fighter.is_failed()
-            && !unlaunchable_st_light_fighter.is_failed()
             && !unlaunchable_st_heavy_fighter.is_failed()
+            && !unlaunchable_st_light_fighter.is_failed()
             && !unlaunchable_st_support_fighter.is_failed()
             && !fighter_squad_size.is_failed()
             // Projection, destination side

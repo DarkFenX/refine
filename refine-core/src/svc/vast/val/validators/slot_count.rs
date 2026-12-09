@@ -142,22 +142,6 @@ impl VastFitData {
     ) -> bool {
         validate_fast_unordered_set(kfs, ctx, calc, fit.ship, ctx.ac().ftr_tubes, &self.fighters_online)
     }
-    pub(in crate::svc::vast::val) fn validate_launched_light_fighter_count_fast(
-        &self,
-        kfs: &RSet<UItemId>,
-        ctx: &SvcCtx,
-        calc: &mut Calc,
-        fit: &UFit,
-    ) -> bool {
-        validate_fast_unordered_set(
-            kfs,
-            ctx,
-            calc,
-            fit.ship,
-            ctx.ac().ftr_light_slots,
-            &self.light_fighters_online,
-        )
-    }
     pub(in crate::svc::vast::val) fn validate_launched_heavy_fighter_count_fast(
         &self,
         kfs: &RSet<UItemId>,
@@ -172,6 +156,22 @@ impl VastFitData {
             fit.ship,
             ctx.ac().ftr_heavy_slots,
             &self.heavy_fighters_online,
+        )
+    }
+    pub(in crate::svc::vast::val) fn validate_launched_light_fighter_count_fast(
+        &self,
+        kfs: &RSet<UItemId>,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> bool {
+        validate_fast_unordered_set(
+            kfs,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().ftr_light_slots,
+            &self.light_fighters_online,
         )
     }
     pub(in crate::svc::vast::val) fn validate_launched_support_fighter_count_fast(
@@ -190,22 +190,6 @@ impl VastFitData {
             &self.support_fighters_online,
         )
     }
-    pub(in crate::svc::vast::val) fn validate_launched_st_light_fighter_count_fast(
-        &self,
-        kfs: &RSet<UItemId>,
-        ctx: &SvcCtx,
-        calc: &mut Calc,
-        fit: &UFit,
-    ) -> bool {
-        validate_fast_unordered_set(
-            kfs,
-            ctx,
-            calc,
-            fit.ship,
-            ctx.ac().ftr_st_light_slots,
-            &self.st_light_fighters_online,
-        )
-    }
     pub(in crate::svc::vast::val) fn validate_launched_st_heavy_fighter_count_fast(
         &self,
         kfs: &RSet<UItemId>,
@@ -220,6 +204,22 @@ impl VastFitData {
             fit.ship,
             ctx.ac().ftr_st_heavy_slots,
             &self.st_heavy_fighters_online,
+        )
+    }
+    pub(in crate::svc::vast::val) fn validate_launched_st_light_fighter_count_fast(
+        &self,
+        kfs: &RSet<UItemId>,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> bool {
+        validate_fast_unordered_set(
+            kfs,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().ftr_st_light_slots,
+            &self.st_light_fighters_online,
         )
     }
     pub(in crate::svc::vast::val) fn validate_launched_st_support_fighter_count_fast(
@@ -343,22 +343,6 @@ impl VastFitData {
     ) -> ValResult<ValSlotCountFail> {
         validate_verbose_unordered_set(kfs, ctx, calc, fit.ship, ctx.ac().ftr_tubes, &self.fighters_online)
     }
-    pub(in crate::svc::vast::val) fn validate_launched_light_fighter_count_verbose(
-        &self,
-        kfs: &RSet<UItemId>,
-        ctx: &SvcCtx,
-        calc: &mut Calc,
-        fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
-        validate_verbose_unordered_set(
-            kfs,
-            ctx,
-            calc,
-            fit.ship,
-            ctx.ac().ftr_light_slots,
-            &self.light_fighters_online,
-        )
-    }
     pub(in crate::svc::vast::val) fn validate_launched_heavy_fighter_count_verbose(
         &self,
         kfs: &RSet<UItemId>,
@@ -373,6 +357,22 @@ impl VastFitData {
             fit.ship,
             ctx.ac().ftr_heavy_slots,
             &self.heavy_fighters_online,
+        )
+    }
+    pub(in crate::svc::vast::val) fn validate_launched_light_fighter_count_verbose(
+        &self,
+        kfs: &RSet<UItemId>,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> ValResult<ValSlotCountFail> {
+        validate_verbose_unordered_set(
+            kfs,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().ftr_light_slots,
+            &self.light_fighters_online,
         )
     }
     pub(in crate::svc::vast::val) fn validate_launched_support_fighter_count_verbose(
@@ -391,22 +391,6 @@ impl VastFitData {
             &self.support_fighters_online,
         )
     }
-    pub(in crate::svc::vast::val) fn validate_launched_st_light_fighter_count_verbose(
-        &self,
-        kfs: &RSet<UItemId>,
-        ctx: &SvcCtx,
-        calc: &mut Calc,
-        fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
-        validate_verbose_unordered_set(
-            kfs,
-            ctx,
-            calc,
-            fit.ship,
-            ctx.ac().ftr_st_light_slots,
-            &self.st_light_fighters_online,
-        )
-    }
     pub(in crate::svc::vast::val) fn validate_launched_st_heavy_fighter_count_verbose(
         &self,
         kfs: &RSet<UItemId>,
@@ -421,6 +405,22 @@ impl VastFitData {
             fit.ship,
             ctx.ac().ftr_st_heavy_slots,
             &self.st_heavy_fighters_online,
+        )
+    }
+    pub(in crate::svc::vast::val) fn validate_launched_st_light_fighter_count_verbose(
+        &self,
+        kfs: &RSet<UItemId>,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> ValResult<ValSlotCountFail> {
+        validate_verbose_unordered_set(
+            kfs,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().ftr_st_light_slots,
+            &self.st_light_fighters_online,
         )
     }
     pub(in crate::svc::vast::val) fn validate_launched_st_support_fighter_count_verbose(

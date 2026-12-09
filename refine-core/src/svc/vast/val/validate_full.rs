@@ -279,13 +279,13 @@ impl Vast {
         {
             return false;
         }
-        if let ValOptionInt::Enabled(opts) = options.get(ValKind::UnlaunchableLightFighter)
-            && !fit_data.validate_unlaunchable_light_fighter_fast(&opts.kfs, ctx, calc, fit)
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::UnlaunchableHeavyFighter)
+            && !fit_data.validate_unlaunchable_heavy_fighter_fast(&opts.kfs, ctx, calc, fit)
         {
             return false;
         }
-        if let ValOptionInt::Enabled(opts) = options.get(ValKind::UnlaunchableHeavyFighter)
-            && !fit_data.validate_unlaunchable_heavy_fighter_fast(&opts.kfs, ctx, calc, fit)
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::UnlaunchableLightFighter)
+            && !fit_data.validate_unlaunchable_light_fighter_fast(&opts.kfs, ctx, calc, fit)
         {
             return false;
         }
@@ -294,13 +294,13 @@ impl Vast {
         {
             return false;
         }
-        if let ValOptionInt::Enabled(opts) = options.get(ValKind::UnlaunchableStLightFighter)
-            && !fit_data.validate_unlaunchable_st_light_fighter_fast(&opts.kfs, ctx, calc, fit)
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::UnlaunchableStHeavyFighter)
+            && !fit_data.validate_unlaunchable_st_heavy_fighter_fast(&opts.kfs, ctx, calc, fit)
         {
             return false;
         }
-        if let ValOptionInt::Enabled(opts) = options.get(ValKind::UnlaunchableStHeavyFighter)
-            && !fit_data.validate_unlaunchable_st_heavy_fighter_fast(&opts.kfs, ctx, calc, fit)
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::UnlaunchableStLightFighter)
+            && !fit_data.validate_unlaunchable_st_light_fighter_fast(&opts.kfs, ctx, calc, fit)
         {
             return false;
         }
@@ -316,13 +316,13 @@ impl Vast {
         {
             return false;
         }
-        if let ValOptionInt::Enabled(opts) = options.get(ValKind::LaunchedLightFighterCount)
-            && !fit_data.validate_launched_light_fighter_count_fast(&opts.kfs, ctx, calc, fit)
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::LaunchedHeavyFighterCount)
+            && !fit_data.validate_launched_heavy_fighter_count_fast(&opts.kfs, ctx, calc, fit)
         {
             return false;
         }
-        if let ValOptionInt::Enabled(opts) = options.get(ValKind::LaunchedHeavyFighterCount)
-            && !fit_data.validate_launched_heavy_fighter_count_fast(&opts.kfs, ctx, calc, fit)
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::LaunchedLightFighterCount)
+            && !fit_data.validate_launched_light_fighter_count_fast(&opts.kfs, ctx, calc, fit)
         {
             return false;
         }
@@ -331,13 +331,13 @@ impl Vast {
         {
             return false;
         }
-        if let ValOptionInt::Enabled(opts) = options.get(ValKind::LaunchedStLightFighterCount)
-            && !fit_data.validate_launched_st_light_fighter_count_fast(&opts.kfs, ctx, calc, fit)
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::LaunchedStHeavyFighterCount)
+            && !fit_data.validate_launched_st_heavy_fighter_count_fast(&opts.kfs, ctx, calc, fit)
         {
             return false;
         }
-        if let ValOptionInt::Enabled(opts) = options.get(ValKind::LaunchedStHeavyFighterCount)
-            && !fit_data.validate_launched_st_heavy_fighter_count_fast(&opts.kfs, ctx, calc, fit)
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::LaunchedStLightFighterCount)
+            && !fit_data.validate_launched_st_light_fighter_count_fast(&opts.kfs, ctx, calc, fit)
         {
             return false;
         }
@@ -562,18 +562,18 @@ impl Vast {
             fighter_bay_all,
             fighter_bay_inbay,
             launched_fighter_count,
-            launched_light_fighter_count,
             launched_heavy_fighter_count,
+            launched_light_fighter_count,
             launched_support_fighter_count,
-            launched_st_light_fighter_count,
             launched_st_heavy_fighter_count,
+            launched_st_light_fighter_count,
             launched_st_support_fighter_count,
             unlaunchable_fighter,
-            unlaunchable_light_fighter,
             unlaunchable_heavy_fighter,
+            unlaunchable_light_fighter,
             unlaunchable_support_fighter,
-            unlaunchable_st_light_fighter,
             unlaunchable_st_heavy_fighter,
+            unlaunchable_st_light_fighter,
             unlaunchable_st_support_fighter,
             fighter_squad_size,
             // Projection, destination side
@@ -743,25 +743,25 @@ impl Vast {
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::LaunchedFighterCount) {
             *launched_fighter_count = fit_data.validate_launched_fighter_count_verbose(&opts.kfs, ctx, calc, fit);
         }
-        if let ValOptionInt::Enabled(opts) = options.get(ValKind::LaunchedLightFighterCount) {
-            *launched_light_fighter_count =
-                fit_data.validate_launched_light_fighter_count_verbose(&opts.kfs, ctx, calc, fit);
-        }
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::LaunchedHeavyFighterCount) {
             *launched_heavy_fighter_count =
                 fit_data.validate_launched_heavy_fighter_count_verbose(&opts.kfs, ctx, calc, fit);
+        }
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::LaunchedLightFighterCount) {
+            *launched_light_fighter_count =
+                fit_data.validate_launched_light_fighter_count_verbose(&opts.kfs, ctx, calc, fit);
         }
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::LaunchedSupportFighterCount) {
             *launched_support_fighter_count =
                 fit_data.validate_launched_support_fighter_count_verbose(&opts.kfs, ctx, calc, fit);
         }
-        if let ValOptionInt::Enabled(opts) = options.get(ValKind::LaunchedStLightFighterCount) {
-            *launched_st_light_fighter_count =
-                fit_data.validate_launched_st_light_fighter_count_verbose(&opts.kfs, ctx, calc, fit);
-        }
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::LaunchedStHeavyFighterCount) {
             *launched_st_heavy_fighter_count =
                 fit_data.validate_launched_st_heavy_fighter_count_verbose(&opts.kfs, ctx, calc, fit);
+        }
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::LaunchedStLightFighterCount) {
+            *launched_st_light_fighter_count =
+                fit_data.validate_launched_st_light_fighter_count_verbose(&opts.kfs, ctx, calc, fit);
         }
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::LaunchedStSupportFighterCount) {
             *launched_st_support_fighter_count =
@@ -770,25 +770,25 @@ impl Vast {
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::UnlaunchableFighter) {
             *unlaunchable_fighter = fit_data.validate_unlaunchable_fighter_verbose(&opts.kfs, ctx, calc, fit);
         }
-        if let ValOptionInt::Enabled(opts) = options.get(ValKind::UnlaunchableLightFighter) {
-            *unlaunchable_light_fighter =
-                fit_data.validate_unlaunchable_light_fighter_verbose(&opts.kfs, ctx, calc, fit);
-        }
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::UnlaunchableHeavyFighter) {
             *unlaunchable_heavy_fighter =
                 fit_data.validate_unlaunchable_heavy_fighter_verbose(&opts.kfs, ctx, calc, fit);
+        }
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::UnlaunchableLightFighter) {
+            *unlaunchable_light_fighter =
+                fit_data.validate_unlaunchable_light_fighter_verbose(&opts.kfs, ctx, calc, fit);
         }
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::UnlaunchableSupportFighter) {
             *unlaunchable_support_fighter =
                 fit_data.validate_unlaunchable_support_fighter_verbose(&opts.kfs, ctx, calc, fit);
         }
-        if let ValOptionInt::Enabled(opts) = options.get(ValKind::UnlaunchableStLightFighter) {
-            *unlaunchable_st_light_fighter =
-                fit_data.validate_unlaunchable_st_light_fighter_verbose(&opts.kfs, ctx, calc, fit);
-        }
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::UnlaunchableStHeavyFighter) {
             *unlaunchable_st_heavy_fighter =
                 fit_data.validate_unlaunchable_st_heavy_fighter_verbose(&opts.kfs, ctx, calc, fit);
+        }
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::UnlaunchableStLightFighter) {
+            *unlaunchable_st_light_fighter =
+                fit_data.validate_unlaunchable_st_light_fighter_verbose(&opts.kfs, ctx, calc, fit);
         }
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::UnlaunchableStSupportFighter) {
             *unlaunchable_st_support_fighter =

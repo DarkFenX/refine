@@ -83,11 +83,11 @@ pub(crate) struct RItemBase {
     pub(crate) max_fighter_count: CountNz,
     pub(crate) fighter_refuel_duration: PValue,
     // Derived data - fighter kind flags
-    pub(crate) is_light_fighter: bool,
     pub(crate) is_heavy_fighter: bool,
+    pub(crate) is_light_fighter: bool,
     pub(crate) is_support_fighter: bool,
-    pub(crate) is_st_light_fighter: bool,
     pub(crate) is_st_heavy_fighter: bool,
+    pub(crate) is_st_light_fighter: bool,
     pub(crate) is_st_support_fighter: bool,
     // Derived data - mobility
     pub(crate) jump_fuel_item_aid: Option<AItemId>,
@@ -209,11 +209,11 @@ impl RItemBase {
             charge_rate: Default::default(),
             max_fighter_count: Default::default(),
             fighter_refuel_duration: Default::default(),
-            is_light_fighter: Default::default(),
             is_heavy_fighter: Default::default(),
+            is_light_fighter: Default::default(),
             is_support_fighter: Default::default(),
-            is_st_light_fighter: Default::default(),
             is_st_heavy_fighter: Default::default(),
+            is_st_light_fighter: Default::default(),
             is_st_support_fighter: Default::default(),
             jump_fuel_item_aid: Default::default(),
             enables_conduit: Default::default(),
@@ -328,11 +328,11 @@ impl RItemBase {
         self.enables_conduit = get_enables_conduit(r_item_attrs, attr_consts);
         self.enables_portal = self.enables_portal || get_enables_portal_from_attrs(r_item_attrs, attr_consts);
         // Fighter kind flags
-        self.is_light_fighter = get_light_fighter_flag(r_item_attrs, attr_consts);
         self.is_heavy_fighter = get_heavy_fighter_flag(r_item_attrs, attr_consts);
+        self.is_light_fighter = get_light_fighter_flag(r_item_attrs, attr_consts);
         self.is_support_fighter = get_support_fighter_flag(r_item_attrs, attr_consts);
-        self.is_st_light_fighter = get_st_light_fighter_flag(r_item_attrs, attr_consts);
         self.is_st_heavy_fighter = get_st_heavy_fighter_flag(r_item_attrs, attr_consts);
+        self.is_st_light_fighter = get_st_light_fighter_flag(r_item_attrs, attr_consts);
         self.is_st_support_fighter = get_st_support_fighter_flag(r_item_attrs, attr_consts);
         // Slot index this item takes
         self.implant_slot = get_implant_slot(r_item_attrs, attr_consts);

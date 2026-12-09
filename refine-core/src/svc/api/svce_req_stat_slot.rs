@@ -67,18 +67,6 @@ impl Svc {
             fit,
         )
     }
-    pub(crate) fn get_stat_fit_launched_light_fighters(
-        &mut self,
-        u_data: &UData,
-        fit_uid: UFitId,
-        fit: &UFit,
-    ) -> StatSlot {
-        self.vast.get_fit_data(fit_uid).get_stat_launched_light_fighters(
-            &SvcCtx::new(u_data, &self.eff_projs),
-            &mut self.calc,
-            fit,
-        )
-    }
     pub(crate) fn get_stat_fit_launched_heavy_fighters(
         &mut self,
         u_data: &UData,
@@ -86,6 +74,18 @@ impl Svc {
         fit: &UFit,
     ) -> StatSlot {
         self.vast.get_fit_data(fit_uid).get_stat_launched_heavy_fighters(
+            &SvcCtx::new(u_data, &self.eff_projs),
+            &mut self.calc,
+            fit,
+        )
+    }
+    pub(crate) fn get_stat_fit_launched_light_fighters(
+        &mut self,
+        u_data: &UData,
+        fit_uid: UFitId,
+        fit: &UFit,
+    ) -> StatSlot {
+        self.vast.get_fit_data(fit_uid).get_stat_launched_light_fighters(
             &SvcCtx::new(u_data, &self.eff_projs),
             &mut self.calc,
             fit,
@@ -103,18 +103,6 @@ impl Svc {
             fit,
         )
     }
-    pub(crate) fn get_stat_fit_launched_st_light_fighters(
-        &mut self,
-        u_data: &UData,
-        fit_uid: UFitId,
-        fit: &UFit,
-    ) -> StatSlot {
-        self.vast.get_fit_data(fit_uid).get_stat_launched_st_light_fighters(
-            &SvcCtx::new(u_data, &self.eff_projs),
-            &mut self.calc,
-            fit,
-        )
-    }
     pub(crate) fn get_stat_fit_launched_st_heavy_fighters(
         &mut self,
         u_data: &UData,
@@ -122,6 +110,18 @@ impl Svc {
         fit: &UFit,
     ) -> StatSlot {
         self.vast.get_fit_data(fit_uid).get_stat_launched_st_heavy_fighters(
+            &SvcCtx::new(u_data, &self.eff_projs),
+            &mut self.calc,
+            fit,
+        )
+    }
+    pub(crate) fn get_stat_fit_launched_st_light_fighters(
+        &mut self,
+        u_data: &UData,
+        fit_uid: UFitId,
+        fit: &UFit,
+    ) -> StatSlot {
+        self.vast.get_fit_data(fit_uid).get_stat_launched_st_light_fighters(
             &SvcCtx::new(u_data, &self.eff_projs),
             &mut self.calc,
             fit,

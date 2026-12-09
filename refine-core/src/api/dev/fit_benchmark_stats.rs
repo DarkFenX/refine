@@ -345,19 +345,19 @@ impl<'sol> Fit<'sol> {
                 .get_stat_fit_launched_fighters(&self.sol.u_data, self.uid, u_fit);
             self.sol
                 .svc
-                .get_stat_fit_launched_light_fighters(&self.sol.u_data, self.uid, u_fit);
+                .get_stat_fit_launched_heavy_fighters(&self.sol.u_data, self.uid, u_fit);
             self.sol
                 .svc
-                .get_stat_fit_launched_heavy_fighters(&self.sol.u_data, self.uid, u_fit);
+                .get_stat_fit_launched_light_fighters(&self.sol.u_data, self.uid, u_fit);
             self.sol
                 .svc
                 .get_stat_fit_launched_support_fighters(&self.sol.u_data, self.uid, u_fit);
             self.sol
                 .svc
-                .get_stat_fit_launched_st_light_fighters(&self.sol.u_data, self.uid, u_fit);
+                .get_stat_fit_launched_st_heavy_fighters(&self.sol.u_data, self.uid, u_fit);
             self.sol
                 .svc
-                .get_stat_fit_launched_st_heavy_fighters(&self.sol.u_data, self.uid, u_fit);
+                .get_stat_fit_launched_st_light_fighters(&self.sol.u_data, self.uid, u_fit);
             self.sol
                 .svc
                 .get_stat_fit_launched_st_support_fighters(&self.sol.u_data, self.uid, u_fit);

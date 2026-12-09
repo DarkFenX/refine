@@ -53,15 +53,6 @@ impl VastFitData {
     ) -> bool {
         validate_fast(kfs, ctx, calc, fit.ship, ctx.ac().ftr_tubes, &fit.fighters)
     }
-    pub(in crate::svc::vast::val) fn validate_unlaunchable_light_fighter_fast(
-        &self,
-        kfs: &RSet<UItemId>,
-        ctx: &SvcCtx,
-        calc: &mut Calc,
-        fit: &UFit,
-    ) -> bool {
-        validate_fast(kfs, ctx, calc, fit.ship, ctx.ac().ftr_light_slots, &self.light_fighters)
-    }
     pub(in crate::svc::vast::val) fn validate_unlaunchable_heavy_fighter_fast(
         &self,
         kfs: &RSet<UItemId>,
@@ -70,6 +61,15 @@ impl VastFitData {
         fit: &UFit,
     ) -> bool {
         validate_fast(kfs, ctx, calc, fit.ship, ctx.ac().ftr_heavy_slots, &self.heavy_fighters)
+    }
+    pub(in crate::svc::vast::val) fn validate_unlaunchable_light_fighter_fast(
+        &self,
+        kfs: &RSet<UItemId>,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> bool {
+        validate_fast(kfs, ctx, calc, fit.ship, ctx.ac().ftr_light_slots, &self.light_fighters)
     }
     pub(in crate::svc::vast::val) fn validate_unlaunchable_support_fighter_fast(
         &self,
@@ -87,22 +87,6 @@ impl VastFitData {
             &self.support_fighters,
         )
     }
-    pub(in crate::svc::vast::val) fn validate_unlaunchable_st_light_fighter_fast(
-        &self,
-        kfs: &RSet<UItemId>,
-        ctx: &SvcCtx,
-        calc: &mut Calc,
-        fit: &UFit,
-    ) -> bool {
-        validate_fast(
-            kfs,
-            ctx,
-            calc,
-            fit.ship,
-            ctx.ac().ftr_st_light_slots,
-            &self.st_light_fighters,
-        )
-    }
     pub(in crate::svc::vast::val) fn validate_unlaunchable_st_heavy_fighter_fast(
         &self,
         kfs: &RSet<UItemId>,
@@ -117,6 +101,22 @@ impl VastFitData {
             fit.ship,
             ctx.ac().ftr_st_heavy_slots,
             &self.st_heavy_fighters,
+        )
+    }
+    pub(in crate::svc::vast::val) fn validate_unlaunchable_st_light_fighter_fast(
+        &self,
+        kfs: &RSet<UItemId>,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> bool {
+        validate_fast(
+            kfs,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().ftr_st_light_slots,
+            &self.st_light_fighters,
         )
     }
     pub(in crate::svc::vast::val) fn validate_unlaunchable_st_support_fighter_fast(
@@ -154,15 +154,6 @@ impl VastFitData {
     ) -> ValResult<ValUnusableSlotFail> {
         validate_verbose(kfs, ctx, calc, fit.ship, ctx.ac().ftr_tubes, &fit.fighters)
     }
-    pub(in crate::svc::vast::val) fn validate_unlaunchable_light_fighter_verbose(
-        &self,
-        kfs: &RSet<UItemId>,
-        ctx: &SvcCtx,
-        calc: &mut Calc,
-        fit: &UFit,
-    ) -> ValResult<ValUnusableSlotFail> {
-        validate_verbose(kfs, ctx, calc, fit.ship, ctx.ac().ftr_light_slots, &self.light_fighters)
-    }
     pub(in crate::svc::vast::val) fn validate_unlaunchable_heavy_fighter_verbose(
         &self,
         kfs: &RSet<UItemId>,
@@ -171,6 +162,15 @@ impl VastFitData {
         fit: &UFit,
     ) -> ValResult<ValUnusableSlotFail> {
         validate_verbose(kfs, ctx, calc, fit.ship, ctx.ac().ftr_heavy_slots, &self.heavy_fighters)
+    }
+    pub(in crate::svc::vast::val) fn validate_unlaunchable_light_fighter_verbose(
+        &self,
+        kfs: &RSet<UItemId>,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> ValResult<ValUnusableSlotFail> {
+        validate_verbose(kfs, ctx, calc, fit.ship, ctx.ac().ftr_light_slots, &self.light_fighters)
     }
     pub(in crate::svc::vast::val) fn validate_unlaunchable_support_fighter_verbose(
         &self,
@@ -188,22 +188,6 @@ impl VastFitData {
             &self.support_fighters,
         )
     }
-    pub(in crate::svc::vast::val) fn validate_unlaunchable_st_light_fighter_verbose(
-        &self,
-        kfs: &RSet<UItemId>,
-        ctx: &SvcCtx,
-        calc: &mut Calc,
-        fit: &UFit,
-    ) -> ValResult<ValUnusableSlotFail> {
-        validate_verbose(
-            kfs,
-            ctx,
-            calc,
-            fit.ship,
-            ctx.ac().ftr_st_light_slots,
-            &self.st_light_fighters,
-        )
-    }
     pub(in crate::svc::vast::val) fn validate_unlaunchable_st_heavy_fighter_verbose(
         &self,
         kfs: &RSet<UItemId>,
@@ -218,6 +202,22 @@ impl VastFitData {
             fit.ship,
             ctx.ac().ftr_st_heavy_slots,
             &self.st_heavy_fighters,
+        )
+    }
+    pub(in crate::svc::vast::val) fn validate_unlaunchable_st_light_fighter_verbose(
+        &self,
+        kfs: &RSet<UItemId>,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> ValResult<ValUnusableSlotFail> {
+        validate_verbose(
+            kfs,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().ftr_st_light_slots,
+            &self.st_light_fighters,
         )
     }
     pub(in crate::svc::vast::val) fn validate_unlaunchable_st_support_fighter_verbose(

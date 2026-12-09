@@ -46,11 +46,11 @@ class FitStatsOptions:
     subsystem_slots: bool | type[Absent] = Absent
     launched_drones: bool | type[Absent] = Absent
     launched_fighters: bool | type[Absent] = Absent
-    launched_light_fighters: bool | type[Absent] = Absent
     launched_heavy_fighters: bool | type[Absent] = Absent
+    launched_light_fighters: bool | type[Absent] = Absent
     launched_support_fighters: bool | type[Absent] = Absent
-    launched_st_light_fighters: bool | type[Absent] = Absent
     launched_st_heavy_fighters: bool | type[Absent] = Absent
+    launched_st_light_fighters: bool | type[Absent] = Absent
     launched_st_support_fighters: bool | type[Absent] = Absent
     # Ship tank
     resists: bool | type[Absent] = Absent

@@ -47,18 +47,18 @@ pub(super) fn add_fails_to_kfs(val_options: &mut ValOptions, val_result: &FitVal
         fighter_bay_all,
         fighter_bay_inbay,
         launched_fighter_count,
-        launched_light_fighter_count,
         launched_heavy_fighter_count,
+        launched_light_fighter_count,
         launched_support_fighter_count,
-        launched_st_light_fighter_count,
         launched_st_heavy_fighter_count,
+        launched_st_light_fighter_count,
         launched_st_support_fighter_count,
         unlaunchable_fighter,
-        unlaunchable_light_fighter,
         unlaunchable_heavy_fighter,
+        unlaunchable_light_fighter,
         unlaunchable_support_fighter,
-        unlaunchable_st_light_fighter,
         unlaunchable_st_heavy_fighter,
+        unlaunchable_st_light_fighter,
         unlaunchable_st_support_fighter,
         fighter_squad_size,
         activation_blocked,
@@ -123,13 +123,13 @@ pub(super) fn add_fails_to_kfs(val_options: &mut ValOptions, val_result: &FitVal
     add_kind_fails_to_kfs(val_options, ValKind::LaunchedFighterCount, launched_fighter_count);
     add_kind_fails_to_kfs(
         val_options,
-        ValKind::LaunchedLightFighterCount,
-        launched_light_fighter_count,
+        ValKind::LaunchedHeavyFighterCount,
+        launched_heavy_fighter_count,
     );
     add_kind_fails_to_kfs(
         val_options,
-        ValKind::LaunchedHeavyFighterCount,
-        launched_heavy_fighter_count,
+        ValKind::LaunchedLightFighterCount,
+        launched_light_fighter_count,
     );
     add_kind_fails_to_kfs(
         val_options,
@@ -138,13 +138,13 @@ pub(super) fn add_fails_to_kfs(val_options: &mut ValOptions, val_result: &FitVal
     );
     add_kind_fails_to_kfs(
         val_options,
-        ValKind::LaunchedStLightFighterCount,
-        launched_st_light_fighter_count,
+        ValKind::LaunchedStHeavyFighterCount,
+        launched_st_heavy_fighter_count,
     );
     add_kind_fails_to_kfs(
         val_options,
-        ValKind::LaunchedStHeavyFighterCount,
-        launched_st_heavy_fighter_count,
+        ValKind::LaunchedStLightFighterCount,
+        launched_st_light_fighter_count,
     );
     add_kind_fails_to_kfs(
         val_options,
@@ -154,13 +154,13 @@ pub(super) fn add_fails_to_kfs(val_options: &mut ValOptions, val_result: &FitVal
     add_kind_fails_to_kfs(val_options, ValKind::UnlaunchableFighter, unlaunchable_fighter);
     add_kind_fails_to_kfs(
         val_options,
-        ValKind::UnlaunchableLightFighter,
-        unlaunchable_light_fighter,
+        ValKind::UnlaunchableHeavyFighter,
+        unlaunchable_heavy_fighter,
     );
     add_kind_fails_to_kfs(
         val_options,
-        ValKind::UnlaunchableHeavyFighter,
-        unlaunchable_heavy_fighter,
+        ValKind::UnlaunchableLightFighter,
+        unlaunchable_light_fighter,
     );
     add_kind_fails_to_kfs(
         val_options,
@@ -169,13 +169,13 @@ pub(super) fn add_fails_to_kfs(val_options: &mut ValOptions, val_result: &FitVal
     );
     add_kind_fails_to_kfs(
         val_options,
-        ValKind::UnlaunchableStLightFighter,
-        unlaunchable_st_light_fighter,
+        ValKind::UnlaunchableStHeavyFighter,
+        unlaunchable_st_heavy_fighter,
     );
     add_kind_fails_to_kfs(
         val_options,
-        ValKind::UnlaunchableStHeavyFighter,
-        unlaunchable_st_heavy_fighter,
+        ValKind::UnlaunchableStLightFighter,
+        unlaunchable_st_light_fighter,
     );
     add_kind_fails_to_kfs(
         val_options,

@@ -154,20 +154,20 @@ def test_add_drone(client, consts):
 
 
 def test_add_fighter(client, consts):
-    eve_light_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_sq_is_light)
     eve_heavy_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_sq_is_heavy)
+    eve_light_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_sq_is_light)
     eve_support_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_sq_is_support)
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_tubes)
-    eve_max_light_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_light_slots)
     eve_max_heavy_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_heavy_slots)
+    eve_max_light_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_light_slots)
     eve_max_support_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_support_slots)
-    eve_fighter1_id = client.mk_eve_fighter(attrs={eve_light_attr_id: 1})
-    eve_fighter2_id = client.mk_eve_fighter(attrs={eve_heavy_attr_id: 1})
+    eve_fighter1_id = client.mk_eve_fighter(attrs={eve_heavy_attr_id: 1})
+    eve_fighter2_id = client.mk_eve_fighter(attrs={eve_light_attr_id: 1})
     eve_fighter3_id = client.mk_eve_fighter(attrs={eve_support_attr_id: 1})
     eve_ship_id = client.mk_eve_ship(attrs={
         eve_max_attr_id: 5,
-        eve_max_light_attr_id: 3,
         eve_max_heavy_attr_id: 6,
+        eve_max_light_attr_id: 3,
         eve_max_support_attr_id: 0})
     client.create_sources()
     api_sol = client.create_sol()
@@ -178,40 +178,40 @@ def test_add_fighter(client, consts):
         type_ids=[eve_fighter1_id, eve_fighter2_id, eve_fighter3_id],
         val_options=ValOptions(
             launched_fighter_count=True,
-            launched_light_fighter_count=True,
             launched_heavy_fighter_count=True,
+            launched_light_fighter_count=True,
             launched_support_fighter_count=True),
         max_count=10)
     assert api_counts == {eve_fighter1_id: 10, eve_fighter2_id: 10, eve_fighter3_id: 10}
-    # Verification - launched light fighters are limited by slots of their kind, heavy ones by
-    # tubes, and the ship has no slots for support ones
+    # Verification - launched heavy fighters are limited by tubes, light ones by slots of their
+    # kind, and the ship has no slots for support ones
     api_counts = api_fit.try_fit_items(
         type_ids=[eve_fighter1_id, eve_fighter2_id, eve_fighter3_id],
         val_options=ValOptions(
             launched_fighter_count=True,
-            launched_light_fighter_count=True,
             launched_heavy_fighter_count=True,
+            launched_light_fighter_count=True,
             launched_support_fighter_count=True),
         max_count=10,
         state_add_fighter=consts.ApiMinionState.in_space)
-    assert api_counts == {eve_fighter1_id: 3, eve_fighter2_id: 5}
+    assert api_counts == {eve_fighter1_id: 5, eve_fighter2_id: 3}
     api_counts = api_fit.try_fit_items(
         type_ids=[eve_fighter1_id, eve_fighter2_id, eve_fighter3_id],
         val_options=ValOptions(
             launched_fighter_count=True,
-            launched_light_fighter_count=True,
             launched_heavy_fighter_count=True,
+            launched_light_fighter_count=True,
             launched_support_fighter_count=True),
         max_count=10,
         state_add_fighter=consts.ApiMinionState.engaging)
-    assert api_counts == {eve_fighter1_id: 3, eve_fighter2_id: 5}
+    assert api_counts == {eve_fighter1_id: 5, eve_fighter2_id: 3}
     # Verification - state of tried drones is a separate setting
     api_counts = api_fit.try_fit_items(
         type_ids=[eve_fighter1_id, eve_fighter2_id, eve_fighter3_id],
         val_options=ValOptions(
             launched_fighter_count=True,
-            launched_light_fighter_count=True,
             launched_heavy_fighter_count=True,
+            launched_light_fighter_count=True,
             launched_support_fighter_count=True),
         max_count=10,
         state_add_drone=consts.ApiMinionState.in_space)
@@ -261,22 +261,22 @@ def test_change_drone(client, consts):
 
 
 def test_change_fighter(client, consts):
-    eve_light_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_sq_is_light)
     eve_heavy_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_sq_is_heavy)
+    eve_light_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_sq_is_light)
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_tubes)
-    eve_max_light_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_light_slots)
     eve_max_heavy_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_heavy_slots)
-    eve_fighter1_id = client.mk_eve_fighter(attrs={eve_light_attr_id: 1})
-    eve_fighter2_id = client.mk_eve_fighter(attrs={eve_heavy_attr_id: 1})
-    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 5, eve_max_light_attr_id: 3, eve_max_heavy_attr_id: 4})
+    eve_max_light_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_light_slots)
+    eve_fighter1_id = client.mk_eve_fighter(attrs={eve_heavy_attr_id: 1})
+    eve_fighter2_id = client.mk_eve_fighter(attrs={eve_light_attr_id: 1})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 5, eve_max_heavy_attr_id: 4, eve_max_light_attr_id: 3})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
-    api_fighter1 = api_fit.add_fighter(type_id=eve_fighter2_id, state=consts.ApiMinionState.in_space)
-    api_fighter2 = api_fit.add_fighter(type_id=eve_fighter2_id, state=consts.ApiMinionState.in_space)
-    api_fighter3 = api_fit.add_fighter(type_id=eve_fighter2_id, state=consts.ApiMinionState.in_space)
-    api_fighter4 = api_fit.add_fighter(type_id=eve_fighter2_id, state=consts.ApiMinionState.engaging)
+    api_fighter1 = api_fit.add_fighter(type_id=eve_fighter1_id, state=consts.ApiMinionState.in_space)
+    api_fighter2 = api_fit.add_fighter(type_id=eve_fighter1_id, state=consts.ApiMinionState.in_space)
+    api_fighter3 = api_fit.add_fighter(type_id=eve_fighter1_id, state=consts.ApiMinionState.in_space)
+    api_fighter4 = api_fit.add_fighter(type_id=eve_fighter1_id, state=consts.ApiMinionState.engaging)
     # Verification - fighters of the fit are launched, so only one tube is left
     api_counts = api_fit.try_fit_items(
         type_ids=[eve_fighter1_id, eve_fighter2_id],
@@ -286,7 +286,7 @@ def test_change_fighter(client, consts):
             launched_heavy_fighter_count=True),
         max_count=10,
         state_add_fighter=consts.ApiMinionState.in_space)
-    assert api_counts == {eve_fighter1_id: 1}
+    assert api_counts == {eve_fighter2_id: 1}
     api_counts = api_fit.try_fit_items(
         type_ids=[eve_fighter1_id, eve_fighter2_id],
         val_options=ValOptions(
@@ -296,7 +296,7 @@ def test_change_fighter(client, consts):
         max_count=10,
         state_add_fighter=consts.ApiMinionState.in_space,
         state_change_drone=consts.ApiMinionState.in_bay)
-    assert api_counts == {eve_fighter1_id: 1}
+    assert api_counts == {eve_fighter2_id: 1}
     # Verification - fighters of the fit are in bay while items are tried
     api_counts = api_fit.try_fit_items(
         type_ids=[eve_fighter1_id, eve_fighter2_id],
@@ -307,7 +307,7 @@ def test_change_fighter(client, consts):
         max_count=10,
         state_add_fighter=consts.ApiMinionState.in_space,
         state_change_fighter=consts.ApiMinionState.in_bay)
-    assert api_counts == {eve_fighter1_id: 3, eve_fighter2_id: 4}
+    assert api_counts == {eve_fighter1_id: 4, eve_fighter2_id: 3}
     assert api_fighter1.update().state == consts.ApiMinionState.in_space
     assert api_fighter2.update().state == consts.ApiMinionState.in_space
     assert api_fighter3.update().state == consts.ApiMinionState.in_space

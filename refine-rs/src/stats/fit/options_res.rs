@@ -32,11 +32,11 @@ pub(in crate::stats) struct FitStatsOptionsResolved {
     pub(super) subsystem_slots: bool,
     pub(super) launched_drones: bool,
     pub(super) launched_fighters: bool,
-    pub(super) launched_light_fighters: bool,
     pub(super) launched_heavy_fighters: bool,
+    pub(super) launched_light_fighters: bool,
     pub(super) launched_support_fighters: bool,
-    pub(super) launched_st_light_fighters: bool,
     pub(super) launched_st_heavy_fighters: bool,
+    pub(super) launched_st_light_fighters: bool,
     pub(super) launched_st_support_fighters: bool,
     // Ship tank
     pub(super) resists: bool,
@@ -109,11 +109,11 @@ impl FitStatsOptionsResolved {
             subsystem_slots: default,
             launched_drones: default,
             launched_fighters: default,
-            launched_light_fighters: default,
             launched_heavy_fighters: default,
+            launched_light_fighters: default,
             launched_support_fighters: default,
-            launched_st_light_fighters: default,
             launched_st_heavy_fighters: default,
+            launched_st_light_fighters: default,
             launched_st_support_fighters: default,
             // Ship tank
             resists: default,
@@ -188,11 +188,11 @@ impl FitStatsOptionsResolved {
             subsystem_slots: _,
             launched_drones: _,
             launched_fighters: _,
-            launched_light_fighters: _,
             launched_heavy_fighters: _,
+            launched_light_fighters: _,
             launched_support_fighters: _,
-            launched_st_light_fighters: _,
             launched_st_heavy_fighters: _,
+            launched_st_light_fighters: _,
             launched_st_support_fighters: _,
             resists: _,
             hp: _,
@@ -265,11 +265,11 @@ impl FitStatsOptionsResolved {
             subsystem_slots,
             launched_drones,
             launched_fighters,
-            launched_light_fighters,
             launched_heavy_fighters,
+            launched_light_fighters,
             launched_support_fighters,
-            launched_st_light_fighters,
             launched_st_heavy_fighters,
+            launched_st_light_fighters,
             launched_st_support_fighters,
             resists,
             hp,
@@ -330,11 +330,11 @@ impl FitStatsOptionsResolved {
             || *subsystem_slots
             || *launched_drones
             || *launched_fighters
-            || *launched_light_fighters
             || *launched_heavy_fighters
+            || *launched_light_fighters
             || *launched_support_fighters
-            || *launched_st_light_fighters
             || *launched_st_heavy_fighters
+            || *launched_st_light_fighters
             || *launched_st_support_fighters
             // Ship tank
             || *resists

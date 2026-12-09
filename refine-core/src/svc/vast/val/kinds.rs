@@ -124,30 +124,30 @@ pub enum ValKind {
     FighterBayInbay,
     /// Fails when fit has more in-space fighters than ship supports.
     LaunchedFighterCount,
-    /// Fails when fit has more in-space light fighters than ship supports.
-    LaunchedLightFighterCount,
     /// Fails when fit has more in-space heavy fighters than ship supports.
     LaunchedHeavyFighterCount,
+    /// Fails when fit has more in-space light fighters than ship supports.
+    LaunchedLightFighterCount,
     /// Fails when fit has more in-space support fighters than ship supports.
     LaunchedSupportFighterCount,
-    /// Fails when fit has more in-space standup light fighters than ship supports.
-    LaunchedStLightFighterCount,
     /// Fails when fit has more in-space standup heavy fighters than ship supports.
     LaunchedStHeavyFighterCount,
+    /// Fails when fit has more in-space standup light fighters than ship supports.
+    LaunchedStLightFighterCount,
     /// Fails when fit has more in-space standup support fighters than ship supports.
     LaunchedStSupportFighterCount,
     /// Fails when fit has any fighters when ship supports none.
     UnlaunchableFighter,
-    /// Fails when fit has any light fighters when ship supports none.
-    UnlaunchableLightFighter,
     /// Fails when fit has any heavy fighters when ship supports none.
     UnlaunchableHeavyFighter,
+    /// Fails when fit has any light fighters when ship supports none.
+    UnlaunchableLightFighter,
     /// Fails when fit has any support fighters when ship supports none.
     UnlaunchableSupportFighter,
-    /// Fails when fit has any standup light fighters when ship supports none.
-    UnlaunchableStLightFighter,
     /// Fails when fit has any standup heavy fighters when ship supports none.
     UnlaunchableStHeavyFighter,
+    /// Fails when fit has any standup light fighters when ship supports none.
+    UnlaunchableStLightFighter,
     /// Fails when fit has any standup support fighters when ship supports none.
     UnlaunchableStSupportFighter,
     /// Fails for fighter squads which have more fighters than squad supports.
@@ -243,18 +243,18 @@ impl ValKind {
         Self::FighterBayAll,
         Self::FighterBayInbay,
         Self::LaunchedFighterCount,
-        Self::LaunchedLightFighterCount,
         Self::LaunchedHeavyFighterCount,
+        Self::LaunchedLightFighterCount,
         Self::LaunchedSupportFighterCount,
-        Self::LaunchedStLightFighterCount,
         Self::LaunchedStHeavyFighterCount,
+        Self::LaunchedStLightFighterCount,
         Self::LaunchedStSupportFighterCount,
         Self::UnlaunchableFighter,
-        Self::UnlaunchableLightFighter,
         Self::UnlaunchableHeavyFighter,
+        Self::UnlaunchableLightFighter,
         Self::UnlaunchableSupportFighter,
-        Self::UnlaunchableStLightFighter,
         Self::UnlaunchableStHeavyFighter,
+        Self::UnlaunchableStLightFighter,
         Self::UnlaunchableStSupportFighter,
         Self::FighterSquadSize,
         // Projection, destination side

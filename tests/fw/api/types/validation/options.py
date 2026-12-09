@@ -61,18 +61,18 @@ class ValOptions:
     fighter_bay_all: ValOption = Absent
     fighter_bay_inbay: ValOption = Absent
     launched_fighter_count: ValOption = Absent
-    launched_light_fighter_count: ValOption = Absent
     launched_heavy_fighter_count: ValOption = Absent
+    launched_light_fighter_count: ValOption = Absent
     launched_support_fighter_count: ValOption = Absent
-    launched_st_light_fighter_count: ValOption = Absent
     launched_st_heavy_fighter_count: ValOption = Absent
+    launched_st_light_fighter_count: ValOption = Absent
     launched_st_support_fighter_count: ValOption = Absent
     unlaunchable_fighter: ValOption = Absent
-    unlaunchable_light_fighter: ValOption = Absent
     unlaunchable_heavy_fighter: ValOption = Absent
+    unlaunchable_light_fighter: ValOption = Absent
     unlaunchable_support_fighter: ValOption = Absent
-    unlaunchable_st_light_fighter: ValOption = Absent
     unlaunchable_st_heavy_fighter: ValOption = Absent
+    unlaunchable_st_light_fighter: ValOption = Absent
     unlaunchable_st_support_fighter: ValOption = Absent
     fighter_squad_size: ValOption = Absent
     # Projection, destination side

@@ -71,16 +71,6 @@ impl VastFitData {
     pub(in crate::svc::vast::stats) fn get_launched_fighter_count(&self) -> Count {
         Count::from_usize_clamped(self.fighters_online.len())
     }
-    pub(in crate::svc) fn get_stat_launched_light_fighters(
-        &self,
-        ctx: &SvcCtx,
-        calc: &mut Calc,
-        fit: &UFit,
-    ) -> StatSlot {
-        let used = Count::from_usize_clamped(self.light_fighters_online.len());
-        let total = get_attr_as_count(ctx, calc, fit.ship, ctx.ac().ftr_light_slots);
-        StatSlot { used, total }
-    }
     pub(in crate::svc) fn get_stat_launched_heavy_fighters(
         &self,
         ctx: &SvcCtx,
@@ -89,6 +79,16 @@ impl VastFitData {
     ) -> StatSlot {
         let used = Count::from_usize_clamped(self.heavy_fighters_online.len());
         let total = get_attr_as_count(ctx, calc, fit.ship, ctx.ac().ftr_heavy_slots);
+        StatSlot { used, total }
+    }
+    pub(in crate::svc) fn get_stat_launched_light_fighters(
+        &self,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> StatSlot {
+        let used = Count::from_usize_clamped(self.light_fighters_online.len());
+        let total = get_attr_as_count(ctx, calc, fit.ship, ctx.ac().ftr_light_slots);
         StatSlot { used, total }
     }
     pub(in crate::svc) fn get_stat_launched_support_fighters(
@@ -101,16 +101,6 @@ impl VastFitData {
         let total = get_attr_as_count(ctx, calc, fit.ship, ctx.ac().ftr_support_slots);
         StatSlot { used, total }
     }
-    pub(in crate::svc) fn get_stat_launched_st_light_fighters(
-        &self,
-        ctx: &SvcCtx,
-        calc: &mut Calc,
-        fit: &UFit,
-    ) -> StatSlot {
-        let used = Count::from_usize_clamped(self.st_light_fighters_online.len());
-        let total = get_attr_as_count(ctx, calc, fit.ship, ctx.ac().ftr_st_light_slots);
-        StatSlot { used, total }
-    }
     pub(in crate::svc) fn get_stat_launched_st_heavy_fighters(
         &self,
         ctx: &SvcCtx,
@@ -119,6 +109,16 @@ impl VastFitData {
     ) -> StatSlot {
         let used = Count::from_usize_clamped(self.st_heavy_fighters_online.len());
         let total = get_attr_as_count(ctx, calc, fit.ship, ctx.ac().ftr_st_heavy_slots);
+        StatSlot { used, total }
+    }
+    pub(in crate::svc) fn get_stat_launched_st_light_fighters(
+        &self,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> StatSlot {
+        let used = Count::from_usize_clamped(self.st_light_fighters_online.len());
+        let total = get_attr_as_count(ctx, calc, fit.ship, ctx.ac().ftr_st_light_slots);
         StatSlot { used, total }
     }
     pub(in crate::svc) fn get_stat_launched_st_support_fighters(

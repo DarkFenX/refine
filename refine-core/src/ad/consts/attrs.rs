@@ -53,12 +53,12 @@ impl AAttrId {
         Self::DRONE_CAPACITY,
         // Fighter-related - used in validation and stats
         Self::FTR_TUBES,
-        Self::FTR_SUPPORT_SLOTS,
-        Self::FTR_LIGHT_SLOTS,
         Self::FTR_HEAVY_SLOTS,
-        Self::FTR_ST_SUPPORT_SLOTS,
-        Self::FTR_ST_LIGHT_SLOTS,
+        Self::FTR_LIGHT_SLOTS,
+        Self::FTR_SUPPORT_SLOTS,
         Self::FTR_ST_HEAVY_SLOTS,
+        Self::FTR_ST_LIGHT_SLOTS,
+        Self::FTR_ST_SUPPORT_SLOTS,
         // Cap amount - validation & stats
         Self::CAPACITOR_CAPACITY,
         // Other slots - validation & stats
