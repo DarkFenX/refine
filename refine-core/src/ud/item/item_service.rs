@@ -1,5 +1,5 @@
 use crate::{
-    EffectMode, ItemId, ItemKind, ServiceState,
+    EffectMode, ItemId, ItemKind, RackPos, ServiceState,
     ad::{AEffectId, AItemId},
     rd::{RData, REffectId, RItemBase, RItemEffectOptions, RItemFlexData, RState},
     ud::{
@@ -12,6 +12,7 @@ use crate::{
 pub(crate) struct UService {
     base: UItemBase,
     fit_uid: UFitId,
+    pos: RackPos,
 }
 impl UService {
     pub(crate) fn new(
@@ -19,11 +20,13 @@ impl UService {
         type_aid: AItemId,
         fit_uid: UFitId,
         service_state: ServiceState,
+        pos: RackPos,
         r_data: &RData,
     ) -> Self {
         Self {
             base: UItemBase::new(item_id, type_aid, service_state.into_r_state(), r_data),
             fit_uid,
+            pos,
         }
     }
     pub(in crate::ud::item) fn get_item_kind() -> ItemKind {
@@ -110,6 +113,12 @@ impl UService {
     pub(crate) fn get_fit_uid(&self) -> UFitId {
         self.fit_uid
     }
+    pub(crate) fn get_pos(&self) -> RackPos {
+        self.pos
+    }
+    pub(in crate::ud::item) fn get_pos_mut(&mut self) -> &mut RackPos {
+        &mut self.pos
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -122,7 +131,7 @@ mod debug {
 
     impl UService {
         pub(in crate::ud::item) fn consistency_check(&self, u_data: &UData) -> DebugResult {
-            let Self { base, fit_uid } = self;
+            let Self { base, fit_uid, pos: _ } = self;
             base.consistency_check(u_data, RItemEffectOptions::NONE)?;
             fit_uid.consistency_check(u_data)?;
             Ok(())

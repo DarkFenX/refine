@@ -1,8 +1,9 @@
 use super::shared::get_fit_rack_mut;
 use crate::{
-    AddMode, Fit, ItemTypeId, ModRack, Module, ModuleState, RemoveMode,
+    AddMode, Fit, ItemTypeId, Module, ModuleRack, ModuleState, RemoveMode,
     ad::AItemId,
-    err::basic::RackPosLimitError,
+    api::item::shared::{add_to_rack, get_rack_add_pos, get_rack_add_undo_mode, return_to_rack},
+    err::basic::ModulePosLimitError,
     sol::{SolCore, UndoStep},
     ud::{UCharge, UFitId, UItem, UItemId, UItemMutationRequest, UModule},
 };
@@ -13,7 +14,7 @@ use crate::{
 impl<'sol> Fit<'sol> {
     pub fn add_module(
         &mut self,
-        rack: ModRack,
+        rack: ModuleRack,
         pos_mode: AddMode,
         type_id: ItemTypeId,
         state: ModuleState,
@@ -28,7 +29,7 @@ impl<'sol> Fit<'sol> {
 #[derive(Debug, thiserror::Error)]
 pub enum ModuleAddError {
     #[error(transparent)]
-    RackPosLimit(#[from] RackPosLimitError),
+    ModulePosLimit(#[from] ModulePosLimitError),
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -38,26 +39,18 @@ impl SolCore {
     pub(in crate::api) fn internal_add_module(
         &mut self,
         fit_uid: UFitId,
-        rack: ModRack,
+        rack: ModuleRack,
         pos_mode: AddMode,
         type_aid: AItemId,
         state: ModuleState,
         mutation: Option<UItemMutationRequest>,
         charge_type_aid: Option<AItemId>,
-    ) -> Result<UItemId, RackPosLimitError> {
+    ) -> Result<UItemId, ModulePosLimitError> {
         let u_fit_rack = get_fit_rack_mut(&mut self.u_data.fits, fit_uid, rack);
         // Calculate position for the module before changing anything, since the module or modules
         // it shifts might need a position past the last one
-        let pos = match pos_mode {
-            // Add to the end of module rack
-            AddMode::Append => u_fit_rack.get_append_pos(),
-            // Take first spare slot in the rack
-            AddMode::Equip => u_fit_rack.get_equip_pos(),
-            AddMode::Insert(pos) => u_fit_rack.can_insert().then_some(pos),
-            AddMode::Replace(pos) => Some(pos),
-        };
-        let Some(pos) = pos else {
-            return Err(RackPosLimitError {
+        let Some(pos) = get_rack_add_pos(u_fit_rack, pos_mode) else {
+            return Err(ModulePosLimitError {
                 fit_id: self.u_data.fits.ext_id_by_int_id(fit_uid),
                 rack,
             });
@@ -76,27 +69,16 @@ impl SolCore {
         );
         let module_u_item = UItem::Module(u_module);
         let module_uid = self.u_data.items.add(module_u_item);
-        // Update part of user data (fit rack and modules from it)
-        match pos_mode {
-            AddMode::Append | AddMode::Equip => u_fit_rack.place(pos, module_uid),
-            // Insert at specified position, shifting other modules to the right
-            AddMode::Insert(..) => {
-                for shift_module_uid in u_fit_rack.insert(pos, module_uid) {
-                    let shift_u_module = self.u_data.items.get_mut(shift_module_uid).dc_module_mut().unwrap();
-                    shift_u_module.set_pos(shift_u_module.get_pos().inc_unchecked())
-                }
-            }
-            // Check if there is a module on position we want to have module, and if yes, remove it
-            // before adding new one
-            AddMode::Replace(..) => match u_fit_rack.get(pos) {
-                Some(old_module_uid) => {
-                    self.internal_remove_module(old_module_uid, RemoveMode::Free);
-                    let u_fit_rack = get_fit_rack_mut(&mut self.u_data.fits, fit_uid, rack);
-                    u_fit_rack.place(pos, module_uid);
-                }
-                None => u_fit_rack.place(pos, module_uid),
-            },
+        // Check if there is a module on position we want to have module, and if yes, remove it
+        // before adding new one
+        if let AddMode::Replace(..) = pos_mode
+            && let Some(old_module_uid) = u_fit_rack.get(pos)
+        {
+            self.internal_remove_module(old_module_uid, RemoveMode::Free);
         }
+        // Update part of user data (fit rack and modules from it)
+        let u_fit_rack = get_fit_rack_mut(&mut self.u_data.fits, fit_uid, rack);
+        add_to_rack(u_fit_rack, &mut self.u_data.items, module_uid, pos, pos_mode);
         // Create and add charge
         let charge_uid = match charge_type_aid {
             Some(charge_type_aid) => {
@@ -122,12 +104,8 @@ impl SolCore {
         u_module.set_charge_uid(charge_uid);
         self.attach_module(module_uid, charge_uid);
         if self.undo.is_recording() {
-            // Inserted module shifted other modules, so it has to shift them back when removed
-            let undo_pos_mode = match pos_mode {
-                AddMode::Insert(..) => RemoveMode::Remove,
-                AddMode::Append | AddMode::Equip | AddMode::Replace(..) => RemoveMode::Free,
-            };
-            self.undo.record(UndoStep::ModuleAdded(module_uid, undo_pos_mode));
+            self.undo
+                .record(UndoStep::ModuleAdded(module_uid, get_rack_add_undo_mode(pos_mode)));
         }
         Ok(module_uid)
     }
@@ -144,15 +122,7 @@ impl SolCore {
         }
         // Put module back to the position it was removed from
         let u_fit_rack = get_fit_rack_mut(&mut self.u_data.fits, fit_uid, rack);
-        match pos_mode {
-            RemoveMode::Free => u_fit_rack.place(pos, module_uid),
-            RemoveMode::Remove => {
-                for shift_module_uid in u_fit_rack.insert(pos, module_uid) {
-                    let shift_u_module = self.u_data.items.get_mut(shift_module_uid).dc_module_mut().unwrap();
-                    shift_u_module.set_pos(shift_u_module.get_pos().inc_unchecked())
-                }
-            }
-        }
+        return_to_rack(u_fit_rack, &mut self.u_data.items, module_uid, pos, pos_mode);
         self.attach_module(module_uid, charge_uid);
         // Only reattached modules and charges can have projections. Charge projects whatever its
         // module projects

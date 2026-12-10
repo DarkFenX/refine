@@ -43,14 +43,14 @@ if typing.TYPE_CHECKING:
     from fw.consts import (
         ApiEffMode,
         ApiMinionState,
-        ApiModRmMode,
         ApiModuleState,
         ApiNpcProp,
         ApiOptionalReload,
         ApiRearmMinion,
+        ApiRmMode,
         ApiServiceState,
     )
-    from .pos_modes import ModMoveMode
+    from .pos_modes import MoveMode
 
 
 class Item(AttrDict):
@@ -96,7 +96,7 @@ class Item(AttrDict):
 
     def remove(
             self, *,
-            rm_mode: ApiModRmMode | type[Absent] = Absent,
+            rm_mode: ApiRmMode | type[Absent] = Absent,
             status_code: int = 204,
             json_predicate: JsonPredicate = None,
     ) -> None:
@@ -349,7 +349,7 @@ class Item(AttrDict):
     def change_module(
             self, *,
             type_id: int | type[Absent] = Absent,
-            move: ModMoveMode | type[Absent] = Absent,
+            move: MoveMode | type[Absent] = Absent,
             state: ApiModuleState | type[Absent] = Absent,
             mutation: MutaAdd | MutaChange | type[Absent] | None = Absent,
             charge_type_id: int | type[Absent] | None = Absent,
@@ -417,6 +417,7 @@ class Item(AttrDict):
     def change_rig(
             self, *,
             type_id: int | type[Absent] = Absent,
+            move: MoveMode | type[Absent] = Absent,
             state: bool | type[Absent] = Absent,
             effect_modes: dict[int | str, ApiEffMode] | type[Absent] = Absent,
             item_info_mode: ApiItemInfoMode | type[Absent] = ApiItemInfoMode.id,
@@ -425,6 +426,7 @@ class Item(AttrDict):
     ) -> Item | None:
         command = ItemCtlRigChangeCmd(
             type_id=type_id,
+            move=move,
             state=state,
             effect_modes=effect_modes)
         resp = self._client.item_command_change_request(
@@ -442,6 +444,7 @@ class Item(AttrDict):
     def change_service(
             self, *,
             type_id: int | type[Absent] = Absent,
+            move: MoveMode | type[Absent] = Absent,
             state: ApiServiceState | type[Absent] = Absent,
             effect_modes: dict[int | str, ApiEffMode] | type[Absent] = Absent,
             item_info_mode: ApiItemInfoMode | type[Absent] = ApiItemInfoMode.id,
@@ -450,6 +453,7 @@ class Item(AttrDict):
     ) -> Item | None:
         command = ItemCtlServiceChangeCmd(
             type_id=type_id,
+            move=move,
             state=state,
             effect_modes=effect_modes)
         resp = self._client.item_command_change_request(

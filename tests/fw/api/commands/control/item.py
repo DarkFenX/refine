@@ -5,7 +5,7 @@ from fw.api.commands import BaseCommand
 from fw.util import Absent, conditional_insert
 
 if typing.TYPE_CHECKING:
-    from fw.consts import ApiModRmMode
+    from fw.consts import ApiRmMode
 
 
 ####################################################################################################
@@ -61,7 +61,7 @@ class SolCtlItemAutodetectAddCmd(BaseCtlItemAutodetectAddCmd):
 @dataclasses.dataclass(kw_only=True)
 class BaseCtlItemRemoveCmd(BaseCommand):
 
-    rm_mode: ApiModRmMode | type[Absent]
+    rm_mode: ApiRmMode | type[Absent]
 
     def serialize(self) -> dict:
         body = super().serialize()

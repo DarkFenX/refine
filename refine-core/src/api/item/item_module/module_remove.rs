@@ -1,6 +1,7 @@
 use super::shared::get_fit_rack_mut;
 use crate::{
     Module, RemoveMode,
+    api::item::shared::remove_from_rack,
     sol::{SolCore, UndoStep},
     ud::UItemId,
 };
@@ -41,15 +42,7 @@ impl SolCore {
         // Update user data - not updating module<->charge references because both are discarded
         // together
         let u_fit_rack = get_fit_rack_mut(&mut self.u_data.fits, fit_uid, rack);
-        match pos_mode {
-            RemoveMode::Free => u_fit_rack.free(pos),
-            RemoveMode::Remove => {
-                for shift_module_uid in u_fit_rack.remove(pos) {
-                    let shift_u_module = self.u_data.items.get_mut(shift_module_uid).dc_module_mut().unwrap();
-                    shift_u_module.set_pos(shift_u_module.get_pos().dec_unchecked())
-                }
-            }
-        }
+        remove_from_rack(u_fit_rack, &mut self.u_data.items, pos, pos_mode);
         if let Some(charge_uid) = charge_uid {
             self.internal_discard_subitem(charge_uid);
         }

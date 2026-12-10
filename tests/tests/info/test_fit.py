@@ -260,13 +260,31 @@ def test_item_rig(client):
     # Verification
     api_fit.update()
     assert len(api_fit.rigs) == 1
-    assert api_item.id in api_fit.rigs
+    assert api_fit.rigs[0].id == api_item.id
     # Action
     api_item.remove()
     # Verification
     api_fit.update()
     with check_no_field():
         api_fit.rigs  # ruff:ignore[useless-expression]
+
+
+def test_item_service(client):
+    eve_item_id = client.mk_eve_item()
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_item = api_fit.add_service(type_id=eve_item_id)
+    # Verification
+    api_fit.update()
+    assert len(api_fit.services) == 1
+    assert api_fit.services[0].id == api_item.id
+    # Action
+    api_item.remove()
+    # Verification
+    api_fit.update()
+    with check_no_field():
+        api_fit.services  # ruff:ignore[useless-expression]
 
 
 def test_item_ship(client):

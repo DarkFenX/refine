@@ -265,11 +265,7 @@ impl Vast {
                 fit_data.refresh_rig_size_mismatches(ship_rib.rig_size);
                 // Ship/structure modules are not enforced when ship is not set. When we get one,
                 // fill the data container up
-                for item_uid in chain!(
-                    fit.iter_module_uids(),
-                    fit.rigs.iter().copied(),
-                    fit.services.iter().copied(),
-                ) {
+                for item_uid in chain!(fit.iter_module_uids(), fit.rigs.iter_uids(), fit.services.iter_uids()) {
                     let child_item = u_data.items.get(item_uid);
                     // Not every item is guaranteed to be loaded
                     if let Some(child_item_rib) = child_item.get_r_item_base() {

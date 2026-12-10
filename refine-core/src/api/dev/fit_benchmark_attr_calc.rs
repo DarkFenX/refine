@@ -1,4 +1,4 @@
-use crate::{AddMode, Fit, ItemTypeId, ModRack, ModuleState, RemoveMode};
+use crate::{AddMode, Fit, ItemTypeId, ModuleRack, ModuleState, RemoveMode};
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
@@ -25,7 +25,7 @@ impl<'sol> Fit<'sol> {
                 .sol
                 .internal_add_module(
                     self.uid,
-                    ModRack::Low,
+                    ModuleRack::Low,
                     AddMode::Equip,
                     type_aid,
                     ModuleState::Online,

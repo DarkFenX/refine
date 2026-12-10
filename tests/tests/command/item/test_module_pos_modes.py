@@ -1,5 +1,5 @@
 from fw import Absent, check_no_field
-from fw.api import ModAddMode, ModMoveMode
+from fw.api import AddMode, MoveMode
 
 
 def test_add_append(client, consts):
@@ -7,25 +7,25 @@ def test_add_append(client, consts):
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.append())
+    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.append())
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module1.id]
     assert api_module1.update().pos == 0
     # Action
-    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.append())
+    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.append())
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module1.id, api_module2.id]
     assert api_module1.update().pos == 0
     assert api_module2.update().pos == 1
     # Action
-    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.insert(pos=3))
+    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.insert(pos=3))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module1.id, api_module2.id, None, api_module3.id]
     assert api_module1.update().pos == 0
     assert api_module2.update().pos == 1
     assert api_module3.update().pos == 3
     # Action
-    api_module4 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.append())
+    api_module4 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.append())
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         api_module1.id, api_module2.id, None, api_module3.id, api_module4.id]
@@ -40,18 +40,18 @@ def test_add_equip(client, consts):
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.equip())
+    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.equip())
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module1.id]
     assert api_module1.update().pos == 0
     # Action
-    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.equip())
+    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.equip())
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module1.id, api_module2.id]
     assert api_module1.update().pos == 0
     assert api_module2.update().pos == 1
     # Action
-    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.insert(pos=4))
+    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.insert(pos=4))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         api_module1.id, api_module2.id, None, None, api_module3.id]
@@ -59,7 +59,7 @@ def test_add_equip(client, consts):
     assert api_module2.update().pos == 1
     assert api_module3.update().pos == 4
     # Action
-    api_module4 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.equip())
+    api_module4 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.equip())
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         api_module1.id, api_module2.id, api_module4.id, None, api_module3.id]
@@ -74,18 +74,18 @@ def test_add_insert(client, consts):
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.insert(pos=0))
+    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.insert(pos=0))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module1.id]
     assert api_module1.update().pos == 0
     # Action
-    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.insert(pos=2))
+    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.insert(pos=2))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module1.id, None, api_module2.id]
     assert api_module1.update().pos == 0
     assert api_module2.update().pos == 2
     # Action
-    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.insert(pos=5))
+    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.insert(pos=5))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         api_module1.id, None, api_module2.id, None, None, api_module3.id]
@@ -93,7 +93,7 @@ def test_add_insert(client, consts):
     assert api_module2.update().pos == 2
     assert api_module3.update().pos == 5
     # Action
-    api_module4 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.insert(pos=2))
+    api_module4 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.insert(pos=2))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         api_module1.id, None, api_module4.id, api_module2.id, None, None, api_module3.id]
@@ -108,18 +108,18 @@ def test_add_replace(client, consts):
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=0))
+    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=0))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module1.id]
     assert api_module1.update().pos == 0
     # Action
-    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=2))
+    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=2))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module1.id, None, api_module2.id]
     assert api_module1.update().pos == 0
     assert api_module2.update().pos == 2
     # Action
-    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=5))
+    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=5))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         api_module1.id, None, api_module2.id, None, None, api_module3.id]
@@ -127,7 +127,7 @@ def test_add_replace(client, consts):
     assert api_module2.update().pos == 2
     assert api_module3.update().pos == 5
     # Action
-    api_module4 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=3))
+    api_module4 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=3))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         api_module1.id, None, api_module2.id, api_module4.id, None, api_module3.id]
@@ -136,7 +136,7 @@ def test_add_replace(client, consts):
     assert api_module3.update().pos == 5
     assert api_module4.update().pos == 3
     # Action
-    api_module5 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=2))
+    api_module5 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=2))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         api_module1.id, None, api_module5.id, api_module4.id, None, api_module3.id]
@@ -171,7 +171,7 @@ def test_add_pos_absent(client, consts):
     api_fit.add_module(
         type_id=eve_module_id,
         rack=consts.Rack.high,
-        add_mode=ModAddMode(mode='insert'),
+        add_mode=AddMode(mode='insert'),
         status_code=400,
         json_predicate={
             'code': 'JSN-001',
@@ -183,9 +183,9 @@ def test_add_append_limit(client, consts):
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=998))
+    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=998))
     # Action
-    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.append())
+    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.append())
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [None] * 998 + [api_module1.id, api_module2.id]
     assert api_module1.update().pos == 998
@@ -194,7 +194,7 @@ def test_add_append_limit(client, consts):
     api_fit.add_module(
         type_id=eve_module_id,
         rack=consts.Rack.high,
-        add_mode=ModAddMode.append(),
+        add_mode=AddMode.append(),
         status_code=400,
         json_predicate={
             'code': 'MOD-006',
@@ -211,7 +211,7 @@ def test_add_equip_limit(client, consts):
     api_fit = api_sol.create_fit()
     with api_fit.batch() as api_fit_batch:
         api_modules = [
-            api_fit_batch.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.equip())
+            api_fit_batch.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.equip())
             for _ in range(1000)]
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [m.id for m in api_modules]
@@ -219,15 +219,15 @@ def test_add_equip_limit(client, consts):
     api_fit.add_module(
         type_id=eve_module_id,
         rack=consts.Rack.high,
-        add_mode=ModAddMode.equip(),
+        add_mode=AddMode.equip(),
         status_code=400,
         json_predicate={
             'code': 'MOD-006',
             'message': f"failed to add module: high rack of fit {api_fit.id} can't have modules past position 999"})
     assert api_fit.update().modules.high.map(lambda m: m.id) == [m.id for m in api_modules]
     # Action
-    api_modules[500].remove(rm_mode=consts.ApiModRmMode.free)
-    api_module = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.equip())
+    api_modules[500].remove(rm_mode=consts.ApiRmMode.free)
+    api_module = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.equip())
     # Verification
     assert api_module.update().pos == 500
 
@@ -237,10 +237,10 @@ def test_add_insert_limit(client, consts):
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=0))
-    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=998))
+    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=0))
+    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=998))
     # Action
-    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.insert(pos=0))
+    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.insert(pos=0))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == (
         [api_module3.id, api_module1.id] + [None] * 997 + [api_module2.id])
@@ -251,7 +251,7 @@ def test_add_insert_limit(client, consts):
     api_fit.add_module(
         type_id=eve_module_id,
         rack=consts.Rack.high,
-        add_mode=ModAddMode.insert(pos=2),
+        add_mode=AddMode.insert(pos=2),
         status_code=400,
         json_predicate={
             'code': 'MOD-006',
@@ -268,15 +268,15 @@ def test_add_limit_batch(client, consts):
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_module = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=999))
+    api_module = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=999))
     # Action & verification
     with api_fit.batch(status_code=400, json_predicate={
             'code': 'MOD-006',
             'message': f"failed to add module: high rack of fit {api_fit.id} can't have modules past position 999",
             'cmd_index': 1,
     }) as api_fit_batch:
-        api_fit_batch.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=0))
-        api_fit_batch.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.append())
+        api_fit_batch.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=0))
+        api_fit_batch.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.append())
     assert api_fit.update().modules.high.map(lambda m: m.id) == [None] * 999 + [api_module.id]
     # Action & verification
     with api_sol.batch(status_code=400, json_predicate={
@@ -288,12 +288,12 @@ def test_add_limit_batch(client, consts):
             fit_id=api_fit.id,
             type_id=eve_module_id,
             rack=consts.Rack.high,
-            add_mode=ModAddMode.replace(pos=0))
+            add_mode=AddMode.replace(pos=0))
         api_sol_batch.add_module(
             fit_id=api_fit.id,
             type_id=eve_module_id,
             rack=consts.Rack.high,
-            add_mode=ModAddMode.insert(pos=0))
+            add_mode=AddMode.insert(pos=0))
     assert api_fit.update().modules.high.map(lambda m: m.id) == [None] * 999 + [api_module.id]
 
 
@@ -307,19 +307,19 @@ def test_add_out_of_range(client, consts):
     api_module1 = api_fit.add_module(
         type_id=eve_module_id,
         rack=consts.Rack.high,
-        add_mode=ModAddMode.insert(pos=2 ** 64 - 1))
+        add_mode=AddMode.insert(pos=2 ** 64 - 1))
     # Verification
     assert api_module1.update().pos == 999
     # Action
     api_module2 = api_fit.add_module(
         type_id=eve_module_id,
         rack=consts.Rack.high,
-        add_mode=ModAddMode.replace(pos=1000))
+        add_mode=AddMode.replace(pos=1000))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [None] * 999 + [api_module2.id]
     assert api_module2.update().pos == 999
     # Action
-    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=-5))
+    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=-5))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module3.id] + [None] * 998 + [api_module2.id]
     assert api_module2.update().pos == 999
@@ -333,14 +333,14 @@ def test_add_float(client, consts):
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     # Action
-    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.insert(pos=2.4))
+    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.insert(pos=2.4))
     # Verification
     assert api_module1.update().pos == 2
     # Action
     api_module2 = api_fit.add_module(
         type_id=eve_module_id,
         rack=consts.Rack.high,
-        add_mode=ModAddMode.replace(pos=2 ** 64))
+        add_mode=AddMode.replace(pos=2 ** 64))
     # Verification
     assert api_module2.update().pos == 999
     # Action
@@ -348,7 +348,7 @@ def test_add_float(client, consts):
         api_module3 = api_fit_batch.add_module(
             type_id=eve_module_id,
             rack=consts.Rack.high,
-            add_mode=ModAddMode.replace(pos=4.6))
+            add_mode=AddMode.replace(pos=4.6))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == (
         [None, None, api_module1.id, None, None, api_module3.id] + [None] * 993 + [api_module2.id])
@@ -362,9 +362,9 @@ def test_move_swap(client, consts):
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=1))
-    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=3))
-    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=5))
+    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=1))
+    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=3))
+    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=5))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         None, api_module1.id, None, api_module2.id, None, api_module3.id]
@@ -372,7 +372,7 @@ def test_move_swap(client, consts):
     assert api_module2.update().pos == 3
     assert api_module3.update().pos == 5
     # Action
-    api_module1.change_module(move=ModMoveMode.swap(pos=5))
+    api_module1.change_module(move=MoveMode.swap(pos=5))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         None, api_module3.id, None, api_module2.id, None, api_module1.id]
@@ -380,7 +380,7 @@ def test_move_swap(client, consts):
     assert api_module2.update().pos == 3
     assert api_module3.update().pos == 1
     # Action
-    api_module1.change_module(move=ModMoveMode.swap(pos=0))
+    api_module1.change_module(move=MoveMode.swap(pos=0))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         api_module1.id, api_module3.id, None, api_module2.id]
@@ -388,7 +388,7 @@ def test_move_swap(client, consts):
     assert api_module2.update().pos == 3
     assert api_module3.update().pos == 1
     # Action
-    api_module1.change_module(move=ModMoveMode.swap(pos=2))
+    api_module1.change_module(move=MoveMode.swap(pos=2))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         None, api_module3.id, api_module1.id, api_module2.id]
@@ -396,7 +396,7 @@ def test_move_swap(client, consts):
     assert api_module2.update().pos == 3
     assert api_module3.update().pos == 1
     # Action
-    api_module1.change_module(move=ModMoveMode.swap(pos=6))
+    api_module1.change_module(move=MoveMode.swap(pos=6))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         None, api_module3.id, None, api_module2.id, None, None, api_module1.id]
@@ -404,7 +404,7 @@ def test_move_swap(client, consts):
     assert api_module2.update().pos == 3
     assert api_module3.update().pos == 1
     # Action
-    api_module1.change_module(move=ModMoveMode.swap(pos=6))
+    api_module1.change_module(move=MoveMode.swap(pos=6))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         None, api_module3.id, None, api_module2.id, None, None, api_module1.id]
@@ -418,11 +418,11 @@ def test_move_shift(client, consts):
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=0))
-    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=1))
-    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=2))
-    api_module4 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=3))
-    api_module5 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=4))
+    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=0))
+    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=1))
+    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=2))
+    api_module4 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=3))
+    api_module5 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=4))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         api_module1.id, api_module2.id, api_module3.id, api_module4.id, api_module5.id]
@@ -432,7 +432,7 @@ def test_move_shift(client, consts):
     assert api_module4.update().pos == 3
     assert api_module5.update().pos == 4
     # Action
-    api_module4.change_module(move=ModMoveMode.shift(pos=1))
+    api_module4.change_module(move=MoveMode.shift(pos=1))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         api_module1.id, api_module4.id, api_module2.id, api_module3.id, api_module5.id]
@@ -442,7 +442,7 @@ def test_move_shift(client, consts):
     assert api_module4.update().pos == 1
     assert api_module5.update().pos == 4
     # Action
-    api_module4.change_module(move=ModMoveMode.shift(pos=3))
+    api_module4.change_module(move=MoveMode.shift(pos=3))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         api_module1.id, api_module2.id, api_module3.id, api_module4.id, api_module5.id]
@@ -452,7 +452,7 @@ def test_move_shift(client, consts):
     assert api_module4.update().pos == 3
     assert api_module5.update().pos == 4
     # Action
-    api_module4.change_module(move=ModMoveMode.shift(pos=0))
+    api_module4.change_module(move=MoveMode.shift(pos=0))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         api_module4.id, api_module1.id, api_module2.id, api_module3.id, api_module5.id]
@@ -462,7 +462,7 @@ def test_move_shift(client, consts):
     assert api_module4.update().pos == 0
     assert api_module5.update().pos == 4
     # Action
-    api_module4.change_module(move=ModMoveMode.shift(pos=6))
+    api_module4.change_module(move=MoveMode.shift(pos=6))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         api_module1.id, api_module2.id, api_module3.id, api_module5.id, None, None, api_module4.id]
@@ -472,7 +472,7 @@ def test_move_shift(client, consts):
     assert api_module4.update().pos == 6
     assert api_module5.update().pos == 3
     # Action
-    api_module4.change_module(move=ModMoveMode.shift(pos=5))
+    api_module4.change_module(move=MoveMode.shift(pos=5))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         api_module1.id, api_module2.id, api_module3.id, api_module5.id, None, api_module4.id]
@@ -482,7 +482,7 @@ def test_move_shift(client, consts):
     assert api_module4.update().pos == 5
     assert api_module5.update().pos == 3
     # Action
-    api_module4.change_module(move=ModMoveMode.shift(pos=3))
+    api_module4.change_module(move=MoveMode.shift(pos=3))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         api_module1.id, api_module2.id, api_module3.id, api_module4.id, api_module5.id]
@@ -492,7 +492,7 @@ def test_move_shift(client, consts):
     assert api_module4.update().pos == 3
     assert api_module5.update().pos == 4
     # Action
-    api_module4.change_module(move=ModMoveMode.shift(pos=3))
+    api_module4.change_module(move=MoveMode.shift(pos=3))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         api_module1.id, api_module2.id, api_module3.id, api_module4.id, api_module5.id]
@@ -509,16 +509,16 @@ def test_move_out_of_range(client, consts):
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=0))
-    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=1))
+    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=0))
+    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=1))
     # Action
-    api_module1.change_module(move=ModMoveMode.shift(pos=5000))
+    api_module1.change_module(move=MoveMode.shift(pos=5000))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module2.id] + [None] * 998 + [api_module1.id]
     assert api_module1.update().pos == 999
     assert api_module2.update().pos == 0
     # Action
-    api_module2.change_module(move=ModMoveMode.swap(pos=5000))
+    api_module2.change_module(move=MoveMode.swap(pos=5000))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module1.id] + [None] * 998 + [api_module2.id]
     assert api_module1.update().pos == 0
@@ -531,23 +531,23 @@ def test_move_float(client, consts):
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=0))
-    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=1))
+    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=0))
+    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=1))
     # Action
-    api_module1.change_module(move=ModMoveMode.shift(pos=3.4))
+    api_module1.change_module(move=MoveMode.shift(pos=3.4))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module2.id, None, None, api_module1.id]
     assert api_module1.update().pos == 3
     assert api_module2.update().pos == 0
     # Action
-    api_module2.change_module(move=ModMoveMode.swap(pos=2.6))
+    api_module2.change_module(move=MoveMode.swap(pos=2.6))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module1.id, None, None, api_module2.id]
     assert api_module1.update().pos == 0
     assert api_module2.update().pos == 3
     # Action
     with api_fit.batch() as api_fit_batch:
-        api_fit_batch.change_module(item_id=api_module2.id, move=ModMoveMode.swap(pos=1e30))
+        api_fit_batch.change_module(item_id=api_module2.id, move=MoveMode.swap(pos=1e30))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module1.id] + [None] * 998 + [api_module2.id]
     assert api_module1.update().pos == 0
@@ -562,7 +562,7 @@ def test_move_pos_absent(client, consts):
     api_module = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high)
     # Action & verification
     api_module.change_module(
-        move=ModMoveMode(mode='shift'),
+        move=MoveMode(mode='shift'),
         status_code=400,
         json_predicate={
             'code': 'JSN-001',
@@ -575,11 +575,11 @@ def test_remove_remove(client, consts):
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=1))
-    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=3))
-    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=5))
-    api_module4 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=6))
-    api_module5 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=7))
+    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=1))
+    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=3))
+    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=5))
+    api_module4 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=6))
+    api_module5 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=7))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         None, api_module1.id, None, api_module2.id, None, api_module3.id, api_module4.id, api_module5.id]
@@ -589,7 +589,7 @@ def test_remove_remove(client, consts):
     assert api_module4.update().pos == 6
     assert api_module5.update().pos == 7
     # Action
-    api_module4.remove(rm_mode=consts.ApiModRmMode.remove)
+    api_module4.remove(rm_mode=consts.ApiRmMode.remove)
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         None, api_module1.id, None, api_module2.id, None, api_module3.id, api_module5.id]
@@ -598,7 +598,7 @@ def test_remove_remove(client, consts):
     assert api_module3.update().pos == 5
     assert api_module5.update().pos == 6
     # Action
-    api_module5.remove(rm_mode=consts.ApiModRmMode.remove)
+    api_module5.remove(rm_mode=consts.ApiRmMode.remove)
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         None, api_module1.id, None, api_module2.id, None, api_module3.id]
@@ -606,18 +606,18 @@ def test_remove_remove(client, consts):
     assert api_module2.update().pos == 3
     assert api_module3.update().pos == 5
     # Action
-    api_module2.remove(rm_mode=consts.ApiModRmMode.remove)
+    api_module2.remove(rm_mode=consts.ApiRmMode.remove)
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [None, api_module1.id, None, None, api_module3.id]
     assert api_module1.update().pos == 1
     assert api_module3.update().pos == 4
     # Action
-    api_module3.remove(rm_mode=consts.ApiModRmMode.remove)
+    api_module3.remove(rm_mode=consts.ApiRmMode.remove)
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [None, api_module1.id]
     assert api_module1.update().pos == 1
     # Action
-    api_module1.remove(rm_mode=consts.ApiModRmMode.remove)
+    api_module1.remove(rm_mode=consts.ApiRmMode.remove)
     # Verification
     api_fit.update()
     with check_no_field():
@@ -629,9 +629,9 @@ def test_remove_free(client, consts):
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=1))
-    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=3))
-    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=5))
+    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=1))
+    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=3))
+    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=5))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         None, api_module1.id, None, api_module2.id, None, api_module3.id]
@@ -639,18 +639,18 @@ def test_remove_free(client, consts):
     assert api_module2.update().pos == 3
     assert api_module3.update().pos == 5
     # Action
-    api_module2.remove(rm_mode=consts.ApiModRmMode.free)
+    api_module2.remove(rm_mode=consts.ApiRmMode.free)
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [None, api_module1.id, None, None, None, api_module3.id]
     assert api_module1.update().pos == 1
     assert api_module3.update().pos == 5
     # Action
-    api_module3.remove(rm_mode=consts.ApiModRmMode.free)
+    api_module3.remove(rm_mode=consts.ApiRmMode.free)
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [None, api_module1.id]
     assert api_module1.update().pos == 1
     # Action
-    api_module1.remove(rm_mode=consts.ApiModRmMode.free)
+    api_module1.remove(rm_mode=consts.ApiRmMode.free)
     # Verification
     api_fit.update()
     with check_no_field():
@@ -663,9 +663,9 @@ def test_remove_absent(client, consts):
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=1))
-    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=3))
-    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=ModAddMode.replace(pos=5))
+    api_module1 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=1))
+    api_module2 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=3))
+    api_module3 = api_fit.add_module(type_id=eve_module_id, rack=consts.Rack.high, add_mode=AddMode.replace(pos=5))
     # Verification
     assert api_fit.update().modules.high.map(lambda m: m.id) == [
         None, api_module1.id, None, api_module2.id, None, api_module3.id]

@@ -20,7 +20,8 @@ use crate::{
             FitItemGetFighterChangeError, FitItemGetFwEffectChangeError, FitItemGetImplantChangeError,
             FitItemGetItemRemoveError, FitItemGetModuleChangeError, FitItemGetRigChangeError,
             FitItemGetServiceChangeError, FitItemGetSkillChangeError, FitItemGetSubsystemChangeError,
-            FitShipChangeError, FitStanceChangeError, ItemAutodetectAddError, ModuleAddError, SkillAddError,
+            FitShipChangeError, FitStanceChangeError, ItemAutodetectAddError, ModuleAddError, RigAddError,
+            ServiceAddError, SkillAddError,
         },
     },
     err::BrResolveError,
@@ -497,10 +498,10 @@ impl FitChangeEnumCmd {
             Self::ModuleAdd(cmd) => cmd.execute(core_fit)?.into(),
             Self::ModuleChange(cmd) => cmd.execute_via_fit(core_fit)?.into(),
             // Item - rig
-            Self::RigAdd(cmd) => cmd.execute(core_fit).into(),
+            Self::RigAdd(cmd) => cmd.execute(core_fit)?.into(),
             Self::RigChange(cmd) => cmd.execute_via_fit(core_fit)?.into(),
             // Item - service
-            Self::ServiceAdd(cmd) => cmd.execute(core_fit).into(),
+            Self::ServiceAdd(cmd) => cmd.execute(core_fit)?.into(),
             Self::ServiceChange(cmd) => cmd.execute_via_fit(core_fit)?.into(),
             // Item - ship
             Self::ShipSet(cmd) => cmd.execute(core_fit).into(),
@@ -566,9 +567,13 @@ pub enum FitChangeEnumError {
     #[error("failed to change module")]
     ModuleChange(#[from] FitItemGetModuleChangeError),
     // Item - rig
+    #[error("failed to add rig")]
+    RigAdd(#[from] RigAddError),
     #[error("failed to change rig")]
     RigChange(#[from] FitItemGetRigChangeError),
     // Item - service
+    #[error("failed to add service")]
+    ServiceAdd(#[from] ServiceAddError),
     #[error("failed to change service")]
     ServiceChange(#[from] FitItemGetServiceChangeError),
     // Item - ship

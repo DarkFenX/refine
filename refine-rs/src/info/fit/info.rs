@@ -1,7 +1,7 @@
 use rc::Lender;
 
 use crate::{
-    DpsProfile, FitId, FitSecStatus, FleetId, ItemId, ModRack,
+    DpsProfile, FitId, FitSecStatus, FleetId, ItemId, ModuleRack,
     info::{
         BoosterInfo, CharacterInfo, DroneInfo, FighterInfo, FitInfoMode, FwEffectInfo, ImplantInfo, ItemInfoMode,
         ModuleInfo, RigInfo, ServiceInfo, ShipInfo, SkillInfo, StanceInfo, SubsystemInfo,
@@ -39,9 +39,9 @@ pub struct FitInfoFull {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ModuleRacks::is_empty"))]
     pub modules: ModuleRacks,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Vec::is_empty"))]
-    pub rigs: Vec<RigInfo>,
+    pub rigs: Vec<Option<RigInfo>>,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Vec::is_empty"))]
-    pub services: Vec<ServiceInfo>,
+    pub services: Vec<Option<ServiceInfo>>,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Vec::is_empty"))]
     pub drones: Vec<DroneInfo>,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Vec::is_empty"))]
@@ -115,14 +115,8 @@ impl FitInfo {
                         })
                         .collect(),
                     modules: ModuleRacks::from_core(core_fit, item_info_modes),
-                    rigs: core_fit
-                        .iter_rigs()
-                        .map_into_iter(|mut core_rig| RigInfo::from_core(&mut core_rig, item_info_modes))
-                        .collect(),
-                    services: core_fit
-                        .iter_services()
-                        .map_into_iter(|mut core_service| ServiceInfo::from_core(&mut core_service, item_info_modes))
-                        .collect(),
+                    rigs: rigs_from_core(core_fit, item_info_modes),
+                    services: services_from_core(core_fit, item_info_modes),
                     drones: core_fit
                         .iter_drones()
                         .map_into_iter(|mut core_drone| DroneInfo::from_core(&mut core_drone, item_info_modes))
@@ -148,24 +142,49 @@ impl FitInfo {
 impl ModuleRacks {
     fn from_core(core_fit: &mut rc::Fit, item_info_modes: &OvrdMapLight<ItemId, ItemInfoMode>) -> Self {
         Self {
-            high: rack_from_core(core_fit, ModRack::High, item_info_modes),
-            mid: rack_from_core(core_fit, ModRack::Mid, item_info_modes),
-            low: rack_from_core(core_fit, ModRack::Low, item_info_modes),
+            high: module_rack_from_core(core_fit, ModuleRack::High, item_info_modes),
+            mid: module_rack_from_core(core_fit, ModuleRack::Mid, item_info_modes),
+            low: module_rack_from_core(core_fit, ModuleRack::Low, item_info_modes),
         }
     }
 }
-
-fn rack_from_core(
+// Items of a rack come ordered by position, so free positions are filled up before each of them
+fn module_rack_from_core(
     core_fit: &mut rc::Fit,
-    rack: ModRack,
+    rack: ModuleRack,
     item_info_modes: &OvrdMapLight<ItemId, ItemInfoMode>,
 ) -> Vec<Option<ModuleInfo>> {
     let mut module_infos = Vec::new();
-    // Modules come ordered by position, so free positions are filled up before each of them
     core_fit.iter_modules(rack).for_each(|mut core_module| {
         let pos = core_module.get_pos().into_usize();
         module_infos.resize_with(pos, || None);
         module_infos.push(Some(ModuleInfo::from_core(&mut core_module, item_info_modes)));
     });
     module_infos
+}
+
+fn rigs_from_core(
+    core_fit: &mut rc::Fit,
+    item_info_modes: &OvrdMapLight<ItemId, ItemInfoMode>,
+) -> Vec<Option<RigInfo>> {
+    let mut rig_infos = Vec::new();
+    core_fit.iter_rigs().for_each(|mut core_rig| {
+        let pos = core_rig.get_pos().into_usize();
+        rig_infos.resize_with(pos, || None);
+        rig_infos.push(Some(RigInfo::from_core(&mut core_rig, item_info_modes)));
+    });
+    rig_infos
+}
+
+fn services_from_core(
+    core_fit: &mut rc::Fit,
+    item_info_modes: &OvrdMapLight<ItemId, ItemInfoMode>,
+) -> Vec<Option<ServiceInfo>> {
+    let mut service_infos = Vec::new();
+    core_fit.iter_services().for_each(|mut core_service| {
+        let pos = core_service.get_pos().into_usize();
+        service_infos.resize_with(pos, || None);
+        service_infos.push(Some(ServiceInfo::from_core(&mut core_service, item_info_modes)));
+    });
+    service_infos
 }

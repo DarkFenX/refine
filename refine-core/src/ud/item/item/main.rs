@@ -1,5 +1,5 @@
 use crate::{
-    EffectMode, ItemId, ItemKind, NpcProp, OptionalReload, PValue, RearmMinion, SkillLevel, Spool,
+    EffectMode, ItemId, ItemKind, NpcProp, OptionalReload, PValue, RackPos, RearmMinion, SkillLevel, Spool,
     ad::{AEffectId, AItemId},
     rd::{RData, REffectId, RItemBase, RItemCapConsumer, RItemFlexData, RState},
     ud::{
@@ -523,6 +523,14 @@ impl UItem {
             Self::Fighter(fighter) => Some(fighter.get_projs_mut()),
             Self::Module(module) => Some(module.get_projs_mut()),
             Self::ProjEffect(proj_effect) => Some(proj_effect.get_projs_mut()),
+            _ => None,
+        }
+    }
+    pub(crate) fn get_rack_pos_mut(&mut self) -> Option<&mut RackPos> {
+        match self {
+            Self::Module(module) => Some(module.get_pos_mut()),
+            Self::Rig(rig) => Some(rig.get_pos_mut()),
+            Self::Service(service) => Some(service.get_pos_mut()),
             _ => None,
         }
     }

@@ -13,7 +13,7 @@ use std::{
 use chrono::Utc;
 use itertools::Itertools;
 use rc::{
-    AddMode, ItemCommon, ItemTypeId, Lender, MinionState, ModRack, ModuleState, NpcProp, SecZone, SecZoneCorruption,
+    AddMode, ItemCommon, ItemTypeId, Lender, MinionState, ModuleRack, ModuleState, NpcProp, SecZone, SecZoneCorruption,
     SkillLevel, SolOwned, Src, VERSION,
     ad::{AState, AdaptedDataCacher},
     ed::{EItemCatId, EveDataHandler, EveDataHandlerCore},
@@ -81,7 +81,7 @@ fn test_crusader(edh: &EveDataHandler, adc: &AdaptedDataCacher) {
     // RAH
     // sol.add_module(
     //     fit.id,
-    //     ModRack::Low,
+    //     ModuleRack::Low,
     //     AddMode::Equip,
     //     4403,
     //     ModuleState::Active,
@@ -101,7 +101,7 @@ fn test_crusader(edh: &EveDataHandler, adc: &AdaptedDataCacher) {
             .get_fit(&fit_id)
             .unwrap()
             .add_module(
-                ModRack::Low,
+                ModuleRack::Low,
                 AddMode::Equip,
                 ItemTypeId::from_i32(1306),
                 ModuleState::Online,
@@ -157,7 +157,7 @@ fn test_nphoon(edh: &EveDataHandler, adc: &AdaptedDataCacher) {
     for _ in 0..2 {
         // T2 800mm with hail
         fit.add_module(
-            ModRack::High,
+            ModuleRack::High,
             AddMode::Equip,
             ItemTypeId::from_i32(2929),
             ModuleState::Overload,
@@ -168,7 +168,7 @@ fn test_nphoon(edh: &EveDataHandler, adc: &AdaptedDataCacher) {
     for _ in 0..2 {
         // T2 torps with thermal rages
         fit.add_module(
-            ModRack::High,
+            ModuleRack::High,
             AddMode::Equip,
             ItemTypeId::from_i32(2420),
             ModuleState::Overload,
@@ -179,7 +179,7 @@ fn test_nphoon(edh: &EveDataHandler, adc: &AdaptedDataCacher) {
 
     // Mid slots
     fit.add_module(
-        ModRack::Mid,
+        ModuleRack::Mid,
         AddMode::Equip,
         ItemTypeId::from_i32(5945),
         ModuleState::Active,
@@ -187,7 +187,7 @@ fn test_nphoon(edh: &EveDataHandler, adc: &AdaptedDataCacher) {
     .unwrap(); // Enduring 500MN
     // T2 med cap booster with navy 800
     fit.add_module(
-        ModRack::Mid,
+        ModuleRack::Mid,
         AddMode::Equip,
         ItemTypeId::from_i32(2024),
         ModuleState::Active,
@@ -195,14 +195,14 @@ fn test_nphoon(edh: &EveDataHandler, adc: &AdaptedDataCacher) {
     .unwrap()
     .set_charge_type_id(ItemTypeId::from_i32(32014));
     fit.add_module(
-        ModRack::Mid,
+        ModuleRack::Mid,
         AddMode::Equip,
         ItemTypeId::from_i32(2301),
         ModuleState::Active,
     )
     .unwrap(); // T2 EM hardener
     fit.add_module(
-        ModRack::Mid,
+        ModuleRack::Mid,
         AddMode::Equip,
         ItemTypeId::from_i32(448),
         ModuleState::Active,
@@ -222,7 +222,7 @@ fn test_nphoon(edh: &EveDataHandler, adc: &AdaptedDataCacher) {
 
     // Low slots
     fit.add_module(
-        ModRack::Low,
+        ModuleRack::Low,
         AddMode::Equip,
         ItemTypeId::from_i32(2048),
         ModuleState::Online,
@@ -230,7 +230,7 @@ fn test_nphoon(edh: &EveDataHandler, adc: &AdaptedDataCacher) {
     .unwrap(); // T2 DC
     for _ in 0..2 {
         fit.add_module(
-            ModRack::Low,
+            ModuleRack::Low,
             AddMode::Equip,
             ItemTypeId::from_i32(519),
             ModuleState::Online,
@@ -239,7 +239,7 @@ fn test_nphoon(edh: &EveDataHandler, adc: &AdaptedDataCacher) {
     }
     for _ in 0..2 {
         fit.add_module(
-            ModRack::Low,
+            ModuleRack::Low,
             AddMode::Equip,
             ItemTypeId::from_i32(22291),
             ModuleState::Online,
@@ -248,7 +248,7 @@ fn test_nphoon(edh: &EveDataHandler, adc: &AdaptedDataCacher) {
     }
     for _ in 0..1 {
         fit.add_module(
-            ModRack::Low,
+            ModuleRack::Low,
             AddMode::Equip,
             ItemTypeId::from_i32(4405),
             ModuleState::Online,
@@ -257,9 +257,9 @@ fn test_nphoon(edh: &EveDataHandler, adc: &AdaptedDataCacher) {
     }
 
     // Rigs
-    fit.add_rig(ItemTypeId::from_i32(26436)); // T2 therm rig
+    fit.add_rig(AddMode::Equip, ItemTypeId::from_i32(26436)).unwrap(); // T2 therm rig
     for _ in 0..1 {
-        fit.add_rig(ItemTypeId::from_i32(26088)); // T1 CDFE
+        fit.add_rig(AddMode::Equip, ItemTypeId::from_i32(26088)).unwrap(); // T1 CDFE
     }
 
     // Drones

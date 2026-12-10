@@ -1,10 +1,10 @@
 from fw import Spool, approx, check_no_field
 from fw.api import (
+    AddMode,
     FitStatsOptions,
     FleetStatsOptions,
     ItemStatsOptions,
-    ModAddMode,
-    ModMoveMode,
+    MoveMode,
     StatsOptionDroneBandwidth,
     StatsOptionItemOutCps,
     StatsOptionJump,
@@ -131,8 +131,8 @@ def test_sol_additions_autodetect(client, consts):
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
-    api_module1 = api_fit.add_module(type_id=eve_filler_module_id, add_mode=ModAddMode.replace(pos=0))
-    api_module3 = api_fit.add_module(type_id=eve_filler_module_id, add_mode=ModAddMode.replace(pos=2))
+    api_module1 = api_fit.add_module(type_id=eve_filler_module_id, add_mode=AddMode.replace(pos=0))
+    api_module3 = api_fit.add_module(type_id=eve_filler_module_id, add_mode=AddMode.replace(pos=2))
     api_other_item = api_sol.add_sw_effect(type_id=eve_ship_id)
     api_other_item.remove()
     # Verification
@@ -308,7 +308,7 @@ def test_sol_changes(client, consts):
     }) as api_sol_batch:
         api_sol_batch.change_module(item_id=api_module1.id, type_id=eve_module2_id, state=consts.ApiModuleState.offline)
         api_sol_batch.change_module(item_id=api_module2.id, charge_type_id=None)
-        api_sol_batch.add_module(fit_id=api_fit.id, type_id=eve_module2_id, add_mode=ModAddMode.replace(pos=1))
+        api_sol_batch.add_module(fit_id=api_fit.id, type_id=eve_module2_id, add_mode=AddMode.replace(pos=1))
         api_sol_batch.change_skill(item_id=api_skill.id, level=1)
         api_sol_batch.set_ship(fit_id=api_fit.id, type_id=eve_ship2_id)
         api_sol_batch.change_fit(fit_id=api_fit.id, fleet_id=api_fleet.id, sec_status=-5)
@@ -429,7 +429,7 @@ def test_sol_try_fit_items(client, consts):
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_module = api_fit.add_module(
         type_id=eve_module1_id,
-        add_mode=ModAddMode.replace(pos=1),
+        add_mode=AddMode.replace(pos=1),
         charge_type_id=eve_charge1_id)
     api_charge_id = api_module.charge.id
     api_other_item = api_sol.add_sw_effect(type_id=eve_ship_id)
@@ -449,14 +449,14 @@ def test_sol_try_fit_items(client, consts):
         api_new_module = api_sol_batch.add_module(
             fit_id=api_fit.id,
             type_id=eve_module2_id,
-            add_mode=ModAddMode.replace(pos=0),
+            add_mode=AddMode.replace(pos=0),
             charge_type_id=eve_charge3_id)
         api_sol_batch.try_fit_items(
             fit_id=api_fit.id,
             type_ids=[eve_module1_id, eve_charge1_id, eve_charge3_id],
             val_options=ValOptions(charge_group=True))
         api_sol_batch.change_charge(item_id=api_new_module.charge.id, state=False)
-        api_sol_batch.change_module(item_id=api_new_module.id, move=ModMoveMode.swap(pos=1))
+        api_sol_batch.change_module(item_id=api_new_module.id, move=MoveMode.swap(pos=1))
         api_sol_batch.remove_item(item_id=api_other_item.id)
     assert api_fit.update().modules.high.map(lambda m: m.id) == [None, api_module.id]
     api_module.update()
@@ -511,7 +511,7 @@ def test_sol_stats_state_switch(client, consts):
             state=consts.ApiModuleState.online)
         api_sol_batch.get_item_stats(item_id=api_module.id, item_options=ItemStatsOptions(
             outgoing_cps=[StatsOptionItemOutCps(state=consts.ApiStatItemState.switch)]))
-        api_sol_batch.change_module(item_id=api_new_module.id, move=ModMoveMode.swap(pos=0))
+        api_sol_batch.change_module(item_id=api_new_module.id, move=MoveMode.swap(pos=0))
         api_sol_batch.remove_item(item_id=api_other_item.id)
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module.id]
     assert api_module.update().state == consts.ApiModuleState.offline
@@ -562,7 +562,7 @@ def test_sol_stats_affector_switch_item(client, consts):
             state=consts.ApiModuleState.active)
         api_sol_batch.get_item_stats(item_id=api_ship.id, item_options=ItemStatsOptions(
             mass=[StatsOptionMass(increasers=consts.ApiCtlAffectors.offline)]))
-        api_sol_batch.change_module(item_id=api_new_module.id, move=ModMoveMode.swap(pos=0))
+        api_sol_batch.change_module(item_id=api_new_module.id, move=MoveMode.swap(pos=0))
         api_sol_batch.remove_item(item_id=api_other_item.id)
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module.id]
     assert api_module.update().state == consts.ApiModuleState.offline
@@ -614,7 +614,7 @@ def test_sol_stats_affector_switch_fleet(client, consts):
             state=consts.ApiModuleState.active)
         api_sol_batch.get_fleet_stats(fleet_id=api_fleet.id, fleet_options=FleetStatsOptions(
             mass=[StatsOptionMass(increasers=consts.ApiCtlAffectors.offline)]))
-        api_sol_batch.change_module(item_id=api_new_module.id, move=ModMoveMode.swap(pos=0))
+        api_sol_batch.change_module(item_id=api_new_module.id, move=MoveMode.swap(pos=0))
         api_sol_batch.remove_item(item_id=api_other_item.id)
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module.id]
     assert api_module.update().state == consts.ApiModuleState.offline
@@ -665,7 +665,7 @@ def test_sol_stats_affector_switch_drone_bandwidth(client, consts):
             state=consts.ApiModuleState.active)
         api_sol_batch.get_fit_stats(fit_id=api_fit.id, fit_options=FitStatsOptions(
             drone_bandwidth=[StatsOptionDroneBandwidth(decreasers=consts.ApiCtlAffectors.offline)]))
-        api_sol_batch.change_module(item_id=api_new_module.id, move=ModMoveMode.swap(pos=0))
+        api_sol_batch.change_module(item_id=api_new_module.id, move=MoveMode.swap(pos=0))
         api_sol_batch.remove_item(item_id=api_other_item.id)
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module.id]
     assert api_module.update().state == consts.ApiModuleState.offline
@@ -723,7 +723,7 @@ def test_sol_stats_affector_switch_jump(client, consts):
         api_sol_batch.get_item_stats(item_id=api_main_ship.id, item_options=ItemStatsOptions(jump=[StatsOptionJump(
             passenger_fit_ids=[api_psg_fit.id],
             passenger_mass_increasers=consts.ApiCtlAffectors.offline)]))
-        api_sol_batch.change_module(item_id=api_new_module.id, move=ModMoveMode.swap(pos=0))
+        api_sol_batch.change_module(item_id=api_new_module.id, move=MoveMode.swap(pos=0))
         api_sol_batch.remove_item(item_id=api_other_item.id)
     assert api_psg_fit.update().modules.high.map(lambda m: m.id) == [api_module.id]
     assert api_module.update().state == consts.ApiModuleState.offline
@@ -777,7 +777,7 @@ def test_sol_val_affector_switch(client, consts):
             type_id=eve_active_module_id,
             state=consts.ApiModuleState.active)
         api_sol_batch.validate_fit(fit_id=api_fit.id, options=ValOptions(unlaunchable_drone_bandwidth=True))
-        api_sol_batch.change_module(item_id=api_new_module.id, move=ModMoveMode.swap(pos=0))
+        api_sol_batch.change_module(item_id=api_new_module.id, move=MoveMode.swap(pos=0))
         api_sol_batch.remove_item(item_id=api_other_item.id)
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module.id]
     assert api_module.update().state == consts.ApiModuleState.offline
@@ -833,7 +833,7 @@ def test_sol_try_fit_items_affector_switch(client, consts):
             fit_id=api_fit.id,
             type_ids=[eve_drone_id],
             val_options=ValOptions(unlaunchable_drone_bandwidth=True))
-        api_sol_batch.change_module(item_id=api_new_module.id, move=ModMoveMode.swap(pos=0))
+        api_sol_batch.change_module(item_id=api_new_module.id, move=MoveMode.swap(pos=0))
         api_sol_batch.remove_item(item_id=api_other_item.id)
     assert api_fit.update().modules.high.map(lambda m: m.id) == [api_module.id]
     assert api_module.update().state == consts.ApiModuleState.offline
@@ -880,6 +880,6 @@ def test_fit(client, consts):
     assert api_fit.sec_status == approx(0)
     with check_no_field():
         api_fit.implants  # ruff:ignore[useless-expression]
-    assert api_fit.rigs.keys() == {api_rig.id}
+    assert api_fit.rigs.map(lambda r: r.id) == [api_rig.id]
     assert api_module.update().state == consts.ApiModuleState.offline
     assert api_ship.update().attrs[eve_attr_id].modified == approx(132)

@@ -97,7 +97,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
-        validate_fast_unordered_set(kfs, ctx, calc, fit.ship, ctx.ac().upgrade_slots_left, &fit.rigs)
+        validate_fast_ordered(kfs, ctx, calc, fit.ship, ctx.ac().upgrade_slots_left, &fit.rigs)
     }
     pub(in crate::svc::vast::val) fn validate_service_slot_count_fast(
         &self,
@@ -106,7 +106,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
-        validate_fast_unordered_set(kfs, ctx, calc, fit.ship, ctx.ac().service_slots, &fit.services)
+        validate_fast_ordered(kfs, ctx, calc, fit.ship, ctx.ac().service_slots, &fit.services)
     }
     pub(in crate::svc::vast::val) fn validate_subsystem_slot_count_fast(
         &self,
@@ -298,7 +298,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValSlotCountFail> {
-        validate_verbose_unordered_set(kfs, ctx, calc, fit.ship, ctx.ac().upgrade_slots_left, &fit.rigs)
+        validate_verbose_ordered(kfs, ctx, calc, fit.ship, ctx.ac().upgrade_slots_left, &fit.rigs)
     }
     pub(in crate::svc::vast::val) fn validate_service_slot_count_verbose(
         &self,
@@ -307,7 +307,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValSlotCountFail> {
-        validate_verbose_unordered_set(kfs, ctx, calc, fit.ship, ctx.ac().service_slots, &fit.services)
+        validate_verbose_ordered(kfs, ctx, calc, fit.ship, ctx.ac().service_slots, &fit.services)
     }
     pub(in crate::svc::vast::val) fn validate_subsystem_slot_count_verbose(
         &self,

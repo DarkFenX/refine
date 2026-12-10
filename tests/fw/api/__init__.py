@@ -1,11 +1,11 @@
 from .client import ApiClient
 from .convert import Effect, Muta, Spool
 from .types import (
+    AddMode,
     FitStatsOptions,
     FleetStatsOptions,
     ItemStatsOptions,
-    ModAddMode,
-    ModMoveMode,
+    MoveMode,
     StatCapNosfsOptions,
     StatCapRegenOptions,
     StatCapSim,

@@ -1,5 +1,5 @@
 from fw import approx, check_no_field
-from fw.api import FitStatsOptions, ValOptions
+from fw.api import AddMode, FitStatsOptions, ValOptions
 
 
 def test_fail_single(client, consts):
@@ -22,6 +22,7 @@ def test_fail_single(client, consts):
 
 
 def test_fail_multiple_ship(client, consts):
+    # Unlike other validations, here we expose only users which are outside of max count of slots
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_slots_left)
     eve_rig_id = client.mk_eve_item()
     eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 1})
@@ -29,19 +30,21 @@ def test_fail_multiple_ship(client, consts):
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
-    api_rig1 = api_fit.add_rig(type_id=eve_rig_id)
+    api_fit.add_rig(type_id=eve_rig_id)
     api_rig2 = api_fit.add_rig(type_id=eve_rig_id)
+    api_rig3 = api_fit.add_rig(type_id=eve_rig_id)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (2, 1)
+    assert api_stats.rig_slots.one() == (3, 1)
     api_val = api_fit.validate(options=ValOptions(rig_slot_count=True))
     assert api_val.passed is False
-    assert api_val.details.rig_slot_count.used == 2
+    assert api_val.details.rig_slot_count.used == 3
     assert api_val.details.rig_slot_count.max == 1
-    assert api_val.details.rig_slot_count.users == sorted([api_rig1.id, api_rig2.id])
+    assert api_val.details.rig_slot_count.users == sorted([api_rig2.id, api_rig3.id])
 
 
 def test_fail_multiple_struct(client, consts):
+    # Unlike other validations, here we expose only users which are outside of max count of slots
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_slots_left)
     eve_rig_id = client.mk_eve_item()
     eve_struct_id = client.mk_eve_struct(attrs={eve_max_attr_id: 1})
@@ -49,16 +52,56 @@ def test_fail_multiple_struct(client, consts):
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_struct_id)
-    api_rig1 = api_fit.add_rig(type_id=eve_rig_id)
+    api_fit.add_rig(type_id=eve_rig_id)
     api_rig2 = api_fit.add_rig(type_id=eve_rig_id)
+    api_rig3 = api_fit.add_rig(type_id=eve_rig_id)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (2, 1)
+    assert api_stats.rig_slots.one() == (3, 1)
     api_val = api_fit.validate(options=ValOptions(rig_slot_count=True))
     assert api_val.passed is False
-    assert api_val.details.rig_slot_count.used == 2
+    assert api_val.details.rig_slot_count.used == 3
     assert api_val.details.rig_slot_count.max == 1
-    assert api_val.details.rig_slot_count.users == sorted([api_rig1.id, api_rig2.id])
+    assert api_val.details.rig_slot_count.users == sorted([api_rig2.id, api_rig3.id])
+
+
+def test_holes(client, consts):
+    # Check what happens when not all slots are filled with rigs
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_slots_left)
+    eve_rig_id = client.mk_eve_item()
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 3})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_rig1 = api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.insert(pos=5))
+    # Verification
+    api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
+    assert api_stats.rig_slots.one() == (6, 3)
+    api_val = api_fit.validate(options=ValOptions(rig_slot_count=True))
+    assert api_val.passed is False
+    assert api_val.details.rig_slot_count.used == 6
+    assert api_val.details.rig_slot_count.max == 3
+    assert api_val.details.rig_slot_count.users == [api_rig1.id]
+    # Action
+    api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.insert(pos=2))
+    # Verification
+    api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
+    assert api_stats.rig_slots.one() == (7, 3)
+    api_val = api_fit.validate(options=ValOptions(rig_slot_count=True))
+    assert api_val.passed is False
+    assert api_val.details.rig_slot_count.used == 7
+    assert api_val.details.rig_slot_count.max == 3
+    assert api_val.details.rig_slot_count.users == [api_rig1.id]
+    # Action
+    api_rig1.remove()
+    # Verification
+    api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
+    assert api_stats.rig_slots.one() == (3, 3)
+    api_val = api_fit.validate(options=ValOptions(rig_slot_count=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
 
 
 def test_equal(client, consts):
@@ -82,36 +125,86 @@ def test_equal(client, consts):
 def test_known_failures(client, consts):
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_slots_left)
     eve_rig_id = client.mk_eve_item()
-    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 1})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 3})
     eve_other_id = client.mk_eve_item()
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_other = api_fit.add_implant(type_id=eve_other_id)
     api_fit.set_ship(type_id=eve_ship_id)
-    api_rig1 = api_fit.add_rig(type_id=eve_rig_id)
-    api_rig2 = api_fit.add_rig(type_id=eve_rig_id)
+    api_rig1 = api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=0))
+    # Verification - check case with KF specified, but used <= max being true
+    api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
+    assert api_stats.rig_slots.one() == (1, 3)
+    api_val = api_fit.validate(options=ValOptions(rig_slot_count=[api_rig1.id]))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+    # Action
+    api_rig2 = api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=2))
+    # Verification - check case with KF specified, but used <= max being true
+    api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
+    assert api_stats.rig_slots.one() == (3, 3)
+    api_val = api_fit.validate(options=ValOptions(rig_slot_count=[api_rig2.id]))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+    # Action
+    api_rig3 = api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=6))
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (2, 1)
-    api_val = api_fit.validate(options=ValOptions(rig_slot_count=[api_rig1.id]))
-    assert api_val.passed is False
-    assert api_val.details.rig_slot_count.used == 2
-    assert api_val.details.rig_slot_count.max == 1
-    assert api_val.details.rig_slot_count.users == [api_rig2.id]
+    assert api_stats.rig_slots.one() == (7, 3)
     api_val = api_fit.validate(options=ValOptions(rig_slot_count=[api_rig2.id]))
     assert api_val.passed is False
-    assert api_val.details.rig_slot_count.used == 2
-    assert api_val.details.rig_slot_count.max == 1
-    assert api_val.details.rig_slot_count.users == [api_rig1.id]
-    api_val = api_fit.validate(options=ValOptions(rig_slot_count=[api_rig1.id, api_rig2.id]))
+    assert api_val.details.rig_slot_count.used == 7
+    assert api_val.details.rig_slot_count.max == 3
+    assert api_val.details.rig_slot_count.users == [api_rig3.id]
+    api_val = api_fit.validate(options=ValOptions(rig_slot_count=[api_rig3.id]))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
-    api_val = api_fit.validate(options=ValOptions(rig_slot_count=[api_rig1.id, api_other.id, api_rig2.id]))
+    # Action
+    api_rig4 = api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=4))
+    # Verification
+    api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
+    assert api_stats.rig_slots.one() == (7, 3)
+    api_val = api_fit.validate(options=ValOptions(rig_slot_count=[api_rig3.id]))
+    assert api_val.passed is False
+    assert api_val.details.rig_slot_count.used == 7
+    assert api_val.details.rig_slot_count.max == 3
+    assert api_val.details.rig_slot_count.users == [api_rig4.id]
+    api_val = api_fit.validate(options=ValOptions(rig_slot_count=[api_rig4.id]))
+    assert api_val.passed is False
+    assert api_val.details.rig_slot_count.used == 7
+    assert api_val.details.rig_slot_count.max == 3
+    assert api_val.details.rig_slot_count.users == [api_rig3.id]
+    api_val = api_fit.validate(options=ValOptions(rig_slot_count=[api_rig3.id, api_rig4.id]))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
+    api_val = api_fit.validate(options=ValOptions(rig_slot_count=[api_rig3.id, api_other.id, api_rig4.id]))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+    # Action
+    api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=1))
+    # Verification - rig has been added within slot limit, so it does not trigger anything
+    api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
+    assert api_stats.rig_slots.one() == (7, 3)
+    api_val = api_fit.validate(options=ValOptions(rig_slot_count=[api_rig3.id, api_rig4.id]))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+    # Action
+    api_rig6 = api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=3))
+    # Verification
+    api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
+    assert api_stats.rig_slots.one() == (7, 3)
+    api_val = api_fit.validate(options=ValOptions(rig_slot_count=[api_rig3.id, api_rig4.id]))
+    assert api_val.passed is False
+    assert api_val.details.rig_slot_count.used == 7
+    assert api_val.details.rig_slot_count.max == 3
+    assert api_val.details.rig_slot_count.users == [api_rig6.id]
 
 
 def test_modified_max(client, consts):

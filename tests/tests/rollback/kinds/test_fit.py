@@ -124,8 +124,8 @@ def test_remove(client, consts):
     assert api_fit.stance.id == api_stance.id
     assert api_fit.subsystems.keys() == {api_subsystem.id}
     assert api_fit.modules.high.map(lambda m: m.id) == [api_module.id]
-    assert api_fit.rigs.keys() == {api_rig.id}
-    assert api_fit.services.keys() == {api_service.id}
+    assert api_fit.rigs.map(lambda r: r.id) == [api_rig.id]
+    assert api_fit.services.map(lambda s: s.id) == [api_service.id]
     assert api_fit.drones.keys() == {api_drone.id}
     assert api_fit.fighters.keys() == {api_fighter.id}
     assert api_fit.fw_effects.keys() == {api_fw_effect.id}

@@ -37,13 +37,13 @@ impl VastFitData {
     }
     // Rigs
     pub(in crate::svc) fn get_stat_rig_slots(&self, ctx: &SvcCtx, calc: &mut Calc, fit: &UFit) -> StatSlot {
-        let used = Count::from_usize_clamped(fit.rigs.len());
+        let used = Count::from_usize_clamped(fit.rigs.slot_count());
         let total = get_attr_as_count(ctx, calc, fit.ship, ctx.ac().upgrade_slots_left);
         StatSlot { used, total }
     }
     // Service
     pub(in crate::svc) fn get_stat_service_slots(&self, ctx: &SvcCtx, calc: &mut Calc, fit: &UFit) -> StatSlot {
-        let used = Count::from_usize_clamped(fit.services.len());
+        let used = Count::from_usize_clamped(fit.services.slot_count());
         let total = get_attr_as_count(ctx, calc, fit.ship, ctx.ac().service_slots);
         StatSlot { used, total }
     }

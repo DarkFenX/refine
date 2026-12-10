@@ -147,12 +147,8 @@ impl ApiError {
                 rs::ctl::err::ItemAddEnumError::ProjEffect(rs::ctl::err::ProjEffectAddError::ProjAdd(..)) => {
                     (StatusCode::BAD_REQUEST, "PJE-002")
                 }
-                rs::ctl::err::ItemAddEnumError::Rig(rs::ctl::err::FitGetRigAddError::FitGet(..)) => {
-                    (StatusCode::BAD_REQUEST, "FIT-001")
-                }
-                rs::ctl::err::ItemAddEnumError::Service(rs::ctl::err::FitGetServiceAddError::FitGet(..)) => {
-                    (StatusCode::BAD_REQUEST, "FIT-001")
-                }
+                rs::ctl::err::ItemAddEnumError::Rig(err_l2) => fit_get_rig_add(err_l2),
+                rs::ctl::err::ItemAddEnumError::Service(err_l2) => fit_get_service_add(err_l2),
                 rs::ctl::err::ItemAddEnumError::Ship(rs::ctl::err::FitGetShipSetError::FitGet(..)) => {
                     (StatusCode::BAD_REQUEST, "FIT-001")
                 }
@@ -341,14 +337,10 @@ fn sol_change_enum(err: &rs::ctl::err::SolChangeEnumError) -> (StatusCode, &'sta
             rs::ctl::err::ItemGetProjEffectChangeError::ProjRemove(..) => (StatusCode::BAD_REQUEST, "PJE-004"),
         },
         // Item - rig
-        rs::ctl::err::SolChangeEnumError::RigAdd(rs::ctl::err::FitGetRigAddError::FitGet(..)) => {
-            (StatusCode::BAD_REQUEST, "FIT-001")
-        }
+        rs::ctl::err::SolChangeEnumError::RigAdd(err_l2) => fit_get_rig_add(err_l2),
         rs::ctl::err::SolChangeEnumError::RigChange(err_l2) => gen_item_get_rig_change(err_l2, item_get),
         // Item - service
-        rs::ctl::err::SolChangeEnumError::ServiceAdd(rs::ctl::err::FitGetServiceAddError::FitGet(..)) => {
-            (StatusCode::BAD_REQUEST, "FIT-001")
-        }
+        rs::ctl::err::SolChangeEnumError::ServiceAdd(err_l2) => fit_get_service_add(err_l2),
         rs::ctl::err::SolChangeEnumError::ServiceChange(err_l2) => gen_item_get_service_change(err_l2, item_get),
         // Item - ship
         rs::ctl::err::SolChangeEnumError::ShipSet(rs::ctl::err::FitGetShipSetError::FitGet(..)) => {
@@ -443,15 +435,21 @@ fn fit_change_enum(err: &rs::ctl::err::FitChangeEnumError) -> (StatusCode, &'sta
         rs::ctl::err::FitChangeEnumError::ImplantChange(err_l2) => gen_item_get_implant_change(err_l2, fit_item_get),
         // Item - module
         rs::ctl::err::FitChangeEnumError::ModuleAdd(rs::ctl::err::ModuleAddError::ModuleAdd(
-            rs::err::core::ModuleAddError::RackPosLimit(..),
+            rs::err::core::ModuleAddError::ModulePosLimit(..),
         )) => (StatusCode::BAD_REQUEST, "MOD-006"),
         rs::ctl::err::FitChangeEnumError::ModuleAdd(rs::ctl::err::ModuleAddError::ProjAdd(..)) => {
             (StatusCode::BAD_REQUEST, "MOD-002")
         }
         rs::ctl::err::FitChangeEnumError::ModuleChange(err_l2) => gen_item_get_module_change(err_l2, fit_item_get),
         // Item - rig
+        rs::ctl::err::FitChangeEnumError::RigAdd(rs::ctl::err::RigAddError::RigAdd(
+            rs::err::core::RigAddError::RigPosLimit(..),
+        )) => (StatusCode::BAD_REQUEST, "RIG-002"),
         rs::ctl::err::FitChangeEnumError::RigChange(err_l2) => gen_item_get_rig_change(err_l2, fit_item_get),
         // Item - service
+        rs::ctl::err::FitChangeEnumError::ServiceAdd(rs::ctl::err::ServiceAddError::ServiceAdd(
+            rs::err::core::ServiceAddError::ServicePosLimit(..),
+        )) => (StatusCode::BAD_REQUEST, "SVC-002"),
         rs::ctl::err::FitChangeEnumError::ServiceChange(err_l2) => gen_item_get_service_change(err_l2, fit_item_get),
         // Item - ship
         rs::ctl::err::FitChangeEnumError::ShipChange(rs::ctl::err::FitShipChangeError::FitNoShip(..)) => {
@@ -507,7 +505,9 @@ fn fit_add_item_auto(err: &rs::err::core::FitItemAutodetectAddError) -> (StatusC
         rs::err::core::FitItemAutodetectAddError::TypeId(..) => (StatusCode::BAD_REQUEST, "ITM-004"),
         rs::err::core::FitItemAutodetectAddError::KindUnknown => (StatusCode::BAD_REQUEST, "ITM-005"),
         rs::err::core::FitItemAutodetectAddError::KindInvalid(..) => (StatusCode::BAD_REQUEST, "ITM-006"),
-        rs::err::core::FitItemAutodetectAddError::RackPosLimit(..) => (StatusCode::BAD_REQUEST, "MOD-006"),
+        rs::err::core::FitItemAutodetectAddError::ModulePosLimit(..) => (StatusCode::BAD_REQUEST, "MOD-006"),
+        rs::err::core::FitItemAutodetectAddError::RigPosLimit(..) => (StatusCode::BAD_REQUEST, "RIG-002"),
+        rs::err::core::FitItemAutodetectAddError::ServicePosLimit(..) => (StatusCode::BAD_REQUEST, "SVC-002"),
     }
 }
 
@@ -601,7 +601,7 @@ fn gen_item_get_implant_change<E>(
 fn fit_get_module_add(err: &rs::ctl::err::FitGetModuleAddError) -> (StatusCode, &'static str) {
     match err {
         rs::ctl::err::FitGetModuleAddError::FitGet(..) => (StatusCode::BAD_REQUEST, "FIT-001"),
-        rs::ctl::err::FitGetModuleAddError::ModuleAdd(rs::err::core::ModuleAddError::RackPosLimit(..)) => {
+        rs::ctl::err::FitGetModuleAddError::ModuleAdd(rs::err::core::ModuleAddError::ModulePosLimit(..)) => {
             (StatusCode::BAD_REQUEST, "MOD-006")
         }
         rs::ctl::err::FitGetModuleAddError::ProjAdd(..) => (StatusCode::BAD_REQUEST, "MOD-002"),
@@ -620,6 +620,14 @@ fn gen_item_get_module_change<E>(
     }
 }
 
+fn fit_get_rig_add(err: &rs::ctl::err::FitGetRigAddError) -> (StatusCode, &'static str) {
+    match err {
+        rs::ctl::err::FitGetRigAddError::FitGet(..) => (StatusCode::BAD_REQUEST, "FIT-001"),
+        rs::ctl::err::FitGetRigAddError::RigAdd(rs::err::core::RigAddError::RigPosLimit(..)) => {
+            (StatusCode::BAD_REQUEST, "RIG-002")
+        }
+    }
+}
 fn gen_item_get_rig_change<E>(
     err: &rs::ctl::err::GenItemGetRigChangeError<E>,
     map_item_get: fn(&E) -> (StatusCode, &'static str),
@@ -630,6 +638,14 @@ fn gen_item_get_rig_change<E>(
     }
 }
 
+fn fit_get_service_add(err: &rs::ctl::err::FitGetServiceAddError) -> (StatusCode, &'static str) {
+    match err {
+        rs::ctl::err::FitGetServiceAddError::FitGet(..) => (StatusCode::BAD_REQUEST, "FIT-001"),
+        rs::ctl::err::FitGetServiceAddError::ServiceAdd(rs::err::core::ServiceAddError::ServicePosLimit(..)) => {
+            (StatusCode::BAD_REQUEST, "SVC-002")
+        }
+    }
+}
 fn gen_item_get_service_change<E>(
     err: &rs::ctl::err::GenItemGetServiceChangeError<E>,
     map_item_get: fn(&E) -> (StatusCode, &'static str),

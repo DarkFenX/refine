@@ -4,7 +4,7 @@ from fw.util import Absent, cast_to_prefixed_str, dc_to_dict
 
 if typing.TYPE_CHECKING:
     from fw.api.aliases import MutaAdd, MutaChange
-    from fw.api.types import ModAddMode, ModMoveMode
+    from fw.api.types import AddMode, MoveMode
 
 
 ####################################################################################################
@@ -39,7 +39,7 @@ def process_muta_change_request(
     return mutator_id, _cast_map(data=attrs)
 
 
-def process_mod_pos_mode_request(*, mode: ModAddMode | ModMoveMode | type[Absent]) -> dict | type[Absent]:
+def process_pos_mode_request(*, mode: AddMode | MoveMode | type[Absent]) -> dict | type[Absent]:
     if mode is Absent:
         return mode
     return dc_to_dict(data=mode)

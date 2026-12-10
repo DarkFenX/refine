@@ -68,12 +68,12 @@ pub use item_proj_effect::{
 pub(crate) use item_proj_effect::{ProjEffectAddCmdGen, ProjEffectChangeCmdCtxItemGen};
 pub use item_rig::{
     FitGetRigAddError, FitItemGetRigChangeError, GenItemGetRigChangeError, ItemGetRigChangeError, RigAddCmd,
-    RigAddCmdCtxFit, RigChangeCmd, RigChangeError,
+    RigAddCmdCtxFit, RigAddError, RigChangeCmd, RigChangeError,
 };
 pub(crate) use item_rig::{RigAddCmdCtxFitGen, RigChangeCmdCtxItemGen};
 pub use item_service::{
     FitGetServiceAddError, FitItemGetServiceChangeError, GenItemGetServiceChangeError, ItemGetServiceChangeError,
-    ServiceAddCmd, ServiceAddCmdCtxFit, ServiceChangeCmd, ServiceChangeError,
+    ServiceAddCmd, ServiceAddCmdCtxFit, ServiceAddError, ServiceChangeCmd, ServiceChangeError,
 };
 pub(crate) use item_service::{ServiceAddCmdCtxFitGen, ServiceChangeCmdCtxItemGen};
 pub use item_ship::{

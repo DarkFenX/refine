@@ -159,3 +159,13 @@ impl UItemVec {
         shifts.into_iter().map(|(_, item_uid)| item_uid)
     }
 }
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Debugging
+////////////////////////////////////////////////////////////////////////////////////////////////////
+#[cfg(feature = "dev")]
+impl UItemVec {
+    pub(in crate::ud::fit) fn iter(&self) -> impl ExactSizeIterator<Item = (RackPos, UItemId)> {
+        self.data.iter().map(|(pos, item_uid)| (*pos, *item_uid))
+    }
+}

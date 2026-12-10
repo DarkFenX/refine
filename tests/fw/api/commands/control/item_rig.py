@@ -2,10 +2,11 @@ import dataclasses
 import typing
 
 from fw.api.commands import BaseCommand
-from fw.api.commands.helpers import process_effect_map_request
+from fw.api.commands.helpers import process_effect_map_request, process_pos_mode_request
 from fw.util import conditional_insert
 
 if typing.TYPE_CHECKING:
+    from fw.api.types import AddMode, MoveMode
     from fw.consts import ApiEffMode
     from fw.util import Absent
 
@@ -32,7 +33,18 @@ class BaseCtlRigCmd(BaseCommand):
 # Addition
 ####################################################################################################
 @dataclasses.dataclass(kw_only=True)
-class ItemCtlRigAddCmd(BaseCtlRigCmd):
+class BaseCtlRigAddCmd(BaseCtlRigCmd):
+
+    add_mode: AddMode | type[Absent]
+
+    def serialize(self) -> dict:
+        body = super().serialize()
+        conditional_insert(container=body, path=['add_mode'], value=process_pos_mode_request(mode=self.add_mode))
+        return body
+
+
+@dataclasses.dataclass(kw_only=True)
+class ItemCtlRigAddCmd(BaseCtlRigAddCmd):
 
     fit_id: str
 
@@ -44,7 +56,7 @@ class ItemCtlRigAddCmd(BaseCtlRigCmd):
 
 
 @dataclasses.dataclass(kw_only=True)
-class FitCtlRigAddCmd(BaseCtlRigCmd):
+class FitCtlRigAddCmd(BaseCtlRigAddCmd):
 
     def serialize(self) -> dict:
         body = super().serialize()
@@ -53,7 +65,7 @@ class FitCtlRigAddCmd(BaseCtlRigCmd):
 
 
 @dataclasses.dataclass(kw_only=True)
-class SolCtlRigAddCmd(BaseCtlRigCmd):
+class SolCtlRigAddCmd(BaseCtlRigAddCmd):
 
     fit_id: str
 
@@ -68,7 +80,18 @@ class SolCtlRigAddCmd(BaseCtlRigCmd):
 # Changing
 ####################################################################################################
 @dataclasses.dataclass(kw_only=True)
-class ItemCtlRigChangeCmd(BaseCtlRigCmd):
+class BaseCtlRigChangeCmd(BaseCtlRigCmd):
+
+    move: MoveMode | type[Absent]
+
+    def serialize(self) -> dict:
+        body = super().serialize()
+        conditional_insert(container=body, path=['move'], value=process_pos_mode_request(mode=self.move))
+        return body
+
+
+@dataclasses.dataclass(kw_only=True)
+class ItemCtlRigChangeCmd(BaseCtlRigChangeCmd):
 
     def serialize(self) -> dict:
         body = super().serialize()
@@ -77,7 +100,7 @@ class ItemCtlRigChangeCmd(BaseCtlRigCmd):
 
 
 @dataclasses.dataclass(kw_only=True)
-class FitCtlRigChangeCmd(BaseCtlRigCmd):
+class FitCtlRigChangeCmd(BaseCtlRigChangeCmd):
 
     item_id: str
 
@@ -89,7 +112,7 @@ class FitCtlRigChangeCmd(BaseCtlRigCmd):
 
 
 @dataclasses.dataclass(kw_only=True)
-class SolCtlRigChangeCmd(BaseCtlRigCmd):
+class SolCtlRigChangeCmd(BaseCtlRigChangeCmd):
 
     item_id: str
 

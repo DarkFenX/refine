@@ -1,5 +1,5 @@
 use crate::{
-    FitId, ItemCommon,
+    FitId, ItemCommon, RackPos,
     api::ItemSealed,
     sol::SolCore,
     ud::{UItemId, URig},
@@ -16,6 +16,9 @@ impl<'sol> Rig<'sol> {
     pub fn get_fit_id(&self) -> FitId {
         let fit_uid = get_u_rig(self.sol, self.uid).get_fit_uid();
         self.sol.u_data.fits.ext_id_by_int_id(fit_uid)
+    }
+    pub fn get_pos(&self) -> RackPos {
+        get_u_rig(self.sol, self.uid).get_pos()
     }
     pub fn get_state(&self) -> bool {
         get_u_rig(self.sol, self.uid).get_rig_state()

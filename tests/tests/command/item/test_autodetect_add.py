@@ -1,5 +1,5 @@
 from fw import check_no_field
-from fw.api import ModAddMode
+from fw.api import AddMode
 
 
 def test_item_booster(client):
@@ -223,8 +223,8 @@ def test_item_module_equip(client, consts):
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_module1 = api_fit.add_module(type_id=eve_module_id, add_mode=ModAddMode.replace(pos=0))
-    api_module3 = api_fit.add_module(type_id=eve_module_id, add_mode=ModAddMode.replace(pos=2))
+    api_module1 = api_fit.add_module(type_id=eve_module_id, add_mode=AddMode.replace(pos=0))
+    api_module3 = api_fit.add_module(type_id=eve_module_id, add_mode=AddMode.replace(pos=2))
     # Action
     api_module2 = api_fit.autodetect_add_item(type_id=eve_module_id)
     # Verification - module takes the free slot
@@ -246,10 +246,49 @@ def test_item_rig(client):
     # Action
     api_rig = api_fit.autodetect_add_item(type_id=eve_rig_id)
     # Verification
-    assert api_fit.update().rigs.keys() == {api_rig.id}
+    assert api_fit.update().rigs.map(lambda r: r.id) == [api_rig.id]
     api_rig.update()
     assert api_rig.type_id == eve_rig_id
     assert api_rig.state is True
+
+
+def test_item_rig_limit(client):
+    eve_rig_id = client.mk_eve_rig()
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    with api_fit.batch() as api_fit_batch:
+        api_rigs = [api_fit_batch.autodetect_add_item(type_id=eve_rig_id) for _ in range(1000)]
+    # Verification
+    assert api_fit.update().rigs.map(lambda r: r.id) == [r.id for r in api_rigs]
+    # Action & verification
+    api_fit.autodetect_add_item(
+        type_id=eve_rig_id,
+        status_code=400,
+        json_predicate={
+            'code': 'RIG-002',
+            'message': f"failed to add autodetected item: fit {api_fit.id} can't have rigs past position 999"})
+    assert api_fit.update().rigs.map(lambda r: r.id) == [r.id for r in api_rigs]
+
+
+def test_item_rig_equip(client):
+    eve_rig_id = client.mk_eve_rig()
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_rig1 = api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=0))
+    api_rig3 = api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=2))
+    # Action
+    api_rig2 = api_fit.autodetect_add_item(type_id=eve_rig_id)
+    # Verification - rig takes the free slot
+    assert api_fit.update().rigs.map(lambda r: r.id) == [api_rig1.id, api_rig2.id, api_rig3.id]
+    assert api_rig2.update().pos == 1
+    # Action
+    api_rig4 = api_fit.autodetect_add_item(type_id=eve_rig_id)
+    # Verification - with no free slots, rig goes after the last one
+    assert api_fit.update().rigs.map(lambda r: r.id) == [
+        api_rig1.id, api_rig2.id, api_rig3.id, api_rig4.id]
+    assert api_rig4.update().pos == 3
 
 
 def test_item_service(client, consts):
@@ -260,10 +299,49 @@ def test_item_service(client, consts):
     # Action
     api_service = api_fit.autodetect_add_item(type_id=eve_service_id)
     # Verification
-    assert api_fit.update().services.keys() == {api_service.id}
+    assert api_fit.update().services.map(lambda s: s.id) == [api_service.id]
     api_service.update()
     assert api_service.type_id == eve_service_id
     assert api_service.state == consts.ApiServiceState.online
+
+
+def test_item_service_limit(client):
+    eve_service_id = client.mk_eve_service()
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    with api_fit.batch() as api_fit_batch:
+        api_services = [api_fit_batch.autodetect_add_item(type_id=eve_service_id) for _ in range(1000)]
+    # Verification
+    assert api_fit.update().services.map(lambda s: s.id) == [s.id for s in api_services]
+    # Action & verification
+    api_fit.autodetect_add_item(
+        type_id=eve_service_id,
+        status_code=400,
+        json_predicate={
+            'code': 'SVC-002',
+            'message': f"failed to add autodetected item: fit {api_fit.id} can't have services past position 999"})
+    assert api_fit.update().services.map(lambda s: s.id) == [s.id for s in api_services]
+
+
+def test_item_service_equip(client):
+    eve_service_id = client.mk_eve_service()
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_service1 = api_fit.add_service(type_id=eve_service_id, add_mode=AddMode.replace(pos=0))
+    api_service3 = api_fit.add_service(type_id=eve_service_id, add_mode=AddMode.replace(pos=2))
+    # Action
+    api_service2 = api_fit.autodetect_add_item(type_id=eve_service_id)
+    # Verification - service takes the free slot
+    assert api_fit.update().services.map(lambda s: s.id) == [api_service1.id, api_service2.id, api_service3.id]
+    assert api_service2.update().pos == 1
+    # Action
+    api_service4 = api_fit.autodetect_add_item(type_id=eve_service_id)
+    # Verification - with no free slots, service goes after the last one
+    assert api_fit.update().services.map(lambda s: s.id) == [
+        api_service1.id, api_service2.id, api_service3.id, api_service4.id]
+    assert api_service4.update().pos == 3
 
 
 def test_item_ship_error(client):

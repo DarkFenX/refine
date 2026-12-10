@@ -4,7 +4,7 @@ const MIN_RAW: u16 = 0;
 const MAX_RAW: u16 = 999;
 type Range = pattern_type!(u16 is MIN_RAW..=MAX_RAW);
 
-/// Zero-based position of a module within its rack, within `[0, 999]` range.
+/// Zero-based position of an item within its rack, within `[0, 999]` range.
 ///
 /// Serialization notes: deserialization clamps out-of-range input instead of failing.
 #[derive(Copy, Clone)]

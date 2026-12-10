@@ -2,10 +2,11 @@ import dataclasses
 import typing
 
 from fw.api.commands import BaseCommand
-from fw.api.commands.helpers import process_effect_map_request
+from fw.api.commands.helpers import process_effect_map_request, process_pos_mode_request
 from fw.util import conditional_insert
 
 if typing.TYPE_CHECKING:
+    from fw.api.types import AddMode, MoveMode
     from fw.consts import ApiEffMode, ApiServiceState
     from fw.util import Absent
 
@@ -32,7 +33,18 @@ class BaseCtlServiceCmd(BaseCommand):
 # Addition
 ####################################################################################################
 @dataclasses.dataclass(kw_only=True)
-class ItemCtlServiceAddCmd(BaseCtlServiceCmd):
+class BaseCtlServiceAddCmd(BaseCtlServiceCmd):
+
+    add_mode: AddMode | type[Absent]
+
+    def serialize(self) -> dict:
+        body = super().serialize()
+        conditional_insert(container=body, path=['add_mode'], value=process_pos_mode_request(mode=self.add_mode))
+        return body
+
+
+@dataclasses.dataclass(kw_only=True)
+class ItemCtlServiceAddCmd(BaseCtlServiceAddCmd):
 
     fit_id: str
 
@@ -44,7 +56,7 @@ class ItemCtlServiceAddCmd(BaseCtlServiceCmd):
 
 
 @dataclasses.dataclass(kw_only=True)
-class FitCtlServiceAddCmd(BaseCtlServiceCmd):
+class FitCtlServiceAddCmd(BaseCtlServiceAddCmd):
 
     def serialize(self) -> dict:
         body = super().serialize()
@@ -53,7 +65,7 @@ class FitCtlServiceAddCmd(BaseCtlServiceCmd):
 
 
 @dataclasses.dataclass(kw_only=True)
-class SolCtlServiceAddCmd(BaseCtlServiceCmd):
+class SolCtlServiceAddCmd(BaseCtlServiceAddCmd):
 
     fit_id: str
 
@@ -68,7 +80,18 @@ class SolCtlServiceAddCmd(BaseCtlServiceCmd):
 # Changing
 ####################################################################################################
 @dataclasses.dataclass(kw_only=True)
-class ItemCtlServiceChangeCmd(BaseCtlServiceCmd):
+class BaseCtlServiceChangeCmd(BaseCtlServiceCmd):
+
+    move: MoveMode | type[Absent]
+
+    def serialize(self) -> dict:
+        body = super().serialize()
+        conditional_insert(container=body, path=['move'], value=process_pos_mode_request(mode=self.move))
+        return body
+
+
+@dataclasses.dataclass(kw_only=True)
+class ItemCtlServiceChangeCmd(BaseCtlServiceChangeCmd):
 
     def serialize(self) -> dict:
         body = super().serialize()
@@ -77,7 +100,7 @@ class ItemCtlServiceChangeCmd(BaseCtlServiceCmd):
 
 
 @dataclasses.dataclass(kw_only=True)
-class FitCtlServiceChangeCmd(BaseCtlServiceCmd):
+class FitCtlServiceChangeCmd(BaseCtlServiceChangeCmd):
 
     item_id: str
 
@@ -89,7 +112,7 @@ class FitCtlServiceChangeCmd(BaseCtlServiceCmd):
 
 
 @dataclasses.dataclass(kw_only=True)
-class SolCtlServiceChangeCmd(BaseCtlServiceCmd):
+class SolCtlServiceChangeCmd(BaseCtlServiceChangeCmd):
 
     item_id: str
 

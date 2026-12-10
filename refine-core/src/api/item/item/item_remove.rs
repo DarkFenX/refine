@@ -10,7 +10,8 @@ use crate::{
 impl<'sol> Item<'sol> {
     /// Remove item.
     ///
-    /// Removal mode is used only for modules.
+    /// Removal mode is used only for items which are organized as racks: modules, rigs and
+    /// services.
     pub fn remove(self, pos_mode: RemoveMode) -> Result<(), ItemRemoveError> {
         match self {
             // Autocharge can not be removed no matter what
@@ -27,8 +28,8 @@ impl<'sol> Item<'sol> {
             Item::Implant(implant) => implant.remove(),
             Item::Module(module) => module.remove(pos_mode),
             Item::ProjEffect(proj_effect) => proj_effect.remove(),
-            Item::Rig(rig) => rig.remove(),
-            Item::Service(service) => service.remove(),
+            Item::Rig(rig) => rig.remove(pos_mode),
+            Item::Service(service) => service.remove(pos_mode),
             Item::Ship(ship) => ship.remove(),
             Item::Skill(skill) => skill.remove(),
             Item::Stance(stance) => stance.remove(),
@@ -68,8 +69,8 @@ impl SolCore {
             UItem::Implant(..) => self.internal_remove_implant(item_uid),
             UItem::Module(..) => self.internal_remove_module(item_uid, pos_mode),
             UItem::ProjEffect(..) => self.internal_remove_proj_effect(item_uid),
-            UItem::Rig(..) => self.internal_remove_rig(item_uid),
-            UItem::Service(..) => self.internal_remove_service(item_uid),
+            UItem::Rig(..) => self.internal_remove_rig(item_uid, pos_mode),
+            UItem::Service(..) => self.internal_remove_service(item_uid, pos_mode),
             UItem::Ship(..) => self.internal_remove_ship(item_uid),
             UItem::Skill(..) => self.internal_remove_skill(item_uid),
             UItem::Stance(..) => self.internal_remove_stance(item_uid),

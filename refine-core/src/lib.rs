@@ -97,7 +97,7 @@ pub use id::{
 };
 pub use lender::{ExactSizeLender, Lender};
 pub use misc::{
-    AddMode, BreacherProfile, DetectedItemKind, DpsProfile, EffectMode, ItemKind, MinionState, ModRack, ModuleState,
+    AddMode, BreacherProfile, DetectedItemKind, DpsProfile, EffectMode, ItemKind, MinionState, ModuleRack, ModuleState,
     MoveMode, NpcProp, OptionalReload, RearmMinion, RemoveMode, SecZone, SecZoneCorruption, ServiceState, Spool,
 };
 pub use num::{Count, CountNz, FitSecStatus, PValue, RackPos, SkillLevel, SlotIndex, TryMaxCount, UnitInterval, Value};

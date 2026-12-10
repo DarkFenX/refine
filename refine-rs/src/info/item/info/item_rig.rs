@@ -3,7 +3,7 @@ use rc::ItemCommon;
 #[cfg(feature = "serde")]
 use crate::ItemKind;
 use crate::{
-    EffectId, EffectMode, FitId, ItemId, ItemTypeId,
+    EffectId, EffectMode, FitId, ItemId, ItemTypeId, RackPos,
     info::{ItemInfoFull, ItemInfoMode},
     util::OvrdMapLight,
 };
@@ -24,6 +24,7 @@ pub struct RigInfoPartial {
     pub type_id: ItemTypeId,
     pub fit_id: FitId,
     pub state: bool,
+    pub pos: RackPos,
     #[cfg_attr(
         feature = "serde",
         serde_as(as = "serde_with::Map<_, _>"),
@@ -54,6 +55,7 @@ impl RigInfo {
                     type_id: core_rig.get_type_id(),
                     fit_id: core_rig.get_fit_id(),
                     state: core_rig.get_state(),
+                    pos: core_rig.get_pos(),
                     effect_mode_overrides: core_rig.iter_effect_mode_overrides().collect(),
                     full: ItemInfoFull::try_from_core(core_rig, rig_info_mode),
                 }),

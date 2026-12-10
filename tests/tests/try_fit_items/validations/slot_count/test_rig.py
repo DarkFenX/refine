@@ -1,5 +1,5 @@
 from fw import approx
-from fw.api import FitStatsOptions, ValOptions
+from fw.api import AddMode, FitStatsOptions, ValOptions
 
 
 def test_fail_single(client, consts):
@@ -46,6 +46,27 @@ def test_fail_multiple_struct(client, consts):
     api_fit.check_try_fit_items(val_options=ValOptions(rig_slot_count=True), passing=[], failing=[eve_rig_id])
 
 
+def test_holes(client, consts):
+    # Check what happens when not all slots are filled with rigs - tried rig is put into the first
+    # free slot
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_slots_left)
+    eve_rig_id = client.mk_eve_rig()
+    eve_module_id = client.mk_eve_module()
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 3})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.insert(pos=2))
+    # Verification
+    api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
+    assert api_stats.rig_slots.one() == (3, 3)
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(rig_slot_count=True),
+        passing=[eve_module_id, eve_rig_id],
+        failing=[])
+
+
 def test_equal(client, consts):
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_slots_left)
     eve_rig_id = client.mk_eve_rig()
@@ -64,26 +85,71 @@ def test_known_failures(client, consts):
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_slots_left)
     eve_rig_id = client.mk_eve_rig()
     eve_module_id = client.mk_eve_module()
-    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 1})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 3})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
-    api_rig1 = api_fit.add_rig(type_id=eve_rig_id)
-    api_rig2 = api_fit.add_rig(type_id=eve_rig_id)
-    # Verification
+    api_rig1 = api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=0))
+    # Verification - check case with KF specified, but used <= max being true
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (2, 1)
+    assert api_stats.rig_slots.one() == (1, 3)
     api_fit.check_try_fit_items(
         val_options=ValOptions(rig_slot_count=[api_rig1.id]),
-        passing=[],
-        failing=[eve_module_id, eve_rig_id])
+        passing=[eve_module_id, eve_rig_id],
+        failing=[])
+    # Action
+    api_rig2 = api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=2))
+    # Verification - check case with KF specified, but used <= max being true
+    api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
+    assert api_stats.rig_slots.one() == (3, 3)
     api_fit.check_try_fit_items(
         val_options=ValOptions(rig_slot_count=[api_rig2.id]),
+        passing=[eve_module_id, eve_rig_id],
+        failing=[])
+    # Action
+    api_rig3 = api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=6))
+    # Verification - tried rig is put into free slot within slot limit, so it does not trigger
+    # anything
+    api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
+    assert api_stats.rig_slots.one() == (7, 3)
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(rig_slot_count=[api_rig3.id]),
+        passing=[eve_module_id, eve_rig_id],
+        failing=[])
+    # Action
+    api_rig4 = api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=4))
+    # Verification - the fit fails with any item until both rigs past slot limit are known
+    api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
+    assert api_stats.rig_slots.one() == (7, 3)
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(rig_slot_count=[api_rig3.id]),
         passing=[],
         failing=[eve_module_id, eve_rig_id])
     api_fit.check_try_fit_items(
-        val_options=ValOptions(rig_slot_count=[api_rig1.id, api_rig2.id]),
+        val_options=ValOptions(rig_slot_count=[api_rig4.id]),
+        passing=[],
+        failing=[eve_module_id, eve_rig_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(rig_slot_count=[api_rig3.id, api_rig4.id]),
+        passing=[eve_module_id, eve_rig_id],
+        failing=[])
+    # Action
+    api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=1))
+    # Verification - no free slots within slot limit left, so tried rig is put past it
+    api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
+    assert api_stats.rig_slots.one() == (7, 3)
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(rig_slot_count=[api_rig3.id, api_rig4.id]),
+        passing=[eve_module_id],
+        failing=[eve_rig_id])
+    # Action
+    api_rig6 = api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=3))
+    # Verification
+    api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
+    assert api_stats.rig_slots.one() == (7, 3)
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(rig_slot_count=[api_rig3.id, api_rig4.id, api_rig6.id]),
         passing=[eve_module_id],
         failing=[eve_rig_id])
 

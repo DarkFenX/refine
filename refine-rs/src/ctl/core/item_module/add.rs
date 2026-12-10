@@ -1,5 +1,5 @@
 use crate::{
-    AddMode, CmdResps, EffectId, EffectMode, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId, ModRack, ModuleState,
+    AddMode, CmdResps, EffectId, EffectMode, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId, ModuleRack, ModuleState,
     OptionalReload, Spool,
     ctl::{AddMutation, AddedItemIdsResp, core::shared::EffectModes},
     err::BrResolveError,
@@ -17,7 +17,7 @@ pub type ModuleAddCmdBr = ModuleAddCmdGen<ItemIdBr>;
 )]
 #[derive(Clone)]
 pub struct ModuleAddCmdGen<I> {
-    rack: ModRack,
+    rack: ModuleRack,
     add_mode: AddMode,
     type_id: ItemTypeId,
     state: ModuleState,
@@ -52,7 +52,7 @@ pub struct ModuleAddCmdCtxFitGen<F, I> {
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl<I> ModuleAddCmdGen<I> {
-    pub const fn new(rack: ModRack, add_mode: AddMode, type_id: ItemTypeId, state: ModuleState) -> Self {
+    pub const fn new(rack: ModuleRack, add_mode: AddMode, type_id: ItemTypeId, state: ModuleState) -> Self {
         Self {
             rack,
             add_mode,

@@ -5,7 +5,7 @@ from fw.util import Absent
 
 
 @dataclasses.dataclass(kw_only=True)
-class ModAddMode:
+class AddMode:
 
     mode: str
     pos: float | type[Absent] = Absent
@@ -28,7 +28,7 @@ class ModAddMode:
 
 
 @dataclasses.dataclass(kw_only=True)
-class ModMoveMode:
+class MoveMode:
 
     mode: str
     pos: float | type[Absent] = Absent

@@ -1,5 +1,5 @@
 use crate::{
-    FitId, ItemCommon, ServiceState,
+    FitId, ItemCommon, RackPos, ServiceState,
     api::ItemSealed,
     sol::SolCore,
     ud::{UItemId, UService},
@@ -16,6 +16,9 @@ impl<'sol> Service<'sol> {
     pub fn get_fit_id(&self) -> FitId {
         let fit_uid = get_u_service(self.sol, self.uid).get_fit_uid();
         self.sol.u_data.fits.ext_id_by_int_id(fit_uid)
+    }
+    pub fn get_pos(&self) -> RackPos {
+        get_u_service(self.sol, self.uid).get_pos()
     }
     pub fn get_state(&self) -> ServiceState {
         get_u_service(self.sol, self.uid).get_service_state()

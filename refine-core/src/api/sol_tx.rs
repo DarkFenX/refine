@@ -63,8 +63,8 @@ impl SolCore {
                 UndoStep::ModuleState(module_uid, state) => {
                     self.internal_set_module_state(module_uid, state);
                 }
-                UndoStep::RigAdded(rig_uid) => self.internal_remove_rig(rig_uid),
-                UndoStep::ServiceAdded(service_uid) => self.internal_remove_service(service_uid),
+                UndoStep::RigAdded(rig_uid, pos_mode) => self.internal_remove_rig(rig_uid, pos_mode),
+                UndoStep::ServiceAdded(service_uid, pos_mode) => self.internal_remove_service(service_uid, pos_mode),
                 UndoStep::SubsystemAdded(subsystem_uid) => self.internal_remove_subsystem(subsystem_uid),
                 step => self.internal_tx_rollback_cold_step(step),
             }
@@ -239,13 +239,15 @@ impl SolCore {
                 self.internal_set_proj_effect_type_aid(proj_effect_uid, type_aid);
             }
             // Item - rig
-            UndoStep::RigRemoved(rig_uid) => self.internal_reattach_rig(rig_uid),
+            UndoStep::RigRemoved(rig_uid, pos_mode) => self.internal_reattach_rig(rig_uid, pos_mode),
+            UndoStep::RigMoved(rig_uid, pos_mode) => self.internal_move_rig(rig_uid, pos_mode),
             UndoStep::RigState(rig_uid, state) => self.internal_set_rig_state(rig_uid, state),
             UndoStep::RigType(rig_uid, type_aid) => {
                 self.internal_set_rig_type_aid(rig_uid, type_aid);
             }
             // Item - service
-            UndoStep::ServiceRemoved(service_uid) => self.internal_reattach_service(service_uid),
+            UndoStep::ServiceRemoved(service_uid, pos_mode) => self.internal_reattach_service(service_uid, pos_mode),
+            UndoStep::ServiceMoved(service_uid, pos_mode) => self.internal_move_service(service_uid, pos_mode),
             UndoStep::ServiceState(service_uid, state) => self.internal_set_service_state(service_uid, state),
             UndoStep::ServiceType(service_uid, type_aid) => {
                 self.internal_set_service_type_aid(service_uid, type_aid);

@@ -1,5 +1,5 @@
 use crate::{
-    CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId, ServiceState,
+    CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId, MoveMode, ServiceState,
     ctl::{ChangedItemIdsResp, core::shared::EffectModes},
     err::BrResolveError,
 };
@@ -9,6 +9,8 @@ use crate::{
 #[derive(Clone)]
 pub struct ServiceChangeCmd {
     type_id: Option<ItemTypeId>,
+    #[cfg_attr(feature = "serde", serde(rename = "move"))]
+    move_: Option<MoveMode>,
     state: Option<ServiceState>,
     #[cfg_attr(feature = "serde", serde(default))]
     effect_modes: EffectModes,
@@ -37,6 +39,7 @@ const impl Default for ServiceChangeCmd {
     fn default() -> Self {
         Self {
             type_id: Default::default(),
+            move_: Default::default(),
             state: Default::default(),
             effect_modes: Default::default(),
         }
@@ -48,6 +51,10 @@ impl ServiceChangeCmd {
     }
     pub const fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
         self.type_id = Some(type_id);
+        self
+    }
+    pub const fn with_move(mut self, move_: MoveMode) -> Self {
+        self.move_ = Some(move_);
         self
     }
     pub const fn with_state(mut self, state: ServiceState) -> Self {
@@ -97,12 +104,16 @@ impl ServiceChangeCmd {
     pub(in crate::ctl) fn execute(self, core_item: &mut rc::Item) -> Result<ChangedItemIdsResp, ServiceChangeError> {
         let Self {
             type_id,
+            move_,
             state,
             effect_modes,
         } = self;
         let core_service = core_item.dc_service()?;
         if let Some(type_id) = type_id {
             core_service.set_type_id(type_id);
+        }
+        if let Some(move_) = move_ {
+            core_service.move_(move_);
         }
         if let Some(state) = state {
             core_service.set_state(state);

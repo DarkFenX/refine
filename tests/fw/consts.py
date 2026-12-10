@@ -728,7 +728,7 @@ class ApiModOp(StrEnum):
 
 
 @unique
-class ApiModRmMode(StrEnum):
+class ApiRmMode(StrEnum):
     remove = 'remove'
     free = 'free'
 

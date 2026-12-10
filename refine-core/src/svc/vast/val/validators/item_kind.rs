@@ -1,7 +1,7 @@
 use itertools::Itertools;
 
 use crate::{
-    DetectedItemKind, ItemId, ModRack,
+    DetectedItemKind, ItemId, ModuleRack,
     svc::{SvcCtx, vast::VastFitData},
     ud::{UItemId, UModule},
     util::RSet,
@@ -133,8 +133,8 @@ impl VastFitData {
 
 fn get_module_expected_kind(module: &UModule) -> DetectedItemKind {
     match module.get_rack() {
-        ModRack::High => DetectedItemKind::ModuleHigh,
-        ModRack::Mid => DetectedItemKind::ModuleMid,
-        ModRack::Low => DetectedItemKind::ModuleLow,
+        ModuleRack::High => DetectedItemKind::ModuleHigh,
+        ModuleRack::Mid => DetectedItemKind::ModuleMid,
+        ModuleRack::Low => DetectedItemKind::ModuleLow,
     }
 }

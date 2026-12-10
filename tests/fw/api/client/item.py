@@ -8,7 +8,7 @@ from .base import ApiClientBase
 
 if typing.TYPE_CHECKING:
     from fw.api.commands import BaseCommand
-    from fw.consts import ApiItemInfoMode, ApiModRmMode
+    from fw.consts import ApiItemInfoMode, ApiRmMode
     from fw.util import Absent
 
 
@@ -33,7 +33,7 @@ class ApiClientItem(ApiClientBase):
             self, *,
             sol_id: str,
             item_id: str,
-            rm_mode: ApiModRmMode | type[Absent],
+            rm_mode: ApiRmMode | type[Absent],
     ) -> Request:
         body = ItemCtlItemRemoveCmd(rm_mode=rm_mode).serialize()
         kwargs = {'method': 'DELETE', 'url': f'{self._base_url}/sol/{sol_id}/item/{item_id}'}

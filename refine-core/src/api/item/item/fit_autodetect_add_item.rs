@@ -1,7 +1,7 @@
 use crate::{
-    AddMode, DetectedItemKind, Fit, Item, ItemTypeId, MinionState, ModRack, ModuleState, ServiceState,
+    AddMode, DetectedItemKind, Fit, Item, ItemTypeId, MinionState, ModuleRack, ModuleState, ServiceState,
     ad::AItemId,
-    err::basic::RackPosLimitError,
+    err::basic::{ModulePosLimitError, RigPosLimitError, ServicePosLimitError},
     rd::RState,
     sol::SolCore,
     ud::{UFitId, UItemId, UPhysics},
@@ -28,7 +28,11 @@ pub enum FitItemAutodetectAddError {
     #[error("item of kind \"{0}\" cannot be auto-added to the fit")]
     KindInvalid(DetectedItemKind),
     #[error(transparent)]
-    RackPosLimit(#[from] RackPosLimitError),
+    ModulePosLimit(#[from] ModulePosLimitError),
+    #[error(transparent)]
+    RigPosLimit(#[from] RigPosLimitError),
+    #[error(transparent)]
+    ServicePosLimit(#[from] ServicePosLimitError),
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -57,7 +61,7 @@ impl SolCore {
             DetectedItemKind::Implant => self.internal_add_implant(fit_uid, type_aid),
             DetectedItemKind::ModuleHigh => self.internal_add_module(
                 fit_uid,
-                ModRack::High,
+                ModuleRack::High,
                 AddMode::Equip,
                 type_aid,
                 conv_state(r_item.base.max_state),
@@ -66,7 +70,7 @@ impl SolCore {
             )?,
             DetectedItemKind::ModuleMid => self.internal_add_module(
                 fit_uid,
-                ModRack::Mid,
+                ModuleRack::Mid,
                 AddMode::Equip,
                 type_aid,
                 conv_state(r_item.base.max_state),
@@ -75,15 +79,17 @@ impl SolCore {
             )?,
             DetectedItemKind::ModuleLow => self.internal_add_module(
                 fit_uid,
-                ModRack::Low,
+                ModuleRack::Low,
                 AddMode::Equip,
                 type_aid,
                 conv_state(r_item.base.max_state),
                 None,
                 None,
             )?,
-            DetectedItemKind::Rig => self.internal_add_rig(fit_uid, type_aid),
-            DetectedItemKind::Service => self.internal_add_service(fit_uid, type_aid, ServiceState::Online),
+            DetectedItemKind::Rig => self.internal_add_rig(fit_uid, AddMode::Equip, type_aid)?,
+            DetectedItemKind::Service => {
+                self.internal_add_service(fit_uid, AddMode::Equip, type_aid, ServiceState::Online)?
+            }
             DetectedItemKind::Stance => self.internal_set_fit_stance(fit_uid, type_aid),
             DetectedItemKind::Subsystem => self.internal_add_subsystem(fit_uid, type_aid),
             kind => return Err(FitItemAutodetectAddError::KindInvalid(kind)),

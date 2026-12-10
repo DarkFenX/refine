@@ -1,5 +1,5 @@
 from fw import approx
-from fw.api import FitStatsOptions, ModAddMode, ValOptions
+from fw.api import AddMode, FitStatsOptions, ValOptions
 
 
 def test_fail_single(client, consts):
@@ -60,7 +60,7 @@ def test_holes(client, consts):
         type_id=eve_module_id,
         rack=consts.Rack.low,
         state=consts.ApiModuleState.offline,
-        add_mode=ModAddMode.insert(pos=2))
+        add_mode=AddMode.insert(pos=2))
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(low_slots=True))
     assert api_stats.low_slots.one() == (3, 3)
@@ -93,7 +93,7 @@ def test_known_failures(client, consts):
         type_id=eve_module_id,
         rack=consts.Rack.low,
         state=consts.ApiModuleState.offline,
-        add_mode=ModAddMode.replace(pos=0))
+        add_mode=AddMode.replace(pos=0))
     # Verification - check case with KF specified, but used <= max being true
     api_stats = api_fit.get_stats(options=FitStatsOptions(low_slots=True))
     assert api_stats.low_slots.one() == (1, 3)
@@ -106,7 +106,7 @@ def test_known_failures(client, consts):
         type_id=eve_module_id,
         rack=consts.Rack.low,
         state=consts.ApiModuleState.offline,
-        add_mode=ModAddMode.replace(pos=2))
+        add_mode=AddMode.replace(pos=2))
     # Verification - check case with KF specified, but used <= max being true
     api_stats = api_fit.get_stats(options=FitStatsOptions(low_slots=True))
     assert api_stats.low_slots.one() == (3, 3)
@@ -119,7 +119,7 @@ def test_known_failures(client, consts):
         type_id=eve_module_id,
         rack=consts.Rack.low,
         state=consts.ApiModuleState.offline,
-        add_mode=ModAddMode.replace(pos=6))
+        add_mode=AddMode.replace(pos=6))
     # Verification - tried module is put into free slot within slot limit, so it does not trigger
     # anything
     api_stats = api_fit.get_stats(options=FitStatsOptions(low_slots=True))
@@ -133,7 +133,7 @@ def test_known_failures(client, consts):
         type_id=eve_module_id,
         rack=consts.Rack.low,
         state=consts.ApiModuleState.offline,
-        add_mode=ModAddMode.replace(pos=4))
+        add_mode=AddMode.replace(pos=4))
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(low_slots=True))
     assert api_stats.low_slots.one() == (7, 3)
@@ -154,7 +154,7 @@ def test_known_failures(client, consts):
         type_id=eve_module_id,
         rack=consts.Rack.low,
         state=consts.ApiModuleState.offline,
-        add_mode=ModAddMode.replace(pos=1))
+        add_mode=AddMode.replace(pos=1))
     # Verification - no free slots within slot limit left, so tried module is put past it
     api_stats = api_fit.get_stats(options=FitStatsOptions(low_slots=True))
     assert api_stats.low_slots.one() == (7, 3)
@@ -167,7 +167,7 @@ def test_known_failures(client, consts):
         type_id=eve_module_id,
         rack=consts.Rack.low,
         state=consts.ApiModuleState.offline,
-        add_mode=ModAddMode.replace(pos=3))
+        add_mode=AddMode.replace(pos=3))
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(low_slots=True))
     assert api_stats.low_slots.one() == (7, 3)
@@ -189,7 +189,7 @@ def test_ignore_current_fails(client, consts):
         type_id=eve_module_id,
         rack=consts.Rack.low,
         state=consts.ApiModuleState.offline,
-        add_mode=ModAddMode.replace(pos=0))
+        add_mode=AddMode.replace(pos=0))
     # Verification - items failing before the try are known failures of the validation
     api_fit.check_try_fit_items(
         val_options=ValOptions(low_slot_count=True),
@@ -201,7 +201,7 @@ def test_ignore_current_fails(client, consts):
         type_id=eve_module_id,
         rack=consts.Rack.low,
         state=consts.ApiModuleState.offline,
-        add_mode=ModAddMode.replace(pos=2))
+        add_mode=AddMode.replace(pos=2))
     # Verification
     api_fit.check_try_fit_items(
         val_options=ValOptions(low_slot_count=True),
@@ -213,7 +213,7 @@ def test_ignore_current_fails(client, consts):
         type_id=eve_module_id,
         rack=consts.Rack.low,
         state=consts.ApiModuleState.offline,
-        add_mode=ModAddMode.replace(pos=6))
+        add_mode=AddMode.replace(pos=6))
     # Verification
     api_fit.check_try_fit_items(
         val_options=ValOptions(low_slot_count=True),
@@ -225,7 +225,7 @@ def test_ignore_current_fails(client, consts):
         type_id=eve_module_id,
         rack=consts.Rack.low,
         state=consts.ApiModuleState.offline,
-        add_mode=ModAddMode.replace(pos=4))
+        add_mode=AddMode.replace(pos=4))
     # Verification
     api_fit.check_try_fit_items(
         val_options=ValOptions(low_slot_count=True),
@@ -237,7 +237,7 @@ def test_ignore_current_fails(client, consts):
         type_id=eve_module_id,
         rack=consts.Rack.low,
         state=consts.ApiModuleState.offline,
-        add_mode=ModAddMode.replace(pos=1))
+        add_mode=AddMode.replace(pos=1))
     # Verification
     api_fit.check_try_fit_items(
         val_options=ValOptions(low_slot_count=True),
@@ -249,7 +249,7 @@ def test_ignore_current_fails(client, consts):
         type_id=eve_module_id,
         rack=consts.Rack.low,
         state=consts.ApiModuleState.offline,
-        add_mode=ModAddMode.replace(pos=3))
+        add_mode=AddMode.replace(pos=3))
     # Verification
     api_fit.check_try_fit_items(
         val_options=ValOptions(low_slot_count=True),

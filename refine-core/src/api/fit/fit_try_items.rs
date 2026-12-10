@@ -1,7 +1,7 @@
 use itertools::Itertools;
 
 use crate::{
-    AddMode, Count, DetectedItemKind, Fit, ItemTypeId, MinionState, ModRack, ModuleState, PValue, RemoveMode,
+    AddMode, Count, DetectedItemKind, Fit, ItemTypeId, MinionState, ModuleRack, ModuleState, PValue, RemoveMode,
     ServiceState, TryMaxCount,
     ad::AItemId,
     rd::RState,
@@ -170,7 +170,7 @@ impl SolCore {
                         |sol| {
                             sol.internal_add_module(
                                 fit_uid,
-                                ModRack::High,
+                                ModuleRack::High,
                                 AddMode::Equip,
                                 *type_aid,
                                 state,
@@ -190,8 +190,16 @@ impl SolCore {
                         max_count,
                         &mut added_uids,
                         |sol| {
-                            sol.internal_add_module(fit_uid, ModRack::Mid, AddMode::Equip, *type_aid, state, None, None)
-                                .ok()
+                            sol.internal_add_module(
+                                fit_uid,
+                                ModuleRack::Mid,
+                                AddMode::Equip,
+                                *type_aid,
+                                state,
+                                None,
+                                None,
+                            )
+                            .ok()
                         },
                         |sol, module_uid| sol.internal_remove_module(module_uid, RemoveMode::Free),
                     )
@@ -204,8 +212,16 @@ impl SolCore {
                         max_count,
                         &mut added_uids,
                         |sol| {
-                            sol.internal_add_module(fit_uid, ModRack::Low, AddMode::Equip, *type_aid, state, None, None)
-                                .ok()
+                            sol.internal_add_module(
+                                fit_uid,
+                                ModuleRack::Low,
+                                AddMode::Equip,
+                                *type_aid,
+                                state,
+                                None,
+                                None,
+                            )
+                            .ok()
                         },
                         |sol, module_uid| sol.internal_remove_module(module_uid, RemoveMode::Free),
                     )
@@ -215,16 +231,19 @@ impl SolCore {
                     val_options,
                     max_count,
                     &mut added_uids,
-                    |sol| Some(sol.internal_add_rig(fit_uid, *type_aid)),
-                    SolCore::internal_remove_rig,
+                    |sol| sol.internal_add_rig(fit_uid, AddMode::Equip, *type_aid).ok(),
+                    |sol, rig_uid| sol.internal_remove_rig(rig_uid, RemoveMode::Free),
                 ),
                 DetectedItemKind::Service => self.try_item(
                     fit_uid,
                     val_options,
                     max_count,
                     &mut added_uids,
-                    |sol| Some(sol.internal_add_service(fit_uid, *type_aid, ServiceState::Online)),
-                    SolCore::internal_remove_service,
+                    |sol| {
+                        sol.internal_add_service(fit_uid, AddMode::Equip, *type_aid, ServiceState::Online)
+                            .ok()
+                    },
+                    |sol, service_uid| sol.internal_remove_service(service_uid, RemoveMode::Free),
                 ),
                 DetectedItemKind::Stance => {
                     stance_type_aids.push(*type_aid);

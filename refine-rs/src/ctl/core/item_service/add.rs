@@ -1,5 +1,5 @@
 use crate::{
-    CmdResps, EffectId, EffectMode, FitId, FitIdBr, ItemTypeId, ServiceState,
+    AddMode, CmdResps, EffectId, EffectMode, FitId, FitIdBr, ItemTypeId, ServiceState,
     ctl::{AddedItemIdsResp, core::shared::EffectModes},
     err::BrResolveError,
 };
@@ -8,6 +8,7 @@ use crate::{
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[derive(Clone)]
 pub struct ServiceAddCmd {
+    add_mode: AddMode,
     type_id: ItemTypeId,
     state: ServiceState,
     #[cfg_attr(feature = "serde", serde(default))]
@@ -35,8 +36,13 @@ pub struct ServiceAddCmdCtxFitGen<F> {
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl ServiceAddCmd {
-    pub const fn new(type_id: ItemTypeId, state: ServiceState) -> Self {
-        Self { type_id, state, .. }
+    pub const fn new(add_mode: AddMode, type_id: ItemTypeId, state: ServiceState) -> Self {
+        Self {
+            add_mode,
+            type_id,
+            state,
+            ..
+        }
     }
     pub fn with_effect_modes(mut self, effect_modes: impl IntoIterator<Item = (EffectId, EffectMode)>) -> Self {
         self.effect_modes.extend(effect_modes);
@@ -75,26 +81,41 @@ impl ServiceAddCmdCtxFitBr {
 // Execution
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl ServiceAddCmd {
-    pub(in crate::ctl) fn execute(self, core_fit: &mut rc::Fit) -> AddedItemIdsResp {
+    pub(in crate::ctl) fn execute(self, core_fit: &mut rc::Fit) -> Result<AddedItemIdsResp, ServiceAddError> {
         let Self {
+            add_mode,
             type_id,
             state,
             effect_modes,
         } = self;
-        let mut core_service = core_fit.add_service(type_id, state);
+        let mut core_service = core_fit.add_service(add_mode, type_id, state)?;
         effect_modes.apply(&mut core_service);
-        AddedItemIdsResp::from_core_service(core_service)
+        Ok(AddedItemIdsResp::from_core_service(core_service))
     }
+}
+#[derive(thiserror::Error, Debug)]
+pub enum ServiceAddError {
+    #[error(transparent)]
+    ServiceAdd(#[from] crate::err::core::ServiceAddError),
 }
 
 impl ServiceAddCmdCtxFit {
     pub(in crate::ctl) fn execute(self, core_sol: &mut rc::Sol) -> Result<AddedItemIdsResp, FitGetServiceAddError> {
         let mut core_fit = core_sol.get_fit(&self.fit_id)?;
-        Ok(self.core.execute(&mut core_fit))
+        Ok(self.core.execute(&mut core_fit)?)
     }
 }
 #[derive(thiserror::Error, Debug)]
 pub enum FitGetServiceAddError {
     #[error(transparent)]
     FitGet(#[from] crate::err::core::FitGetError),
+    #[error(transparent)]
+    ServiceAdd(crate::err::core::ServiceAddError),
+}
+impl From<ServiceAddError> for FitGetServiceAddError {
+    fn from(err: ServiceAddError) -> Self {
+        match err {
+            ServiceAddError::ServiceAdd(inner) => Self::ServiceAdd(inner),
+        }
+    }
 }
