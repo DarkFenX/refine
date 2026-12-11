@@ -28,7 +28,15 @@ pub enum ItemEffectsIterError {
 }
 
 #[derive(Debug, thiserror::Error)]
-pub enum ItemModifiersIterError {
+pub enum ItemAttrModifiersIterError {
+    #[error(transparent)]
+    ItemNotLoaded(#[from] ItemLoadedError),
+    #[error(transparent)]
+    AttrNotFound(#[from] AttrFoundError),
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum ItemAllModifiersIterError {
     #[error(transparent)]
     ItemNotLoaded(#[from] ItemLoadedError),
 }

@@ -25,8 +25,8 @@ pub use shared::{
 pub use stats::{ItemStats, ItemStatsCommon, SwitchedItemStats};
 pub(in crate::api) use traits::ItemSealed;
 pub use traits::{
-    ItemAttrGetError, ItemAttrsIterError, ItemCommon, ItemEffectsIterError, ItemModifiersIterError,
-    StatItemAppliedError, StatItemError,
+    ItemAllModifiersIterError, ItemAttrGetError, ItemAttrModifiersIterError, ItemAttrsIterError, ItemCommon,
+    ItemEffectsIterError, StatItemAppliedError, StatItemError,
 };
 
 mod item;

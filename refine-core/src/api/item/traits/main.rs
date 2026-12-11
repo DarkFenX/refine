@@ -2,7 +2,8 @@ use crate::{
     AttrId, EffectId, EffectMode, ItemAttrValues, ItemEffectInfo, ItemId, ItemTypeId, Modification,
     api::ItemSealed,
     err::{
-        ItemAttrGetError, ItemAttrsIterError, ItemEffectsIterError, ItemModifiersIterError,
+        ItemAllModifiersIterError, ItemAttrGetError, ItemAttrModifiersIterError, ItemAttrsIterError,
+        ItemEffectsIterError,
         basic::{AttrFoundError, ItemLoadedError},
     },
     sol::{SolCore, Tx, TxTarget},
@@ -81,15 +82,33 @@ pub trait ItemCommon: ItemSealed {
             .into()),
         }
     }
-    fn iter_modifiers(
+    fn iter_attr_modifiers(
+        &mut self,
+        attr_id: &AttrId,
+    ) -> Result<impl ExactSizeIterator<Item = Modification>, ItemAttrModifiersIterError> {
+        let item_uid = self.get_uid();
+        let sol = self.get_sol_mut();
+        let attr_aid = attr_id.into_aid();
+        let Some(attr_rid) = sol.u_data.r_data.get_attr_rid_by_aid(&attr_aid) else {
+            return Err(AttrFoundError { attr_id: *attr_id }.into());
+        };
+        match sol.svc.iter_item_attr_mods(&sol.u_data, item_uid, attr_rid) {
+            Ok(modifications) => Ok(modifications),
+            Err(err) => Err(ItemLoadedError {
+                item_id: sol.u_data.items.ext_id_by_int_id(err.item_uid),
+            }
+            .into()),
+        }
+    }
+    fn iter_all_modifiers(
         &mut self,
     ) -> Result<
         impl ExactSizeIterator<Item = (AttrId, impl ExactSizeIterator<Item = Modification>)>,
-        ItemModifiersIterError,
+        ItemAllModifiersIterError,
     > {
         let item_uid = self.get_uid();
         let sol = self.get_sol_mut();
-        match sol.svc.iter_item_mods(&sol.u_data, item_uid) {
+        match sol.svc.iter_item_all_mods(&sol.u_data, item_uid) {
             Ok(mods_iter) => Ok(mods_iter.into_iter().map(|(attr_rid, modifications)| {
                 (
                     AttrId::from_aid(sol.u_data.r_data.get_attr_by_rid(attr_rid).aid),

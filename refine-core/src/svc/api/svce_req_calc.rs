@@ -27,13 +27,22 @@ impl Svc {
         self.calc
             .iter_item_attrs_rfull(&SvcCtx::new(u_data, &self.eff_projs), item_uid)
     }
-    pub(crate) fn iter_item_mods(
+    pub(crate) fn iter_item_attr_mods(
+        &mut self,
+        u_data: &UData,
+        item_uid: UItemId,
+        attr_rid: RAttrId,
+    ) -> Result<impl ExactSizeIterator<Item = Modification>, UItemLoadedError> {
+        self.calc
+            .iter_item_attr_mods(&SvcCtx::new(u_data, &self.eff_projs), item_uid, attr_rid)
+    }
+    pub(crate) fn iter_item_all_mods(
         &mut self,
         u_data: &UData,
         item_uid: UItemId,
     ) -> Result<impl ExactSizeIterator<Item = (RAttrId, Vec<Modification>)>, UItemLoadedError> {
         self.calc
-            .iter_item_mods(&SvcCtx::new(u_data, &self.eff_projs), item_uid)
+            .iter_item_all_mods(&SvcCtx::new(u_data, &self.eff_projs), item_uid)
     }
     // Specific request for controllable affector switching
     pub(crate) fn iter_item_attr_mods_op_str(

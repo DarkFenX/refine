@@ -11,13 +11,13 @@ pub use item::{
     BoosterGetError, Character, CharacterGetError, Charge, ChargeGetError, DormantMutation, Drone, DroneGetError,
     EffectiveMutation, Fighter, FighterGetError, FitItemAutodetectAddError, FitItemGetError, FleetItemGetError,
     FullMAttr, FullMAttrGetError, FullMAttrIter, FullMAttrValueSetError, FwEffect, FwEffectGetError, Implant,
-    ImplantGetError, Item, ItemAttrGetError, ItemAttrsIterError, ItemCommon, ItemEffectsIterError, ItemGetError,
-    ItemModifiersIterError, ItemRemoveError, ItemStats, ItemStatsCommon, Module, ModuleAddError, ModuleGetError,
-    Mutation, MutationAddError, Proj, ProjAddError, ProjEffect, ProjEffectGetError, ProjGetError, ProjIter, RangedProj,
-    RangedProjIter, RawMAttr, RawMAttrGetError, RawMAttrIter, Rig, RigAddError, RigGetError, Service, ServiceAddError,
-    ServiceGetError, Ship, ShipGetError, SideEffect, SideEffectGetError, SideEffectIter, SideEffectStr, Skill,
-    SkillAddError, SkillGetError, SkillTypeIdSetError, Stance, StanceGetError, StatItemAppliedError, StatItemError,
-    Subsystem, SubsystemGetError, SwEffect, SwEffectGetError, SwitchedItemStats,
+    ImplantGetError, Item, ItemAllModifiersIterError, ItemAttrGetError, ItemAttrModifiersIterError, ItemAttrsIterError,
+    ItemCommon, ItemEffectsIterError, ItemGetError, ItemRemoveError, ItemStats, ItemStatsCommon, Module,
+    ModuleAddError, ModuleGetError, Mutation, MutationAddError, Proj, ProjAddError, ProjEffect, ProjEffectGetError,
+    ProjGetError, ProjIter, RangedProj, RangedProjIter, RawMAttr, RawMAttrGetError, RawMAttrIter, Rig, RigAddError,
+    RigGetError, Service, ServiceAddError, ServiceGetError, Ship, ShipGetError, SideEffect, SideEffectGetError,
+    SideEffectIter, SideEffectStr, Skill, SkillAddError, SkillGetError, SkillTypeIdSetError, Stance, StanceGetError,
+    StatItemAppliedError, StatItemError, Subsystem, SubsystemGetError, SwEffect, SwEffectGetError, SwitchedItemStats,
 };
 use item::{ItemSealed, get_ship_rib};
 pub use misc::{Coordinates, Direction, ItemAttrValues, ItemEffectInfo, Movement, ProjRange};

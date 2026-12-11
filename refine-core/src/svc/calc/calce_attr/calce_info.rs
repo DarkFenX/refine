@@ -24,7 +24,20 @@ impl Calc {
     ////////////////////////////////////////////////////////////////////////////////////////////////
     // Query methods
     ////////////////////////////////////////////////////////////////////////////////////////////////
-    pub(in crate::svc) fn iter_item_mods(
+    pub(in crate::svc) fn iter_item_attr_mods(
+        &mut self,
+        ctx: &SvcCtx,
+        item_uid: UItemId,
+        attr_rid: RAttrId,
+    ) -> Result<impl ExactSizeIterator<Item = Modification> + use<>, UItemLoadedError> {
+        self.get_item_data_with_err(item_uid)?;
+        // Only effective infos are exposed, like for the request which covers all attributes
+        Ok(self
+            .calc_item_attr_info(ctx, item_uid, attr_rid)
+            .effective_infos
+            .into_iter())
+    }
+    pub(in crate::svc) fn iter_item_all_mods(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,
