@@ -16,11 +16,11 @@ axum = { version = ">=0.8.9", default-features = false, features = ["http1", "js
 axum-extra = { version = ">=0.12.6", features = ["with-rejection"] }
 config = { version = ">=0.15.27", default-features = false, features = ["toml"] }
 http-body-util = ">=0.1.5"
-serde = { version = ">=1.0.229", features = ["derive"] }
+serde = { version = ">=1.0.230", features = ["derive"] }
 serde_json = { version = ">=1.0.157", features = ["float_roundtrip"] }
 thiserror = ">=2.0.21"
 time = { version = ">=0.3.55", features = ["formatting", "macros"] }
-tokio = { version = ">=1.54.1", features = ["macros", "net", "rt", "rt-multi-thread", "signal"] }
+tokio = { version = ">=1.54.2", features = ["macros", "net", "rt", "rt-multi-thread", "signal"] }
 tower = { version = ">=0.5.3", features = ["util"] }
 tower-http = { version = ">=0.7.1", features = ["normalize-path", "trace"] }
 tower-request-id = ">=0.3.0"

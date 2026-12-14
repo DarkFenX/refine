@@ -10,5 +10,5 @@ edition = "2024"
 # Local
 refine-serde-derive = { path = "../refine-serde-derive" }
 # Non-local
-serde = ">=1.0.229"
+serde = ">=1.0.230"
 serde_with = ">=3.25.0"
