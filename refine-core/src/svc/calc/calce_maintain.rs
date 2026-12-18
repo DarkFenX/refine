@@ -117,7 +117,7 @@ impl Calc {
         let mut needs_rmod_gen = false;
         for effect in effects.clone() {
             for (rmod_id, rmod) in r_data.get_rmod_templates().iter_normal_effect(effect, item_uid) {
-                self.reg_raw_mod(&mut reuse_items, ctx, item_uid, item, rmod_id, rmod);
+                self.reg_raw_mod(&mut reuse_items, ctx, item, rmod_id, rmod);
             }
             if effect.needs_rmod_gen {
                 needs_rmod_gen = true;
@@ -156,7 +156,7 @@ impl Calc {
             let effect = r_data.get_effect_by_rid(effect_rid);
             // Includes modifiers which failed to register, which unregistration skips the same way
             for (rmod_id, rmod) in r_data.get_rmod_templates().iter_normal_effect(effect, item_uid) {
-                self.unreg_raw_mod(&mut reuse_items, ctx, item_uid, item, rmod_id, &rmod);
+                self.unreg_raw_mod(&mut reuse_items, ctx, item, rmod_id, &rmod);
             }
             if effect.needs_rmod_gen {
                 self.unreg_stored_rmods(&mut reuse_items, ctx, item_uid, item, effect_rid);
@@ -268,16 +268,17 @@ impl Calc {
         if ctx.ac().buff_merge_ids.contains(&aspec.attr_rid) {
             let item = ctx.u_data.items.get(aspec.item_uid);
             // Remove modifiers of buffs which rely on the attribute
-            let rmod_ids = self.buffs.extract_dependent_mods(aspec);
-            if rmod_ids.len() > 0 {
+            let slots = self.buffs.extract_dependent_mods(aspec);
+            if slots.len() > 0 {
                 let mut reuse_items = self.reuse.items.take();
                 let mut reuse_cmods = self.reuse.cmods.take();
-                let rmod_ids = rmod_ids.collect_vec();
-                for rmod_id in rmod_ids.into_iter() {
+                let slots = slots.collect_vec();
+                for slot in slots.into_iter() {
+                    let rmod_id = RawModId::from_slot(slot);
                     let rmod = self.rmods.get_rmod(ctx.rmt(), rmod_id);
                     self.unproject_dependent_mod(&mut reuse_items, &mut reuse_cmods, ctx, rmod_id, rmod);
-                    self.unreg_raw_mod(&mut reuse_items, ctx, aspec.item_uid, item, rmod_id, &rmod);
-                    self.rmods.remove_full(rmod_id.expect_slot());
+                    self.unreg_raw_mod(&mut reuse_items, ctx, item, rmod_id, &rmod);
+                    self.rmods.remove_full(slot);
                 }
                 self.reuse.items.put(reuse_items);
                 self.reuse.cmods.put(reuse_cmods);
@@ -298,10 +299,11 @@ impl Calc {
                 for rmod in rmods.into_iter() {
                     let slot = self.rmods.add(rmod);
                     let rmod_id = RawModId::from_slot(slot);
-                    if !self.reg_raw_mod(&mut reuse_items, ctx, aspec.item_uid, item, rmod_id, rmod) {
+                    if !self.reg_raw_mod(&mut reuse_items, ctx, item, rmod_id, rmod) {
                         self.rmods.remove_full(slot);
                         continue;
                     }
+                    self.reg_dependent_buff_mod(aspec.item_uid, slot, &rmod);
                     self.project_dependent_mod(&mut reuse_items, &mut reuse_cmods, ctx, rmod_id, rmod);
                 }
                 self.reuse.items.put(reuse_items);
@@ -471,7 +473,8 @@ impl Calc {
                 continue;
             };
             let rmod_id = RawModId::from_slot(slot);
-            self.unreg_raw_mod(reuse_items, ctx, item_uid, item, rmod_id, &rmod);
+            self.unreg_raw_mod(reuse_items, ctx, item, rmod_id, &rmod);
+            self.unreg_dependent_buff_mod(item_uid, slot, &rmod);
             self.rmods.remove_by_espec_p2(slot);
         }
         self.reuse.rmod_slots.put(reuse_rmod_slots);
@@ -526,8 +529,9 @@ impl Calc {
         self.rmods.add_for_espec(reuse_rmod_slots, espec, rmods);
         for (&slot, &rmod) in std::iter::zip(reuse_rmod_slots.iter(), rmods.iter()) {
             let rmod_id = RawModId::from_slot(slot);
-            if !self.reg_raw_mod(reuse_items, ctx, espec.item_uid, item, rmod_id, rmod) {
-                self.rmods.remove_full(slot);
+            match self.reg_raw_mod(reuse_items, ctx, item, rmod_id, rmod) {
+                true => self.reg_dependent_buff_mod(espec.item_uid, slot, &rmod),
+                false => self.rmods.remove_full(slot),
             }
         }
     }
@@ -535,29 +539,26 @@ impl Calc {
         &mut self,
         reuse_items: &mut Vec<UItemId>,
         ctx: &SvcCtx,
-        item_uid: UItemId,
         item: &UItem,
         rmod_id: RawModId,
         rmod: RawItemModifier,
     ) -> bool {
-        self.process_raw_mod::<{ RegOp::Reg }>(reuse_items, ctx, item_uid, item, rmod_id, rmod)
+        self.process_raw_mod::<{ RegOp::Reg }>(reuse_items, ctx, item, rmod_id, rmod)
     }
     fn unreg_raw_mod(
         &mut self,
         reuse_items: &mut Vec<UItemId>,
         ctx: &SvcCtx,
-        item_uid: UItemId,
         item: &UItem,
         rmod_id: RawModId,
         rmod: &RawItemModifier,
     ) {
-        self.process_raw_mod::<{ RegOp::Unreg }>(reuse_items, ctx, item_uid, item, rmod_id, *rmod);
+        self.process_raw_mod::<{ RegOp::Unreg }>(reuse_items, ctx, item, rmod_id, *rmod);
     }
     fn process_raw_mod<const OP: RegOp>(
         &mut self,
         reuse_items: &mut Vec<UItemId>,
         ctx: &SvcCtx,
-        item_uid: UItemId,
         item: &UItem,
         rmod_id: RawModId,
         rmod: RawItemModifier,
@@ -642,18 +643,10 @@ impl Calc {
                 true
             }
         };
-        if processed {
-            match OP {
-                RegOp::Reg => self.reg_raw_mod_for_buff(item_uid, rmod_id, &rmod),
-                RegOp::Unreg => {
-                    // Ad-hoc attribute dependencies registered during calculation, e.g. by custom
-                    // propulsion module modifier
-                    if rmod.adds_deps_with_source() {
-                        self.deps.remove_by_source(rmod.affector.espec);
-                    }
-                    self.unreg_raw_mod_for_buff(item_uid, rmod_id, &rmod);
-                }
-            }
+        // Ad-hoc attribute dependencies registered during calculation, e.g. by custom propulsion
+        // module modifier
+        if processed && OP == RegOp::Unreg && rmod.adds_deps_with_source() {
+            self.deps.remove_by_source(rmod.affector.espec);
         }
         processed
     }
@@ -701,16 +694,16 @@ impl Calc {
             self.force_mod_affectee_attr_recalc(reuse_items, ctx, cmod);
         }
     }
-    fn reg_raw_mod_for_buff(&mut self, item_uid: UItemId, rmod_id: RawModId, rmod: &RawItemModifier) {
+    fn reg_dependent_buff_mod(&mut self, item_uid: UItemId, slot: RawModSlot, rmod: &RawItemModifier) {
         if let Some(buff_type_attr_rid) = rmod.body.buff_type_attr_rid {
             self.buffs
-                .reg_dependent_mod(AttrSpec::new(item_uid, buff_type_attr_rid), rmod_id);
+                .reg_dependent_mod(AttrSpec::new(item_uid, buff_type_attr_rid), slot);
         }
     }
-    fn unreg_raw_mod_for_buff(&mut self, item_uid: UItemId, rmod_id: RawModId, rmod: &RawItemModifier) {
+    fn unreg_dependent_buff_mod(&mut self, item_uid: UItemId, slot: RawModSlot, rmod: &RawItemModifier) {
         if let Some(buff_type_attr_rid) = rmod.body.buff_type_attr_rid {
             self.buffs
-                .unreg_dependent_mod(AttrSpec::new(item_uid, buff_type_attr_rid), rmod_id);
+                .unreg_dependent_mod(AttrSpec::new(item_uid, buff_type_attr_rid), slot);
         }
     }
     pub(super) fn force_mod_affectee_attr_recalc(

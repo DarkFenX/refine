@@ -1,6 +1,6 @@
 use crate::{
     rd::{REffect, REffectId},
-    svc::{AttrSpec, EffectSpec, calc::RawModId},
+    svc::{AttrSpec, EffectSpec, calc::RawModSlot},
     ud::UItemId,
     util::RMapRSet,
 };
@@ -9,7 +9,8 @@ use crate::{
 #[derive(Clone)]
 pub(in crate::svc::calc) struct BuffRegister {
     effect_rids: RMapRSet<UItemId, REffectId>,
-    rmods: RMapRSet<AttrSpec, RawModId>,
+    // Modifiers of such buffs are generated, so they are always stored
+    rmods: RMapRSet<AttrSpec, RawModSlot>,
     projectees: RMapRSet<EffectSpec, UItemId>,
 }
 impl BuffRegister {
@@ -60,14 +61,14 @@ impl BuffRegister {
     pub(in crate::svc::calc) fn extract_dependent_mods(
         &mut self,
         aspec: AttrSpec,
-    ) -> impl ExactSizeIterator<Item = RawModId> + use<> {
+    ) -> impl ExactSizeIterator<Item = RawModSlot> + use<> {
         self.rmods.remove_key(&aspec)
     }
-    pub(in crate::svc::calc) fn reg_dependent_mod(&mut self, aspec: AttrSpec, rmod_id: RawModId) {
-        self.rmods.add_entry(aspec, rmod_id)
+    pub(in crate::svc::calc) fn reg_dependent_mod(&mut self, aspec: AttrSpec, slot: RawModSlot) {
+        self.rmods.add_entry(aspec, slot)
     }
-    pub(in crate::svc::calc) fn unreg_dependent_mod(&mut self, aspec: AttrSpec, rmod_id: RawModId) {
-        self.rmods.remove_entry(aspec, &rmod_id);
+    pub(in crate::svc::calc) fn unreg_dependent_mod(&mut self, aspec: AttrSpec, slot: RawModSlot) {
+        self.rmods.remove_entry(aspec, &slot);
     }
 }
 
@@ -84,7 +85,11 @@ fn uses_default_attrs(effect: &REffect) -> bool {
 #[cfg(feature = "dev")]
 mod debug {
     use super::*;
-    use crate::{dbg::DebugResult, svc::calc::registers::RawModStorage, ud::UData};
+    use crate::{
+        dbg::DebugResult,
+        svc::calc::{RawModId, registers::RawModStorage},
+        ud::UData,
+    };
 
     impl BuffRegister {
         pub(in crate::svc::calc) fn consistency_check(&self, u_data: &UData, rmods: &RawModStorage) -> DebugResult {
@@ -99,10 +104,10 @@ mod debug {
                     effect_rid.consistency_check(u_data)?;
                 }
             }
-            for (aspec, rmod_ids) in aspec_rmods.iter() {
+            for (aspec, slots) in aspec_rmods.iter() {
                 aspec.consistency_check(u_data, true)?;
-                for &rmod_id in rmod_ids {
-                    rmod_id.consistency_check(u_data, rmods)?;
+                for &slot in slots {
+                    RawModId::from_slot(slot).consistency_check(u_data, rmods)?;
                 }
             }
             for (espec, projectee_uids) in projectees.iter() {

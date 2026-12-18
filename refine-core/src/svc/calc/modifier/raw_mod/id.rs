@@ -38,13 +38,6 @@ impl RawModId {
             None => RawModIdKind::Stored(RawModSlot(self.index)),
         }
     }
-    pub(in crate::svc::calc) fn expect_slot(self) -> RawModSlot {
-        // Should be used for IDs known to be generated
-        match self.kind() {
-            RawModIdKind::Stored(slot) => slot,
-            RawModIdKind::Template(..) => unreachable!("raw modifier is expected to be stored"),
-        }
-    }
     fn into_raw(self) -> u64 {
         let index = self.index.into_u32() as u64;
         let item = self.item_uid.map_or(UItemId::NICHE, UItemId::into_raw) as u64;
