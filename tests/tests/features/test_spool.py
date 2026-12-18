@@ -151,7 +151,7 @@ def test_time_cycle_time_zero(client, consts):
     with check_no_field():
         api_module.spool_effective  # ruff:ignore[useless-expression]
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(outgoing_rps=True))
-    assert api_module_stats.outgoing_rps.one().armor == 0
+    assert api_module_stats.outgoing_rps.one() is None
 
 
 def test_spool_scale_basic(client, consts):

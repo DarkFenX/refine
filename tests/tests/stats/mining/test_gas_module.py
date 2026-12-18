@@ -386,7 +386,7 @@ def test_cycle_time_zero(client, consts):
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(mps=True))
     assert api_fit_stats.mps.one().gas == [0, 0]
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(mps=True))
-    assert api_module_stats.mps.one().gas == [0, 0]
+    assert api_module_stats.mps is None
 
 
 def test_cycle_time_absent(client, consts):

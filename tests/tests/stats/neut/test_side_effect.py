@@ -484,7 +484,7 @@ def test_zero_cycle_time(client, consts):
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(outgoing_nps=True))
     assert api_fit_stats.outgoing_nps.one() == 0
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(outgoing_nps=True))
-    assert api_module_stats.outgoing_nps.one() == 0
+    assert api_module_stats.outgoing_nps.one() is None
 
 
 def test_no_cycle_time(client, consts):

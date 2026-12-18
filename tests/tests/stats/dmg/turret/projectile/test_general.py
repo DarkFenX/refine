@@ -383,8 +383,7 @@ def test_charge_absent(client, consts):
     assert api_fit_dmg_stats.dps == [0, 0, 0, 0]
     assert api_fit_dmg_stats.volley == [0, 0, 0, 0]
     api_module_dmg_stats = api_module.get_stats(options=ItemStatsOptions(dmg=True)).dmg.one()
-    assert api_module_dmg_stats.dps == [0, 0, 0, 0]
-    assert api_module_dmg_stats.volley == [0, 0, 0, 0]
+    assert api_module_dmg_stats is None
 
 
 def test_charge_not_loaded(client, consts):
@@ -408,5 +407,4 @@ def test_charge_not_loaded(client, consts):
     assert api_fit_dmg_stats.dps == [0, 0, 0, 0]
     assert api_fit_dmg_stats.volley == [0, 0, 0, 0]
     api_module_dmg_stats = api_module.get_stats(options=ItemStatsOptions(dmg=True)).dmg.one()
-    assert api_module_dmg_stats.dps == [0, 0, 0, 0]
-    assert api_module_dmg_stats.volley == [0, 0, 0, 0]
+    assert api_module_dmg_stats is None

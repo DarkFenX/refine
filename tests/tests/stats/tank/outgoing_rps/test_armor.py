@@ -419,13 +419,13 @@ def test_zero_cycle_time(client, consts):
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(outgoing_rps=True))
     assert api_fit_stats.outgoing_rps.one().armor == 0
     api_module_normal_stats = api_module_normal.get_stats(options=ItemStatsOptions(outgoing_rps=True))
-    assert api_module_normal_stats.outgoing_rps.one().armor == 0
+    assert api_module_normal_stats.outgoing_rps.one() is None
     api_module_ancil_stats = api_module_ancil.get_stats(options=ItemStatsOptions(outgoing_rps=True))
-    assert api_module_ancil_stats.outgoing_rps.one().armor == 0
+    assert api_module_ancil_stats.outgoing_rps.one() is None
     api_module_spool_stats = api_module_spool.get_stats(options=ItemStatsOptions(outgoing_rps=True))
-    assert api_module_spool_stats.outgoing_rps.one().armor == 0
+    assert api_module_spool_stats.outgoing_rps.one() is None
     api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(outgoing_rps=True))
-    assert api_drone_stats.outgoing_rps.one().armor == 0
+    assert api_drone_stats.outgoing_rps.one() is None
 
 
 def test_no_cycle_time(client, consts):
