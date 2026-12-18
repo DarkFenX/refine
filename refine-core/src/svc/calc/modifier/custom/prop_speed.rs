@@ -7,24 +7,20 @@ use crate::{
     svc::{
         AttrSpec, EffectSpec, SvcCtx,
         calc::{
-            AffecteeFilter, AggrMode, Calc, CalcCustomModifier, CalcModInfoAffector, CalcOp, ItemModAffector, Location,
-            ModStrength, ModifierKind, RawItemModifier, RawModBinding, RawModBody,
+            AffecteeFilter, AggrMode, Calc, CalcCustomModifier, CalcModInfoAffector, CalcOp, ItemModTemplateAffector,
+            Location, ModStrength, ModifierKind, RawItemModTemplate, RawModBody,
         },
     },
     ud::{UItemId, UUnifiedItemKey},
 };
 
-pub(super) fn make_rmod(
-    attr_consts: &RAttrConsts,
-    binding: RawModBinding,
-    effect: &REffect,
-) -> Option<RawItemModifier> {
+pub(super) fn make_rmod(attr_consts: &RAttrConsts, effect: &REffect) -> Option<RawItemModTemplate> {
     if attr_consts.speed_boost_factor.is_none() || attr_consts.mass.is_none() {
         return None;
     }
-    Some(RawItemModifier {
-        affector: ItemModAffector {
-            espec: binding.get_espec(effect),
+    Some(RawItemModTemplate {
+        affector: ItemModTemplateAffector {
+            effect_rid: effect.rid,
             strength: ModStrength::Custom(CalcCustomModStrength {
                 kind: CalcCustomModifier::PropSpeed,
                 // Exposing just 1 on-item attribute here which should change more than the other

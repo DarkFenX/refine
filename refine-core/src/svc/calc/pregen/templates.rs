@@ -11,7 +11,7 @@ use crate::{
         RItemEffectOptions, RItemEffectsResolver, RSkill, RSkillEffect, RSkillSelfMod, RState, RcItem,
     },
     svc::calc::{
-        AffecteeFilter, Location, LocationKind, ModifierKind, NormalModTemplateId, RawItemModifier, RawModBinding,
+        AffecteeFilter, Location, LocationKind, ModifierKind, NormalModTemplateId, RawItemModTemplate, RawModBinding,
         RawModId, RawModItemDependentError, RawModifier, RawSkillModTemplate, SkillAttrCalc, SkillModTemplateId,
         skill::{SkillModStrength, SkillStrId},
     },
@@ -30,7 +30,7 @@ use crate::{
 /// Skills have templates of their own: their strengths are looked up by level of the skill, and
 /// what they get to become modifiers is the fit of the skill.
 pub(crate) struct RawModTemplates {
-    normal: Box<[RawItemModifier]>,
+    normal: Box<[RawItemModTemplate]>,
     skill: Box<[RawSkillModTemplate]>,
     skill_strs: SkillStrTables,
 }
@@ -152,10 +152,10 @@ impl RawModTemplates {
 }
 
 // Modifiers which depend on the item running the effect stay on the effect
-fn fill_effect_templates(templates: &mut Vec<RawItemModifier>, effect: &mut REffect, attr_consts: &RAttrConsts) {
+fn fill_effect_templates(templates: &mut Vec<RawItemModTemplate>, effect: &mut REffect, attr_consts: &RAttrConsts) {
     let mut effect_mods = std::mem::take(&mut effect.modifiers).into_vec();
     effect_mods.retain(|effect_mod| {
-        match RawItemModifier::try_from_effect_mod(RawModBinding::NormalTemplate, effect, effect_mod) {
+        match RawItemModTemplate::try_from_effect_mod(RawModBinding::NormalTemplate, effect, effect_mod) {
             Ok(Some(template)) => {
                 templates.push(template);
                 false
@@ -166,7 +166,7 @@ fn fill_effect_templates(templates: &mut Vec<RawItemModifier>, effect: &mut REff
     });
     effect.modifiers = effect_mods.into_boxed_slice();
     if let Some(custom_mod) = effect.calc_custom_mod {
-        match custom_mod.make_rmod(attr_consts, RawModBinding::NormalTemplate, effect) {
+        match custom_mod.make_rmod(attr_consts, effect) {
             Ok(Some(template)) => {
                 templates.push(template);
                 effect.calc_custom_mod = None;
@@ -178,7 +178,7 @@ fn fill_effect_templates(templates: &mut Vec<RawItemModifier>, effect: &mut REff
 }
 
 // Buff definitions with a modifier which depends on the item running the effect stay on the effect
-fn fill_buff_templates(templates: &mut Vec<RawItemModifier>, effect: &mut REffect, buffs: &PDense<RBuffId, RBuff>) {
+fn fill_buff_templates(templates: &mut Vec<RawItemModTemplate>, effect: &mut REffect, buffs: &PDense<RBuffId, RBuff>) {
     let Some(effect_buff) = &mut effect.buff else {
         return;
     };
@@ -189,7 +189,7 @@ fn fill_buff_templates(templates: &mut Vec<RawItemModifier>, effect: &mut REffec
         let start = templates.len();
         let buff = buffs.get(buff_full.buff_rid).unwrap();
         for buff_mod in buff.mods.iter() {
-            match RawItemModifier::try_from_buff_full_mod(
+            match RawItemModTemplate::try_from_buff_full_mod(
                 RawModBinding::NormalTemplate,
                 effect,
                 buff,
@@ -269,7 +269,7 @@ fn fill_skill(
         let template_start = (templates_start + constructed.len()) as u32;
         for effect_mod in effect.modifiers.iter() {
             // Accept only templatable local modifiers
-            let Ok(Some(rmod)) = RawItemModifier::try_from_effect_mod(binding, effect, effect_mod) else {
+            let Ok(Some(rmod)) = RawItemModTemplate::try_from_effect_mod(binding, effect, effect_mod) else {
                 continue;
             };
             if !matches!(rmod.body.kind, ModifierKind::Local) {

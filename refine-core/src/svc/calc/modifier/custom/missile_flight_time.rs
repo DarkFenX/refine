@@ -7,22 +7,18 @@ use crate::{
     svc::{
         EffectSpec, SvcCtx,
         calc::{
-            AffecteeFilter, AggrMode, Calc, CalcCustomModifier, CalcModInfoAffector, CalcOp, ItemModAffector, Location,
-            ModStrength, ModifierKind, RawItemModifier, RawModBinding, RawModBody,
+            AffecteeFilter, AggrMode, Calc, CalcCustomModifier, CalcModInfoAffector, CalcOp, ItemModTemplateAffector,
+            Location, ModStrength, ModifierKind, RawItemModTemplate, RawModBody,
         },
     },
     ud::{UItem, UItemId, UUnifiedItemKey},
 };
 
-pub(super) fn make_rmod(
-    attr_consts: &RAttrConsts,
-    binding: RawModBinding,
-    effect: &REffect,
-) -> Option<RawItemModifier> {
+pub(super) fn make_rmod(attr_consts: &RAttrConsts, effect: &REffect) -> Option<RawItemModTemplate> {
     attr_consts.radius?;
-    Some(RawItemModifier {
-        affector: ItemModAffector {
-            espec: binding.get_espec(effect),
+    Some(RawItemModTemplate {
+        affector: ItemModTemplateAffector {
+            effect_rid: effect.rid,
             strength: ModStrength::Custom(CalcCustomModStrength {
                 kind: CalcCustomModifier::MissileFlightTime,
                 affector_attr_rid: Some(attr_consts.max_velocity?),

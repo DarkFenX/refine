@@ -1,7 +1,7 @@
 pub(in crate::svc::calc) use binding::{RawModBinding, RawModItemDependentError};
 pub(in crate::svc::calc) use id::{RawModId, RawModIdKind, RawModSlot};
 pub(in crate::svc::calc) use raw_mod_complete::{ModAffector, RawModifier};
-pub(in crate::svc::calc) use raw_mod_item::{ItemModAffector, RawItemModifier};
+pub(in crate::svc::calc) use raw_mod_item::{ItemModAffector, ItemModTemplateAffector, RawItemModTemplate};
 pub(in crate::svc::calc) use raw_mod_shared::RawModBody;
 pub(in crate::svc::calc) use raw_mod_skill::RawSkillModTemplate;
 

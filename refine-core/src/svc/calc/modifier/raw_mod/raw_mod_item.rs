@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{
     ad::AEffectCatId,
-    rd::{RAttrId, RBuff, RBuffModifier, REffect, REffectBuffFull, REffectBuffScope, REffectModifier},
+    rd::{RAttrId, RBuff, RBuffModifier, REffect, REffectBuffFull, REffectBuffScope, REffectId, REffectModifier},
     svc::{
         EffectSpec,
         calc::{
@@ -23,9 +23,14 @@ pub(in crate::svc::calc) struct ItemModAffector {
     pub(in crate::svc::calc) strength: ModStrength,
 }
 
-/// Modifier which is known to come from an item's effect.
-pub(in crate::svc::calc) type RawItemModifier = RawModifierGen<ItemModAffector>;
-impl RawItemModifier {
+#[derive(Copy, Clone)]
+pub(in crate::svc::calc) struct ItemModTemplateAffector {
+    pub(in crate::svc::calc) effect_rid: REffectId,
+    pub(in crate::svc::calc) strength: ModStrength,
+}
+
+pub(in crate::svc::calc) type RawItemModTemplate = RawModifierGen<ItemModTemplateAffector>;
+impl RawItemModTemplate {
     pub(in crate::svc::calc) fn get_affector_attr_rid(&self) -> Option<RAttrId> {
         self.affector.strength.get_affector_attr_rid()
     }
@@ -34,7 +39,7 @@ impl RawItemModifier {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Constructors
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl RawItemModifier {
+impl RawItemModTemplate {
     pub(in crate::svc::calc) fn try_from_effect_mod(
         binding: RawModBinding,
         effect: &REffect,
@@ -50,8 +55,8 @@ impl RawItemModifier {
             _ => (None, None),
         };
         Ok(Some(Self {
-            affector: ItemModAffector {
-                espec: binding.get_espec(effect),
+            affector: ItemModTemplateAffector {
+                effect_rid: effect.rid,
                 strength: ModStrength::from_effect_mod_strength(effect_mod.strength),
             },
             body: RawModBody {
@@ -115,8 +120,8 @@ impl RawItemModifier {
         if !matches!(effect.category, AEffectCatId::ACTIVE | AEffectCatId::TARGET) {
             return Ok(None);
         }
-        let mod_affector = ItemModAffector {
-            espec: binding.get_espec(effect),
+        let mod_affector = ItemModTemplateAffector {
+            effect_rid: effect.rid,
             strength: buff_str,
         };
         Ok(Some(match buff_scope {
@@ -182,7 +187,7 @@ impl RawItemModifier {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl RawItemModifier {
+impl RawItemModTemplate {
     /// Make a skill template out of what was constructed from a skill's effect.
     pub(in crate::svc::calc) fn into_skill_template(self, skill_str: SkillModStrength) -> RawSkillModTemplate {
         RawSkillModTemplate {
@@ -190,20 +195,13 @@ impl RawItemModifier {
             body: self.body,
         }
     }
-    /// Make a modifier out of a normal template.
+    /// Make a modifier out of a template, with the item running its effect.
     pub(in crate::svc::calc) fn complete_with_affector_uid(&self, item_uid: UItemId) -> RawModifier {
-        self.complete_with_affector(ModAffector::Item(ItemModAffector {
-            espec: EffectSpec::new(item_uid, self.affector.espec.effect_rid),
-            strength: self.affector.strength,
-        }))
-    }
-    pub(in crate::svc::calc) fn into_complete_as_is(self) -> RawModifier {
-        self.complete_with_affector(ModAffector::Item(self.affector))
-    }
-    #[inline(always)]
-    fn complete_with_affector(&self, affector: ModAffector) -> RawModifier {
         RawModifier {
-            affector,
+            affector: ModAffector::Item(ItemModAffector {
+                espec: EffectSpec::new(item_uid, self.affector.effect_rid),
+                strength: self.affector.strength,
+            }),
             body: self.body,
         }
     }

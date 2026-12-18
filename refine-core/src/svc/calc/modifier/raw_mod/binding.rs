@@ -1,9 +1,7 @@
 use crate::{
     ad::{AItemId, AModifierSrq},
-    rd::{RAttrId, REffect, REffectResist},
-    svc::EffectSpec,
+    rd::{RAttrId, REffectResist},
     ud::{UData, UItem, UItemId},
-    util::DenseId,
 };
 
 /// What raw modifier is bound to while it is being constructed.
@@ -20,15 +18,6 @@ pub(in crate::svc::calc) enum RawModBinding<'a> {
 impl<'a> RawModBinding<'a> {
     pub(in crate::svc::calc) fn new(u_data: &'a UData, item_uid: UItemId, item: &'a UItem) -> Self {
         Self::Item { u_data, item_uid, item }
-    }
-    // TODO: check if it is needed for templates
-    pub(in crate::svc::calc::modifier) fn get_espec(self, effect: &REffect) -> EffectSpec {
-        match self {
-            // Templates of item modifiers get the item when resolved, templates of skill modifiers
-            // get another affector altogether, so the value does not matter
-            Self::NormalTemplate | Self::SkillTemplate(..) => EffectSpec::new(UItemId::new(0), effect.rid),
-            Self::Item { item_uid, .. } => EffectSpec::new(item_uid, effect.rid),
-        }
     }
     pub(in crate::svc::calc::modifier) fn get_srq_type_aid(
         self,

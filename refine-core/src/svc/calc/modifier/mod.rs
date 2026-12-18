@@ -8,8 +8,8 @@ pub(in crate::svc::calc) use kind::ModifierKind;
 pub(in crate::svc::calc) use location::Location;
 pub(crate) use op::CalcOp;
 pub(in crate::svc::calc) use raw_mod::{
-    ItemModAffector, ModAffector, RawItemModifier, RawModBinding, RawModBody, RawModId, RawModIdKind,
-    RawModItemDependentError, RawModSlot, RawModifier, RawSkillModTemplate,
+    ItemModAffector, ItemModTemplateAffector, ModAffector, RawItemModTemplate, RawModBinding, RawModBody, RawModId,
+    RawModIdKind, RawModItemDependentError, RawModSlot, RawModifier, RawSkillModTemplate,
 };
 pub(crate) use source::ModSource;
 pub(in crate::svc::calc) use strength::ModStrength;

@@ -6,7 +6,7 @@ use crate::{
     rd::{RAttrConsts, RAttrId, REffect},
     svc::{
         EffectSpec, SvcCtx,
-        calc::{Calc, CalcModInfoAffector, RawItemModifier, RawModBinding, RawModItemDependentError},
+        calc::{Calc, CalcModInfoAffector, RawItemModTemplate, RawModItemDependentError},
     },
     ud::UItemId,
 };
@@ -22,14 +22,13 @@ impl CalcCustomModifier {
     pub(in crate::svc::calc) fn make_rmod(
         self,
         attr_consts: &RAttrConsts,
-        binding: RawModBinding,
         effect: &REffect,
-    ) -> Result<Option<RawItemModifier>, RawModItemDependentError> {
+    ) -> Result<Option<RawItemModTemplate>, RawModItemDependentError> {
         // None of custom modifiers are source-item-dependent so far
         Ok(match self {
-            Self::PropSpeed => prop_speed::make_rmod(attr_consts, binding, effect),
-            Self::AarPaste => aar_paste::make_rmod(attr_consts, binding, effect),
-            Self::MissileFlightTime => missile_flight_time::make_rmod(attr_consts, binding, effect),
+            Self::PropSpeed => prop_speed::make_rmod(attr_consts, effect),
+            Self::AarPaste => aar_paste::make_rmod(attr_consts, effect),
+            Self::MissileFlightTime => missile_flight_time::make_rmod(attr_consts, effect),
         })
     }
 }

@@ -8,21 +8,17 @@ use crate::{
     svc::{
         EffectSpec, SvcCtx,
         calc::{
-            AffecteeFilter, AggrMode, Calc, CalcCustomModifier, CalcModInfoAffector, CalcOp, ItemModAffector, Location,
-            ModStrength, ModifierKind, RawItemModifier, RawModBinding, RawModBody,
+            AffecteeFilter, AggrMode, Calc, CalcCustomModifier, CalcModInfoAffector, CalcOp, ItemModTemplateAffector,
+            Location, ModStrength, ModifierKind, RawItemModTemplate, RawModBody,
         },
     },
     ud::{UItem, UItemId, UUnifiedItemKey},
 };
 
-pub(super) fn make_rmod(
-    attr_consts: &RAttrConsts,
-    binding: RawModBinding,
-    effect: &REffect,
-) -> Option<RawItemModifier> {
-    Some(RawItemModifier {
-        affector: ItemModAffector {
-            espec: binding.get_espec(effect),
+pub(super) fn make_rmod(attr_consts: &RAttrConsts, effect: &REffect) -> Option<RawItemModTemplate> {
+    Some(RawItemModTemplate {
+        affector: ItemModTemplateAffector {
+            effect_rid: effect.rid,
             strength: ModStrength::Custom(CalcCustomModStrength {
                 kind: CalcCustomModifier::AarPaste,
                 affector_attr_rid: Some(attr_consts.charged_armor_dmg_mult?),
