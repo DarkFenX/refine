@@ -117,14 +117,14 @@ def test_same_item_attr_different_effects(client, consts):
     # sub-capital repair systems skills in their direct requirements. There are some items which
     # affect both (e.g. nanobot accelerator rigs). Despite having two different effects,
     # modification is applied only once in game
-    eve_skill1_id = client.mk_eve_item()
-    eve_skill2_id = client.mk_eve_item()
+    eve_srq1_id = client.mk_eve_item()
+    eve_srq2_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr(stackable=True)
     eve_mod1 = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.ship,
-        srq=eve_skill1_id,
+        srq=eve_srq1_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
@@ -132,7 +132,7 @@ def test_same_item_attr_different_effects(client, consts):
     eve_mod2 = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.ship,
-        srq=eve_skill2_id,
+        srq=eve_srq2_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
@@ -142,7 +142,7 @@ def test_same_item_attr_different_effects(client, consts):
         eff_ids=[eve_effect1_id, eve_effect2_id])
     eve_affectee_item_id = client.mk_eve_item(
         attrs={eve_affectee_attr_id: 100},
-        srqs={eve_skill1_id: 1, eve_skill2_id: 1})
+        srqs={eve_srq1_id: 1, eve_srq2_id: 1})
     eve_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()
@@ -166,8 +166,8 @@ def test_same_item_attr_different_effects_switch(client, consts):
     # unregisters affectors, ignoring modifier keys which are needed for some tests in this module
     # to work. If it would not register properly and used the same keys as logic above it, after
     # disabling one of effects attr value would revert to its base value
-    eve_skill1_id = client.mk_eve_item()
-    eve_skill2_id = client.mk_eve_item()
+    eve_srq1_id = client.mk_eve_item()
+    eve_srq2_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr(stackable=True)
     eve_mod1 = client.mk_eve_effect_mod(
@@ -190,7 +190,7 @@ def test_same_item_attr_different_effects_switch(client, consts):
         defeff_id=eve_effect2_id)
     eve_affectee_item_id = client.mk_eve_ship(
         attrs={eve_affectee_attr_id: 100},
-        srqs={eve_skill1_id: 1, eve_skill2_id: 1})
+        srqs={eve_srq1_id: 1, eve_srq2_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
