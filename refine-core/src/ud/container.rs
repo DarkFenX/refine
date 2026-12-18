@@ -27,14 +27,8 @@ where
         }
     }
     pub(crate) fn alloc_id(&mut self) -> ExtId {
-        self.alloc_id_excluding(|_| false)
-    }
-    pub(crate) fn alloc_id_excluding<F>(&mut self, is_taken_elsewhere: F) -> ExtId
-    where
-        F: Fn(&ExtId) -> bool,
-    {
         let start = self.counter;
-        while self.ext_id_to_int_id.contains_key(&self.counter) || is_taken_elsewhere(&self.counter) {
+        while self.ext_id_to_int_id.contains_key(&self.counter) {
             self.counter.lib_increment();
             if start == self.counter {
                 panic!("ran out of {} ID space", T::lib_get_name());

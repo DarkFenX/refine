@@ -1,36 +1,45 @@
 use crate::{
     ItemId, ItemKind,
     err::basic::{ItemFoundError, ItemKindMatchError, ItemReceiveProjError},
-    ud::{UItem, UItemId, USkillKey, UUnifiedItemKey, container::UEntityContainer},
-    util::RMap,
+    ud::{UItem, UItemId, USkillKey, UUnifiedItemKey},
+    util::{LibDefault, LibIncrement, PDenseRm, RMap},
 };
 
-/// Manages items & public item IDs, since those concepts do not entirely match
+/// Manages items & public item IDs, since those concepts do not entirely match.
+///
+/// Skills are not stored here, but their item IDs are.
 #[derive(Clone)]
 pub(crate) struct UItems {
-    normal_items: UEntityContainer<UItem, ItemId, UItemId, ItemFoundError>,
-    skills: RMap<ItemId, USkillKey>,
+    counter: ItemId,
+    data: PDenseRm<UItemId, UItem>,
+    ids: RMap<ItemId, UUnifiedItemKey>,
+    // Items which are kept in storage while unmapped
+    detached: Vec<UItemId>,
 }
 impl UItems {
     pub(in crate::ud) fn new(capacity: usize) -> Self {
         Self {
-            normal_items: UEntityContainer::new(capacity),
-            skills: RMap::new(),
+            counter: ItemId::lib_default(),
+            data: PDenseRm::with_capacity(capacity),
+            ids: RMap::with_capacity(capacity),
+            detached: Vec::new(),
         }
     }
     pub(crate) fn alloc_id(&mut self) -> ItemId {
-        self.normal_items
-            .alloc_id_excluding(|item_id| self.skills.contains_key(item_id))
+        let start = self.counter;
+        while self.ids.contains_key(&self.counter) {
+            self.counter.lib_increment();
+            if start == self.counter {
+                panic!("ran out of item ID space");
+            }
+        }
+        let item_id = self.counter;
+        self.counter.lib_increment();
+        item_id
     }
     #[inline(always)]
     pub(crate) fn get_ukey_by_id(&self, item_id: &ItemId) -> Option<UUnifiedItemKey> {
-        match self.normal_items.get_int_id_by_ext_id(item_id) {
-            Some(item_uid) => Some(UUnifiedItemKey::Item(item_uid)),
-            None => self
-                .skills
-                .get(item_id)
-                .map(|&skill_key| UUnifiedItemKey::Skill(skill_key)),
-        }
+        self.ids.get(item_id).copied()
     }
     #[inline(always)]
     pub(crate) fn get_ukey_by_id_err(&self, item_id: &ItemId) -> Result<UUnifiedItemKey, ItemFoundError> {
@@ -69,64 +78,112 @@ impl UItems {
     }
     #[inline(always)]
     pub(crate) fn get_id_by_uid(&self, item_uid: UItemId) -> ItemId {
-        self.normal_items.get_ext_id_by_int_id(item_uid)
+        self.get(item_uid).get_item_id()
     }
     // Items
     pub(crate) fn add(&mut self, item: UItem) -> UItemId {
-        self.normal_items.add(item)
+        let item_id = item.get_item_id();
+        let item_uid = self.data.insert(item);
+        self.ids.insert(item_id, UUnifiedItemKey::Item(item_uid));
+        item_uid
     }
     #[inline(always)]
     pub(crate) fn get(&self, item_uid: UItemId) -> &UItem {
-        self.normal_items.get(item_uid)
+        // Internal IDs are supposed to be valid throughout whole lib, so just unwrap
+        self.data.get(item_uid).unwrap()
     }
     pub(crate) fn get_mut(&mut self, item_uid: UItemId) -> &mut UItem {
-        self.normal_items.get_mut(item_uid)
+        // Internal IDs are supposed to be valid throughout whole lib, so just unwrap
+        self.data.get_mut(item_uid).unwrap()
     }
     pub(crate) fn remove(&mut self, item_uid: UItemId) -> UItem {
-        self.normal_items.remove(item_uid)
+        let item = self.data.remove(item_uid);
+        self.ids.remove(&item.get_item_id());
+        item
     }
+    /// Iterates over items, except for detached ones.
     #[inline(always)]
     pub(crate) fn iter(&self) -> impl ExactSizeIterator<Item = (UItemId, &UItem)> {
-        self.normal_items.iter()
+        UItemsIter {
+            inner: self.data.iter(),
+            detached: &self.detached,
+            remaining: self.data.len() - self.detached.len(),
+        }
     }
     #[inline(always)]
     pub(crate) fn keys(&self) -> impl ExactSizeIterator<Item = UItemId> {
-        self.normal_items.keys()
+        self.iter().map(|(item_uid, _)| item_uid)
     }
     pub(crate) fn values_mut(&mut self) -> impl ExactSizeIterator<Item = &mut UItem> {
-        self.normal_items.values_mut()
+        self.data.iter_mut().map(|(_, item)| item)
     }
     // Skills
     pub(crate) fn add_skill(&mut self, item_id: ItemId, skill_key: USkillKey) {
-        self.skills.insert(item_id, skill_key);
+        self.ids.insert(item_id, UUnifiedItemKey::Skill(skill_key));
     }
     pub(crate) fn remove_skill(&mut self, item_id: &ItemId) {
-        self.skills.remove(item_id);
+        self.ids.remove(item_id);
     }
     ////////////////////////////////////////////////////////////////////////////////////////////////
     // Undo support
     ////////////////////////////////////////////////////////////////////////////////////////////////
     pub(crate) fn detach(&mut self, item_uid: UItemId) {
-        self.normal_items.detach(item_uid);
+        let item_id = self.get(item_uid).get_item_id();
+        self.ids.remove(&item_id);
+        self.detached.push(item_uid);
     }
     pub(crate) fn reattach(&mut self, item_uid: UItemId) {
-        self.normal_items.reattach(item_uid);
+        let item_id = self.get(item_uid).get_item_id();
+        self.ids.insert(item_id, UUnifiedItemKey::Item(item_uid));
+        // Rollback reattaches in reverse order of detaching, so the item is normally the last
+        // one; only sub-items of one parent can come in a different order
+        let pos = self.detached.iter().rposition(|&v| v == item_uid).unwrap();
+        self.detached.swap_remove(pos);
     }
     #[inline(always)]
     pub(crate) fn has_detached(&self) -> bool {
-        self.normal_items.has_detached()
+        !self.detached.is_empty()
     }
     pub(crate) fn evict_detached(&mut self) {
-        self.normal_items.evict_detached();
+        while let Some(item_uid) = self.detached.pop() {
+            self.data.remove(item_uid);
+        }
     }
     #[inline(always)]
     pub(crate) fn get_id_counter(&self) -> ItemId {
-        self.normal_items.get_id_counter()
+        self.counter
     }
     pub(crate) fn set_id_counter(&mut self, counter: ItemId) {
-        self.normal_items.set_id_counter(counter);
+        self.counter = counter;
     }
 }
+
+struct UItemsIter<'a, I> {
+    inner: I,
+    detached: &'a [UItemId],
+    remaining: usize,
+}
+impl<'a, I> Iterator for UItemsIter<'a, I>
+where
+    I: Iterator<Item = (UItemId, &'a UItem)>,
+{
+    type Item = (UItemId, &'a UItem);
+    #[inline(always)]
+    fn next(&mut self) -> Option<Self::Item> {
+        loop {
+            let (item_uid, item) = self.inner.next()?;
+            if self.detached.is_empty() || !self.detached.contains(&item_uid) {
+                self.remaining -= 1;
+                return Some((item_uid, item));
+            }
+        }
+    }
+    #[inline(always)]
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        (self.remaining, Some(self.remaining))
+    }
+}
+impl<'a, I> ExactSizeIterator for UItemsIter<'a, I> where I: Iterator<Item = (UItemId, &'a UItem)> {}
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Debugging
@@ -139,27 +196,49 @@ mod debug {
     impl UItems {
         #[inline(always)]
         pub(crate) fn try_get(&self, item_uid: UItemId) -> Option<&UItem> {
-            self.normal_items.try_get(item_uid)
+            self.data.get(item_uid)
         }
         pub(in crate::ud) fn consistency_check(&self, u_data: &UData) -> DebugResult {
-            let Self { normal_items, skills } = self;
-            normal_items.consistency_check()?;
-            // Every skill ID has to lead to a skill which knows it, and cannot be an item ID
-            for (item_id, skill_key) in skills.iter() {
-                if normal_items.get_int_id_by_ext_id(item_id).is_some() {
-                    return Err(Default::default());
+            let Self {
+                data,
+                ids,
+                detached,
+                // Not checked
+                counter: _,
+            } = self;
+            // Checked only outside of transactions, where nothing is detached
+            if !detached.is_empty() {
+                return Err(Default::default());
+            }
+            // Every stored item is known by its ID, and every item ID leads to that item
+            let mut item_id_count = 0;
+            for (&item_id, &ukey) in ids.iter() {
+                match ukey {
+                    UUnifiedItemKey::Item(item_uid) => {
+                        item_id_count += 1;
+                        match data.get(item_uid) {
+                            Some(item) if item.get_item_id() == item_id => (),
+                            _ => return Err(Default::default()),
+                        }
+                    }
+                    // Every skill ID has to lead to a skill which knows it
+                    UUnifiedItemKey::Skill(skill_key) => {
+                        let Some(fit) = u_data.fits.try_get(skill_key.fit_uid) else {
+                            return Err(Default::default());
+                        };
+                        match fit.skills.get(&skill_key.type_aid) {
+                            Some(fit_skill) if fit_skill.item_id == item_id => (),
+                            _ => return Err(Default::default()),
+                        }
+                    }
                 }
-                let Some(fit) = u_data.fits.try_get(skill_key.fit_uid) else {
-                    return Err(Default::default());
-                };
-                match fit.skills.get(&skill_key.type_aid) {
-                    Some(fit_skill) if fit_skill.item_id == *item_id => (),
-                    _ => return Err(Default::default()),
-                }
+            }
+            if item_id_count != data.len() {
+                return Err(Default::default());
             }
             // The other direction: no skill without its ID being known here
             let skill_count: usize = u_data.fits.values().map(|fit| fit.skills.len()).sum();
-            if skill_count != skills.len() {
+            if skill_count != ids.len() - item_id_count {
                 return Err(Default::default());
             }
             Ok(())

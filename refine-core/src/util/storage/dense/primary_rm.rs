@@ -25,7 +25,6 @@ where
     pub(crate) fn get_mut(&mut self, id: I) -> Option<&mut V> {
         self.data.get_mut(id.index())
     }
-    #[cfg(feature = "dev")]
     #[inline(always)]
     pub(crate) fn iter(&self) -> impl ExactSizeIterator<Item = (I, &V)> {
         self.data.iter().map(|(index, value)| (I::new(index), value))
