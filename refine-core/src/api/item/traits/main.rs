@@ -32,18 +32,14 @@ pub trait ItemCommon: ItemSealed {
         let sol = self.get_sol();
         match self.get_ukey() {
             UUnifiedItemKey::Item(item_uid) => Ok(Either::Left(sol.internal_get_item_effects(item_uid)?)),
-            UUnifiedItemKey::Skill(skill_key) => {
-                Ok(Either::Right(sol.internal_get_skill_effects(skill_key)?.into_iter()))
-            }
+            UUnifiedItemKey::Skill(skill_key) => Ok(Either::Right(sol.internal_get_skill_effects(skill_key)?)),
         }
     }
     fn iter_effect_mode_overrides(&self) -> impl ExactSizeIterator<Item = (EffectId, EffectMode)> {
         let sol = self.get_sol();
         match self.get_ukey() {
             UUnifiedItemKey::Item(item_uid) => Either::Left(sol.internal_get_item_effect_mode_overrides(item_uid)),
-            UUnifiedItemKey::Skill(skill_key) => {
-                Either::Right(sol.internal_get_skill_effect_mode_overrides(skill_key).into_iter())
-            }
+            UUnifiedItemKey::Skill(skill_key) => Either::Right(sol.internal_get_skill_effect_mode_overrides(skill_key)),
         }
     }
     fn get_attr(&mut self, attr_id: &AttrId) -> Result<ItemAttrValues, ItemAttrGetError> {
@@ -63,9 +59,7 @@ pub trait ItemCommon: ItemSealed {
         let sol = self.get_sol_mut();
         match item_ukey {
             UUnifiedItemKey::Item(item_uid) => Ok(Either::Left(sol.internal_get_item_attrs(item_uid)?)),
-            UUnifiedItemKey::Skill(skill_key) => {
-                Ok(Either::Right(sol.internal_get_skill_attrs(skill_key)?.into_iter()))
-            }
+            UUnifiedItemKey::Skill(skill_key) => Ok(Either::Right(sol.internal_get_skill_attrs(skill_key)?)),
         }
     }
     fn iter_attr_modifiers(
