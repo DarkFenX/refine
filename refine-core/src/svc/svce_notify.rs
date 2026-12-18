@@ -1,9 +1,13 @@
 use crate::{
+    SkillLevel,
     rd::{RAttrId, REffect, REffectId, RState},
     svc::{AttrSpec, EffectSpec, Svc, SvcCtx},
-    ud::{UData, UFighter, UFitId, UFleet, UItem, UItemId, UProjData, USkill},
+    ud::{UData, UFighter, UFitId, UFleet, UItem, UItemId, UProjData, USkillKey},
 };
 
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// General
+////////////////////////////////////////////////////////////////////////////////////////////////////
 impl Svc {
     pub(crate) fn notify_fit_added(&mut self, u_data: &UData, fit_uid: UFitId) {
         self.calc.fit_added(u_data.r_data.get_rmod_templates(), fit_uid);
@@ -25,6 +29,16 @@ impl Svc {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
         self.calc.fit_reactive_dps_profile_changed(svc_ctx, fit_uid);
     }
+    pub(crate) fn notify_sol_sec_zone_changed(&mut self, u_data: &UData) {
+        let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
+        self.calc.sol_sec_zone_changed(svc_ctx);
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Items
+////////////////////////////////////////////////////////////////////////////////////////////////////
+impl Svc {
     pub(crate) fn notify_item_added(&mut self, u_data: &UData, item_uid: UItemId, item: &UItem) {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
         self.calc.item_added(svc_ctx, item_uid, item);
@@ -147,22 +161,52 @@ impl Svc {
         self.calc
             .effect_proj_data_changed(svc_ctx, projector_espec, projectee_uid, projectee_item);
     }
-    pub(crate) fn notify_sol_sec_zone_changed(&mut self, u_data: &UData) {
+    pub(crate) fn notify_ship_sec_status_changed(&mut self, u_data: &UData, ship_uid: UItemId) {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
-        self.calc.sol_sec_zone_changed(svc_ctx);
+        self.calc.ship_sec_status_changed(svc_ctx, ship_uid);
     }
     pub(crate) fn notify_fighter_count_changed(&mut self, u_data: &UData, fighter_uid: UItemId, fighter: &UFighter) {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
         self.calc.fighter_count_changed(svc_ctx, fighter_uid);
         self.vast.fighter_count_changed(fighter_uid, fighter);
     }
-    pub(crate) fn notify_ship_sec_status_changed(&mut self, u_data: &UData, ship_uid: UItemId) {
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Skills
+////////////////////////////////////////////////////////////////////////////////////////////////////
+impl Svc {
+    pub(crate) fn notify_skill_registered(&mut self, u_data: &UData, skill_key: USkillKey) {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
-        self.calc.ship_sec_status_changed(svc_ctx, ship_uid);
+        self.calc.skill_registered(svc_ctx, skill_key);
     }
-    pub(crate) fn notify_skill_level_changed(&mut self, u_data: &UData, skill_uid: UItemId, skill: &USkill) {
+    pub(crate) fn notify_skill_unregistered(&mut self, u_data: &UData, skill_key: USkillKey) {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
-        self.calc.skill_level_changed(svc_ctx, skill_uid);
-        self.vast.skill_level_changed(u_data, skill);
+        self.calc.skill_unregistered(svc_ctx, skill_key);
+    }
+    pub(crate) fn notify_skill_added(&mut self, u_data: &UData, skill_key: USkillKey) {
+        self.vast.skill_added(u_data, skill_key);
+        let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
+        self.calc.skill_registered(svc_ctx, skill_key);
+    }
+    pub(crate) fn notify_skill_removed(&mut self, u_data: &UData, skill_key: USkillKey) {
+        let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
+        self.calc.skill_unregistered(svc_ctx, skill_key);
+        self.vast.skill_removed(u_data, skill_key);
+    }
+    pub(crate) fn notify_skill_loaded(&mut self, u_data: &UData, skill_key: USkillKey) {
+        self.vast.skill_loaded(u_data, skill_key);
+        let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
+        self.calc.skill_registered(svc_ctx, skill_key);
+    }
+    pub(crate) fn notify_skill_unloaded(&mut self, u_data: &UData, skill_key: USkillKey) {
+        let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
+        self.calc.skill_unregistered(svc_ctx, skill_key);
+        self.vast.skill_unloaded(skill_key);
+    }
+    pub(crate) fn notify_skill_level_changed(&mut self, u_data: &UData, skill_key: USkillKey, old_level: SkillLevel) {
+        let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
+        self.calc.skill_level_changed(svc_ctx, skill_key);
+        self.vast.skill_level_changed(u_data, skill_key, old_level);
     }
 }

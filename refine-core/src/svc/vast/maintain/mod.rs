@@ -6,3 +6,4 @@ mod item_loaded_unloaded;
 mod item_state_activated_deactivated;
 mod item_state_activated_deactivated_loaded;
 mod misc;
+mod skill;

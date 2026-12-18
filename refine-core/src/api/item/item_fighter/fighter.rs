@@ -2,7 +2,7 @@ use crate::{
     Coordinates, CountNz, FighterCountInfo, FitId, ItemCommon, MinionState, Movement, RearmMinion,
     api::ItemSealed,
     sol::SolCore,
-    ud::{UFighter, UItemId},
+    ud::{UFighter, UItemId, UUnifiedItemKey},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -15,7 +15,7 @@ pub struct Fighter<'sol> {
 impl<'sol> Fighter<'sol> {
     pub fn get_fit_id(&self) -> FitId {
         let fit_uid = get_u_fighter(self.sol, self.uid).get_fit_uid();
-        self.sol.u_data.fits.ext_id_by_int_id(fit_uid)
+        self.sol.u_data.fits.get_ext_id_by_int_id(fit_uid)
     }
     pub fn get_state(&self) -> MinionState {
         get_u_fighter(self.sol, self.uid).get_fighter_state()
@@ -53,8 +53,8 @@ impl<'sol> Fighter<'sol> {
     }
 }
 impl<'sol> ItemSealed for Fighter<'sol> {
-    fn get_uid(&self) -> UItemId {
-        self.uid
+    fn get_ukey(&self) -> UUnifiedItemKey {
+        UUnifiedItemKey::Item(self.uid)
     }
     fn get_sol(&self) -> &SolCore {
         self.sol

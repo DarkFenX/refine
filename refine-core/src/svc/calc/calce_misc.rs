@@ -3,15 +3,15 @@ use crate::{
     rd::{RAttrId, REffect},
     svc::{
         EffectSpec, SvcCtx,
-        calc::{Calc, CalcOp},
+        calc::{Calc, CalcOp, ModSource},
         err::UItemLoadedError,
     },
     ud::UItemId,
 };
 
 impl Calc {
-    /// Get affector effect, operator and strength of every modifier which affects an item's
-    /// attribute.
+    /// Get affector effect, operator and strength of every modifier which comes from an item and
+    /// affects an item's attribute.
     ///
     /// Modifiers are returned as they are registered, without evaluating how they combine.
     pub(in crate::svc) fn iter_item_attr_mods_op_str(
@@ -30,8 +30,10 @@ impl Calc {
         let mut mods = Vec::with_capacity(reuse_ckeys.len());
         for ckey in reuse_ckeys.iter() {
             let rmod = self.rmods.get_cmod(ctx.rmt(), ckey).rmod;
-            if let Some(strength) = rmod.get_mod_val(self, ctx) {
-                mods.push((rmod.affector_espec, rmod.op, strength));
+            if let ModSource::Item(affector_espec) = rmod.get_source()
+                && let Some(strength) = rmod.get_mod_val(self, ctx)
+            {
+                mods.push((affector_espec, rmod.body.op, strength));
             }
         }
         self.reuse.ckeys.put(reuse_ckeys);
@@ -52,11 +54,11 @@ impl Calc {
             let item = ctx.u_data.items.get(item_uid);
             self.generate_mods_for_effect(&mut rmods, ctx.u_data, item_uid, item, effect);
         }
-        rmods.extend(ctx.rmt().iter_effect(effect, item_uid).map(|(_, rmod)| rmod));
-        let op = rmods.first()?.op;
+        rmods.extend(ctx.rmt().iter_normal_effect(effect, item_uid).map(|(_, rmod)| rmod));
+        let op = rmods.first()?.body.op;
         let mut strengths = Vec::with_capacity(rmods.len());
         for rmod in rmods.iter() {
-            if rmod.op != op {
+            if rmod.body.op != op {
                 return None;
             }
             strengths.push(rmod.get_mod_val(self, ctx)?);

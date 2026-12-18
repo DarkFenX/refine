@@ -8,6 +8,6 @@ impl<'sol> Fit<'sol> {
         let u_fit = self.sol.u_data.fits.get(self.uid);
         u_fit
             .fleet
-            .map(|fleet_uid| self.sol.u_data.fleets.ext_id_by_int_id(fleet_uid))
+            .map(|fleet_uid| self.sol.u_data.fleets.get_ext_id_by_int_id(fleet_uid))
     }
 }

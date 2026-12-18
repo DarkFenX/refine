@@ -11,7 +11,7 @@ pub struct Proj<'sol> {
 }
 impl<'sol> Proj<'sol> {
     pub fn get_projectee_item_id(&self) -> ItemId {
-        self.sol.u_data.items.ext_id_by_int_id(self.projectee_uid)
+        self.sol.u_data.items.get_id_by_uid(self.projectee_uid)
     }
 }
 

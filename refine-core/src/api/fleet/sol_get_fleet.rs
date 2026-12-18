@@ -22,6 +22,6 @@ pub enum FleetGetError {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl SolCore {
     pub(in crate::api) fn internal_get_sol_fleet_uid(&self, fleet_id: &FleetId) -> Result<UFleetId, FleetGetError> {
-        Ok(self.u_data.fleets.int_id_by_ext_id_err(fleet_id)?)
+        Ok(self.u_data.fleets.get_int_id_by_ext_id_err(fleet_id)?)
     }
 }

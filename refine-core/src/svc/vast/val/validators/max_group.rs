@@ -4,7 +4,10 @@ use crate::{
     Count, ItemGrpId, ItemId,
     ad::AItemGrpId,
     rd::RAttrId,
-    svc::{Calc, SvcCtx, vast::VastFitData},
+    svc::{
+        Calc, SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
     ud::UItemId,
     util::{RMapRMap, RSet},
     val::{ValFailItemIterator, ValResult},
@@ -72,12 +75,12 @@ impl VastFitData {
     // Fast validations
     pub(in crate::svc::vast::val) fn validate_max_group_fitted_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> bool {
         validate_fast(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             &self.mods_svcs_rigs_max_group_fitted,
@@ -86,12 +89,12 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_max_group_online_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> bool {
         validate_fast(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             &self.mods_svcs_max_group_online,
@@ -100,21 +103,27 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_max_group_active_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> bool {
-        validate_fast(kfs, ctx, calc, &self.mods_max_group_active, ctx.ac().max_group_active)
+        validate_fast(
+            &opts.kfs_items,
+            ctx,
+            calc,
+            &self.mods_max_group_active,
+            ctx.ac().max_group_active,
+        )
     }
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_max_group_fitted_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> ValResult<ValMaxGroupFail> {
         validate_verbose(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             &self.mods_svcs_rigs_max_group_fitted,
@@ -123,12 +132,12 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_max_group_online_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> ValResult<ValMaxGroupFail> {
         validate_verbose(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             &self.mods_svcs_max_group_online,
@@ -137,11 +146,17 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_max_group_active_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> ValResult<ValMaxGroupFail> {
-        validate_verbose(kfs, ctx, calc, &self.mods_max_group_active, ctx.ac().max_group_active)
+        validate_verbose(
+            &opts.kfs_items,
+            ctx,
+            calc,
+            &self.mods_max_group_active,
+            ctx.ac().max_group_active,
+        )
     }
 }
 
@@ -195,7 +210,7 @@ fn validate_verbose(
                 && !kfs.contains(&item_uid)
             {
                 items.push(ValMaxGroupItemInfo {
-                    item_id: ctx.u_data.items.ext_id_by_int_id(item_uid),
+                    item_id: ctx.u_data.items.get_id_by_uid(item_uid),
                     limit: item_limit,
                 });
             }
@@ -205,7 +220,7 @@ fn validate_verbose(
                 group_id: ItemGrpId::from_aid(item_grp_aid),
                 group_item_ids: group_items
                     .keys()
-                    .map(|&group_item_uid| ctx.u_data.items.ext_id_by_int_id(group_item_uid))
+                    .map(|&group_item_uid| ctx.u_data.items.get_id_by_uid(group_item_uid))
                     .collect(),
                 items,
             });

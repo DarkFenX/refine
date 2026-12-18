@@ -17,14 +17,14 @@ impl<'sol> EffectiveMutation<'sol> {
         let mutation_cache = u_item.get_mutation_data().unwrap().get_cache().unwrap();
         if !mutation_cache.get_r_mutator().attr_mods.contains_key(&attr_rid) {
             return Err(FullMAttrGetError::NotMutable(
-                self.sol.u_data.items.ext_id_by_int_id(self.item_uid),
+                self.sol.u_data.items.get_id_by_uid(self.item_uid),
                 ItemTypeId::from_aid(mutation_cache.get_r_mutator().id),
                 AttrId::from_aid(attr_aid),
             ));
         };
         if !u_item.get_r_item_flex_data().unwrap().attrs.contains_key(&attr_rid) {
             return Err(FullMAttrGetError::NoValue(
-                self.sol.u_data.items.ext_id_by_int_id(self.item_uid),
+                self.sol.u_data.items.get_id_by_uid(self.item_uid),
                 AttrId::from_aid(attr_aid),
             ));
         };

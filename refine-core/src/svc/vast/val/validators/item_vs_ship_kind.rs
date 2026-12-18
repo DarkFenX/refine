@@ -3,9 +3,11 @@ use itertools::Itertools;
 use crate::{
     ItemId,
     ad::AItemCatId,
-    svc::{SvcCtx, vast::VastFitData},
+    svc::{
+        SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
     ud::{UData, UFit, UFitId, UItemId, UShipKind},
-    util::RSet,
     val::{ValFailItemIterator, ValResult},
 };
 
@@ -67,24 +69,27 @@ impl ValFailItemIterator for ValItemVsShipKindFail {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl VastFitData {
     // Fast validations
-    pub(in crate::svc::vast::val) fn validate_item_vs_ship_kind_fast(&self, kfs: &RSet<UItemId>) -> bool {
+    pub(in crate::svc::vast::val) fn validate_item_vs_ship_kind_fast(&self, opts: &ValOptionEnabledInt) -> bool {
         if self.mods_rigs_svcs_vs_ship_kind.is_empty() {
             return true;
         }
-        self.mods_rigs_svcs_vs_ship_kind.difference(kfs).next().is_none()
+        self.mods_rigs_svcs_vs_ship_kind
+            .difference(&opts.kfs_items)
+            .next()
+            .is_none()
     }
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_item_vs_ship_kind_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         fit: &UFit,
     ) -> ValResult<ValItemVsShipKindFail> {
         let items = self
             .mods_rigs_svcs_vs_ship_kind
-            .difference(kfs)
+            .difference(&opts.kfs_items)
             .map(|(&item_uid, &needed_kind)| ValItemVsShipKindItemInfo {
-                item_id: ctx.u_data.items.ext_id_by_int_id(item_uid),
+                item_id: ctx.u_data.items.get_id_by_uid(item_uid),
                 needed_ship_kind: needed_kind,
             })
             .collect_vec();

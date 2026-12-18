@@ -32,10 +32,10 @@ impl SolCore {
         fleet_uid: UFleetId,
         fit_id: &FitId,
     ) -> Result<UFitId, FleetFitGetError> {
-        let fit_uid = self.u_data.fits.int_id_by_ext_id_err(fit_id)?;
+        let fit_uid = self.u_data.fits.get_int_id_by_ext_id_err(fit_id)?;
         if self.u_data.fits.get(fit_uid).fleet != Some(fleet_uid) {
             return Err(FleetFitGetError::FitIsNotInThisFleet(
-                self.u_data.fleets.ext_id_by_int_id(fleet_uid),
+                self.u_data.fleets.get_ext_id_by_int_id(fleet_uid),
                 *fit_id,
             ));
         }

@@ -48,7 +48,7 @@ mod debug {
         }
         pub(in crate::ud) fn consistency_check(&self, u_data: &UData) -> DebugResult {
             let Self { id, fits } = self;
-            let Some(fleet_uid) = u_data.fleets.int_id_by_ext_id(id) else {
+            let Some(fleet_uid) = u_data.fleets.get_int_id_by_ext_id(id) else {
                 return Err(Default::default());
             };
             // Every fit referenced by the fleet should exist, and refer back to the fleet

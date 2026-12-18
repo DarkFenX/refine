@@ -2,7 +2,7 @@ use crate::{
     Coordinates, FitId, ItemCommon, MinionState, Movement, NpcProp,
     api::ItemSealed,
     sol::SolCore,
-    ud::{UDrone, UItemId},
+    ud::{UDrone, UItemId, UUnifiedItemKey},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -15,7 +15,7 @@ pub struct Drone<'sol> {
 impl<'sol> Drone<'sol> {
     pub fn get_fit_id(&self) -> FitId {
         let fit_uid = get_u_drone(self.sol, self.uid).get_fit_uid();
-        self.sol.u_data.fits.ext_id_by_int_id(fit_uid)
+        self.sol.u_data.fits.get_ext_id_by_int_id(fit_uid)
     }
     pub fn get_state(&self) -> MinionState {
         get_u_drone(self.sol, self.uid).get_drone_state()
@@ -45,8 +45,8 @@ impl<'sol> Drone<'sol> {
     }
 }
 impl<'sol> ItemSealed for Drone<'sol> {
-    fn get_uid(&self) -> UItemId {
-        self.uid
+    fn get_ukey(&self) -> UUnifiedItemKey {
+        UUnifiedItemKey::Item(self.uid)
     }
     fn get_sol(&self) -> &SolCore {
         self.sol

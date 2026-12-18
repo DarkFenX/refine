@@ -1,5 +1,5 @@
 use crate::{
-    ItemId, ProjEffect, Sol,
+    ItemId, ItemKind, ProjEffect, Sol,
     err::{ItemKindMatchError, basic::ItemFoundError},
 };
 
@@ -9,7 +9,10 @@ use crate::{
 impl Sol {
     pub fn get_proj_effect(&mut self, item_id: &ItemId) -> Result<ProjEffect<'_>, ProjEffectGetError> {
         let sol = self.inner_mut();
-        let proj_effect_uid = sol.u_data.items.int_id_by_ext_id_err(item_id)?;
+        let proj_effect_uid = sol
+            .u_data
+            .items
+            .get_uid_by_id::<ProjEffectGetError>(item_id, ItemKind::ProjEffect)?;
         sol.u_data.items.get(proj_effect_uid).dc_proj_effect()?;
         Ok(ProjEffect::new(sol, proj_effect_uid))
     }

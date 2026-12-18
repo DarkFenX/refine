@@ -4,9 +4,11 @@ use crate::{
     ItemId, PValue,
     def::MAX_SUBCAP_MODULE_VOLUME,
     rd::{RItemBase, RShipKind},
-    svc::{SvcCtx, vast::VastFitData},
-    ud::{UItemId, UShip},
-    util::RSet,
+    svc::{
+        SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
+    ud::UShip,
     val::{ValFailItemIterator, ValResult},
 };
 
@@ -50,21 +52,21 @@ impl VastFitData {
     // Fast validations
     pub(in crate::svc::vast::val) fn validate_capital_module_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ship: Option<&UShip>,
     ) -> bool {
         if !is_ship_subcap(ship) {
             return true;
         }
-        match kfs.is_empty() {
+        match opts.kfs_items.is_empty() {
             true => self.mods_capital.is_empty(),
-            false => self.mods_capital.difference(kfs).next().is_none(),
+            false => self.mods_capital.difference(&opts.kfs_items).next().is_none(),
         }
     }
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_capital_module_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         ship: Option<&UShip>,
     ) -> ValResult<ValCapitalModFail> {
@@ -74,13 +76,15 @@ impl VastFitData {
         let module_volumes = self
             .mods_capital
             .iter()
-            .filter_map(|(&module_uid, &module_volume)| match kfs.contains(&module_uid) {
-                true => None,
-                false => Some(ValCapitalModInfo {
-                    module_id: ctx.u_data.items.ext_id_by_int_id(module_uid),
-                    volume: module_volume,
-                }),
-            })
+            .filter_map(
+                |(&module_uid, &module_volume)| match opts.kfs_items.contains(&module_uid) {
+                    true => None,
+                    false => Some(ValCapitalModInfo {
+                        module_id: ctx.u_data.items.get_id_by_uid(module_uid),
+                        volume: module_volume,
+                    }),
+                },
+            )
             .collect_vec();
         match module_volumes.is_empty() {
             true => ValResult::Passed,

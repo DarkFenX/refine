@@ -2,7 +2,7 @@ use crate::{
     FitId, ItemCommon, RackPos, ServiceState,
     api::ItemSealed,
     sol::SolCore,
-    ud::{UItemId, UService},
+    ud::{UItemId, UService, UUnifiedItemKey},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -15,7 +15,7 @@ pub struct Service<'sol> {
 impl<'sol> Service<'sol> {
     pub fn get_fit_id(&self) -> FitId {
         let fit_uid = get_u_service(self.sol, self.uid).get_fit_uid();
-        self.sol.u_data.fits.ext_id_by_int_id(fit_uid)
+        self.sol.u_data.fits.get_ext_id_by_int_id(fit_uid)
     }
     pub fn get_pos(&self) -> RackPos {
         get_u_service(self.sol, self.uid).get_pos()
@@ -35,8 +35,8 @@ impl<'sol> Service<'sol> {
     }
 }
 impl<'sol> ItemSealed for Service<'sol> {
-    fn get_uid(&self) -> UItemId {
-        self.uid
+    fn get_ukey(&self) -> UUnifiedItemKey {
+        UUnifiedItemKey::Item(self.uid)
     }
     fn get_sol(&self) -> &SolCore {
         self.sol

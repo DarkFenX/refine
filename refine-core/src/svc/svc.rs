@@ -22,12 +22,12 @@ impl Svc {
 #[cfg(feature = "dev")]
 mod debug {
     use super::*;
-    use crate::{dbg::DebugResult, ud::UData};
+    use crate::{dbg::DebugResult, svc::SvcCtx, ud::UData};
 
     impl Svc {
         pub(crate) fn consistency_check(&self, u_data: &UData) -> DebugResult {
             let Self { calc, vast, eff_projs } = self;
-            calc.consistency_check(u_data)?;
+            calc.consistency_check(&SvcCtx::new(u_data, eff_projs))?;
             vast.consistency_check(u_data)?;
             eff_projs.consistency_check(u_data)?;
             Ok(())

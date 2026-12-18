@@ -1,7 +1,7 @@
 use crate::{
     PValue, UnitInterval, Value,
     rd::RAttrId,
-    svc::{Calc, EffectSpec, SvcCtx},
+    svc::{Calc, SvcCtx, calc::ModSource},
     ud::UItemId,
 };
 
@@ -33,7 +33,7 @@ pub(in crate::svc::vast::stats) fn calc_regen_for_attrs_filtered<F>(
     mod_filter: F,
 ) -> PValue
 where
-    F: Fn(&EffectSpec) -> bool,
+    F: Fn(&ModSource) -> bool,
 {
     let regen_duration_ms =
         calc.get_item_oattr_ffb_extra_filtered(ctx, item_uid, regen_attr_rid, &mod_filter, Value::ZERO);

@@ -15,35 +15,35 @@ use crate::{
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl<'sol> ItemStats<'sol> {
     pub fn get_stat_speed(&mut self) -> Result<PValue, StatItemError<!>> {
-        let item_uid = self.uid;
+        let item_uid = self.get_uid()?;
         let sol = &mut *self.sol;
         sol.svc
             .get_stat_item_speed(&sol.u_data, item_uid)
             .map_err(|e| StatItemError::from_svc_err(e, &sol.u_data.items))
     }
     pub fn get_stat_agility(&mut self) -> Result<PValue, StatItemError<StatAgilityError>> {
-        let item_uid = self.uid;
+        let item_uid = self.get_uid()?;
         let sol = &mut *self.sol;
         sol.svc
             .get_stat_item_agility(&sol.u_data, item_uid)
             .map_err(|e| StatItemError::from_svc_err(e, &sol.u_data.items))
     }
     pub fn get_stat_align_time(&mut self) -> Result<PValue, StatItemError<StatAgilityError>> {
-        let item_uid = self.uid;
+        let item_uid = self.get_uid()?;
         let sol = &mut *self.sol;
         sol.svc
             .get_stat_item_align_time(&sol.u_data, item_uid)
             .map_err(|e| StatItemError::from_svc_err(e, &sol.u_data.items))
     }
     pub fn get_stat_sig_radius(&mut self) -> Result<PValue, StatItemError<!>> {
-        let item_uid = self.uid;
+        let item_uid = self.get_uid()?;
         let sol = &mut *self.sol;
         sol.svc
             .get_stat_item_sig_radius(&sol.u_data, item_uid)
             .map_err(|e| StatItemError::from_svc_err(e, &sol.u_data.items))
     }
     pub fn get_stat_mass(&mut self, increasers: StatCtlAffectors) -> Result<PValue, StatItemError<!>> {
-        let item_uid = self.uid;
+        let item_uid = self.get_uid()?;
         let sol = &mut *self.sol;
         let mut new_states = RMap::new();
         sol.internal_ctl_affectors_find(
@@ -64,14 +64,14 @@ impl<'sol> ItemStats<'sol> {
         result
     }
     pub fn get_stat_warp_speed(&mut self) -> Result<PValue, StatItemError<StatWarpSpeedError>> {
-        let item_uid = self.uid;
+        let item_uid = self.get_uid()?;
         let sol = &mut *self.sol;
         sol.svc
             .get_stat_item_warp_speed(&sol.u_data, item_uid)
             .map_err(|e| StatItemError::from_svc_err(e, &sol.u_data.items))
     }
     pub fn get_stat_max_warp_range(&mut self) -> Result<PValue, StatItemError<StatMaxWarpRangeError>> {
-        let item_uid = self.uid;
+        let item_uid = self.get_uid()?;
         let sol = &mut *self.sol;
         sol.svc
             .get_stat_item_max_warp_range(&sol.u_data, item_uid)
@@ -83,11 +83,11 @@ impl<'sol> ItemStats<'sol> {
         passenger_fit_ids: &[FitId],
         passenger_mass_increasers: StatCtlAffectors,
     ) -> Result<StatJump, StatItemError<StatJumpError>> {
-        let item_uid = self.uid;
+        let item_uid = self.get_uid()?;
         let sol = &mut *self.sol;
         let passenger_fit_uids = passenger_fit_ids
             .iter()
-            .filter_map(|fit_id| sol.u_data.fits.int_id_by_ext_id(fit_id))
+            .filter_map(|fit_id| sol.u_data.fits.get_int_id_by_ext_id(fit_id))
             .collect_vec();
         let passenger_ship_uids = sol.u_data.get_fits_ship_uids(passenger_fit_uids.iter().copied());
         // Work on item states according to request

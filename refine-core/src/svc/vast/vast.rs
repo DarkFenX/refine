@@ -121,7 +121,9 @@ pub(in crate::svc) struct VastFitData {
     pub(in crate::svc::vast) stopped_effects: RMapRSet<EffectSpec, EffectSpec>,
     // Validation-related - skills
     pub(in crate::svc::vast) srqs_skill_item_map: RMapRSet<AItemId, UItemId>,
-    pub(in crate::svc::vast) srqs_missing: RMap<UItemId, RMap<AItemId, ValSrqSkillStored>>,
+    pub(in crate::svc::vast) srqs_missing_items: RMap<UItemId, RMap<AItemId, ValSrqSkillStored>>,
+    pub(in crate::svc::vast) srqs_missing_skills: RSet<AItemId>,
+    pub(in crate::svc::vast) srqs_unlisted_skills: RSet<AItemId>,
     pub(in crate::svc::vast) overload_td_lvl: RMap<UItemId, SkillLevel>,
     // Validation-related - security zone
     pub(in crate::svc::vast) sec_zone_fitted: RSet<UItemId>,
@@ -132,8 +134,10 @@ pub(in crate::svc) struct VastFitData {
     pub(in crate::svc::vast) sec_zone_unactivable: RSet<UItemId>,
     pub(in crate::svc::vast) sec_zone_effect: RMapRMap<UItemId, REffectId, EffectSecZoneInfo>,
     // Validation-related - misc
-    pub(in crate::svc::vast) not_loaded: RSet<UItemId>,
-    pub(in crate::svc::vast) item_kind: RMap<UItemId, ValItemKindItemStored>,
+    pub(in crate::svc::vast) not_loaded_items: RSet<UItemId>,
+    pub(in crate::svc::vast) not_loaded_skills: RSet<AItemId>,
+    pub(in crate::svc::vast) item_kind_items: RMap<UItemId, ValItemKindItemStored>,
+    pub(in crate::svc::vast) item_kind_skills: RMap<AItemId, ValItemKindItemStored>,
     pub(in crate::svc::vast) mods_state: RMap<UItemId, ValModuleStateModuleStored>,
     pub(in crate::svc::vast) mods_active: RSet<UItemId>,
     pub(in crate::svc::vast) mods_active_cloaks: RSet<EffectSpec>,
@@ -239,7 +243,9 @@ impl VastFitData {
             stopped_effects: RMapRSet::new(),
             // Validation-related - skills
             srqs_skill_item_map: RMapRSet::new(),
-            srqs_missing: RMap::new(),
+            srqs_missing_items: RMap::new(),
+            srqs_missing_skills: RSet::new(),
+            srqs_unlisted_skills: RSet::new(),
             overload_td_lvl: RMap::new(),
             // Validation-related - security zone
             sec_zone_fitted: RSet::new(),
@@ -250,8 +256,10 @@ impl VastFitData {
             sec_zone_unactivable: RSet::new(),
             sec_zone_effect: RMapRMap::new(),
             // Validation-related - misc
-            not_loaded: RSet::new(),
-            item_kind: RMap::new(),
+            not_loaded_items: RSet::new(),
+            not_loaded_skills: RSet::new(),
+            item_kind_items: RMap::new(),
+            item_kind_skills: RMap::new(),
             mods_state: RMap::new(),
             mods_active: RSet::new(),
             mods_active_cloaks: RSet::new(),
@@ -306,7 +314,7 @@ impl VastFitData {
 #[cfg(feature = "dev")]
 mod debug {
     use super::*;
-    use crate::{dbg::DebugResult, ud::UData};
+    use crate::{DetectedItemKind, dbg::DebugResult, svc::vast::val::is_skill_level_missing, ud::UData};
 
     impl Vast {
         pub(in crate::svc) fn consistency_check(&self, u_data: &UData) -> DebugResult {
@@ -477,7 +485,9 @@ mod debug {
                 resist_immunity,
                 stopped_effects,
                 srqs_skill_item_map,
-                srqs_missing,
+                srqs_missing_items,
+                srqs_missing_skills,
+                srqs_unlisted_skills,
                 overload_td_lvl,
                 sec_zone_fitted,
                 sec_zone_fitted_wspace_banned,
@@ -486,8 +496,10 @@ mod debug {
                 sec_zone_unonlineable_class,
                 sec_zone_unactivable,
                 sec_zone_effect,
-                not_loaded,
-                item_kind,
+                not_loaded_items,
+                not_loaded_skills,
+                item_kind_items,
+                item_kind_skills,
                 mods_state,
                 mods_active,
                 mods_active_cloaks,
@@ -740,7 +752,7 @@ mod debug {
                     item_uid.consistency_check(u_data, true)?;
                 }
             }
-            for item_uid in srqs_missing.keys() {
+            for item_uid in srqs_missing_items.keys() {
                 item_uid.consistency_check(u_data, true)?;
             }
             for item_uid in overload_td_lvl.keys() {
@@ -778,10 +790,10 @@ mod debug {
             ////////////////////////////////////////////////////////////////////////////////////////
             // Validation-related - misc
             ////////////////////////////////////////////////////////////////////////////////////////
-            for item_uid in not_loaded.iter() {
+            for item_uid in not_loaded_items.iter() {
                 item_uid.consistency_check(u_data, false)?;
             }
-            for item_uid in item_kind.keys() {
+            for item_uid in item_kind_items.keys() {
                 item_uid.consistency_check(u_data, true)?;
             }
             for item_uid in mods_state.keys() {
@@ -816,6 +828,42 @@ mod debug {
             }
             if *mods_fitted_cloaks != cloak_count {
                 return Err(Default::default());
+            }
+            ////////////////////////////////////////////////////////////////////////////////////////
+            // Validation-related - separate skill support section
+            ////////////////////////////////////////////////////////////////////////////////////////
+            let fit_skills = &u_data.fits.get(fit_uid).skills;
+            for type_aid in not_loaded_skills
+                .iter()
+                .chain(item_kind_skills.keys())
+                .chain(srqs_missing_skills.iter())
+                .chain(srqs_unlisted_skills.iter())
+            {
+                if !fit_skills.contains_type_id(type_aid) {
+                    return Err(Default::default());
+                }
+            }
+            for type_aid in fit_skills.type_ids() {
+                let item = u_data.r_data.get_item_by_aid(&type_aid);
+                if not_loaded_skills.contains(&type_aid) != item.is_none() {
+                    return Err(Default::default());
+                }
+                let is_skill = item.is_none_or(|v| v.base.detected_kind == Some(DetectedItemKind::Skill));
+                if item_kind_skills.contains_key(&type_aid) == is_skill {
+                    return Err(Default::default());
+                }
+                let unlisted = item.is_some_and(|v| !v.base.srqs.is_empty()) && !is_skill;
+                if srqs_unlisted_skills.contains(&type_aid) != unlisted {
+                    return Err(Default::default());
+                }
+                let srqs_failed = item.is_some_and(|v| {
+                    v.base.srqs.iter().any(|(srq_aid, &required_lvl)| {
+                        is_skill_level_missing(fit_skills.get(srq_aid).map(|v| v.level), required_lvl)
+                    })
+                });
+                if srqs_missing_skills.contains(&type_aid) != srqs_failed {
+                    return Err(Default::default());
+                }
             }
             ////////////////////////////////////////////////////////////////////////////////////////
             // Stats-related - damage output

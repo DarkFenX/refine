@@ -50,6 +50,7 @@ impl SkillLevel {
     pub const DEFAULT: Self = Self::from_u8(MIN_RAW);
     pub const MIN: Self = Self::from_u8(MIN_RAW);
     pub const MAX: Self = Self::from_u8(MAX_RAW);
+    pub(crate) const COUNT: usize = (MAX_RAW - MIN_RAW) as usize + 1;
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -70,6 +71,9 @@ impl SkillLevel {
     }
     pub(crate) fn from_a_skill_level(a_skill_level: ASkillLevel) -> Self {
         Self::from_u8(a_skill_level.into_u8())
+    }
+    pub(crate) fn iter_all() -> impl ExactSizeIterator<Item = Self> {
+        (MIN_RAW..=MAX_RAW).map(Self::from_u8)
     }
     pub(crate) fn into_value(self) -> Value {
         Value::from_f64_unchecked(self.into_u8() as f64)

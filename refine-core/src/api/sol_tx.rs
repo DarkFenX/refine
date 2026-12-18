@@ -264,12 +264,19 @@ impl SolCore {
                 self.internal_set_ship_type_aid(ship_uid, type_aid);
             }
             // Item - skill
-            UndoStep::SkillAdded(skill_uid) => self.internal_remove_skill(skill_uid),
-            UndoStep::SkillRemoved(skill_uid) => self.internal_reattach_skill(skill_uid),
-            UndoStep::SkillLevel(skill_uid, level) => self.internal_set_skill_level(skill_uid, level),
-            UndoStep::SkillState(skill_uid, state) => self.internal_set_skill_state(skill_uid, state),
-            UndoStep::SkillType(skill_uid, type_aid) => {
-                self.internal_set_skill_type_aid(skill_uid, type_aid).unwrap();
+            UndoStep::SkillAdded(skill_key) => {
+                self.util_take_skill(skill_key);
+            }
+            UndoStep::SkillRemoved(skill_key, fit_skill, effect_modes) => {
+                self.util_put_skill(skill_key, fit_skill, effect_modes);
+            }
+            UndoStep::SkillLevel(skill_key, level) => self.internal_set_skill_level(skill_key, level),
+            UndoStep::SkillState(skill_key, state) => self.internal_set_skill_state(skill_key, state),
+            UndoStep::SkillType(skill_key, type_aid) => {
+                self.internal_set_skill_type_aid(skill_key, type_aid).unwrap();
+            }
+            UndoStep::SkillEffectMode(skill_key, effect_aid, effect_mode) => {
+                self.internal_set_skill_effect_id_mode(skill_key, effect_aid, effect_mode);
             }
             // Item - stance
             UndoStep::StanceAdded(stance_uid) => self.internal_remove_stance(stance_uid),

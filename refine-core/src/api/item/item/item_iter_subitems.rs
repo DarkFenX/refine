@@ -1,4 +1,4 @@
-use crate::{EntityIter, Item, api::ItemSealed, sol::SolCore, ud::UItemId};
+use crate::{EntityIter, Item, api::ItemSealed, sol::SolCore, ud::UUnifiedItemKey};
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
@@ -6,10 +6,10 @@ use crate::{EntityIter, Item, api::ItemSealed, sol::SolCore, ud::UItemId};
 impl<'sol> Item<'sol> {
     /// Iterates over item's sub-items, like module's charge, or fighter's autocharges.
     pub fn iter_subitems(&mut self) -> EntityIter<'_, Item<'_>> {
-        let item_uid = self.get_uid();
+        let item_ukey = self.get_ukey();
         let sol = self.get_sol_mut();
-        let sub_item_uids = sol.internal_get_item_subitems_uid(item_uid);
-        EntityIter::new(sol, sub_item_uids)
+        let sub_item_ukeys = sol.internal_get_item_subitem_ukeys(item_ukey);
+        EntityIter::new(sol, sub_item_ukeys)
     }
 }
 
@@ -17,7 +17,17 @@ impl<'sol> Item<'sol> {
 // Private
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl SolCore {
-    pub(in crate::api) fn internal_get_item_subitems_uid(&self, item_uid: UItemId) -> Vec<UItemId> {
-        self.u_data.items.get(item_uid).iter_charges().collect()
+    pub(in crate::api) fn internal_get_item_subitem_ukeys(&self, item_ukey: UUnifiedItemKey) -> Vec<UUnifiedItemKey> {
+        match item_ukey {
+            UUnifiedItemKey::Item(item_uid) => self
+                .u_data
+                .items
+                .get(item_uid)
+                .iter_charges()
+                .map(UUnifiedItemKey::Item)
+                .collect(),
+            // Skills have no sub-items
+            UUnifiedItemKey::Skill(..) => Vec::new(),
+        }
     }
 }

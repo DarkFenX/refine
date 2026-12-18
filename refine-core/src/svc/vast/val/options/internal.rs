@@ -2,9 +2,10 @@ use itertools::Itertools;
 
 use crate::{
     OptionExt,
+    ad::AItemId,
     sol::SolCore,
     svc::vast::val::ValKind,
-    ud::{UFitId, UItemId},
+    ud::{UFitId, UItemId, USkillKey, UUnifiedItemKey},
     util::RSet,
     val::{ValEnabled, ValOptions, ValOptionsSol},
 };
@@ -21,7 +22,7 @@ impl ValOptionsSolInt {
             fit_uids: match &pub_sol_opts.fit_ids {
                 Some(fit_ids) => fit_ids
                     .iter()
-                    .filter_map(|fit_id| sol.u_data.fits.int_id_by_ext_id(fit_id))
+                    .filter_map(|fit_id| sol.u_data.fits.get_int_id_by_ext_id(fit_id))
                     .unique()
                     .collect(),
                 None => sol.u_data.fits.keys().collect(),
@@ -34,7 +35,7 @@ pub(crate) struct ValOptionsInt([ValOptionInt; std::mem::variant_count::<ValKind
 impl ValOptionsInt {
     pub(crate) fn from_pub(pub_opts: &ValOptions, sol: &SolCore) -> Self {
         let default = match pub_opts.default {
-            true => ValOptionInt::Enabled(ValOptionEnabledInt { kfs: RSet::new() }),
+            true => ValOptionInt::Enabled(ValOptionEnabledInt::new()),
             false => ValOptionInt::Disabled,
         };
         let mut int_opts = Self(std::array::from_fn(|_| default.clone()));
@@ -57,19 +58,39 @@ impl ValOptionInt {
     fn from_pub(pub_opt: &OptionExt<ValEnabled>, sol: &SolCore) -> Self {
         match pub_opt {
             OptionExt::Disabled => Self::Disabled,
-            OptionExt::Enabled => Self::Enabled(ValOptionEnabledInt { kfs: RSet::new() }),
-            OptionExt::EnabledExtended(pub_opt_enabled) => Self::Enabled(ValOptionEnabledInt {
-                kfs: pub_opt_enabled
-                    .kfs
-                    .iter()
-                    .filter_map(|item_id| sol.u_data.items.int_id_by_ext_id(item_id))
-                    .collect(),
-            }),
+            OptionExt::Enabled => Self::Enabled(ValOptionEnabledInt::new()),
+            OptionExt::EnabledExtended(pub_opt_enabled) => {
+                let mut int_opt_enabled = ValOptionEnabledInt::new();
+                for item_id in pub_opt_enabled.kfs.iter() {
+                    match sol.u_data.items.get_ukey_by_id(item_id) {
+                        Some(UUnifiedItemKey::Item(item_uid)) => {
+                            int_opt_enabled.kfs_items.insert(item_uid);
+                        }
+                        Some(UUnifiedItemKey::Skill(skill_key)) => {
+                            int_opt_enabled.kfs_skills.insert(skill_key);
+                        }
+                        None => (),
+                    }
+                }
+                Self::Enabled(int_opt_enabled)
+            }
         }
     }
 }
 
 #[derive(Clone)]
 pub(in crate::svc::vast::val) struct ValOptionEnabledInt {
-    pub(in crate::svc::vast::val) kfs: RSet<UItemId>,
+    pub(in crate::svc::vast::val) kfs_items: RSet<UItemId>,
+    kfs_skills: RSet<USkillKey>,
+}
+impl ValOptionEnabledInt {
+    fn new() -> Self {
+        Self {
+            kfs_items: RSet::new(),
+            kfs_skills: RSet::new(),
+        }
+    }
+    pub(in crate::svc::vast::val) fn is_skill_kf(&self, fit_uid: UFitId, type_aid: AItemId) -> bool {
+        self.kfs_skills.contains(&USkillKey::new(fit_uid, type_aid))
+    }
 }

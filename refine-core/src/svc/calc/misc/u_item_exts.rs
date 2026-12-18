@@ -34,7 +34,7 @@ impl UItem {
         }
     }
     pub(in crate::svc::calc) fn is_on_char_root(&self) -> bool {
-        matches!(self, Self::Booster(..) | Self::Implant(..) | Self::Skill(..))
+        matches!(self, Self::Booster(..) | Self::Implant(..))
     }
     pub(in crate::svc::calc) fn is_on_ship_root(&self) -> bool {
         matches!(

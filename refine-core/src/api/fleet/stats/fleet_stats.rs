@@ -10,7 +10,7 @@ pub struct FleetStats<'sol> {
 }
 impl<'sol> FleetStats<'sol> {
     pub fn get_fleet_id(&self) -> FleetId {
-        self.sol.u_data.fleets.ext_id_by_int_id(self.uid)
+        self.sol.u_data.fleets.get_ext_id_by_int_id(self.uid)
     }
 }
 impl<'sol> Fleet<'sol> {

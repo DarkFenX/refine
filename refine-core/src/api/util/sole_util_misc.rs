@@ -8,7 +8,7 @@ use crate::{
 };
 
 impl SolCore {
-    pub(in crate::api) fn internal_get_item_attr(
+    pub(in crate::api) fn internal_get_item_attr_calc(
         &mut self,
         item_uid: UItemId,
         attr_rid: RAttrId,

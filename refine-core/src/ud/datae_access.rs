@@ -1,7 +1,7 @@
 use crate::{
     DpsProfile, ItemId, NpcProp, OptionalReload, PValue, RearmMinion, Spool,
     err::basic::{ItemFoundError, ItemReceiveProjError},
-    ud::{UData, UFit, UFitId, UFleetId, UItem, UItemId, UPhysics},
+    ud::{UData, UFit, UFitId, UFitSkill, UFleetId, UItem, UItemId, UPhysics, USkillKey, UUnifiedItemKey},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -143,14 +143,39 @@ impl UData {
             UItem::Service(service) => self.fits.get(service.get_fit_uid()).ship,
             UItem::Rig(rig) => self.fits.get(rig.get_fit_uid()).ship,
             UItem::Ship(..) => Some(item_uid),
-            UItem::Skill(skill) => self.fits.get(skill.get_fit_uid()).ship,
             UItem::Stance(stance) => self.fits.get(stance.get_fit_uid()).ship,
             UItem::Subsystem(subsystem) => self.fits.get(subsystem.get_fit_uid()).ship,
             UItem::SwEffect(..) => None,
         }
     }
+    // Skills are not items, a skill is an entry of the skill set of its fit
+    pub(crate) fn get_fit_skill(&self, skill_key: USkillKey) -> UFitSkill {
+        *self
+            .fits
+            .get(skill_key.fit_uid)
+            .skills
+            .get(&skill_key.type_aid)
+            .unwrap()
+    }
+    pub(crate) fn get_fit_skill_mut(&mut self, skill_key: USkillKey) -> &mut UFitSkill {
+        self.fits
+            .get_mut(skill_key.fit_uid)
+            .skills
+            .get_mut(&skill_key.type_aid)
+            .unwrap()
+    }
+    #[inline(always)]
+    pub(crate) fn get_item_id_by_ukey(&self, item_ukey: UUnifiedItemKey) -> ItemId {
+        match item_ukey {
+            UUnifiedItemKey::Item(item_uid) => self.items.get_id_by_uid(item_uid),
+            // Skills are not items, and keep their item IDs themselves
+            UUnifiedItemKey::Skill(skill_key) => self.get_fit_skill(skill_key).item_id,
+        }
+    }
     pub(crate) fn get_projectee_uid(&self, projectee_item_id: ItemId) -> Result<UItemId, ProjecteeUidError> {
-        let projectee_uid = self.items.int_id_by_ext_id_err(&projectee_item_id)?;
+        let projectee_uid = self
+            .items
+            .get_projectee_uid_by_id::<ProjecteeUidError>(&projectee_item_id)?;
         let projectee_u_item = self.items.get(projectee_uid);
         if projectee_u_item.get_direct_physics().is_none() {
             return Err(ItemReceiveProjError {

@@ -1,8 +1,10 @@
 use crate::{
     ItemId, Value,
-    svc::{SvcCtx, vast::VastFitData},
-    ud::{UData, UFit, UItemId, UShip},
-    util::RSet,
+    svc::{
+        SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
+    ud::{UData, UFit, UShip},
     val::{ValFailItemIterator, ValResult},
 };
 
@@ -45,16 +47,16 @@ impl ValFailItemIterator for ValRigSizeFail {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl VastFitData {
     // Fast validations
-    pub(in crate::svc::vast::val) fn validate_rig_size_fast(&self, kfs: &RSet<UItemId>) -> bool {
-        match kfs.is_empty() {
+    pub(in crate::svc::vast::val) fn validate_rig_size_fast(&self, opts: &ValOptionEnabledInt) -> bool {
+        match opts.kfs_items.is_empty() {
             true => self.rig_size_mismatches.is_empty(),
-            false => self.rig_size_mismatches.difference(kfs).next().is_none(),
+            false => self.rig_size_mismatches.difference(&opts.kfs_items).next().is_none(),
         }
     }
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_rig_size_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         ship: Option<&UShip>,
     ) -> ValResult<ValRigSizeFail> {
@@ -63,9 +65,9 @@ impl VastFitData {
         };
         let mut rig_sizes = Vec::new();
         for &rig_uid in self.rig_size_mismatches.iter() {
-            if !kfs.contains(&rig_uid) {
+            if !opts.kfs_items.contains(&rig_uid) {
                 rig_sizes.push(ValRigSizeItemInfo {
-                    rig_id: ctx.u_data.items.ext_id_by_int_id(rig_uid),
+                    rig_id: ctx.u_data.items.get_id_by_uid(rig_uid),
                     size: *self.rigs_rig_size.get(&rig_uid).unwrap(),
                 });
             }

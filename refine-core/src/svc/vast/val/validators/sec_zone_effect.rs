@@ -1,9 +1,11 @@
 use crate::{
     EffectId, ItemId, SecZone, SecZoneCorruption,
     rd::REffectId,
-    svc::{SvcCtx, vast::VastFitData},
-    ud::{UData, UItemId},
-    util::RSet,
+    svc::{
+        SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
+    ud::UData,
     val::{ValFailItemIterator, ValResult},
 };
 
@@ -59,7 +61,11 @@ impl ValFailItemIterator for ValEffectSecZoneFail {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl VastFitData {
     // Fast validations
-    pub(in crate::svc::vast::val) fn validate_sec_zone_effect_fast(&self, kfs: &RSet<UItemId>, ctx: &SvcCtx) -> bool {
+    pub(in crate::svc::vast::val) fn validate_sec_zone_effect_fast(
+        &self,
+        opts: &ValOptionEnabledInt,
+        ctx: &SvcCtx,
+    ) -> bool {
         if self.sec_zone_effect.is_empty() {
             return true;
         }
@@ -68,7 +74,7 @@ impl VastFitData {
                 'items: for (&item_uid, item_data) in self.sec_zone_effect.iter() {
                     for sec_zone_info in item_data.values() {
                         if sec_zone_info.banned_in_hisec {
-                            match kfs.contains(&item_uid) {
+                            match opts.kfs_items.contains(&item_uid) {
                                 true => continue 'items,
                                 false => return false,
                             }
@@ -81,7 +87,7 @@ impl VastFitData {
                 'items: for (&item_uid, item_data) in self.sec_zone_effect.iter() {
                     for sec_zone_info in item_data.values() {
                         if sec_zone_info.banned_in_lowsec {
-                            match kfs.contains(&item_uid) {
+                            match opts.kfs_items.contains(&item_uid) {
                                 true => continue 'items,
                                 false => return false,
                             }
@@ -96,7 +102,7 @@ impl VastFitData {
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_sec_zone_effect_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
     ) -> ValResult<ValEffectSecZoneFail> {
         if self.sec_zone_effect.is_empty() {
@@ -109,14 +115,14 @@ impl VastFitData {
                     let mut effects = Vec::new();
                     for (&effect_rid, &sec_zone_info) in item_data.iter() {
                         if sec_zone_info.banned_in_hisec {
-                            match kfs.contains(&item_uid) {
+                            match opts.kfs_items.contains(&item_uid) {
                                 true => continue 'items,
                                 false => add_failed_effect(ctx.u_data, &mut effects, effect_rid, sec_zone_info),
                             }
                         }
                     }
                     if !effects.is_empty() {
-                        let item_id = ctx.u_data.items.ext_id_by_int_id(item_uid);
+                        let item_id = ctx.u_data.items.get_id_by_uid(item_uid);
                         items.push(ValEffectSecZoneItemInfo { item_id, effects });
                     }
                 }
@@ -126,14 +132,14 @@ impl VastFitData {
                     let mut effects = Vec::new();
                     for (&effect_rid, &sec_zone_info) in item_data.iter() {
                         if sec_zone_info.banned_in_lowsec {
-                            match kfs.contains(&item_uid) {
+                            match opts.kfs_items.contains(&item_uid) {
                                 true => continue 'items,
                                 false => add_failed_effect(ctx.u_data, &mut effects, effect_rid, sec_zone_info),
                             }
                         }
                     }
                     if !effects.is_empty() {
-                        let item_id = ctx.u_data.items.ext_id_by_int_id(item_uid);
+                        let item_id = ctx.u_data.items.get_id_by_uid(item_uid);
                         items.push(ValEffectSecZoneItemInfo { item_id, effects });
                     }
                 }

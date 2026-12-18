@@ -1,12 +1,13 @@
 use crate::{
     ItemId, PValue,
+    err::basic::SupportedStatError,
     sol::SolCore,
     stats::{
         ItemStats, StatCritOptions, StatDmg, StatDmgApplied, StatItemChargeOptions, StatMining, StatMiningResourceKind,
         StatOutReps, StatTimeOptions, SwitchedItemStats,
         err::{StatItemAppliedError, StatItemError},
     },
-    ud::UItemId,
+    ud::{UItemId, UUnifiedItemKey},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -16,7 +17,7 @@ use crate::{
 #[expect(private_bounds)]
 pub trait ItemStatsCommon: ItemStatsSealed {
     fn get_item_id(&self) -> ItemId {
-        self.get_sol().u_data.items.ext_id_by_int_id(self.get_uid())
+        self.get_sol().u_data.get_item_id_by_ukey(self.get_ukey())
     }
     fn get_stat_dmg(
         &mut self,
@@ -24,7 +25,7 @@ pub trait ItemStatsCommon: ItemStatsSealed {
         crit_options: StatCritOptions,
         charge_options: StatItemChargeOptions,
     ) -> Result<StatDmg, StatItemError<!>> {
-        let item_uid = self.get_uid();
+        let item_uid = self.get_uid()?;
         let switched = self.is_switched();
         let sol = self.get_sol_mut();
         let cseq_cache = match switched {
@@ -49,7 +50,7 @@ pub trait ItemStatsCommon: ItemStatsSealed {
         charge_options: StatItemChargeOptions,
         projectee_item_id: &ItemId,
     ) -> Result<StatDmgApplied, StatItemAppliedError<!>> {
-        let item_uid = self.get_uid();
+        let item_uid = self.get_uid()?;
         let switched = self.is_switched();
         let sol = self.get_sol_mut();
         let projectee_uid = sol.u_data.get_projectee_uid(*projectee_item_id)?;
@@ -74,7 +75,7 @@ pub trait ItemStatsCommon: ItemStatsSealed {
         time_options: StatTimeOptions,
         resource_kind: StatMiningResourceKind,
     ) -> Result<StatMining, StatItemError<!>> {
-        let item_uid = self.get_uid();
+        let item_uid = self.get_uid()?;
         let switched = self.is_switched();
         let sol = self.get_sol_mut();
         let cseq_cache = match switched {
@@ -90,7 +91,7 @@ pub trait ItemStatsCommon: ItemStatsSealed {
         time_options: StatTimeOptions,
         charge_options: StatItemChargeOptions,
     ) -> Result<PValue, StatItemError<!>> {
-        let item_uid = self.get_uid();
+        let item_uid = self.get_uid()?;
         let switched = self.is_switched();
         let sol = self.get_sol_mut();
         let cseq_cache = match switched {
@@ -107,7 +108,7 @@ pub trait ItemStatsCommon: ItemStatsSealed {
         charge_options: StatItemChargeOptions,
         projectee_item_id: &ItemId,
     ) -> Result<PValue, StatItemAppliedError<!>> {
-        let item_uid = self.get_uid();
+        let item_uid = self.get_uid()?;
         let switched = self.is_switched();
         let sol = self.get_sol_mut();
         let projectee_uid = sol.u_data.get_projectee_uid(*projectee_item_id)?;
@@ -127,7 +128,7 @@ pub trait ItemStatsCommon: ItemStatsSealed {
             .map_err(|e| StatItemAppliedError::from_svc_err(e, &sol.u_data.items))
     }
     fn get_stat_outgoing_rps(&mut self, time_options: StatTimeOptions) -> Result<StatOutReps, StatItemError<!>> {
-        let item_uid = self.get_uid();
+        let item_uid = self.get_uid()?;
         let switched = self.is_switched();
         let sol = self.get_sol_mut();
         let cseq_cache = match switched {
@@ -143,7 +144,7 @@ pub trait ItemStatsCommon: ItemStatsSealed {
         time_options: StatTimeOptions,
         projectee_item_id: &ItemId,
     ) -> Result<StatOutReps, StatItemAppliedError<!>> {
-        let item_uid = self.get_uid();
+        let item_uid = self.get_uid()?;
         let switched = self.is_switched();
         let sol = self.get_sol_mut();
         let projectee_uid = sol.u_data.get_projectee_uid(*projectee_item_id)?;
@@ -156,7 +157,7 @@ pub trait ItemStatsCommon: ItemStatsSealed {
             .map_err(|e| StatItemAppliedError::from_svc_err(e, &sol.u_data.items))
     }
     fn get_stat_outgoing_cps(&mut self, time_options: StatTimeOptions) -> Result<PValue, StatItemError<!>> {
-        let item_uid = self.get_uid();
+        let item_uid = self.get_uid()?;
         let switched = self.is_switched();
         let sol = self.get_sol_mut();
         let cseq_cache = match switched {
@@ -172,7 +173,7 @@ pub trait ItemStatsCommon: ItemStatsSealed {
         time_options: StatTimeOptions,
         projectee_item_id: &ItemId,
     ) -> Result<PValue, StatItemAppliedError<!>> {
-        let item_uid = self.get_uid();
+        let item_uid = self.get_uid()?;
         let switched = self.is_switched();
         let sol = self.get_sol_mut();
         let projectee_uid = sol.u_data.get_projectee_uid(*projectee_item_id)?;
@@ -192,15 +193,24 @@ impl ItemStatsCommon for SwitchedItemStats<'_> {}
 // Private
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 pub(in crate::api) trait ItemStatsSealed {
-    fn get_uid(&self) -> UItemId;
+    fn get_ukey(&self) -> UUnifiedItemKey;
+    fn get_uid(&self) -> Result<UItemId, SupportedStatError> {
+        // Skills are not items, and have no stats
+        match self.get_ukey() {
+            UUnifiedItemKey::Item(item_uid) => Ok(item_uid),
+            UUnifiedItemKey::Skill(skill_key) => Err(SupportedStatError {
+                item_id: self.get_sol().internal_get_skill_item_id(skill_key),
+            }),
+        }
+    }
     fn get_sol(&self) -> &SolCore;
     fn get_sol_mut(&mut self) -> &mut SolCore;
     // Switched item states need their own cycle cache
     fn is_switched(&self) -> bool;
 }
 impl ItemStatsSealed for ItemStats<'_> {
-    fn get_uid(&self) -> UItemId {
-        self.uid
+    fn get_ukey(&self) -> UUnifiedItemKey {
+        self.item_ukey
     }
     fn get_sol(&self) -> &SolCore {
         self.sol
@@ -213,8 +223,8 @@ impl ItemStatsSealed for ItemStats<'_> {
     }
 }
 impl ItemStatsSealed for SwitchedItemStats<'_> {
-    fn get_uid(&self) -> UItemId {
-        self.uid
+    fn get_ukey(&self) -> UUnifiedItemKey {
+        self.item_ukey
     }
     fn get_sol(&self) -> &SolCore {
         self.sol

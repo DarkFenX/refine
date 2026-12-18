@@ -23,6 +23,18 @@ pub(super) fn process_cmod<const OP: RegOp, K>(
     }
 }
 
+pub(super) fn process_skill_ckey<const OP: RegOp, K>(key: K, ckey: CtxModKey, main_storage: &mut RMapRSet<K, CtxModKey>)
+where
+    K: Eq + Hash,
+{
+    // Modifiers of skills are tracked by their affectees only: they have no affector attribute
+    // which could change under them, and are not projected
+    match OP {
+        RegOp::Reg => main_storage.add_entry(key, ckey),
+        RegOp::Unreg => main_storage.remove_entry(key, &ckey),
+    }
+}
+
 pub(super) fn add_cmod<K>(
     key: K,
     rmod_id: RawModId,
@@ -36,18 +48,18 @@ pub(super) fn add_cmod<K>(
     main_storage.add_entry(key, ckey);
     // Local template modifiers are handled separately
     if let Some(affector_attr_rid) = cmod.rmod.get_affector_attr_rid()
-        && !(rmod_id.is_template() && matches!(cmod.rmod.kind, ModifierKind::Local))
+        && !(rmod_id.is_template() && matches!(cmod.rmod.body.kind, ModifierKind::Local))
     {
-        let affector_aspec = AttrSpec::new(cmod.rmod.affector_espec.item_uid, affector_attr_rid);
+        let affector_aspec = AttrSpec::new(cmod.rmod.get_item_espec().item_uid, affector_attr_rid);
         aspec_storage.add_entry(affector_aspec, ckey);
     }
-    if let (Some(resist_attr_rid), Some(ctx_item_uid)) = (cmod.rmod.resist_attr_rid, cmod.ctx.get_item_uid()) {
+    if let (Some(resist_attr_rid), Some(ctx_item_uid)) = (cmod.rmod.body.resist_attr_rid, cmod.ctx.get_item_uid()) {
         let affector_aspec = AttrSpec::new(ctx_item_uid, resist_attr_rid);
         aspec_storage.add_entry(affector_aspec, ckey);
     }
-    if let Some(mspec) = cmod.rmod.proj_spec {
+    if let Some(mspec) = cmod.rmod.body.proj_spec {
         for proj_attr_rid in mspec.proj_attr_rids.into_iter().flatten() {
-            let affector_aspec = AttrSpec::new(cmod.rmod.affector_espec.item_uid, proj_attr_rid);
+            let affector_aspec = AttrSpec::new(cmod.rmod.get_item_espec().item_uid, proj_attr_rid);
             aspec_storage.add_entry(affector_aspec, ckey);
         }
     }
@@ -66,18 +78,18 @@ pub(super) fn remove_cmod<K>(
     main_storage.remove_entry(key, &ckey);
     // Local template modifiers are handled separately
     if let Some(affector_attr_rid) = cmod.rmod.get_affector_attr_rid()
-        && !(rmod_id.is_template() && matches!(cmod.rmod.kind, ModifierKind::Local))
+        && !(rmod_id.is_template() && matches!(cmod.rmod.body.kind, ModifierKind::Local))
     {
-        let affector_aspec = AttrSpec::new(cmod.rmod.affector_espec.item_uid, affector_attr_rid);
+        let affector_aspec = AttrSpec::new(cmod.rmod.get_item_espec().item_uid, affector_attr_rid);
         aspec_storage.remove_entry(affector_aspec, &ckey);
     }
-    if let (Some(resist_attr_rid), Some(ctx_item_uid)) = (cmod.rmod.resist_attr_rid, cmod.ctx.get_item_uid()) {
+    if let (Some(resist_attr_rid), Some(ctx_item_uid)) = (cmod.rmod.body.resist_attr_rid, cmod.ctx.get_item_uid()) {
         let affector_aspec = AttrSpec::new(ctx_item_uid, resist_attr_rid);
         aspec_storage.remove_entry(affector_aspec, &ckey);
     }
-    if let Some(mspec) = cmod.rmod.proj_spec {
+    if let Some(mspec) = cmod.rmod.body.proj_spec {
         for proj_attr_rid in mspec.proj_attr_rids.into_iter().flatten() {
-            let affector_aspec = AttrSpec::new(cmod.rmod.affector_espec.item_uid, proj_attr_rid);
+            let affector_aspec = AttrSpec::new(cmod.rmod.get_item_espec().item_uid, proj_attr_rid);
             aspec_storage.remove_entry(affector_aspec, &ckey);
         }
     }

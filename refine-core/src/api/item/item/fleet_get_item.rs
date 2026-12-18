@@ -2,7 +2,7 @@ use crate::{
     Fleet, FleetId, Item, ItemId,
     err::basic::ItemFoundError,
     sol::SolCore,
-    ud::{UFleetId, UItemId},
+    ud::{UFleetId, UUnifiedItemKey},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -10,8 +10,8 @@ use crate::{
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl<'sol> Fleet<'sol> {
     pub fn get_item(&mut self, item_id: &ItemId) -> Result<Item<'_>, FleetItemGetError> {
-        let item_uid = self.sol.internal_get_fleet_item_uid(self.uid, item_id)?;
-        Ok(Item::new(self.sol, item_uid))
+        let item_ukey = self.sol.internal_get_fleet_item_ukey(self.uid, item_id)?;
+        Ok(Item::new(self.sol, item_ukey))
     }
 }
 
@@ -27,19 +27,22 @@ pub enum FleetItemGetError {
 // Private
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl SolCore {
-    pub(in crate::api) fn internal_get_fleet_item_uid(
+    pub(in crate::api) fn internal_get_fleet_item_ukey(
         &self,
         fleet_uid: UFleetId,
         item_id: &ItemId,
-    ) -> Result<UItemId, FleetItemGetError> {
-        let item_uid = self.u_data.items.int_id_by_ext_id_err(item_id)?;
-        let fit_uid = self.u_data.items.get(item_uid).get_fit_uid();
+    ) -> Result<UUnifiedItemKey, FleetItemGetError> {
+        let item_ukey = self.u_data.items.get_ukey_by_id_err(item_id)?;
+        let fit_uid = match item_ukey {
+            UUnifiedItemKey::Item(item_uid) => self.u_data.items.get(item_uid).get_fit_uid(),
+            UUnifiedItemKey::Skill(skill_key) => Some(skill_key.fit_uid),
+        };
         if fit_uid.and_then(|fit_uid| self.u_data.fits.get(fit_uid).fleet) != Some(fleet_uid) {
             return Err(FleetItemGetError::ItemIsNotInThisFleet(
-                self.u_data.fleets.ext_id_by_int_id(fleet_uid),
+                self.u_data.fleets.get_ext_id_by_int_id(fleet_uid),
                 *item_id,
             ));
         }
-        Ok(item_uid)
+        Ok(item_ukey)
     }
 }

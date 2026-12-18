@@ -27,7 +27,7 @@ impl<'sol> FullMAttr<'sol> {
                     Some(roll) => Some(roll),
                     None => {
                         return Err(FullMAttrValueSetError::ZeroWidthRange(
-                            self.sol.u_data.items.ext_id_by_int_id(self.item_uid),
+                            self.sol.u_data.items.get_id_by_uid(self.item_uid),
                             AttrId::from_aid(self.attr_aid),
                         ));
                     }

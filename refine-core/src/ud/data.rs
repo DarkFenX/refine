@@ -115,7 +115,7 @@ mod debug {
                 return Err(Default::default());
             }
             // Checks for internal container consistency
-            items.consistency_check()?;
+            items.consistency_check(self)?;
             fits.consistency_check()?;
             fleets.consistency_check()?;
             Ok(())

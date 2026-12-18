@@ -20,7 +20,7 @@ impl<'sol> Fit<'sol> {
         let u_fit = self.sol.u_data.fits.get(self.uid);
         let ship_uid = u_fit.ship.unwrap();
         let char_uid = u_fit.character.unwrap();
-        let projectee_item_uid = self.sol.u_data.items.int_id_by_ext_id(&projectee_item_id).unwrap();
+        let projectee_item_uid = self.sol.u_data.get_projectee_uid(projectee_item_id).unwrap();
         let time_burst = StatTimeOptions::Burst(StatTimeOptionsBurst { spool: None });
         let time_sim_inf = StatTimeOptions::Sim(StatTimeOptionsSim {
             time: None,
@@ -74,6 +74,7 @@ impl<'sol> Fit<'sol> {
             incoming_neuts: true,
         };
         let cap_excluded_item_uids = RSet::new();
+        let cap_excluded_skill_keys = RSet::new();
         let jump_range = StatJumpRange::Max;
         let jump_passengers = Vec::new();
         for _ in 0..iterations {
@@ -507,6 +508,7 @@ impl<'sol> Fit<'sol> {
                     cap_src_kinds_all,
                     time_sim_inf,
                     &cap_excluded_item_uids,
+                    &cap_excluded_skill_keys,
                 )
                 .unwrap();
             self.sol
@@ -518,6 +520,7 @@ impl<'sol> Fit<'sol> {
                     cap_src_kinds_positive,
                     time_sim_inf,
                     &cap_excluded_item_uids,
+                    &cap_excluded_skill_keys,
                 )
                 .unwrap();
             self.sol
@@ -529,6 +532,7 @@ impl<'sol> Fit<'sol> {
                     cap_src_kinds_negative,
                     time_sim_inf,
                     &cap_excluded_item_uids,
+                    &cap_excluded_skill_keys,
                 )
                 .unwrap();
             self.sol

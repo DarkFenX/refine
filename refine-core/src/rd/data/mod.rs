@@ -18,6 +18,7 @@ pub(crate) use item_list::{RItemList, RItemListId};
 pub(crate) use muta::{RMuta, RMutaAttrRange};
 pub(crate) use muta_pregen::{RMutasPregen, RMutasPregenMergedAttrsId};
 pub(crate) use shared::RState;
+pub(crate) use skill::{RSkill, RSkillEffect, RSkillSelfMod};
 
 mod abil;
 mod attr;
@@ -32,3 +33,4 @@ mod muta;
 mod muta_pregen;
 mod rmod_template_affectors;
 mod shared;
+mod skill;

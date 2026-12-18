@@ -2,9 +2,11 @@ use crate::{
     ItemId, PValue, UnitInterval, Value,
     nd::{NEffectGeneralOutputGetter, NEffectOutputGetter},
     rd::RItemCapConsumer,
-    svc::{Calc, SvcCtx, vast::VastFitData},
+    svc::{
+        Calc, SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
     ud::{UItem, UItemId},
-    util::RSet,
     val::{ValFailItemIterator, ValResult},
 };
 
@@ -49,7 +51,7 @@ impl VastFitData {
     // Fast validations
     pub(in crate::svc::vast::val) fn validate_unusable_cap_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         ship_uid: Option<UItemId>,
@@ -71,7 +73,7 @@ impl VastFitData {
                 let Some(cap_consumed) = get_cap_consumption_instance(ctx, calc, item_uid, u_item, cap_consumer) else {
                     continue;
                 };
-                if cap_consumed > max_cap && !kfs.contains(&item_uid) {
+                if cap_consumed > max_cap && !opts.kfs_items.contains(&item_uid) {
                     return false;
                 }
             }
@@ -81,7 +83,7 @@ impl VastFitData {
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_unusable_cap_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         ship_uid: Option<UItemId>,
@@ -109,9 +111,9 @@ impl VastFitData {
             else {
                 continue;
             };
-            if max_item_use > max_cap && !kfs.contains(&item_uid) {
+            if max_item_use > max_cap && !opts.kfs_items.contains(&item_uid) {
                 items.push(ValUnusableCapItemInfo {
-                    item_id: ctx.u_data.items.ext_id_by_int_id(item_uid),
+                    item_id: ctx.u_data.items.get_id_by_uid(item_uid),
                     cap_use: max_item_use,
                 });
             }

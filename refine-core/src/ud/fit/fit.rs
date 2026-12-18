@@ -2,13 +2,8 @@ use itertools::chain;
 
 use crate::{
     DpsProfile, FitId, FitSecStatus,
-    ad::AItemId,
-    ud::{
-        UFleetId, UItemId,
-        fit::{UFitSkill, UItemVec},
-        item::UShipKind,
-    },
-    util::{LibGetId, LibNamed, RMap, RSet},
+    ud::{UFitSkills, UFleetId, UItemId, UItemVec, UShipKind},
+    util::{LibGetId, LibNamed, RSet},
 };
 
 #[derive(Clone)]
@@ -16,7 +11,7 @@ pub(crate) struct UFit {
     pub(crate) id: FitId,
     pub(crate) fleet: Option<UFleetId>,
     pub(crate) character: Option<UItemId>,
-    pub(crate) skills: RMap<AItemId, UFitSkill>,
+    pub(crate) skills: UFitSkills,
     pub(crate) implants: RSet<UItemId>,
     pub(crate) boosters: RSet<UItemId>,
     pub(crate) ship: Option<UItemId>,
@@ -41,7 +36,7 @@ impl UFit {
             id,
             fleet: None,
             character: None,
-            skills: RMap::new(),
+            skills: UFitSkills::new(),
             implants: RSet::new(),
             boosters: RSet::new(),
             ship: None,
@@ -67,10 +62,9 @@ impl UFit {
             self.mods_low.iter_uids(),
         )
     }
-    pub(crate) fn iter_direct_items(&self) -> impl Iterator<Item = UItemId> {
+    pub(crate) fn iter_direct_normal_items(&self) -> impl Iterator<Item = UItemId> {
         let Self {
             character,
-            skills,
             implants,
             boosters,
             ship,
@@ -85,6 +79,7 @@ impl UFit {
             fighters,
             fw_effects,
             // Not items
+            skills: _, // Skills are not considered as normal items
             id: _,
             fleet: _,
             sec_status: _,
@@ -93,7 +88,6 @@ impl UFit {
         } = self;
         chain!(
             *character,
-            skills.values().map(|v| v.skill_uid),
             implants.iter().copied(),
             boosters.iter().copied(),
             *ship,
@@ -162,7 +156,7 @@ mod debug {
                 reactive_incoming_dps: _,
                 ship_kind: _,
             } = self;
-            let Some(fit_uid) = u_data.fits.int_id_by_ext_id(id) else {
+            let Some(fit_uid) = u_data.fits.get_int_id_by_ext_id(id) else {
                 return Err(Default::default());
             };
             // If fleet is defined, it should exist and refer fit back
@@ -189,22 +183,7 @@ mod debug {
                 item.consistency_check(u_data)?;
             }
             // Skills
-            for fit_skill in skills.values() {
-                seen_item_uids.push(fit_skill.skill_uid);
-                let Some(item) = u_data.items.try_get(fit_skill.skill_uid) else {
-                    return Err(Default::default());
-                };
-                let UItem::Skill(skill) = item else {
-                    return Err(Default::default());
-                };
-                if skill.get_fit_uid() != fit_uid {
-                    return Err(Default::default());
-                }
-                if skill.get_level() != fit_skill.level {
-                    return Err(Default::default());
-                }
-                item.consistency_check(u_data)?;
-            }
+            skills.consistency_check(u_data, fit_uid)?;
             // Implants
             for &implant_uid in implants.iter() {
                 seen_item_uids.push(implant_uid);

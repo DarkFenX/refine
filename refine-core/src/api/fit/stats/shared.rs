@@ -7,7 +7,7 @@ use crate::{
         FitStats, ItemStats,
         err::{StatItemAppliedError, StatItemError},
     },
-    ud::ProjecteeUidError,
+    ud::{ProjecteeUidError, UUnifiedItemKey},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -133,17 +133,17 @@ impl<'sol> FitStats<'sol> {
     pub(super) fn get_character_for_stats(&mut self) -> Result<ItemStats<'_>, FitHasCharacterError> {
         let Some(char_uid) = self.sol.u_data.fits.get(self.uid).character else {
             return Err(FitHasCharacterError {
-                fit_id: self.sol.u_data.fits.ext_id_by_int_id(self.uid),
+                fit_id: self.sol.u_data.fits.get_ext_id_by_int_id(self.uid),
             });
         };
-        Ok(ItemStats::new(self.sol, char_uid))
+        Ok(ItemStats::new(self.sol, UUnifiedItemKey::Item(char_uid)))
     }
     pub(super) fn get_ship_for_stats(&mut self) -> Result<ItemStats<'_>, FitHasShipError> {
         let Some(ship_uid) = self.sol.u_data.fits.get(self.uid).ship else {
             return Err(FitHasShipError {
-                fit_id: self.sol.u_data.fits.ext_id_by_int_id(self.uid),
+                fit_id: self.sol.u_data.fits.get_ext_id_by_int_id(self.uid),
             });
         };
-        Ok(ItemStats::new(self.sol, ship_uid))
+        Ok(ItemStats::new(self.sol, UUnifiedItemKey::Item(ship_uid)))
     }
 }

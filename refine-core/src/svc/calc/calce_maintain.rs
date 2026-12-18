@@ -15,10 +15,12 @@ use crate::{
 impl Calc {
     // Modification methods
     pub(in crate::svc) fn fit_added(&mut self, templates: &RawModTemplates, fit_uid: UFitId) {
+        self.skill_reads.fit_added(fit_uid);
         self.std
             .process_fit_for_sw::<{ RegOp::Reg }>(templates, &self.rmods, fit_uid)
     }
     pub(in crate::svc) fn fit_removed(&mut self, templates: &RawModTemplates, fit_uid: UFitId) {
+        self.skill_reads.fit_removed(fit_uid);
         self.std
             .process_fit_for_sw::<{ RegOp::Unreg }>(templates, &self.rmods, fit_uid)
     }
@@ -42,7 +44,7 @@ impl Calc {
                 .iter_revs_on_item_add_remove(reviser)
                 .filter_map(|ckey| {
                     let cmod = self.rmods.get_cmod(ctx.rmt(), ckey);
-                    match reviser.revise(ctx, cmod.rmod.affector_espec.item_uid, item_uid, item) {
+                    match reviser.revise(ctx, cmod.rmod.get_item_espec().item_uid, item_uid, item) {
                         true => Some(cmod),
                         false => None,
                     }
@@ -68,7 +70,7 @@ impl Calc {
                 .iter_revs_on_item_add_remove(reviser)
                 .filter_map(|ckey| {
                     let cmod = self.rmods.get_cmod(ctx.rmt(), ckey);
-                    match reviser.revise(ctx, cmod.rmod.affector_espec.item_uid, item_uid, item) {
+                    match reviser.revise(ctx, cmod.rmod.get_item_espec().item_uid, item_uid, item) {
                         true => Some(cmod),
                         false => None,
                     }
@@ -113,7 +115,7 @@ impl Calc {
         let mut reuse_items = self.reuse.items.take();
         let mut needs_rmod_gen = false;
         for effect in effects.clone() {
-            for (rmod_id, rmod) in r_data.get_rmod_templates().iter_effect(effect, item_uid) {
+            for (rmod_id, rmod) in r_data.get_rmod_templates().iter_normal_effect(effect, item_uid) {
                 self.reg_raw_mod(&mut reuse_items, ctx, item_uid, item, rmod_id, rmod);
             }
             if effect.needs_rmod_gen {
@@ -152,7 +154,7 @@ impl Calc {
         for &effect_rid in effect_rids {
             let effect = r_data.get_effect_by_rid(effect_rid);
             // Includes modifiers which failed to register, which unregistration skips the same way
-            for (rmod_id, rmod) in r_data.get_rmod_templates().iter_effect(effect, item_uid) {
+            for (rmod_id, rmod) in r_data.get_rmod_templates().iter_normal_effect(effect, item_uid) {
                 self.unreg_raw_mod(&mut reuse_items, ctx, item_uid, item, rmod_id, &rmod);
             }
             if effect.needs_rmod_gen {
@@ -217,11 +219,10 @@ impl Calc {
             self.force_attr_value_recalc(ctx, affectee_aspec);
         }
         // Clear up attribute values which rely on passed attribute as a modification source
-        let mut cmods = self
-            .std
-            .iter_affector_spec_ckeys(aspec)
-            .map(|ckey| self.rmods.get_cmod(ctx.rmt(), ckey))
-            .collect_vec();
+        let mut cmods = Vec::new();
+        for ckey in self.std.iter_affector_spec_ckeys(aspec) {
+            cmods.push(self.rmods.get_cmod(ctx.rmt(), ckey));
+        }
         // Local template modifiers are not registered by affector attribute, and have to be handled
         // here. They are found through the item's running effects, which take in an effect before
         // its modifiers register and let it go only after they unregister, so every registered one
@@ -245,7 +246,7 @@ impl Calc {
                     .rmt()
                     .iter_effect_local_by_affector_attr(effect, aspec.item_uid, aspec.attr_rid)
                 {
-                    if let Some(cmod) = StandardRegister::query_local_mod(item, rmod) {
+                    if let Some(cmod) = StandardRegister::query_local_mod(item.get_fit_uid(), rmod) {
                         cmods.push(cmod);
                     }
                 }
@@ -256,7 +257,7 @@ impl Calc {
             for cmod in cmods.into_iter() {
                 self.std.fill_affectees(&mut reuse_affectees, ctx, &cmod);
                 for &affectee_uid in reuse_affectees.iter() {
-                    let affectee_aspec = AttrSpec::new(affectee_uid, cmod.rmod.affectee_attr_rid);
+                    let affectee_aspec = AttrSpec::new(affectee_uid, cmod.rmod.body.affectee_attr_rid);
                     self.force_attr_value_recalc(ctx, affectee_aspec);
                 }
             }
@@ -324,12 +325,7 @@ impl Calc {
             }
         }
     }
-    pub(in crate::svc::calc) fn force_oattr_postproc_recalc(
-        &mut self,
-        ctx: &SvcCtx,
-        item_uid: UItemId,
-        attr_rid: Option<RAttrId>,
-    ) {
+    pub(super) fn force_oattr_postproc_recalc(&mut self, ctx: &SvcCtx, item_uid: UItemId, attr_rid: Option<RAttrId>) {
         if let Some(attr_rid) = attr_rid {
             self.force_attr_postproc_recalc(ctx, AttrSpec::new(item_uid, attr_rid));
         }
@@ -359,9 +355,6 @@ impl Calc {
     }
     pub(in crate::svc) fn ship_sec_status_changed(&mut self, ctx: &SvcCtx, ship_uid: UItemId) {
         self.force_oattr_postproc_recalc(ctx, ship_uid, ctx.ac().pilot_security_status);
-    }
-    pub(in crate::svc) fn skill_level_changed(&mut self, ctx: &SvcCtx, skill_uid: UItemId) {
-        self.force_oattr_postproc_recalc(ctx, skill_uid, ctx.ac().skill_level);
     }
     // Private methods
     fn process_affectee<const OP: RegOp>(&mut self, ctx: &SvcCtx, item_uid: UItemId, item: &UItem) {
@@ -568,8 +561,8 @@ impl Calc {
         rmod_id: RawModId,
         rmod: RawModifier,
     ) -> bool {
-        let processed = match rmod.kind {
-            ModifierKind::Local => match self.std.process_local_mod::<OP>(item, rmod_id, rmod) {
+        let processed = match rmod.body.kind {
+            ModifierKind::Local => match self.std.process_local_mod::<OP>(item.get_fit_uid(), rmod_id, rmod) {
                 Some(cmod) => {
                     self.force_mod_affectee_attr_recalc(reuse_items, ctx, &cmod);
                     // Revisions - we need those only for local modifiers for now
@@ -655,7 +648,7 @@ impl Calc {
                     // Ad-hoc attribute dependencies registered during calculation, e.g. by custom
                     // propulsion module modifier
                     if rmod.adds_deps_with_source() {
-                        self.deps.remove_by_source(rmod.affector_espec);
+                        self.deps.remove_by_source(rmod.get_item_espec());
                     }
                     self.unreg_raw_mod_for_buff(item_uid, rmod_id, &rmod);
                 }
@@ -694,7 +687,7 @@ impl Calc {
         // Buff modifiers re-generated for an already projected effect are not covered by effect
         // projection, so they are projected onto effect projectees here
         reuse_cmods.clear();
-        for projectee_uid in self.buffs.iter_projectees(rmod.affector_espec) {
+        for projectee_uid in self.buffs.iter_projectees(rmod.get_item_espec()) {
             let projectee_item = ctx.u_data.items.get(projectee_uid);
             if let Some(cmod) = self
                 .std
@@ -708,21 +701,26 @@ impl Calc {
         }
     }
     fn reg_raw_mod_for_buff(&mut self, item_uid: UItemId, rmod_id: RawModId, rmod: &RawModifier) {
-        if let Some(buff_type_attr_rid) = rmod.buff_type_attr_rid {
+        if let Some(buff_type_attr_rid) = rmod.body.buff_type_attr_rid {
             self.buffs
                 .reg_dependent_mod(AttrSpec::new(item_uid, buff_type_attr_rid), rmod_id);
         }
     }
     fn unreg_raw_mod_for_buff(&mut self, item_uid: UItemId, rmod_id: RawModId, rmod: &RawModifier) {
-        if let Some(buff_type_attr_rid) = rmod.buff_type_attr_rid {
+        if let Some(buff_type_attr_rid) = rmod.body.buff_type_attr_rid {
             self.buffs
                 .unreg_dependent_mod(AttrSpec::new(item_uid, buff_type_attr_rid), rmod_id);
         }
     }
-    fn force_mod_affectee_attr_recalc(&mut self, reuse_affectees: &mut Vec<UItemId>, ctx: &SvcCtx, cmod: &CtxModifier) {
+    pub(super) fn force_mod_affectee_attr_recalc(
+        &mut self,
+        reuse_affectees: &mut Vec<UItemId>,
+        ctx: &SvcCtx,
+        cmod: &CtxModifier,
+    ) {
         self.std.fill_affectees(reuse_affectees, ctx, cmod);
         for &affectee_uid in reuse_affectees.iter() {
-            self.force_attr_value_recalc(ctx, AttrSpec::new(affectee_uid, cmod.rmod.affectee_attr_rid));
+            self.force_attr_value_recalc(ctx, AttrSpec::new(affectee_uid, cmod.rmod.body.affectee_attr_rid));
         }
     }
 }

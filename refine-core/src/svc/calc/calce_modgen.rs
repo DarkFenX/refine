@@ -3,7 +3,7 @@ use crate::{
     rd::{RAttrId, RBuff, REffect, REffectBuffScope, REffectId},
     svc::{
         SvcCtx,
-        calc::{Calc, RawModAffector, RawModifier},
+        calc::{Calc, RawItemModifier, RawModBinding, RawModifier},
     },
     ud::{UData, UItem, UItemId},
 };
@@ -18,17 +18,17 @@ impl Calc {
         effect: &REffect,
     ) {
         // With an item nothing is item-dependent, so construction gives a modifier or nothing
-        let affector = RawModAffector::new(u_data, item_uid, item);
+        let binding = RawModBinding::new(u_data, item_uid, item);
         // Regular modifiers
         for effect_mod in effect.modifiers.iter() {
-            if let Ok(Some(rmod)) = RawModifier::try_from_effect_mod(affector, effect, effect_mod) {
-                reuse_rmods.push(rmod);
+            if let Ok(Some(rmod)) = RawItemModifier::try_from_effect_mod(binding, effect, effect_mod) {
+                reuse_rmods.push(rmod.into_complete_as_is());
             }
         }
         if let Some(custom_mod) = effect.calc_custom_mod
-            && let Ok(Some(rmod)) = custom_mod.make_rmod(u_data.r_data.get_attr_consts(), affector, effect)
+            && let Ok(Some(rmod)) = custom_mod.make_rmod(u_data.r_data.get_attr_consts(), binding, effect)
         {
-            reuse_rmods.push(rmod);
+            reuse_rmods.push(rmod.into_complete_as_is());
         }
         // Buffs - only fully defined ones are processed here
         if let Some(effect_buff) = &effect.buff {
@@ -36,9 +36,9 @@ impl Calc {
                 let buff = u_data.r_data.get_buff_by_rid(buff_full.buff_rid);
                 for buff_mod in buff.mods.iter() {
                     if let Ok(Some(rmod)) =
-                        RawModifier::try_from_buff_full_mod(affector, effect, buff, buff_full, buff_mod)
+                        RawItemModifier::try_from_buff_full_mod(binding, effect, buff, buff_full, buff_mod)
                     {
-                        reuse_rmods.push(rmod);
+                        reuse_rmods.push(rmod.into_complete_as_is());
                     }
                 }
             }
@@ -67,7 +67,7 @@ impl Calc {
                     };
                     add_buff_mods_with_attr(
                         reuse_rmods,
-                        RawModAffector::new(ctx.u_data, item_uid, item),
+                        RawModBinding::new(ctx.u_data, item_uid, item),
                         effect,
                         buff,
                         buff_attr_merge.scope,
@@ -104,7 +104,7 @@ impl Calc {
                 };
                 add_buff_mods_with_attr(
                     &mut rmods,
-                    RawModAffector::new(ctx.u_data, item_uid, item),
+                    RawModBinding::new(ctx.u_data, item_uid, item),
                     effect,
                     buff,
                     buff_attr_merge.scope,
@@ -119,7 +119,7 @@ impl Calc {
 
 fn add_buff_mods_with_attr(
     rmods: &mut Vec<RawModifier>,
-    affector: RawModAffector,
+    binding: RawModBinding,
     effect: &REffect,
     buff: &RBuff,
     buff_scope: REffectBuffScope,
@@ -127,8 +127,8 @@ fn add_buff_mods_with_attr(
     buff_str_attr_rid: RAttrId,
 ) {
     for buff_mod in buff.mods.iter() {
-        if let Ok(Some(rmod)) = RawModifier::try_from_buff_with_attr(
-            affector,
+        if let Ok(Some(rmod)) = RawItemModifier::try_from_buff_with_attr(
+            binding,
             effect,
             buff,
             buff_scope,
@@ -136,7 +136,7 @@ fn add_buff_mods_with_attr(
             buff_type_attr_rid,
             buff_str_attr_rid,
         ) {
-            rmods.push(rmod);
+            rmods.push(rmod.into_complete_as_is());
         }
     }
 }

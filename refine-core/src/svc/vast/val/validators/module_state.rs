@@ -2,9 +2,10 @@ use itertools::Itertools;
 
 use crate::{
     ItemId, ModuleState,
-    svc::{SvcCtx, vast::VastFitData},
-    ud::UItemId,
-    util::RSet,
+    svc::{
+        SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
     val::{ValFailItemIterator, ValResult},
 };
 
@@ -46,29 +47,31 @@ impl ValFailItemIterator for ValModuleStateFail {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl VastFitData {
     // Fast validations
-    pub(in crate::svc::vast::val) fn validate_module_state_fast(&self, kfs: &RSet<UItemId>) -> bool {
-        match kfs.is_empty() {
+    pub(in crate::svc::vast::val) fn validate_module_state_fast(&self, opts: &ValOptionEnabledInt) -> bool {
+        match opts.kfs_items.is_empty() {
             true => self.mods_state.is_empty(),
-            false => self.mods_state.difference(kfs).next().is_none(),
+            false => self.mods_state.difference(&opts.kfs_items).next().is_none(),
         }
     }
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_module_state_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
     ) -> ValResult<ValModuleStateFail> {
         let modules = self
             .mods_state
             .iter()
-            .filter_map(|(&module_uid, module_info)| match kfs.contains(&module_uid) {
-                true => None,
-                false => Some(ValModuleStateModuleInfo {
-                    module_id: ctx.u_data.items.ext_id_by_int_id(module_uid),
-                    state: module_info.state,
-                    max_state: module_info.max_state,
-                }),
-            })
+            .filter_map(
+                |(&module_uid, module_info)| match opts.kfs_items.contains(&module_uid) {
+                    true => None,
+                    false => Some(ValModuleStateModuleInfo {
+                        module_id: ctx.u_data.items.get_id_by_uid(module_uid),
+                        state: module_info.state,
+                        max_state: module_info.max_state,
+                    }),
+                },
+            )
             .collect_vec();
         match modules.is_empty() {
             true => ValResult::Passed,

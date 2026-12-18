@@ -41,7 +41,7 @@ impl Vast {
                 }
             }
             if !missing_skills.is_empty() {
-                fit_data.srqs_missing.insert(item_uid, missing_skills);
+                fit_data.srqs_missing_items.insert(item_uid, missing_skills);
             }
         }
         match item {
@@ -283,10 +283,6 @@ impl Vast {
                     }
                 }
             }
-            UItem::Skill(skill) => {
-                let skill_rib = skill.get_r_item_base().unwrap();
-                fit_data.item_kind_add(item_uid, skill_rib.detected_kind, DetectedItemKind::Skill);
-            }
             UItem::Stance(stance) => {
                 let stance_rib = stance.get_r_item_base().unwrap();
                 fit_data.item_kind_add(item_uid, stance_rib.detected_kind, DetectedItemKind::Stance);
@@ -319,7 +315,7 @@ impl Vast {
             for &skill_item_aid in a_srqs.keys() {
                 fit_data.srqs_skill_item_map.remove_entry(skill_item_aid, &item_uid);
             }
-            fit_data.srqs_missing.remove(&item_uid);
+            fit_data.srqs_missing_items.remove(&item_uid);
         }
         match item {
             UItem::Booster(booster) => {
@@ -504,10 +500,6 @@ impl Vast {
                 // Unloaded ship still has type, but no group and rig size
                 fit_data.refresh_ship_limit_mismatches(u_data, Some(ship.get_type_aid()), None);
                 fit_data.rig_size_mismatches.clear();
-            }
-            UItem::Skill(skill) => {
-                let skill_rib = skill.get_r_item_base().unwrap();
-                fit_data.item_kind_remove(item_uid, skill_rib.detected_kind, DetectedItemKind::Skill);
             }
             UItem::Stance(stance) => {
                 let item_rib = stance.get_r_item_base().unwrap();

@@ -5,7 +5,7 @@ use crate::{
     rd::RAttrId,
     svc::{
         Calc, SvcCtx,
-        vast::{VastFitData, shared::get_attr_as_count},
+        vast::{VastFitData, shared::get_attr_as_count, val::ValOptionEnabledInt},
     },
     ud::{UFit, UItemId, UItemVec},
     util::{RMap, RSet},
@@ -40,49 +40,56 @@ impl VastFitData {
     // Fast validations
     pub(in crate::svc::vast::val) fn validate_high_slot_count_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
-        validate_fast_ordered(kfs, ctx, calc, fit.ship, ctx.ac().hi_slots, &fit.mods_high)
+        validate_fast_ordered(&opts.kfs_items, ctx, calc, fit.ship, ctx.ac().hi_slots, &fit.mods_high)
     }
     pub(in crate::svc::vast::val) fn validate_mid_slot_count_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
-        validate_fast_ordered(kfs, ctx, calc, fit.ship, ctx.ac().med_slots, &fit.mods_mid)
+        validate_fast_ordered(&opts.kfs_items, ctx, calc, fit.ship, ctx.ac().med_slots, &fit.mods_mid)
     }
     pub(in crate::svc::vast::val) fn validate_low_slot_count_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
-        validate_fast_ordered(kfs, ctx, calc, fit.ship, ctx.ac().low_slots, &fit.mods_low)
+        validate_fast_ordered(&opts.kfs_items, ctx, calc, fit.ship, ctx.ac().low_slots, &fit.mods_low)
     }
     pub(in crate::svc::vast::val) fn validate_turret_slot_count_fast(
         &self,
-        kfs: &RSet<UItemId>,
-        ctx: &SvcCtx,
-        calc: &mut Calc,
-        fit: &UFit,
-    ) -> bool {
-        validate_fast_unordered_set(kfs, ctx, calc, fit.ship, ctx.ac().turret_slots_left, &self.mods_turret)
-    }
-    pub(in crate::svc::vast::val) fn validate_launcher_slot_count_fast(
-        &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
         validate_fast_unordered_set(
-            kfs,
+            &opts.kfs_items,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().turret_slots_left,
+            &self.mods_turret,
+        )
+    }
+    pub(in crate::svc::vast::val) fn validate_launcher_slot_count_fast(
+        &self,
+        opts: &ValOptionEnabledInt,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> bool {
+        validate_fast_unordered_set(
+            &opts.kfs_items,
             ctx,
             calc,
             fit.ship,
@@ -92,40 +99,61 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_rig_slot_count_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
-        validate_fast_ordered(kfs, ctx, calc, fit.ship, ctx.ac().upgrade_slots_left, &fit.rigs)
+        validate_fast_ordered(
+            &opts.kfs_items,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().upgrade_slots_left,
+            &fit.rigs,
+        )
     }
     pub(in crate::svc::vast::val) fn validate_service_slot_count_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
-        validate_fast_ordered(kfs, ctx, calc, fit.ship, ctx.ac().service_slots, &fit.services)
+        validate_fast_ordered(
+            &opts.kfs_items,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().service_slots,
+            &fit.services,
+        )
     }
     pub(in crate::svc::vast::val) fn validate_subsystem_slot_count_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
-        validate_fast_unordered_set(kfs, ctx, calc, fit.ship, ctx.ac().max_subsystems, &fit.subsystems)
+        validate_fast_unordered_set(
+            &opts.kfs_items,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().max_subsystems,
+            &fit.subsystems,
+        )
     }
     pub(in crate::svc::vast::val) fn validate_launched_drone_count_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
         validate_fast_unordered_map(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit.character,
@@ -135,22 +163,29 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_launched_fighter_count_fast(
         &self,
-        kfs: &RSet<UItemId>,
-        ctx: &SvcCtx,
-        calc: &mut Calc,
-        fit: &UFit,
-    ) -> bool {
-        validate_fast_unordered_set(kfs, ctx, calc, fit.ship, ctx.ac().ftr_tubes, &self.fighters_online)
-    }
-    pub(in crate::svc::vast::val) fn validate_launched_heavy_fighter_count_fast(
-        &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
         validate_fast_unordered_set(
-            kfs,
+            &opts.kfs_items,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().ftr_tubes,
+            &self.fighters_online,
+        )
+    }
+    pub(in crate::svc::vast::val) fn validate_launched_heavy_fighter_count_fast(
+        &self,
+        opts: &ValOptionEnabledInt,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> bool {
+        validate_fast_unordered_set(
+            &opts.kfs_items,
             ctx,
             calc,
             fit.ship,
@@ -160,13 +195,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_launched_light_fighter_count_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
         validate_fast_unordered_set(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit.ship,
@@ -176,13 +211,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_launched_support_fighter_count_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
         validate_fast_unordered_set(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit.ship,
@@ -192,13 +227,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_launched_st_heavy_fighter_count_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
         validate_fast_unordered_set(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit.ship,
@@ -208,13 +243,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_launched_st_light_fighter_count_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
         validate_fast_unordered_set(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit.ship,
@@ -224,13 +259,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_launched_st_support_fighter_count_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
         validate_fast_unordered_set(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit.ship,
@@ -241,49 +276,56 @@ impl VastFitData {
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_high_slot_count_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValSlotCountFail> {
-        validate_verbose_ordered(kfs, ctx, calc, fit.ship, ctx.ac().hi_slots, &fit.mods_high)
+        validate_verbose_ordered(&opts.kfs_items, ctx, calc, fit.ship, ctx.ac().hi_slots, &fit.mods_high)
     }
     pub(in crate::svc::vast::val) fn validate_mid_slot_count_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValSlotCountFail> {
-        validate_verbose_ordered(kfs, ctx, calc, fit.ship, ctx.ac().med_slots, &fit.mods_mid)
+        validate_verbose_ordered(&opts.kfs_items, ctx, calc, fit.ship, ctx.ac().med_slots, &fit.mods_mid)
     }
     pub(in crate::svc::vast::val) fn validate_low_slot_count_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValSlotCountFail> {
-        validate_verbose_ordered(kfs, ctx, calc, fit.ship, ctx.ac().low_slots, &fit.mods_low)
+        validate_verbose_ordered(&opts.kfs_items, ctx, calc, fit.ship, ctx.ac().low_slots, &fit.mods_low)
     }
     pub(in crate::svc::vast::val) fn validate_turret_slot_count_verbose(
         &self,
-        kfs: &RSet<UItemId>,
-        ctx: &SvcCtx,
-        calc: &mut Calc,
-        fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
-        validate_verbose_unordered_set(kfs, ctx, calc, fit.ship, ctx.ac().turret_slots_left, &self.mods_turret)
-    }
-    pub(in crate::svc::vast::val) fn validate_launcher_slot_count_verbose(
-        &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValSlotCountFail> {
         validate_verbose_unordered_set(
-            kfs,
+            &opts.kfs_items,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().turret_slots_left,
+            &self.mods_turret,
+        )
+    }
+    pub(in crate::svc::vast::val) fn validate_launcher_slot_count_verbose(
+        &self,
+        opts: &ValOptionEnabledInt,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> ValResult<ValSlotCountFail> {
+        validate_verbose_unordered_set(
+            &opts.kfs_items,
             ctx,
             calc,
             fit.ship,
@@ -293,40 +335,61 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_rig_slot_count_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValSlotCountFail> {
-        validate_verbose_ordered(kfs, ctx, calc, fit.ship, ctx.ac().upgrade_slots_left, &fit.rigs)
+        validate_verbose_ordered(
+            &opts.kfs_items,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().upgrade_slots_left,
+            &fit.rigs,
+        )
     }
     pub(in crate::svc::vast::val) fn validate_service_slot_count_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValSlotCountFail> {
-        validate_verbose_ordered(kfs, ctx, calc, fit.ship, ctx.ac().service_slots, &fit.services)
+        validate_verbose_ordered(
+            &opts.kfs_items,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().service_slots,
+            &fit.services,
+        )
     }
     pub(in crate::svc::vast::val) fn validate_subsystem_slot_count_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValSlotCountFail> {
-        validate_verbose_unordered_set(kfs, ctx, calc, fit.ship, ctx.ac().max_subsystems, &fit.subsystems)
+        validate_verbose_unordered_set(
+            &opts.kfs_items,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().max_subsystems,
+            &fit.subsystems,
+        )
     }
     pub(in crate::svc::vast::val) fn validate_launched_drone_count_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValSlotCountFail> {
         validate_verbose_unordered_map(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit.character,
@@ -336,22 +399,29 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_launched_fighter_count_verbose(
         &self,
-        kfs: &RSet<UItemId>,
-        ctx: &SvcCtx,
-        calc: &mut Calc,
-        fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
-        validate_verbose_unordered_set(kfs, ctx, calc, fit.ship, ctx.ac().ftr_tubes, &self.fighters_online)
-    }
-    pub(in crate::svc::vast::val) fn validate_launched_heavy_fighter_count_verbose(
-        &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValSlotCountFail> {
         validate_verbose_unordered_set(
-            kfs,
+            &opts.kfs_items,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().ftr_tubes,
+            &self.fighters_online,
+        )
+    }
+    pub(in crate::svc::vast::val) fn validate_launched_heavy_fighter_count_verbose(
+        &self,
+        opts: &ValOptionEnabledInt,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> ValResult<ValSlotCountFail> {
+        validate_verbose_unordered_set(
+            &opts.kfs_items,
             ctx,
             calc,
             fit.ship,
@@ -361,13 +431,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_launched_light_fighter_count_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValSlotCountFail> {
         validate_verbose_unordered_set(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit.ship,
@@ -377,13 +447,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_launched_support_fighter_count_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValSlotCountFail> {
         validate_verbose_unordered_set(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit.ship,
@@ -393,13 +463,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_launched_st_heavy_fighter_count_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValSlotCountFail> {
         validate_verbose_unordered_set(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit.ship,
@@ -409,13 +479,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_launched_st_light_fighter_count_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValSlotCountFail> {
         validate_verbose_unordered_set(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit.ship,
@@ -425,13 +495,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_launched_st_support_fighter_count_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValSlotCountFail> {
         validate_verbose_unordered_set(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit.ship,
@@ -508,7 +578,7 @@ fn validate_verbose_unordered_set(
     }
     let users = users
         .difference(kfs)
-        .map(|&item_uid| ctx.u_data.items.ext_id_by_int_id(item_uid))
+        .map(|&item_uid| ctx.u_data.items.get_id_by_uid(item_uid))
         .collect_vec();
     match users.is_empty() {
         true => ValResult::Passed,
@@ -530,7 +600,7 @@ fn validate_verbose_unordered_map<T>(
     }
     let users = users
         .difference(kfs)
-        .map(|(&item_uid, _)| ctx.u_data.items.ext_id_by_int_id(item_uid))
+        .map(|(&item_uid, _)| ctx.u_data.items.get_id_by_uid(item_uid))
         .collect_vec();
     match users.is_empty() {
         true => ValResult::Passed,
@@ -555,7 +625,7 @@ fn validate_verbose_ordered(
         .iter_uids_from_pos(effective_max.into_rack_pos())
         .filter_map(|item_uid| match kfs.contains(&item_uid) {
             true => None,
-            false => Some(ctx.u_data.items.ext_id_by_int_id(item_uid)),
+            false => Some(ctx.u_data.items.get_id_by_uid(item_uid)),
         })
         .collect_vec();
     match users.is_empty() {

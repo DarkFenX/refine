@@ -1,9 +1,11 @@
 use crate::{
     ItemGrpId, ItemId,
     rd::RItemBase,
-    svc::{SvcCtx, vast::VastFitData},
+    svc::{
+        SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
     ud::UItemId,
-    util::RSet,
     val::{ValFailItemIterator, ValResult},
 };
 
@@ -47,23 +49,23 @@ impl ValFailItemIterator for ValChargeGroupFail {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl VastFitData {
     // Fast validations
-    pub(in crate::svc::vast::val) fn validate_charge_group_fast(&self, kfs: &RSet<UItemId>) -> bool {
-        match kfs.is_empty() {
+    pub(in crate::svc::vast::val) fn validate_charge_group_fast(&self, opts: &ValOptionEnabledInt) -> bool {
+        match opts.kfs_items.is_empty() {
             true => self.charge_group.is_empty(),
-            false => self.charge_group.difference(kfs).next().is_none(),
+            false => self.charge_group.difference(&opts.kfs_items).next().is_none(),
         }
     }
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_charge_group_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
     ) -> ValResult<ValChargeGroupFail> {
         let mut charges = Vec::new();
-        for (&charge_uid, &cont_uid) in self.charge_group.difference(kfs) {
+        for (&charge_uid, &cont_uid) in self.charge_group.difference(&opts.kfs_items) {
             charges.push(ValChargeGroupChargeInfo {
-                charge_item_id: ctx.u_data.items.ext_id_by_int_id(charge_uid),
-                parent_item_id: ctx.u_data.items.ext_id_by_int_id(cont_uid),
+                charge_item_id: ctx.u_data.items.get_id_by_uid(charge_uid),
+                parent_item_id: ctx.u_data.items.get_id_by_uid(cont_uid),
                 charge_group_id: ItemGrpId::from_aid(
                     ctx.u_data.items.get(charge_uid).get_r_item_base().unwrap().grp_id,
                 ),

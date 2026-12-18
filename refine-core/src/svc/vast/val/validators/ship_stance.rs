@@ -1,9 +1,11 @@
 use crate::{
     ItemId,
     ad::AItemId,
-    svc::{SvcCtx, vast::VastFitData},
-    ud::{UFit, UItemId, UShip},
-    util::RSet,
+    svc::{
+        SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
+    ud::{UFit, UShip},
     val::{ValFailItemIterator, ValResult},
 };
 
@@ -31,19 +33,19 @@ impl VastFitData {
     // Fast validations
     pub(in crate::svc::vast::val) fn validate_ship_stance_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         fit: &UFit,
         ship: Option<&UShip>,
     ) -> bool {
         let Some(stance_uid) = fit.stance else {
             return true;
         };
-        stanceable_matcher(ship) || kfs.contains(&stance_uid)
+        stanceable_matcher(ship) || opts.kfs_items.contains(&stance_uid)
     }
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_ship_stance_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         fit: &UFit,
         ship: Option<&UShip>,
@@ -54,11 +56,11 @@ impl VastFitData {
         if stanceable_matcher(ship) {
             return ValResult::Passed;
         }
-        if kfs.contains(&stance_uid) {
+        if opts.kfs_items.contains(&stance_uid) {
             return ValResult::Passed;
         }
         ValResult::Failed(ValShipStanceFail {
-            stance_item_id: ctx.u_data.items.ext_id_by_int_id(stance_uid),
+            stance_item_id: ctx.u_data.items.get_id_by_uid(stance_uid),
         })
     }
 }

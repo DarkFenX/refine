@@ -2,9 +2,10 @@ use itertools::Itertools;
 
 use crate::{
     CountNz, ItemId,
-    svc::{SvcCtx, vast::VastFitData},
-    ud::UItemId,
-    util::RSet,
+    svc::{
+        SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
     val::{ValFailItemIterator, ValResult},
 };
 
@@ -46,29 +47,31 @@ impl ValFailItemIterator for ValFighterSquadSizeFail {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl VastFitData {
     // Fast validations
-    pub(in crate::svc::vast::val) fn validate_fighter_squad_size_fast(&self, kfs: &RSet<UItemId>) -> bool {
-        match kfs.is_empty() {
+    pub(in crate::svc::vast::val) fn validate_fighter_squad_size_fast(&self, opts: &ValOptionEnabledInt) -> bool {
+        match opts.kfs_items.is_empty() {
             true => self.fighter_squad_size.is_empty(),
-            false => self.fighter_squad_size.difference(kfs).next().is_none(),
+            false => self.fighter_squad_size.difference(&opts.kfs_items).next().is_none(),
         }
     }
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_fighter_squad_size_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
     ) -> ValResult<ValFighterSquadSizeFail> {
         let fighters = self
             .fighter_squad_size
             .iter()
-            .filter_map(|(&fighter_uid, fighter_info)| match kfs.contains(&fighter_uid) {
-                true => None,
-                false => Some(ValFighterSquadSizeFighterInfo {
-                    fighter_id: ctx.u_data.items.ext_id_by_int_id(fighter_uid),
-                    size: fighter_info.size,
-                    max_size: fighter_info.max_size,
-                }),
-            })
+            .filter_map(
+                |(&fighter_uid, fighter_info)| match opts.kfs_items.contains(&fighter_uid) {
+                    true => None,
+                    false => Some(ValFighterSquadSizeFighterInfo {
+                        fighter_id: ctx.u_data.items.get_id_by_uid(fighter_uid),
+                        size: fighter_info.size,
+                        max_size: fighter_info.max_size,
+                    }),
+                },
+            )
             .collect_vec();
         match fighters.is_empty() {
             true => ValResult::Passed,

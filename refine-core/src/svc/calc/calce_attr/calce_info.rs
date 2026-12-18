@@ -11,7 +11,7 @@ use crate::{
         calc::{AttrValInfo, Calc, CalcModInfoAffector, CalcModification, CalcModificationKey, ModAccumInfo},
         err::UItemLoadedError,
     },
-    ud::{UItem, UItemId},
+    ud::{UItem, UItemId, UUnifiedItemKey},
     util::{RMapVec, ROrdMap, RSet},
 };
 
@@ -91,15 +91,14 @@ impl Calc {
             let Some(val) = cmod.rmod.get_mod_val(self, ctx) else {
                 continue;
             };
-            let affector_item = ctx.u_data.items.get(cmod.rmod.affector_espec.item_uid);
-            let affector_item_cat_id = affector_item.get_r_item_base().unwrap().cat_id;
+            let affector_item_cat_id = cmod.rmod.get_affector_cat_id(ctx);
             let mod_key = CalcModificationKey::from_cmod(cmod);
             let modification = CalcModification {
-                op: cmod.rmod.op,
+                op: cmod.rmod.body.op,
                 val,
                 res_mult: self.calc_resist_mult(ctx, cmod),
                 proj_mult: self.calc_proj_mult(ctx, cmod),
-                aggr_mode: cmod.rmod.aggr_mode,
+                aggr_mode: cmod.rmod.body.aggr_mode,
                 affector_item_cat_id,
             };
             let affection = Affection {
@@ -149,7 +148,7 @@ impl Calc {
                 applied_str: limiter_val.dogma,
                 affectors: vec![Affector::from_calc(
                     CalcModInfoAffector {
-                        item_uid,
+                        item_ukey: UUnifiedItemKey::Item(item_uid),
                         attr_rid: Some(limiter_attr_rid),
                     },
                     ctx.u_data,
@@ -171,7 +170,7 @@ impl Calc {
                 applied_str: limiter_val.dogma,
                 affectors: vec![Affector::from_calc(
                     CalcModInfoAffector {
-                        item_uid,
+                        item_ukey: UUnifiedItemKey::Item(item_uid),
                         attr_rid: Some(limiter_attr_rid),
                     },
                     ctx.u_data,
@@ -220,7 +219,7 @@ impl Calc {
                     applied_str: security_full_val.dogma,
                     affectors: vec![Affector::from_calc(
                         CalcModInfoAffector {
-                            item_uid,
+                            item_ukey: UUnifiedItemKey::Item(item_uid),
                             attr_rid: Some(security_attr_rid),
                         },
                         ctx.u_data,

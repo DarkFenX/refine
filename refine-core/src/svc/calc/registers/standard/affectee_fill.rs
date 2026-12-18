@@ -22,14 +22,14 @@ impl StandardRegister {
         reuse_affectees.clear();
         match (cmod.ctx.get_fit_uid(), cmod.ctx.get_item_uid()) {
             (None, None) => self.fill_no_context(reuse_affectees, ctx, &cmod.rmod),
-            (None, Some(item_uid)) => match cmod.rmod.kind {
+            (None, Some(item_uid)) => match cmod.rmod.body.kind {
                 ModifierKind::Buff | ModifierKind::FleetBuff | ModifierKind::Targeted => {
                     self.fill_direct_only(reuse_affectees, &cmod.rmod, item_uid)
                 }
                 _ => (),
             },
             (Some(fit_uid), None) => self.fill_for_fit(reuse_affectees, ctx, &cmod.rmod, fit_uid),
-            (Some(fit_uid), Some(item_uid)) => match cmod.rmod.kind {
+            (Some(fit_uid), Some(item_uid)) => match cmod.rmod.body.kind {
                 ModifierKind::Targeted => {
                     self.fill_for_fit_item_target(reuse_affectees, ctx, &cmod.rmod, fit_uid, item_uid)
                 }
@@ -43,13 +43,13 @@ impl StandardRegister {
     // Private methods
     fn fill_no_context(&self, affectees: &mut Vec<UItemId>, ctx: &SvcCtx, rmod: &RawModifier) {
         // No-context modifiers are used only for self/other modifications
-        if let AffecteeFilter::Direct(loc) = rmod.affectee_filter {
+        if let AffecteeFilter::Direct(loc) = rmod.body.affectee_filter {
             match loc {
                 Location::Item => {
-                    affectees.push(rmod.affector_espec.item_uid);
+                    affectees.push(rmod.get_item_espec().item_uid);
                 }
                 Location::Other => {
-                    let item = ctx.u_data.items.get(rmod.affector_espec.item_uid);
+                    let item = ctx.u_data.items.get(rmod.get_item_espec().item_uid);
                     if let Some(other_item_uid) = item.get_other_uid() {
                         affectees.push(other_item_uid);
                     }
@@ -59,7 +59,7 @@ impl StandardRegister {
         }
     }
     fn fill_for_fit(&self, affectees: &mut Vec<UItemId>, ctx: &SvcCtx, rmod: &RawModifier, fit_uid: UFitId) {
-        match rmod.affectee_filter {
+        match rmod.body.affectee_filter {
             AffecteeFilter::Direct(loc)
                 if let Ok(loc_kind) = loc.try_into()
                     && check_location_root(ctx.u_data, loc_kind, fit_uid) =>
@@ -103,7 +103,7 @@ impl StandardRegister {
         fit_uid: UFitId,
         projectee_uid: UItemId,
     ) {
-        match rmod.affectee_filter {
+        match rmod.body.affectee_filter {
             AffecteeFilter::Loc(..) => {
                 let projectee_item = ctx.u_data.items.get(projectee_uid);
                 if let UItem::Ship(projectee_ship) = projectee_item
@@ -139,7 +139,7 @@ impl StandardRegister {
         }
     }
     fn fill_for_fit_item_buff(&self, affectees: &mut Vec<UItemId>, ctx: &SvcCtx, rmod: &RawModifier, fit_uid: UFitId) {
-        match rmod.affectee_filter {
+        match rmod.body.affectee_filter {
             AffecteeFilter::Loc(..) => {
                 let fit = ctx.u_data.fits.get(fit_uid);
                 if let Ok(loc_kind) = fit.ship_kind.try_into() {
@@ -165,7 +165,7 @@ impl StandardRegister {
         }
     }
     fn fill_direct_only(&self, affectees: &mut Vec<UItemId>, rmod: &RawModifier, projectee_uid: UItemId) {
-        if let AffecteeFilter::Direct(..) = rmod.affectee_filter {
+        if let AffecteeFilter::Direct(..) = rmod.body.affectee_filter {
             affectees.push(projectee_uid);
         }
     }

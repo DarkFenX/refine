@@ -1,4 +1,9 @@
-use crate::{ItemCommon, api::ItemSealed, sol::SolCore, ud::UItemId};
+use crate::{
+    ItemCommon,
+    api::ItemSealed,
+    sol::SolCore,
+    ud::{UItemId, UUnifiedItemKey},
+};
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
@@ -29,8 +34,8 @@ impl<'sol> ProjEffect<'sol> {
     }
 }
 impl<'sol> ItemSealed for ProjEffect<'sol> {
-    fn get_uid(&self) -> UItemId {
-        self.uid
+    fn get_ukey(&self) -> UUnifiedItemKey {
+        UUnifiedItemKey::Item(self.uid)
     }
     fn get_sol(&self) -> &SolCore {
         self.sol

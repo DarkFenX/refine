@@ -11,7 +11,7 @@ use crate::{
         cycle::CycleSeq,
         vast::{aggr::AggrIterData, stats::cap::sim::shared::Direction},
     },
-    ud::UItemId,
+    ud::{UItemId, UUnifiedItemKey},
     util::RMapVec,
 };
 
@@ -66,7 +66,11 @@ impl StatCapSimStaggerInt {
             exception_item_uids: pub_opts
                 .exception_item_ids
                 .iter()
-                .filter_map(|fit_id| sol.u_data.items.int_id_by_ext_id(fit_id))
+                .filter_map(|item_id| match sol.u_data.items.get_ukey_by_id(item_id) {
+                    Some(UUnifiedItemKey::Item(item_uid)) => Some(item_uid),
+                    // Skills are not items, and do not use capacitor
+                    Some(UUnifiedItemKey::Skill(..)) | None => None,
+                })
                 .unique()
                 .collect(),
         }

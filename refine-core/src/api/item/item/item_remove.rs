@@ -72,7 +72,6 @@ impl SolCore {
             UItem::Rig(..) => self.internal_remove_rig(item_uid, pos_mode),
             UItem::Service(..) => self.internal_remove_service(item_uid, pos_mode),
             UItem::Ship(..) => self.internal_remove_ship(item_uid),
-            UItem::Skill(..) => self.internal_remove_skill(item_uid),
             UItem::Stance(..) => self.internal_remove_stance(item_uid),
             UItem::Subsystem(..) => self.internal_remove_subsystem(item_uid),
             UItem::SwEffect(..) => self.internal_remove_sw_effect(item_uid),
@@ -86,7 +85,15 @@ impl SolCore {
     where
         S: FnOnce(UItemId) -> UndoStep,
     {
-        self.undo.discard(&mut self.u_data.items, item_uid, step);
+        match self.undo.is_recording() {
+            true => {
+                self.u_data.items.detach(item_uid);
+                self.undo.record(step(item_uid));
+            }
+            false => {
+                self.u_data.items.remove(item_uid);
+            }
+        }
     }
     /// Sub-item undo data is carried with parent undo data, so sub-items are supposed to be removed
     /// without separate record, via this method.

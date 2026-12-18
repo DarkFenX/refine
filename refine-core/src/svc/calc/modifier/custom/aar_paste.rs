@@ -8,26 +8,34 @@ use crate::{
     svc::{
         EffectSpec, SvcCtx,
         calc::{
-            AffecteeFilter, AggrMode, Calc, CalcCustomModifier, CalcModInfoAffector, CalcOp, Location, ModifierKind,
-            RawModAffector, RawModifier, modifier::ModStrength,
+            AffecteeFilter, AggrMode, Calc, CalcCustomModifier, CalcModInfoAffector, CalcOp, ItemModAffector, Location,
+            ModStrength, ModifierKind, RawItemModifier, RawModBinding, RawModBody,
         },
     },
-    ud::{UItem, UItemId},
+    ud::{UItem, UItemId, UUnifiedItemKey},
 };
 
-pub(super) fn make_rmod(attr_consts: &RAttrConsts, affector: RawModAffector, effect: &REffect) -> Option<RawModifier> {
-    Some(RawModifier {
-        kind: ModifierKind::Local,
-        affector_espec: affector.get_espec(effect),
-        strength: ModStrength::Custom(CalcCustomModStrength {
-            kind: CalcCustomModifier::AarPaste,
-            affector_attr_rid: Some(attr_consts.charged_armor_dmg_mult?),
-        }),
-        op: CalcOp::ExtraMul,
-        aggr_mode: AggrMode::Stack,
-        affectee_filter: AffecteeFilter::Direct(Location::Item),
-        affectee_attr_rid: attr_consts.armor_dmg_amount?,
-        ..
+pub(super) fn make_rmod(
+    attr_consts: &RAttrConsts,
+    binding: RawModBinding,
+    effect: &REffect,
+) -> Option<RawItemModifier> {
+    Some(RawItemModifier {
+        affector: ItemModAffector {
+            espec: binding.get_espec(effect),
+            strength: ModStrength::Custom(CalcCustomModStrength {
+                kind: CalcCustomModifier::AarPaste,
+                affector_attr_rid: Some(attr_consts.charged_armor_dmg_mult?),
+            }),
+        },
+        body: RawModBody {
+            kind: ModifierKind::Local,
+            op: CalcOp::ExtraMul,
+            aggr_mode: AggrMode::Stack,
+            affectee_filter: AffecteeFilter::Direct(Location::Item),
+            affectee_attr_rid: attr_consts.armor_dmg_amount?,
+            ..
+        },
     })
 }
 
@@ -46,7 +54,7 @@ pub(super) fn get_affector_info(ctx: &SvcCtx, item_uid: UItemId) -> SmallVec<[Ca
     let mut info = SmallVec::new();
     if let Some(mult_attr_rid) = ctx.ac().charged_armor_dmg_mult {
         info.push(CalcModInfoAffector {
-            item_uid,
+            item_ukey: UUnifiedItemKey::Item(item_uid),
             attr_rid: Some(mult_attr_rid),
         });
     }

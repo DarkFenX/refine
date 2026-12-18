@@ -7,27 +7,35 @@ use crate::{
     svc::{
         EffectSpec, SvcCtx,
         calc::{
-            AffecteeFilter, AggrMode, Calc, CalcCustomModifier, CalcModInfoAffector, CalcOp, Location, ModifierKind,
-            RawModAffector, RawModifier, modifier::ModStrength,
+            AffecteeFilter, AggrMode, Calc, CalcCustomModifier, CalcModInfoAffector, CalcOp, ItemModAffector, Location,
+            ModStrength, ModifierKind, RawItemModifier, RawModBinding, RawModBody,
         },
     },
-    ud::{UItem, UItemId},
+    ud::{UItem, UItemId, UUnifiedItemKey},
 };
 
-pub(super) fn make_rmod(attr_consts: &RAttrConsts, affector: RawModAffector, effect: &REffect) -> Option<RawModifier> {
+pub(super) fn make_rmod(
+    attr_consts: &RAttrConsts,
+    binding: RawModBinding,
+    effect: &REffect,
+) -> Option<RawItemModifier> {
     attr_consts.radius?;
-    Some(RawModifier {
-        kind: ModifierKind::Local,
-        affector_espec: affector.get_espec(effect),
-        strength: ModStrength::Custom(CalcCustomModStrength {
-            kind: CalcCustomModifier::MissileFlightTime,
-            affector_attr_rid: Some(attr_consts.max_velocity?),
-        }),
-        op: CalcOp::ExtraAdd,
-        aggr_mode: AggrMode::Stack,
-        affectee_filter: AffecteeFilter::Direct(Location::Item),
-        affectee_attr_rid: attr_consts.explosion_delay?,
-        ..
+    Some(RawItemModifier {
+        affector: ItemModAffector {
+            espec: binding.get_espec(effect),
+            strength: ModStrength::Custom(CalcCustomModStrength {
+                kind: CalcCustomModifier::MissileFlightTime,
+                affector_attr_rid: Some(attr_consts.max_velocity?),
+            }),
+        },
+        body: RawModBody {
+            kind: ModifierKind::Local,
+            op: CalcOp::ExtraAdd,
+            aggr_mode: AggrMode::Stack,
+            affectee_filter: AffecteeFilter::Direct(Location::Item),
+            affectee_attr_rid: attr_consts.explosion_delay?,
+            ..
+        },
     })
 }
 
@@ -55,13 +63,13 @@ pub(super) fn get_affector_info(ctx: &SvcCtx, item_uid: UItemId) -> SmallVec<[Ca
     {
         info.extend([
             CalcModInfoAffector {
-                item_uid,
+                item_ukey: UUnifiedItemKey::Item(item_uid),
                 attr_rid: Some(max_velocity_rid),
             },
             // There is no dependency on modified ship radius, but we add it for informational
             // purposes nevertheless
             CalcModInfoAffector {
-                item_uid: ship_uid,
+                item_ukey: UUnifiedItemKey::Item(ship_uid),
                 attr_rid: Some(radius_rid),
             },
         ]);

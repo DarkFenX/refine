@@ -2,9 +2,11 @@ use itertools::Itertools;
 
 use crate::{
     ItemId, ItemTypeId, SkillLevel,
-    svc::{SvcCtx, vast::VastFitData},
-    ud::UItemId,
-    util::RSet,
+    svc::{
+        SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
+    ud::UFitId,
     val::{ValFailItemIterator, ValResult},
 };
 
@@ -58,25 +60,36 @@ impl ValFailItemIterator for ValSrqFail {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl VastFitData {
     // Fast validations
-    pub(in crate::svc::vast::val) fn validate_skill_reqs_fast(&self, kfs: &RSet<UItemId>) -> bool {
-        match kfs.is_empty() {
-            true => self.srqs_missing.is_empty(),
-            false => self.srqs_missing.difference(kfs).next().is_none(),
-        }
+    pub(in crate::svc::vast::val) fn validate_skill_reqs_fast(
+        &self,
+        opts: &ValOptionEnabledInt,
+        fit_uid: UFitId,
+    ) -> bool {
+        (self.srqs_missing_items.is_empty()
+            || self
+                .srqs_missing_items
+                .keys()
+                .all(|item_uid| opts.kfs_items.contains(item_uid)))
+            && (self.srqs_missing_skills.is_empty()
+                || self
+                    .srqs_missing_skills
+                    .iter()
+                    .all(|&type_aid| opts.is_skill_kf(fit_uid, type_aid)))
     }
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_skill_reqs_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
+        fit_uid: UFitId,
     ) -> ValResult<ValSrqFail> {
-        let items = self
-            .srqs_missing
+        let mut items = self
+            .srqs_missing_items
             .iter()
-            .filter_map(|(&item_uid, missing_skills)| match kfs.contains(&item_uid) {
+            .filter_map(|(&item_uid, missing_skills)| match opts.kfs_items.contains(&item_uid) {
                 true => None,
                 false => Some(ValSrqItemInfo {
-                    item_id: ctx.u_data.items.ext_id_by_int_id(item_uid),
+                    item_id: ctx.u_data.items.get_id_by_uid(item_uid),
                     missing_skills: missing_skills
                         .iter()
                         .map(|(&skill_item_aid, skill_info)| ValSrqSkillInfo {
@@ -88,6 +101,37 @@ impl VastFitData {
                 }),
             })
             .collect_vec();
+        // For skills, only the fact of failure is tracked, and details are composed here
+        items.reserve(self.srqs_missing_skills.len());
+        let fit_skills = &ctx.u_data.fits.get(fit_uid).skills;
+        for &type_aid in self.srqs_missing_skills.iter() {
+            if opts.is_skill_kf(fit_uid, type_aid) {
+                continue;
+            }
+            let Some(item) = ctx.u_data.r_data.get_item_by_aid(&type_aid) else {
+                continue;
+            };
+            let missing_skills = item
+                .base
+                .srqs
+                .iter()
+                .filter_map(|(&srq_aid, &required_lvl)| {
+                    let current_lvl = fit_skills.get(&srq_aid).map(|v| v.level);
+                    match is_skill_level_missing(current_lvl, required_lvl) {
+                        true => Some(ValSrqSkillInfo {
+                            skill_type_id: ItemTypeId::from_aid(srq_aid),
+                            current_lvl,
+                            required_lvl,
+                        }),
+                        false => None,
+                    }
+                })
+                .collect_vec();
+            items.push(ValSrqItemInfo {
+                item_id: fit_skills.get(&type_aid).unwrap().item_id,
+                missing_skills,
+            });
+        }
         match items.is_empty() {
             true => ValResult::Passed,
             false => ValResult::Failed(ValSrqFail { items }),

@@ -1,75 +1,9 @@
-use std::collections::hash_map::Entry;
-
 use crate::{
-    svc::{
-        Vast,
-        vast::val::{ValFighterSquadSizeFighterStored, ValSrqSkillStored},
-    },
-    ud::{UData, UFighter, UItemId, USkill},
-    util::RMap,
+    svc::{Vast, vast::val::ValFighterSquadSizeFighterStored},
+    ud::{UFighter, UItemId},
 };
 
 impl Vast {
-    pub(in crate::svc) fn skill_level_changed(&mut self, u_data: &UData, skill: &USkill) {
-        let fit_data = self.get_fit_data_mut(skill.get_fit_uid());
-        for &other_item_uid in fit_data.srqs_skill_item_map.get(&skill.get_type_aid()) {
-            match fit_data.srqs_missing.entry(other_item_uid) {
-                Entry::Occupied(mut missing_skills_entry) => {
-                    match missing_skills_entry.get_mut().entry(skill.get_type_aid()) {
-                        // Entry for the item and entry for the skill - update / remove data as
-                        // needed
-                        Entry::Occupied(mut missing_skill_entry) => {
-                            match skill.get_level() >= missing_skill_entry.get().required_lvl {
-                                true => {
-                                    missing_skill_entry.remove();
-                                    if missing_skills_entry.get().is_empty() {
-                                        missing_skills_entry.remove();
-                                    }
-                                }
-                                false => missing_skill_entry.get_mut().current_lvl = Some(skill.get_level()),
-                            }
-                        }
-                        // Entry for the item and no entry for the skill - create skill entry if new
-                        // level fails requirement
-                        Entry::Vacant(missing_skill_entry) => {
-                            let other_item = u_data.items.get(other_item_uid);
-                            let required_lvl = *other_item
-                                .get_effective_skill_reqs()
-                                .unwrap()
-                                .get(&skill.get_type_aid())
-                                .unwrap();
-                            if skill.get_level() < required_lvl {
-                                missing_skill_entry.insert(ValSrqSkillStored {
-                                    current_lvl: Some(skill.get_level()),
-                                    required_lvl,
-                                });
-                            }
-                        }
-                    }
-                }
-                // No entry for item - create one if skill level change fails requirement
-                Entry::Vacant(missing_skills_entry) => {
-                    let other_item = u_data.items.get(other_item_uid);
-                    let required_lvl = *other_item
-                        .get_effective_skill_reqs()
-                        .unwrap()
-                        .get(&skill.get_type_aid())
-                        .unwrap();
-                    if skill.get_level() < required_lvl {
-                        let mut missing_skills = RMap::new();
-                        missing_skills.insert(
-                            skill.get_type_aid(),
-                            ValSrqSkillStored {
-                                current_lvl: Some(skill.get_level()),
-                                required_lvl,
-                            },
-                        );
-                        missing_skills_entry.insert(missing_skills);
-                    }
-                }
-            }
-        }
-    }
     pub(in crate::svc) fn fighter_count_changed(&mut self, fighter_uid: UItemId, fighter: &UFighter) {
         let fit_data = self.get_fit_data_mut(fighter.get_fit_uid());
         let fighter_rib = fighter.get_r_item_base().unwrap();

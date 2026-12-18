@@ -22,6 +22,6 @@ pub enum FitGetError {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl SolCore {
     pub(in crate::api) fn internal_get_sol_fit_uid(&self, fit_id: &FitId) -> Result<UFitId, FitGetError> {
-        Ok(self.u_data.fits.int_id_by_ext_id_err(fit_id)?)
+        Ok(self.u_data.fits.get_int_id_by_ext_id_err(fit_id)?)
     }
 }

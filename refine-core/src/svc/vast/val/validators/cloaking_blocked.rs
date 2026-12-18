@@ -1,6 +1,10 @@
 use crate::{
     Count, ItemId,
-    svc::{Calc, SvcCtx, funcs::is_oattr_flag_set, vast::VastFitData},
+    svc::{
+        Calc, SvcCtx,
+        funcs::is_oattr_flag_set,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
     ud::{UFit, UItemId},
     util::RSet,
     val::{ValFailItemIterator, ValResult},
@@ -29,14 +33,14 @@ impl VastFitData {
     // Fast validations
     pub(in crate::svc::vast::val) fn validate_cloaking_blocked_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
         if !self.mods_active_cloaks.is_empty() && !self.can_fit_activate_cloaks(ctx, calc, fit.ship) {
             for espec in self.mods_active_cloaks.iter() {
-                if !kfs.contains(&espec.item_uid) {
+                if !opts.kfs_items.contains(&espec.item_uid) {
                     return false;
                 }
             }
@@ -46,7 +50,7 @@ impl VastFitData {
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_cloaking_blocked_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
@@ -54,8 +58,8 @@ impl VastFitData {
         let mut module_ids = RSet::new();
         if !self.mods_active_cloaks.is_empty() && !self.can_fit_activate_cloaks(ctx, calc, fit.ship) {
             for espec in self.mods_active_cloaks.iter() {
-                if !kfs.contains(&espec.item_uid) {
-                    module_ids.insert(ctx.u_data.items.ext_id_by_int_id(espec.item_uid));
+                if !opts.kfs_items.contains(&espec.item_uid) {
+                    module_ids.insert(ctx.u_data.items.get_id_by_uid(espec.item_uid));
                 }
             }
         }

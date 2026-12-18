@@ -3,7 +3,7 @@ use crate::{
     api::ItemSealed,
     sol::SolCore,
     svc::cycle::InfCount,
-    ud::{UItemId, UModule},
+    ud::{UItemId, UModule, UUnifiedItemKey},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -16,7 +16,7 @@ pub struct Module<'sol> {
 impl<'sol> Module<'sol> {
     pub fn get_fit_id(&self) -> FitId {
         let fit_uid = get_u_module(self.sol, self.uid).get_fit_uid();
-        self.sol.u_data.fits.ext_id_by_int_id(fit_uid)
+        self.sol.u_data.fits.get_ext_id_by_int_id(fit_uid)
     }
     pub fn get_state(&self) -> ModuleState {
         get_u_module(self.sol, self.uid).get_module_state()
@@ -77,8 +77,8 @@ impl<'sol> Module<'sol> {
     }
 }
 impl<'sol> ItemSealed for Module<'sol> {
-    fn get_uid(&self) -> UItemId {
-        self.uid
+    fn get_ukey(&self) -> UUnifiedItemKey {
+        UUnifiedItemKey::Item(self.uid)
     }
     fn get_sol(&self) -> &SolCore {
         self.sol

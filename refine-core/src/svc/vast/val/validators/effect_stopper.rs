@@ -1,9 +1,12 @@
 use crate::{
     EffectId, ItemId, PValue,
     stats::StatCritOptions,
-    svc::{Calc, EffectSpec, SvcCtx, funcs, vast::VastFitData},
+    svc::{
+        Calc, EffectSpec, SvcCtx, funcs,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
     ud::UItemId,
-    util::{RMap, RSet},
+    util::RMap,
     val::{ValFailItemIterator, ValResult},
 };
 
@@ -46,7 +49,7 @@ impl VastFitData {
     // Fast validations
     pub(in crate::svc::vast::val) fn validate_effect_stopper_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> bool {
@@ -55,7 +58,7 @@ impl VastFitData {
             if let Some(stopped_reffs) = stopped_u_item.get_reffs()
                 && stopped_reffs.contains(stopped_espec.effect_rid)
                 && is_any_in_effective_range(ctx, calc, stopper_especs.copied(), stopped_espec.item_uid)
-                && !kfs.contains(&stopped_espec.item_uid)
+                && !opts.kfs_items.contains(&stopped_espec.item_uid)
             {
                 return false;
             }
@@ -65,7 +68,7 @@ impl VastFitData {
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_effect_stopper_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> ValResult<ValEffectStopperFail> {
@@ -75,9 +78,9 @@ impl VastFitData {
             if let Some(stopped_reffs) = stopped_u_item.get_reffs()
                 && stopped_reffs.contains(stopped_espec.effect_rid)
                 && is_any_in_effective_range(ctx, calc, stopper_especs.copied(), stopped_espec.item_uid)
-                && !kfs.contains(&stopped_espec.item_uid)
+                && !opts.kfs_items.contains(&stopped_espec.item_uid)
             {
-                let item_id = ctx.u_data.items.ext_id_by_int_id(stopped_espec.item_uid);
+                let item_id = ctx.u_data.items.get_id_by_uid(stopped_espec.item_uid);
                 let effect_aid = ctx.u_data.r_data.get_effect_by_rid(stopped_espec.effect_rid).aid;
                 items
                     .entry(item_id)

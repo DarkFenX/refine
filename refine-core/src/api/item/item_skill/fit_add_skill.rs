@@ -1,11 +1,9 @@
-use std::collections::hash_map::Entry;
-
 use crate::{
     Fit, ItemTypeId, Skill, SkillLevel,
     ad::AItemId,
     err::basic::SkillEveTypeError,
     sol::{SolCore, UndoStep},
-    ud::{UFitId, UFitSkill, UItem, UItemId, USkill},
+    ud::{UFitId, UFitSkill, USkillKey},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -13,8 +11,8 @@ use crate::{
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl<'sol> Fit<'sol> {
     pub fn add_skill(&mut self, type_id: ItemTypeId, level: SkillLevel) -> Result<Skill<'_>, SkillAddError> {
-        let skill_uid = self.sol.internal_add_skill(self.uid, type_id.into_aid(), level)?;
-        Ok(Skill::new(self.sol, skill_uid))
+        let skill_key = self.sol.internal_add_skill(self.uid, type_id.into_aid(), level)?;
+        Ok(Skill::new(self.sol, skill_key))
     }
 }
 
@@ -33,39 +31,26 @@ impl SolCore {
         fit_uid: UFitId,
         type_aid: AItemId,
         level: SkillLevel,
-    ) -> Result<UItemId, SkillEveTypeError> {
-        let fit = self.u_data.fits.get_mut(fit_uid);
-        match fit.skills.entry(type_aid) {
-            Entry::Vacant(entry) => {
-                let item_id = self.u_data.items.alloc_id();
-                let skill = USkill::new(item_id, type_aid, fit_uid, level, true, &self.u_data.r_data);
-                let item = UItem::Skill(skill);
-                let skill_uid = self.u_data.items.add(item);
-                entry.insert(UFitSkill { skill_uid, level });
-                SolCore::util_add_skill(&mut self.u_data, &mut self.svc, skill_uid, &mut self.reuse.eupdates);
-                if self.undo.is_recording() {
-                    self.undo.record(UndoStep::SkillAdded(skill_uid));
-                }
-                Ok(skill_uid)
-            }
-            Entry::Occupied(entry) => Err(SkillEveTypeError {
+    ) -> Result<USkillKey, SkillEveTypeError> {
+        let fit = self.u_data.fits.get(fit_uid);
+        if let Some(fit_skill) = fit.skills.get(&type_aid) {
+            return Err(SkillEveTypeError {
                 type_id: ItemTypeId::from_aid(type_aid),
                 fit_id: fit.id,
-                item_id: self.u_data.items.ext_id_by_int_id(entry.get().skill_uid),
-            }),
+                item_id: fit_skill.item_id,
+            });
         }
-    }
-    pub(in crate::api) fn internal_reattach_skill(&mut self, skill_uid: UItemId) {
-        self.u_data.items.reattach(skill_uid);
-        let u_skill = self.u_data.items.get(skill_uid).dc_skill().unwrap();
-        let u_fit = self.u_data.fits.get_mut(u_skill.get_fit_uid());
-        u_fit.skills.insert(
-            u_skill.get_type_aid(),
-            UFitSkill {
-                skill_uid,
-                level: u_skill.get_level(),
-            },
-        );
-        SolCore::util_add_skill(&mut self.u_data, &mut self.svc, skill_uid, &mut self.reuse.eupdates);
+        let skill_key = USkillKey::new(fit_uid, type_aid);
+        let fit_skill = UFitSkill {
+            item_id: self.u_data.items.alloc_id(),
+            level,
+            enabled: true,
+            has_emo_for_current_src: false,
+        };
+        self.util_put_skill(skill_key, fit_skill, None);
+        if self.undo.is_recording() {
+            self.undo.record(UndoStep::SkillAdded(skill_key));
+        }
+        Ok(skill_key)
     }
 }

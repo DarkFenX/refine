@@ -5,7 +5,7 @@ use crate::{
     svc::{
         Calc, SvcCtx,
         funcs::{is_attr_flag_set, is_oattr_flag_set},
-        vast::VastFitData,
+        vast::{VastFitData, val::ValOptionEnabledInt},
     },
     ud::UItemId,
     util::{RMap, RSet},
@@ -53,53 +53,57 @@ impl VastFitData {
     // Fast validations
     pub(in crate::svc::vast::val) fn validate_sec_zone_fitted_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> bool {
         flags_check_fast(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             &self.sec_zone_fitted,
             Some(&self.sec_zone_fitted_wspace_banned),
         )
     }
-    pub(in crate::svc::vast::val) fn validate_sec_zone_online_fast(&self, kfs: &RSet<UItemId>, ctx: &SvcCtx) -> bool {
-        class_check_fast(kfs, ctx, &self.sec_zone_online_class)
+    pub(in crate::svc::vast::val) fn validate_sec_zone_online_fast(
+        &self,
+        opts: &ValOptionEnabledInt,
+        ctx: &SvcCtx,
+    ) -> bool {
+        class_check_fast(&opts.kfs_items, ctx, &self.sec_zone_online_class)
     }
     pub(in crate::svc::vast::val) fn validate_sec_zone_active_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> bool {
-        flags_check_fast(kfs, ctx, calc, &self.sec_zone_active, None)
+        flags_check_fast(&opts.kfs_items, ctx, calc, &self.sec_zone_active, None)
     }
     pub(in crate::svc::vast::val) fn validate_sec_zone_unonlineable_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
     ) -> bool {
-        class_check_fast(kfs, ctx, &self.sec_zone_unonlineable_class)
+        class_check_fast(&opts.kfs_items, ctx, &self.sec_zone_unonlineable_class)
     }
     pub(in crate::svc::vast::val) fn validate_sec_zone_unactivable_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> bool {
-        flags_check_fast(kfs, ctx, calc, &self.sec_zone_unactivable, None)
+        flags_check_fast(&opts.kfs_items, ctx, calc, &self.sec_zone_unactivable, None)
     }
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_sec_zone_fitted_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> ValResult<ValItemSecZoneFail> {
         flags_check_verbose(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             &self.sec_zone_fitted,
@@ -108,33 +112,33 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_sec_zone_online_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
     ) -> ValResult<ValItemSecZoneFail> {
-        class_check_verbose(kfs, ctx, &self.sec_zone_online_class)
+        class_check_verbose(&opts.kfs_items, ctx, &self.sec_zone_online_class)
     }
     pub(in crate::svc::vast::val) fn validate_sec_zone_active_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> ValResult<ValItemSecZoneFail> {
-        flags_check_verbose(kfs, ctx, calc, &self.sec_zone_active, None)
+        flags_check_verbose(&opts.kfs_items, ctx, calc, &self.sec_zone_active, None)
     }
     pub(in crate::svc::vast::val) fn validate_sec_zone_unonlineable_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
     ) -> ValResult<ValItemSecZoneFail> {
-        class_check_verbose(kfs, ctx, &self.sec_zone_unonlineable_class)
+        class_check_verbose(&opts.kfs_items, ctx, &self.sec_zone_unonlineable_class)
     }
     pub(in crate::svc::vast::val) fn validate_sec_zone_unactivable_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> ValResult<ValItemSecZoneFail> {
-        flags_check_verbose(kfs, ctx, calc, &self.sec_zone_unactivable, None)
+        flags_check_verbose(&opts.kfs_items, ctx, calc, &self.sec_zone_unactivable, None)
     }
 }
 
@@ -302,7 +306,7 @@ fn flags_check_verbose(
             items: failed_item_uids
                 .iter()
                 .map(|&item_uid| ValItemSecZoneItemInfo {
-                    item_id: ctx.u_data.items.ext_id_by_int_id(item_uid),
+                    item_id: ctx.u_data.items.get_id_by_uid(item_uid),
                     allowed_zones: get_allowed_sec_zones(ctx, calc, item_uid, items_wspace_banned),
                 })
                 .collect(),
@@ -378,7 +382,7 @@ fn class_check_verbose(
         .filter_map(
             |(&item_uid, &item_sec_class)| match item_sec_class < current_class && !kfs.contains(&item_uid) {
                 true => Some(ValItemSecZoneItemInfo {
-                    item_id: ctx.u_data.items.ext_id_by_int_id(item_uid),
+                    item_id: ctx.u_data.items.get_id_by_uid(item_uid),
                     allowed_zones: class_to_allowed_zones(item_sec_class),
                 }),
                 false => None,

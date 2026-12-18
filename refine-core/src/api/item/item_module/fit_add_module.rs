@@ -51,7 +51,7 @@ impl SolCore {
         // it shifts might need a position past the last one
         let Some(pos) = get_rack_add_pos(u_fit_rack, pos_mode) else {
             return Err(ModulePosLimitError {
-                fit_id: self.u_data.fits.ext_id_by_int_id(fit_uid),
+                fit_id: self.u_data.fits.get_ext_id_by_int_id(fit_uid),
                 rack,
             });
         };

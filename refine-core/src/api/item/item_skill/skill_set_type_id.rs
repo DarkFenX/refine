@@ -3,8 +3,7 @@ use crate::{
     ad::AItemId,
     err::basic::SkillEveTypeError,
     sol::{SolCore, UndoStep},
-    ud::UItemId,
-    util::LibGetId,
+    ud::USkillKey,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -13,7 +12,7 @@ use crate::{
 impl<'sol> Skill<'sol> {
     /// Set type ID, replacing currently used EVE item by another, preserving all the user data.
     pub fn set_type_id(&mut self, type_id: ItemTypeId) -> Result<(), SkillTypeIdSetError> {
-        self.sol.internal_set_skill_type_aid(self.uid, type_id.into_aid())?;
+        self.key = self.sol.internal_set_skill_type_aid(self.key, type_id.into_aid())?;
         Ok(())
     }
 }
@@ -30,38 +29,29 @@ pub enum SkillTypeIdSetError {
 impl SolCore {
     pub(in crate::api) fn internal_set_skill_type_aid(
         &mut self,
-        skill_uid: UItemId,
+        skill_key: USkillKey,
         type_aid: AItemId,
-    ) -> Result<(), SkillEveTypeError> {
-        let u_item = self.u_data.items.get(skill_uid);
-        let old_type_aid = u_item.get_base_type_aid();
+    ) -> Result<USkillKey, SkillEveTypeError> {
+        let old_type_aid = skill_key.type_aid;
         if old_type_aid == type_aid {
-            return Ok(());
+            return Ok(skill_key);
         }
-        let fit_uid = u_item.dc_skill().unwrap().get_fit_uid();
         // Check for collisions before doing anything
-        let u_fit = self.u_data.fits.get(fit_uid);
-        if let Some(fit_skill) = u_fit.skills.get(&type_aid) {
+        let fit = self.u_data.fits.get(skill_key.fit_uid);
+        if let Some(fit_skill) = fit.skills.get(&type_aid) {
             return Err(SkillEveTypeError {
                 type_id: ItemTypeId::from_aid(type_aid),
-                fit_id: u_fit.lib_get_id(),
-                item_id: self.u_data.items.ext_id_by_int_id(fit_skill.skill_uid),
+                fit_id: fit.id,
+                item_id: fit_skill.item_id,
             });
         }
-        // Unload skill
-        SolCore::util_remove_skill(&mut self.u_data, &mut self.svc, skill_uid, &mut self.reuse.eupdates);
-        // Update type ID and reload adapted data
-        let u_skill = self.u_data.items.get_mut(skill_uid).dc_skill_mut().unwrap();
-        u_skill.set_type_aid(type_aid, &self.u_data.r_data);
+        // The skill keeps everything but its type, item ID included
+        let (fit_skill, effect_modes) = self.util_take_skill(skill_key);
+        let new_skill_key = USkillKey::new(skill_key.fit_uid, type_aid);
+        self.util_put_skill(new_skill_key, fit_skill, effect_modes);
         if self.undo.is_recording() {
-            self.undo.record(UndoStep::SkillType(skill_uid, old_type_aid));
+            self.undo.record(UndoStep::SkillType(new_skill_key, old_type_aid));
         }
-        // Update fit skill map
-        let u_fit = self.u_data.fits.get_mut(fit_uid);
-        let fit_skill = u_fit.skills.remove(&old_type_aid).unwrap();
-        u_fit.skills.insert(type_aid, fit_skill);
-        // Load skill
-        SolCore::util_add_skill(&mut self.u_data, &mut self.svc, skill_uid, &mut self.reuse.eupdates);
-        Ok(())
+        Ok(new_skill_key)
     }
 }

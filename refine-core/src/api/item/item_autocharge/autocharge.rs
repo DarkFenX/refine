@@ -2,7 +2,7 @@ use crate::{
     EffectId, FitId, ItemCommon, ItemId,
     api::ItemSealed,
     sol::SolCore,
-    ud::{UAutocharge, UItemId},
+    ud::{UAutocharge, UItemId, UUnifiedItemKey},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -15,11 +15,11 @@ pub struct Autocharge<'sol> {
 impl<'sol> Autocharge<'sol> {
     pub fn get_fit_id(&self) -> FitId {
         let fit_uid = get_u_autocharge(self.sol, self.uid).get_fit_uid();
-        self.sol.u_data.fits.ext_id_by_int_id(fit_uid)
+        self.sol.u_data.fits.get_ext_id_by_int_id(fit_uid)
     }
     pub fn get_cont_item_id(&self) -> ItemId {
         let cont_uid = get_u_autocharge(self.sol, self.uid).get_cont_item_uid();
-        self.sol.u_data.items.ext_id_by_int_id(cont_uid)
+        self.sol.u_data.items.get_id_by_uid(cont_uid)
     }
     pub fn get_cont_effect_id(&self) -> EffectId {
         let cont_effect_rid = get_u_autocharge(self.sol, self.uid).get_cont_effect_rid();
@@ -41,8 +41,8 @@ impl<'sol> Autocharge<'sol> {
     }
 }
 impl<'sol> ItemSealed for Autocharge<'sol> {
-    fn get_uid(&self) -> UItemId {
-        self.uid
+    fn get_ukey(&self) -> UUnifiedItemKey {
+        UUnifiedItemKey::Item(self.uid)
     }
     fn get_sol(&self) -> &SolCore {
         self.sol

@@ -8,8 +8,10 @@ use crate::{
     num::ValueNiched,
     rd::{RAttr, RAttrId},
     svc::{
-        Calc, EffectSpec, SvcCtx,
-        calc::{CalcAttrVals, CalcModification, CalcModificationKey, CalcValueKind, CtxModifier, ModAccumFast},
+        Calc, SvcCtx,
+        calc::{
+            CalcAttrVals, CalcModification, CalcModificationKey, CalcValueKind, CtxModifier, ModAccumFast, ModSource,
+        },
         err::UItemLoadedError,
     },
     ud::{UItem, UItemId},
@@ -152,7 +154,7 @@ impl Calc {
         fallback: Value,
     ) -> Value
     where
-        F: Fn(&EffectSpec) -> bool,
+        F: Fn(&ModSource) -> bool,
     {
         // Not cached, recalculated on every request
         let Some(attr_rid) = attr_rid else {
@@ -342,7 +344,7 @@ impl Calc {
         mod_filter: F,
     ) -> Result<CalcAttrVals, UItemLoadedError>
     where
-        F: Fn(&EffectSpec) -> bool,
+        F: Fn(&ModSource) -> bool,
     {
         // Unlike neighboring methods, this does not assume item is loaded and checks it
         let postproc = self.get_item_data_with_err(item_uid)?.get_postproc(attr_rid);
@@ -369,7 +371,7 @@ impl Calc {
         attr: &RAttr,
         filter: F,
     ) where
-        F: Fn(&EffectSpec) -> bool,
+        F: Fn(&ModSource) -> bool,
     {
         let mut reuse_ckeys = self.reuse.ckeys.take();
         self.std
@@ -426,20 +428,19 @@ impl Calc {
     }
     fn make_modification<F>(&mut self, ctx: &SvcCtx, cmod: &CtxModifier, filter: &F) -> Option<CalcModification>
     where
-        F: Fn(&EffectSpec) -> bool,
+        F: Fn(&ModSource) -> bool,
     {
-        if !filter(&cmod.rmod.affector_espec) {
+        if !filter(&cmod.rmod.get_source()) {
             return None;
         }
         let val = cmod.rmod.get_mod_val(self, ctx)?;
-        let affector_item = ctx.u_data.items.get(cmod.rmod.affector_espec.item_uid);
-        let affector_item_cat_id = affector_item.get_r_item_base().unwrap().cat_id;
+        let affector_item_cat_id = cmod.rmod.get_affector_cat_id(ctx);
         Some(CalcModification {
-            op: cmod.rmod.op,
+            op: cmod.rmod.body.op,
             val,
             proj_mult: self.calc_proj_mult(ctx, cmod),
             res_mult: self.calc_resist_mult(ctx, cmod),
-            aggr_mode: cmod.rmod.aggr_mode,
+            aggr_mode: cmod.rmod.body.aggr_mode,
             affector_item_cat_id,
         })
     }
@@ -451,7 +452,7 @@ impl Calc {
         mod_filter: F,
     ) -> CalcAttrVals
     where
-        F: Fn(&EffectSpec) -> bool,
+        F: Fn(&ModSource) -> bool,
     {
         let item = ctx.u_data.items.get(item_uid);
         let attr = ctx.u_data.r_data.get_attr_by_rid(attr_rid);

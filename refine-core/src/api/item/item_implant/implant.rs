@@ -2,7 +2,7 @@ use crate::{
     FitId, ItemCommon, SlotIndex,
     api::ItemSealed,
     sol::SolCore,
-    ud::{UImplant, UItemId},
+    ud::{UImplant, UItemId, UUnifiedItemKey},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -15,7 +15,7 @@ pub struct Implant<'sol> {
 impl<'sol> Implant<'sol> {
     pub fn get_fit_id(&self) -> FitId {
         let fit_uid = get_u_implant(self.sol, self.uid).get_fit_uid();
-        self.sol.u_data.fits.ext_id_by_int_id(fit_uid)
+        self.sol.u_data.fits.get_ext_id_by_int_id(fit_uid)
     }
     pub fn get_slot(&self) -> Option<SlotIndex> {
         get_u_implant(self.sol, self.uid).get_r_item_base()?.implant_slot
@@ -35,8 +35,8 @@ impl<'sol> Implant<'sol> {
     }
 }
 impl<'sol> ItemSealed for Implant<'sol> {
-    fn get_uid(&self) -> UItemId {
-        self.uid
+    fn get_ukey(&self) -> UUnifiedItemKey {
+        UUnifiedItemKey::Item(self.uid)
     }
     fn get_sol(&self) -> &SolCore {
         self.sol

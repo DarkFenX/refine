@@ -1,23 +1,18 @@
-use smallvec::{SmallVec, smallvec};
-
 use super::custom::CalcCustomModStrength;
 use crate::{
     Value,
     rd::{RAttrId, REffectModStrength},
-    svc::{
-        EffectSpec, SvcCtx,
-        calc::{Calc, CalcModInfoAffector, ItemAddRemoveReviser},
-    },
-    ud::UItemId,
+    svc::calc::ItemAddRemoveReviser,
 };
 
 #[cfg_attr(feature = "dev", derive(PartialEq))]
 #[derive(Copy, Clone)]
-pub(super) enum ModStrength {
+pub(in crate::svc::calc) enum ModStrength {
     Attr(RAttrId),
     Hardcoded(Value),
     Custom(CalcCustomModStrength),
 }
+
 impl ModStrength {
     /// Simple and fast way to get affector attribute. Variants which have actual affector
     /// attributes but do not expose anything are designed to handle attribute cleanup in some
@@ -27,27 +22,6 @@ impl ModStrength {
             Self::Attr(attr_rid) => Some(*attr_rid),
             Self::Hardcoded(..) => None,
             Self::Custom(custom_str) => custom_str.affector_attr_rid,
-        }
-    }
-    /// More expensive, but comprehensive info about affecting items/attributes
-    pub(super) fn get_affector_info(&self, ctx: &SvcCtx, item_uid: UItemId) -> SmallVec<[CalcModInfoAffector; 1]> {
-        match self {
-            Self::Attr(attr_rid) => smallvec![CalcModInfoAffector {
-                item_uid,
-                attr_rid: Some(*attr_rid),
-            }],
-            Self::Hardcoded(..) => smallvec![CalcModInfoAffector {
-                item_uid,
-                attr_rid: None
-            }],
-            Self::Custom(custom_str) => custom_str.get_affector_info(ctx, item_uid),
-        }
-    }
-    pub(super) fn get_strength(&self, calc: &mut Calc, ctx: &SvcCtx, espec: EffectSpec) -> Option<Value> {
-        match self {
-            Self::Attr(attr_rid) => Some(calc.get_item_attr_rfull(ctx, espec.item_uid, *attr_rid).ok()?.dogma),
-            Self::Hardcoded(strength) => Some(*strength),
-            Self::Custom(custom_str) => custom_str.get_strength(calc, ctx, espec),
         }
     }
     // Revision methods - define if modification value can change upon some action

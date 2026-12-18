@@ -7,32 +7,40 @@ use crate::{
     svc::{
         AttrSpec, EffectSpec, SvcCtx,
         calc::{
-            AffecteeFilter, AggrMode, Calc, CalcCustomModifier, CalcModInfoAffector, CalcOp, Location, ModifierKind,
-            RawModAffector, RawModifier, modifier::ModStrength,
+            AffecteeFilter, AggrMode, Calc, CalcCustomModifier, CalcModInfoAffector, CalcOp, ItemModAffector, Location,
+            ModStrength, ModifierKind, RawItemModifier, RawModBinding, RawModBody,
         },
     },
-    ud::UItemId,
+    ud::{UItemId, UUnifiedItemKey},
 };
 
-pub(super) fn make_rmod(attr_consts: &RAttrConsts, affector: RawModAffector, effect: &REffect) -> Option<RawModifier> {
+pub(super) fn make_rmod(
+    attr_consts: &RAttrConsts,
+    binding: RawModBinding,
+    effect: &REffect,
+) -> Option<RawItemModifier> {
     if attr_consts.speed_boost_factor.is_none() || attr_consts.mass.is_none() {
         return None;
     }
-    Some(RawModifier {
-        kind: ModifierKind::Local,
-        affector_espec: affector.get_espec(effect),
-        strength: ModStrength::Custom(CalcCustomModStrength {
-            kind: CalcCustomModifier::PropSpeed,
-            // Exposing just 1 on-item attribute here which should change more than the other
-            // one, not to handle it via dependencies
-            affector_attr_rid: Some(attr_consts.speed_factor?),
+    Some(RawItemModifier {
+        affector: ItemModAffector {
+            espec: binding.get_espec(effect),
+            strength: ModStrength::Custom(CalcCustomModStrength {
+                kind: CalcCustomModifier::PropSpeed,
+                // Exposing just 1 on-item attribute here which should change more than the other
+                // one, not to handle it via dependencies
+                affector_attr_rid: Some(attr_consts.speed_factor?),
+                ..
+            }),
+        },
+        body: RawModBody {
+            kind: ModifierKind::Local,
+            op: CalcOp::PostMul,
+            aggr_mode: AggrMode::Stack,
+            affectee_filter: AffecteeFilter::Direct(Location::Ship),
+            affectee_attr_rid: attr_consts.max_velocity?,
             ..
-        }),
-        op: CalcOp::PostMul,
-        aggr_mode: AggrMode::Stack,
-        affectee_filter: AffecteeFilter::Direct(Location::Ship),
-        affectee_attr_rid: attr_consts.max_velocity?,
-        ..
+        },
     })
 }
 
@@ -45,15 +53,15 @@ pub(super) fn get_affector_info(ctx: &SvcCtx, item_uid: UItemId) -> SmallVec<[Ca
     {
         info.extend([
             CalcModInfoAffector {
-                item_uid,
+                item_ukey: UUnifiedItemKey::Item(item_uid),
                 attr_rid: Some(speed_factor_rid),
             },
             CalcModInfoAffector {
-                item_uid,
+                item_ukey: UUnifiedItemKey::Item(item_uid),
                 attr_rid: Some(speed_boost_factor_rid),
             },
             CalcModInfoAffector {
-                item_uid: ship_uid,
+                item_ukey: UUnifiedItemKey::Item(ship_uid),
                 attr_rid: Some(mass_rid),
             },
         ]);

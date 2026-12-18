@@ -1,6 +1,6 @@
 pub use kinds::ValKind;
-use options::ValOptionInt;
 pub use options::{ValEnabled, ValOptions, ValOptionsSol};
+use options::{ValOptionEnabledInt, ValOptionInt};
 pub(crate) use options::{ValOptionsInt, ValOptionsSolInt};
 pub(crate) use result::ValResultFitFast;
 pub use result::{ValFailItemIterator, ValResult, ValResultFit, ValResultSol};

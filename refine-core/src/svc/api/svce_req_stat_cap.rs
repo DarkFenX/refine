@@ -7,7 +7,7 @@ use crate::{
         err::IntStatItemError,
         vast::{StatCapDeltaSrcKindsInt, StatCapSimStaggerInt, Vast},
     },
-    ud::{UData, UItemId},
+    ud::{UData, UItemId, USkillKey},
     util::RSet,
 };
 
@@ -27,6 +27,7 @@ impl Svc {
         src_kinds: StatCapDeltaSrcKindsInt,
         time_options: StatTimeOptions,
         excluded_item_uids: &RSet<UItemId>,
+        excluded_skill_keys: &RSet<USkillKey>,
     ) -> Result<Value, IntStatItemError<!>> {
         self.vast.get_stat_item_cap_delta(
             cseq_cache,
@@ -36,6 +37,7 @@ impl Svc {
             src_kinds,
             time_options,
             excluded_item_uids,
+            excluded_skill_keys,
         )
     }
     pub(crate) fn get_stat_item_cap_sim(

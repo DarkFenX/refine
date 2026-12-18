@@ -1,6 +1,6 @@
 use crate::{
     Count, Value,
-    svc::{Calc, SvcCtx, Vast, err::IntStatItemError, vast::stats::item_checks::check_ship_no_struct},
+    svc::{Calc, SvcCtx, Vast, calc::ModSource, err::IntStatItemError, vast::stats::item_checks::check_ship_no_struct},
     ud::UItemId,
 };
 
@@ -43,11 +43,14 @@ impl Vast {
                 ctx,
                 item_uid,
                 ctx.ac().warp_scramble_status,
-                |espec| {
-                    !ctx.u_data
-                        .r_data
-                        .get_effect_by_rid(espec.effect_rid)
-                        .do_not_prevent_tether
+                |source| match source {
+                    ModSource::Item(espec) => {
+                        !ctx.u_data
+                            .r_data
+                            .get_effect_by_rid(espec.effect_rid)
+                            .do_not_prevent_tether
+                    }
+                    ModSource::Skill(..) => true,
                 },
                 Value::ZERO,
             );

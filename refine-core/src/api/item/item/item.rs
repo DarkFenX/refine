@@ -1,6 +1,6 @@
 use crate::{
     Autocharge, Booster, Character, Charge, Drone, Fighter, FitId, FwEffect, Implant, ItemCommon, Module, ProjEffect,
-    Rig, Service, Ship, Skill, Stance, Subsystem, SwEffect, api::ItemSealed, sol::SolCore, ud::UItemId,
+    Rig, Service, Ship, Skill, Stance, Subsystem, SwEffect, api::ItemSealed, sol::SolCore, ud::UUnifiedItemKey,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -54,30 +54,30 @@ impl<'sol> ItemCommon for Item<'sol> {}
 // Private
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl<'sol> Item<'sol> {
-    pub(in crate::api) fn new(sol: &'sol mut SolCore, uid: UItemId) -> Self {
-        sol.internal_get_item(uid)
+    pub(in crate::api) fn new(sol: &'sol mut SolCore, item_ukey: UUnifiedItemKey) -> Self {
+        sol.internal_get_item(item_ukey)
     }
 }
 impl<'sol> ItemSealed for Item<'sol> {
-    fn get_uid(&self) -> UItemId {
+    fn get_ukey(&self) -> UUnifiedItemKey {
         match self {
-            Item::Autocharge(autocharge) => autocharge.get_uid(),
-            Item::Booster(booster) => booster.get_uid(),
-            Item::Character(character) => character.get_uid(),
-            Item::Charge(charge) => charge.get_uid(),
-            Item::Drone(drone) => drone.get_uid(),
-            Item::Fighter(fighter) => fighter.get_uid(),
-            Item::FwEffect(fw_effect) => fw_effect.get_uid(),
-            Item::Implant(implant) => implant.get_uid(),
-            Item::Module(module) => module.get_uid(),
-            Item::ProjEffect(proj_effect) => proj_effect.get_uid(),
-            Item::Rig(rig) => rig.get_uid(),
-            Item::Service(service) => service.get_uid(),
-            Item::Ship(ship) => ship.get_uid(),
-            Item::Skill(skill) => skill.get_uid(),
-            Item::Stance(stance) => stance.get_uid(),
-            Item::Subsystem(subsystem) => subsystem.get_uid(),
-            Item::SwEffect(sw_effect) => sw_effect.get_uid(),
+            Item::Autocharge(autocharge) => autocharge.get_ukey(),
+            Item::Booster(booster) => booster.get_ukey(),
+            Item::Character(character) => character.get_ukey(),
+            Item::Charge(charge) => charge.get_ukey(),
+            Item::Drone(drone) => drone.get_ukey(),
+            Item::Fighter(fighter) => fighter.get_ukey(),
+            Item::FwEffect(fw_effect) => fw_effect.get_ukey(),
+            Item::Implant(implant) => implant.get_ukey(),
+            Item::Module(module) => module.get_ukey(),
+            Item::ProjEffect(proj_effect) => proj_effect.get_ukey(),
+            Item::Rig(rig) => rig.get_ukey(),
+            Item::Service(service) => service.get_ukey(),
+            Item::Ship(ship) => ship.get_ukey(),
+            Item::Skill(skill) => skill.get_ukey(),
+            Item::Stance(stance) => stance.get_ukey(),
+            Item::Subsystem(subsystem) => subsystem.get_ukey(),
+            Item::SwEffect(sw_effect) => sw_effect.get_ukey(),
         }
     }
     fn get_sol(&self) -> &SolCore {

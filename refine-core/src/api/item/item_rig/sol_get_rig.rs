@@ -1,5 +1,5 @@
 use crate::{
-    ItemId, Rig, Sol,
+    ItemId, ItemKind, Rig, Sol,
     err::{ItemKindMatchError, basic::ItemFoundError},
 };
 
@@ -9,7 +9,7 @@ use crate::{
 impl Sol {
     pub fn get_rig(&mut self, item_id: &ItemId) -> Result<Rig<'_>, RigGetError> {
         let sol = self.inner_mut();
-        let rig_uid = sol.u_data.items.int_id_by_ext_id_err(item_id)?;
+        let rig_uid = sol.u_data.items.get_uid_by_id::<RigGetError>(item_id, ItemKind::Rig)?;
         sol.u_data.items.get(rig_uid).dc_rig()?;
         Ok(Rig::new(sol, rig_uid))
     }

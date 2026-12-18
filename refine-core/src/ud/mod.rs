@@ -7,14 +7,15 @@ pub(crate) use container::UEntityContainer;
 pub(crate) use data::UData;
 pub(crate) use datae_access::ProjecteeUidError;
 pub use fit::FitId;
-pub(crate) use fit::{UFit, UFitId, UFitSkill, UFits, UItemVec, UItemVecShiftDir};
+pub(crate) use fit::{UFit, UFitId, UFits, UItemVec, UItemVecShiftDir};
 pub use fleet::FleetId;
 pub(crate) use fleet::{UFleet, UFleetId, UFleets};
 pub use item::{FighterCountInfo, ItemId};
 pub(crate) use item::{
     ItemMutationData, UAttrMutationRequest, UAutocharge, UAutocharges, UBooster, UCharacter, UCharge, UDrone,
-    UEffectUpdates, UFighter, UFwEffect, UImplant, UItem, UItemId, UItemMutationRequest, UItems, UModule, UPhysics,
-    UProjData, UProjEffect, UProjs, URig, UService, UShip, UShipKind, USkill, UStance, USubsystem, USwEffect,
+    UEffectModes, UEffectUpdates, UFighter, UFitSkill, UFitSkills, UFwEffect, UImplant, UItem, UItemId,
+    UItemMutationRequest, UItems, UModule, UPhysics, UProjData, UProjEffect, UProjs, URig, UService, UShip, UShipKind,
+    USkillKey, UStance, USubsystem, USwEffect, UUnifiedItemKey,
 };
 
 mod container;

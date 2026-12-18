@@ -1,7 +1,11 @@
 use crate::{
     ItemId, UnitInterval,
     rd::REffectResist,
-    svc::{AttrSpec, Calc, EffectSpec, SvcCtx, Vast, funcs::is_oattr_flag_set, vast::VastFitData},
+    svc::{
+        AttrSpec, Calc, EffectSpec, SvcCtx, Vast,
+        funcs::is_oattr_flag_set,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
     ud::{UItem, UItemId},
     util::{RMap, RMapRSet, RSet},
     val::{ValFailItemIterator, ValResult},
@@ -49,57 +53,99 @@ impl Vast {
     pub(in crate::svc::vast::val) fn validate_assist_immunity_fast(
         &self,
         fit_data: &VastFitData,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> bool {
-        validate_fast(kfs, ctx, calc, &fit_data.blockable_assistance, is_assist_blocked, self)
+        validate_fast(
+            &opts.kfs_items,
+            ctx,
+            calc,
+            &fit_data.blockable_assistance,
+            is_assist_blocked,
+            self,
+        )
     }
     pub(in crate::svc::vast::val) fn validate_offense_immunity_fast(
         &self,
         fit_data: &VastFitData,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> bool {
-        validate_fast(kfs, ctx, calc, &fit_data.blockable_offense, is_offense_blocked, self)
+        validate_fast(
+            &opts.kfs_items,
+            ctx,
+            calc,
+            &fit_data.blockable_offense,
+            is_offense_blocked,
+            self,
+        )
     }
     pub(in crate::svc::vast::val) fn validate_resist_immunity_fast(
         &self,
         fit_data: &VastFitData,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> bool {
-        validate_fast(kfs, ctx, calc, &fit_data.resist_immunity, is_resist_blocked, self)
+        validate_fast(
+            &opts.kfs_items,
+            ctx,
+            calc,
+            &fit_data.resist_immunity,
+            is_resist_blocked,
+            self,
+        )
     }
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_assist_immunity_verbose(
         &self,
         fit_data: &VastFitData,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> ValResult<ValProjImmunityFail> {
-        validate_verbose(kfs, ctx, calc, &fit_data.blockable_assistance, is_assist_blocked, self)
+        validate_verbose(
+            &opts.kfs_items,
+            ctx,
+            calc,
+            &fit_data.blockable_assistance,
+            is_assist_blocked,
+            self,
+        )
     }
     pub(in crate::svc::vast::val) fn validate_offense_immunity_verbose(
         &self,
         fit_data: &VastFitData,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> ValResult<ValProjImmunityFail> {
-        validate_verbose(kfs, ctx, calc, &fit_data.blockable_offense, is_offense_blocked, self)
+        validate_verbose(
+            &opts.kfs_items,
+            ctx,
+            calc,
+            &fit_data.blockable_offense,
+            is_offense_blocked,
+            self,
+        )
     }
     pub(in crate::svc::vast::val) fn validate_resist_immunity_verbose(
         &self,
         fit_data: &VastFitData,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
     ) -> ValResult<ValProjImmunityFail> {
-        validate_verbose(kfs, ctx, calc, &fit_data.resist_immunity, is_resist_blocked, self)
+        validate_verbose(
+            &opts.kfs_items,
+            ctx,
+            calc,
+            &fit_data.resist_immunity,
+            is_resist_blocked,
+            self,
+        )
     }
 }
 
@@ -145,12 +191,12 @@ where
     let mut items = RMap::new();
     for (&projectee_data, projector_especs) in blockable.iter() {
         if is_blocked(ctx, calc, projectee_data, vast) {
-            let projectee_item_id = ctx.u_data.items.ext_id_by_int_id(projectee_data.get_item_uid());
+            let projectee_item_id = ctx.u_data.items.get_id_by_uid(projectee_data.get_item_uid());
             for projector_espec in projector_especs {
                 if kfs.contains(&projector_espec.item_uid) {
                     continue;
                 }
-                let projector_item_id = ctx.u_data.items.ext_id_by_int_id(projector_espec.item_uid);
+                let projector_item_id = ctx.u_data.items.get_id_by_uid(projector_espec.item_uid);
                 items
                     .entry(projector_item_id)
                     .or_insert_with(RSet::new)

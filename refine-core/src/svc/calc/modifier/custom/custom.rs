@@ -6,7 +6,7 @@ use crate::{
     rd::{RAttrConsts, RAttrId, REffect},
     svc::{
         EffectSpec, SvcCtx,
-        calc::{Calc, CalcModInfoAffector, RawModAffector, RawModItemDependent, RawModifier},
+        calc::{Calc, CalcModInfoAffector, RawItemModifier, RawModBinding, RawModItemDependentError},
     },
     ud::UItemId,
 };
@@ -22,21 +22,21 @@ impl CalcCustomModifier {
     pub(in crate::svc::calc) fn make_rmod(
         self,
         attr_consts: &RAttrConsts,
-        affector: RawModAffector,
+        binding: RawModBinding,
         effect: &REffect,
-    ) -> Result<Option<RawModifier>, RawModItemDependent> {
+    ) -> Result<Option<RawItemModifier>, RawModItemDependentError> {
         // None of custom modifiers are source-item-dependent so far
         Ok(match self {
-            Self::PropSpeed => prop_speed::make_rmod(attr_consts, affector, effect),
-            Self::AarPaste => aar_paste::make_rmod(attr_consts, affector, effect),
-            Self::MissileFlightTime => missile_flight_time::make_rmod(attr_consts, affector, effect),
+            Self::PropSpeed => prop_speed::make_rmod(attr_consts, binding, effect),
+            Self::AarPaste => aar_paste::make_rmod(attr_consts, binding, effect),
+            Self::MissileFlightTime => missile_flight_time::make_rmod(attr_consts, binding, effect),
         })
     }
 }
 
 #[cfg_attr(feature = "dev", derive(PartialEq))]
 #[derive(Copy, Clone)]
-pub(in crate::svc::calc::modifier) struct CalcCustomModStrength {
+pub(in crate::svc::calc) struct CalcCustomModStrength {
     pub(super) kind: CalcCustomModifier,
     /// Modifiers have two ways to define affector attribute:
     /// - cheap way is via this field, with limitation that value of the attribute has to be on the

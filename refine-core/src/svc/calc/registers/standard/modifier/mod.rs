@@ -9,5 +9,6 @@ mod rege_proj_buff;
 mod rege_proj_system;
 mod rege_proj_target;
 mod rege_query;
+mod rege_skill;
 mod rege_sw_buff;
 mod rege_sw_system;

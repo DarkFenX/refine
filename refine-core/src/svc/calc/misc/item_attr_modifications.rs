@@ -31,9 +31,9 @@ pub struct Affector {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl Affector {
     pub(crate) fn from_calc(calc_affector: CalcModInfoAffector, u_data: &UData) -> Self {
-        let CalcModInfoAffector { item_uid, attr_rid } = calc_affector;
+        let CalcModInfoAffector { item_ukey, attr_rid } = calc_affector;
         Self {
-            item_id: u_data.items.ext_id_by_int_id(item_uid),
+            item_id: u_data.get_item_id_by_ukey(item_ukey),
             attr_id: attr_rid.map(|attr_rid| AttrId::from_aid(u_data.r_data.get_attr_by_rid(attr_rid).aid)),
         }
     }

@@ -50,7 +50,7 @@ fn get_raw_mattr(sol: &mut SolCore, item_uid: UItemId, attr_aid: AAttrId) -> Res
     {
         Some(..) => Ok(RawMAttr::new(sol, item_uid, attr_aid)),
         None => Err(RawMAttrGetError::MutationNotFound(
-            sol.u_data.items.ext_id_by_int_id(item_uid),
+            sol.u_data.items.get_id_by_uid(item_uid),
             AttrId::from_aid(attr_aid),
         )),
     }

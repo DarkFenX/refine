@@ -4,6 +4,7 @@ use crate::{
     stats::{StatCritOptions, StatTimeOptions},
     svc::{
         Calc, SvcCtx, Vast,
+        calc::ModSource,
         cycle::{CseqCache, CyclingOptions, get_item_cseq_map},
         err::IntStatItemError,
         vast::{
@@ -18,7 +19,7 @@ use crate::{
             },
         },
     },
-    ud::UItemId,
+    ud::{UItemId, USkillKey},
     util::RSet,
 };
 
@@ -32,12 +33,20 @@ impl Vast {
         src_kinds: StatCapDeltaSrcKindsInt,
         time_options: StatTimeOptions,
         excluded_item_uids: &RSet<UItemId>,
+        excluded_skill_keys: &RSet<USkillKey>,
     ) -> Result<Value, IntStatItemError<!>> {
         let ship = check_ship(ctx.u_data, item_uid)?;
         let fit_data = self.get_fit_data(ship.get_fit_uid());
         let mut delta = Value::ZERO;
         if let Some(regen_options) = src_kinds.regen {
-            delta += get_cap_regen(ctx, calc, item_uid, regen_options.cap_perc, excluded_item_uids);
+            delta += get_cap_regen(
+                ctx,
+                calc,
+                item_uid,
+                regen_options.cap_perc,
+                excluded_item_uids,
+                excluded_skill_keys,
+            );
         }
         if src_kinds.cap_injectors {
             delta += get_cap_injects(cseq_cache, ctx, calc, time_options, fit_data, excluded_item_uids);
@@ -73,9 +82,10 @@ fn get_cap_regen(
     item_uid: UItemId,
     cap_perc: UnitInterval,
     excluded_item_uids: &RSet<UItemId>,
+    excluded_skill_keys: &RSet<USkillKey>,
 ) -> PValue {
     let attr_consts = ctx.ac();
-    match excluded_item_uids.is_empty() {
+    match excluded_item_uids.is_empty() && excluded_skill_keys.is_empty() {
         true => calc_regen_for_attrs(
             ctx,
             calc,
@@ -93,7 +103,10 @@ fn get_cap_regen(
             attr_consts.capacitor_capacity,
             attr_consts.recharge_rate,
             cap_perc,
-            |espec| !excluded_item_uids.contains(&espec.item_uid),
+            |source| match source {
+                ModSource::Item(espec) => !excluded_item_uids.contains(&espec.item_uid),
+                ModSource::Skill(skill_key) => !excluded_skill_keys.contains(skill_key),
+            },
         ),
     }
 }

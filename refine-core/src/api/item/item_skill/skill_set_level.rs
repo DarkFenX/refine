@@ -1,7 +1,7 @@
 use crate::{
     Skill, SkillLevel,
     sol::{SolCore, UndoStep},
-    ud::UItemId,
+    ud::USkillKey,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -9,7 +9,7 @@ use crate::{
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl<'sol> Skill<'sol> {
     pub fn set_level(&mut self, level: SkillLevel) {
-        self.sol.internal_set_skill_level(self.uid, level);
+        self.sol.internal_set_skill_level(self.key, level);
     }
 }
 
@@ -17,25 +17,17 @@ impl<'sol> Skill<'sol> {
 // Private
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl SolCore {
-    pub(in crate::api) fn internal_set_skill_level(&mut self, skill_uid: UItemId, level: SkillLevel) {
-        let u_skill = self.u_data.items.get_mut(skill_uid).dc_skill_mut().unwrap();
-        let old_level = u_skill.get_level();
+    pub(in crate::api) fn internal_set_skill_level(&mut self, skill_key: USkillKey, level: SkillLevel) {
+        let fit_skills = &mut self.u_data.fits.get_mut(skill_key.fit_uid).skills;
+        let fit_skill = fit_skills.get_mut(&skill_key.type_aid).unwrap();
+        let old_level = fit_skill.level;
         if old_level == level {
             return;
         }
         if self.undo.is_recording() {
-            self.undo.record(UndoStep::SkillLevel(skill_uid, old_level));
+            self.undo.record(UndoStep::SkillLevel(skill_key, old_level));
         }
-        u_skill.set_level(level);
-        let fit_skill = self
-            .u_data
-            .fits
-            .get_mut(u_skill.get_fit_uid())
-            .skills
-            .get_mut(&u_skill.get_type_aid())
-            .unwrap();
         fit_skill.level = level;
-        let u_skill = self.u_data.items.get(skill_uid).dc_skill().unwrap();
-        self.svc.notify_skill_level_changed(&self.u_data, skill_uid, u_skill);
+        self.svc.notify_skill_level_changed(&self.u_data, skill_key, old_level);
     }
 }

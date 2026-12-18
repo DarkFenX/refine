@@ -8,8 +8,9 @@ mod item_ice_harvester;
 mod item_max_grp_muta;
 mod item_max_state;
 mod item_max_type_muta;
+mod skill_modifiers;
 
-// Fill in extra data, which has customization as prerequisite
+// Fill in extra data and run checks, which have customization as prerequisite
 impl ADataGenerator {
     pub(in crate::ad::generator) fn convert_aux(&mut self) {
         self.fill_max_state();
@@ -20,5 +21,6 @@ impl ADataGenerator {
         self.fill_ice_harvesters();
         self.fill_disallowed_in_wspace();
         self.fill_effect_autocharges();
+        self.check_skill_modifiers();
     }
 }

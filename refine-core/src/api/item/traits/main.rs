@@ -1,13 +1,15 @@
+use itertools::Either;
+
 use crate::{
     AttrId, EffectId, EffectMode, ItemAttrValues, ItemEffectInfo, ItemId, ItemTypeId, Modification,
     api::ItemSealed,
     err::{
         ItemAllModifiersIterError, ItemAttrGetError, ItemAttrModifiersIterError, ItemAttrsIterError,
-        ItemEffectsIterError,
-        basic::{AttrFoundError, ItemLoadedError},
+        ItemEffectsIterError, basic::AttrFoundError,
     },
     sol::{SolCore, Tx, TxTarget},
     stats::ItemStats,
+    ud::UUnifiedItemKey,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -17,87 +19,72 @@ use crate::{
 #[expect(private_bounds)]
 pub trait ItemCommon: ItemSealed {
     fn get_item_id(&self) -> ItemId {
-        self.get_sol().u_data.items.ext_id_by_int_id(self.get_uid())
+        self.get_sol().u_data.get_item_id_by_ukey(self.get_ukey())
     }
     fn get_type_id(&self) -> ItemTypeId {
-        let type_aid = self.get_sol().u_data.items.get(self.get_uid()).get_rendered_type_aid();
+        let type_aid = match self.get_ukey() {
+            UUnifiedItemKey::Item(item_uid) => self.get_sol().u_data.items.get(item_uid).get_rendered_type_aid(),
+            UUnifiedItemKey::Skill(skill_key) => skill_key.type_aid,
+        };
         ItemTypeId::from_aid(type_aid)
     }
     fn iter_effects(&self) -> Result<impl ExactSizeIterator<Item = (EffectId, ItemEffectInfo)>, ItemEffectsIterError> {
         let sol = self.get_sol();
-        let item_uid = self.get_uid();
-        let item = sol.u_data.items.get(item_uid);
-        let (effect_rids, reffs) = match (item.get_r_item_base(), item.get_reffs()) {
-            (Some(item_rib), Some(reffs)) => (item_rib.effect_rids.iter(), reffs),
-            _ => {
-                return Err(ItemLoadedError {
-                    item_id: sol.u_data.items.ext_id_by_int_id(item_uid),
-                }
-                .into());
+        match self.get_ukey() {
+            UUnifiedItemKey::Item(item_uid) => Ok(Either::Left(sol.internal_get_item_effects(item_uid)?)),
+            UUnifiedItemKey::Skill(skill_key) => {
+                Ok(Either::Right(sol.internal_get_skill_effects(skill_key)?.into_iter()))
             }
-        };
-        let effect_infos = effect_rids.map(move |&effect_rid| {
-            let effect_aid = sol.u_data.r_data.get_effect_by_rid(effect_rid).aid;
-            let running = reffs.contains(effect_rid);
-            let mode = item.get_effect_mode_by_rid(effect_rid);
-            (EffectId::from_aid(effect_aid), ItemEffectInfo { running, mode })
-        });
-        Ok(effect_infos)
+        }
     }
     fn iter_effect_mode_overrides(&self) -> impl ExactSizeIterator<Item = (EffectId, EffectMode)> {
         let sol = self.get_sol();
-        let item_uid = self.get_uid();
-        let item = sol.u_data.items.get(item_uid);
-        item.iter_effect_mode_overrides()
-            .map(|(effect_aid, effect_mode)| (EffectId::from_aid(effect_aid), effect_mode))
+        match self.get_ukey() {
+            UUnifiedItemKey::Item(item_uid) => Either::Left(sol.internal_get_item_effect_mode_overrides(item_uid)),
+            UUnifiedItemKey::Skill(skill_key) => {
+                Either::Right(sol.internal_get_skill_effect_mode_overrides(skill_key).into_iter())
+            }
+        }
     }
     fn get_attr(&mut self, attr_id: &AttrId) -> Result<ItemAttrValues, ItemAttrGetError> {
-        let item_uid = self.get_uid();
+        let item_ukey = self.get_ukey();
         let sol = self.get_sol_mut();
         let attr_aid = attr_id.into_aid();
         let Some(attr_rid) = sol.u_data.r_data.get_attr_rid_by_aid(&attr_aid) else {
             return Err(AttrFoundError { attr_id: *attr_id }.into());
         };
-        match sol.internal_get_item_attr(item_uid, attr_rid) {
-            Ok(calc_vals) => Ok(ItemAttrValues::from_calc_attr_vals(calc_vals)),
-            Err(error) => Err(ItemLoadedError {
-                item_id: self.get_sol_mut().u_data.items.ext_id_by_int_id(error.item_uid),
-            }
-            .into()),
+        match item_ukey {
+            UUnifiedItemKey::Item(item_uid) => Ok(sol.internal_get_item_attr(item_uid, attr_rid)?),
+            UUnifiedItemKey::Skill(skill_key) => Ok(sol.internal_get_skill_attr(skill_key, attr_rid)?),
         }
     }
     fn iter_attrs(&mut self) -> Result<impl ExactSizeIterator<Item = (AttrId, ItemAttrValues)>, ItemAttrsIterError> {
-        let item_uid = self.get_uid();
+        let item_ukey = self.get_ukey();
         let sol = self.get_sol_mut();
-        match sol.svc.iter_item_attr_vals(&sol.u_data, item_uid) {
-            Ok(attr_iter) => Ok(attr_iter.map(|(attr_rid, calc_vals)| {
-                (
-                    AttrId::from_aid(sol.u_data.r_data.get_attr_by_rid(attr_rid).aid),
-                    ItemAttrValues::from_calc_attr_vals(calc_vals),
-                )
-            })),
-            Err(error) => Err(ItemLoadedError {
-                item_id: sol.u_data.items.ext_id_by_int_id(error.item_uid),
+        match item_ukey {
+            UUnifiedItemKey::Item(item_uid) => Ok(Either::Left(sol.internal_get_item_attrs(item_uid)?)),
+            UUnifiedItemKey::Skill(skill_key) => {
+                Ok(Either::Right(sol.internal_get_skill_attrs(skill_key)?.into_iter()))
             }
-            .into()),
         }
     }
     fn iter_attr_modifiers(
         &mut self,
         attr_id: &AttrId,
     ) -> Result<impl ExactSizeIterator<Item = Modification>, ItemAttrModifiersIterError> {
-        let item_uid = self.get_uid();
+        let item_ukey = self.get_ukey();
         let sol = self.get_sol_mut();
         let attr_aid = attr_id.into_aid();
         let Some(attr_rid) = sol.u_data.r_data.get_attr_rid_by_aid(&attr_aid) else {
             return Err(AttrFoundError { attr_id: *attr_id }.into());
         };
-        match sol.svc.iter_item_attr_mods(&sol.u_data, item_uid, attr_rid) {
-            Ok(modifications) => Ok(modifications),
-            Err(err) => Err(ItemLoadedError {
-                item_id: sol.u_data.items.ext_id_by_int_id(err.item_uid),
+        match item_ukey {
+            UUnifiedItemKey::Item(item_uid) => {
+                Ok(Either::Left(sol.internal_get_item_attr_modifiers(item_uid, attr_rid)?))
             }
-            .into()),
+            UUnifiedItemKey::Skill(skill_key) => Ok(Either::Right(
+                sol.internal_get_skill_attr_modifiers(skill_key, attr_rid)?.into_iter(),
+            )),
         }
     }
     fn iter_all_modifiers(
@@ -106,40 +93,44 @@ pub trait ItemCommon: ItemSealed {
         impl ExactSizeIterator<Item = (AttrId, impl ExactSizeIterator<Item = Modification>)>,
         ItemAllModifiersIterError,
     > {
-        let item_uid = self.get_uid();
+        let item_ukey = self.get_ukey();
         let sol = self.get_sol_mut();
-        match sol.svc.iter_item_all_mods(&sol.u_data, item_uid) {
-            Ok(mods_iter) => Ok(mods_iter.into_iter().map(|(attr_rid, modifications)| {
-                (
-                    AttrId::from_aid(sol.u_data.r_data.get_attr_by_rid(attr_rid).aid),
-                    modifications.into_iter(),
-                )
-            })),
-            Err(err) => Err(ItemLoadedError {
-                item_id: sol.u_data.items.ext_id_by_int_id(err.item_uid),
+        let all_mods = match item_ukey {
+            UUnifiedItemKey::Item(item_uid) => Either::Left(sol.internal_get_item_all_modifiers(item_uid)?),
+            UUnifiedItemKey::Skill(skill_key) => {
+                Either::Right(sol.internal_get_skill_all_modifiers(skill_key)?.into_iter())
             }
-            .into()),
-        }
+        };
+        Ok(all_mods.map(|(attr_id, modifications)| (attr_id, modifications.into_iter())))
     }
     fn set_effect_mode(&mut self, effect_id: &EffectId, effect_mode: EffectMode) {
-        let item_uid = self.get_uid();
-        self.get_sol_mut()
-            .internal_set_effect_id_mode(item_uid, effect_id.into_aid(), effect_mode);
+        let item_ukey = self.get_ukey();
+        let sol = self.get_sol_mut();
+        match item_ukey {
+            UUnifiedItemKey::Item(item_uid) => {
+                sol.internal_set_effect_id_mode(item_uid, effect_id.into_aid(), effect_mode)
+            }
+            UUnifiedItemKey::Skill(skill_key) => {
+                sol.internal_set_skill_effect_id_mode(skill_key, effect_id.into_aid(), effect_mode)
+            }
+        }
     }
     fn set_effect_modes(&mut self, effect_modes: impl IntoIterator<Item = (EffectId, EffectMode)>) {
-        let item_uid = self.get_uid();
-        self.get_sol_mut().internal_set_effect_id_modes(
-            item_uid,
-            effect_modes
-                .into_iter()
-                .map(|(effect_id, effect_mode)| (effect_id.into_aid(), effect_mode)),
-        );
+        let item_ukey = self.get_ukey();
+        let sol = self.get_sol_mut();
+        let effect_modes = effect_modes
+            .into_iter()
+            .map(|(effect_id, effect_mode)| (effect_id.into_aid(), effect_mode));
+        match item_ukey {
+            UUnifiedItemKey::Item(item_uid) => sol.internal_set_effect_id_modes(item_uid, effect_modes),
+            UUnifiedItemKey::Skill(skill_key) => sol.internal_set_skill_effect_id_modes(skill_key, effect_modes),
+        }
     }
     fn stats(&mut self) -> ItemStats<'_> {
-        let item_uid = self.get_uid();
+        let item_ukey = self.get_ukey();
         let sol = self.get_sol_mut();
         sol.reuse.cseq_cache.clear();
-        ItemStats::new(sol, item_uid)
+        ItemStats::new(sol, item_ukey)
     }
     fn begin_tx(&mut self) -> Tx<'_, Self> {
         Tx::new(self)

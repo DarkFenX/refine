@@ -12,7 +12,7 @@ impl<'sol> Fighter<'sol> {
             return Ok(Ability::new(self.sol, self.uid, ability_id.into_aid()));
         }
         Err(AbilityGetError::AbilityNotFound(
-            self.sol.u_data.items.ext_id_by_int_id(self.uid),
+            self.sol.u_data.items.get_id_by_uid(self.uid),
             *ability_id,
         ))
     }

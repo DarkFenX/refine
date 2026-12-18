@@ -3,7 +3,7 @@ use std::sync::Arc;
 use crate::{
     PValue, SolOwned, Src,
     sol::SolCore,
-    ud::{UData, UItem, UItemId, UShipKind},
+    ud::{UData, UItem, UItemId, UShipKind, USkillKey},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -18,19 +18,20 @@ impl SolOwned {
         if Arc::ptr_eq(&sol.u_data.r_data, &src.r_data) {
             return;
         }
-        let item_uids = ItemUIds::from_u_data(&sol.u_data);
+        let item_uids = Registrables::from_u_data(&sol.u_data);
         sol.unload_items(&item_uids);
         // Set new runtime data
         sol.u_data.r_data = src.r_data.clone();
         for item in sol.u_data.items.values_mut() {
             item.r_data_changed(&sol.u_data.r_data);
         }
-        // Update fit kind
+        // Update fit kind and skills
         for fit in sol.u_data.fits.values_mut() {
             fit.ship_kind = match fit.ship {
                 Some(ship_uid) => sol.u_data.items.get(ship_uid).dc_ship().unwrap().get_ship_kind(),
                 None => UShipKind::Unknown,
-            }
+            };
+            fit.skills.r_data_changed(&sol.u_data.r_data);
         }
         // Update on-projection data due to changed item radii
         sol.update_projections();
@@ -41,7 +42,7 @@ impl SolOwned {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Private
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-struct ItemUIds {
+struct Registrables {
     boosters: Vec<UItemId>,
     characters: Vec<UItemId>,
     drones: Vec<UItemId>,
@@ -53,12 +54,12 @@ struct ItemUIds {
     rigs: Vec<UItemId>,
     services: Vec<UItemId>,
     ships: Vec<UItemId>,
-    skills: Vec<UItemId>,
+    skills: Vec<USkillKey>,
     stances: Vec<UItemId>,
     subsystems: Vec<UItemId>,
     sw_effects: Vec<UItemId>,
 }
-impl ItemUIds {
+impl Registrables {
     fn from_u_data(u_data: &UData) -> Self {
         let mut data = Self {
             boosters: Vec::new(),
@@ -77,6 +78,10 @@ impl ItemUIds {
             subsystems: Vec::new(),
             sw_effects: Vec::new(),
         };
+        for (fit_uid, fit) in u_data.fits.iter() {
+            data.skills
+                .extend(fit.skills.type_ids().map(|type_aid| USkillKey::new(fit_uid, type_aid)));
+        }
         for (item_uid, u_item) in u_data.items.iter() {
             match u_item {
                 // Autocharges are created/removed by whichever item is carrying them (e.g. fighter)
@@ -94,7 +99,6 @@ impl ItemUIds {
                 UItem::Rig(..) => data.rigs.push(item_uid),
                 UItem::Service(..) => data.services.push(item_uid),
                 UItem::Ship(..) => data.ships.push(item_uid),
-                UItem::Skill(..) => data.skills.push(item_uid),
                 UItem::Stance(..) => data.stances.push(item_uid),
                 UItem::Subsystem(..) => data.subsystems.push(item_uid),
                 UItem::SwEffect(..) => data.sw_effects.push(item_uid),
@@ -105,8 +109,8 @@ impl ItemUIds {
 }
 
 impl SolCore {
-    fn unload_items(&mut self, item_uids: &ItemUIds) {
-        let ItemUIds {
+    fn unload_items(&mut self, registrables: &Registrables) {
+        let Registrables {
             boosters,
             characters,
             drones,
@@ -122,7 +126,7 @@ impl SolCore {
             stances,
             subsystems,
             sw_effects,
-        } = item_uids;
+        } = registrables;
         for &booster_uid in boosters.iter() {
             SolCore::util_remove_booster(&mut self.u_data, &mut self.svc, booster_uid, &mut self.reuse.eupdates);
         }
@@ -172,8 +176,8 @@ impl SolCore {
         for &ship_uid in ships.iter() {
             SolCore::util_remove_ship(&mut self.u_data, &mut self.svc, ship_uid, &mut self.reuse.eupdates);
         }
-        for &skill_uid in skills.iter() {
-            SolCore::util_remove_skill(&mut self.u_data, &mut self.svc, skill_uid, &mut self.reuse.eupdates);
+        for &skill_key in skills.iter() {
+            self.svc.notify_skill_unloaded(&self.u_data, skill_key);
         }
         for &stance_uid in stances.iter() {
             SolCore::util_remove_stance(&mut self.u_data, &mut self.svc, stance_uid, &mut self.reuse.eupdates);
@@ -185,8 +189,8 @@ impl SolCore {
             SolCore::util_remove_sw_effect(&mut self.u_data, &mut self.svc, sw_effect_uid, &mut self.reuse.eupdates);
         }
     }
-    fn load_items(&mut self, item_uids: &ItemUIds) {
-        let ItemUIds {
+    fn load_items(&mut self, registrables: &Registrables) {
+        let Registrables {
             boosters,
             characters,
             drones,
@@ -202,7 +206,7 @@ impl SolCore {
             stances,
             subsystems,
             sw_effects,
-        } = item_uids;
+        } = registrables;
         for &booster_uid in boosters.iter() {
             SolCore::util_add_booster(&mut self.u_data, &mut self.svc, booster_uid, &mut self.reuse.eupdates);
         }
@@ -247,8 +251,8 @@ impl SolCore {
         for &ship_uid in ships.iter() {
             SolCore::util_add_ship(&mut self.u_data, &mut self.svc, ship_uid, &mut self.reuse.eupdates);
         }
-        for &skill_uid in skills.iter() {
-            SolCore::util_add_skill(&mut self.u_data, &mut self.svc, skill_uid, &mut self.reuse.eupdates);
+        for &skill_key in skills.iter() {
+            self.svc.notify_skill_loaded(&self.u_data, skill_key);
         }
         for &stance_uid in stances.iter() {
             SolCore::util_add_stance(&mut self.u_data, &mut self.svc, stance_uid, &mut self.reuse.eupdates);

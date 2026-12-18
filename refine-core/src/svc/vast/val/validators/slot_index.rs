@@ -2,7 +2,10 @@ use itertools::Itertools;
 
 use crate::{
     ItemId, SlotIndex,
-    svc::{SvcCtx, vast::VastFitData},
+    svc::{
+        SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
     ud::UItemId,
     util::{RMapRSet, RSet},
     val::{ValFailItemIterator, ValResult},
@@ -51,36 +54,36 @@ impl ValFailItemIterator for ValSlotIndexFail {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl VastFitData {
     // Fast validations
-    pub(in crate::svc::vast::val) fn validate_implant_slot_index_fast(&self, kfs: &RSet<UItemId>) -> bool {
-        validate_slot_index_fast(kfs, &self.slotted_implants)
+    pub(in crate::svc::vast::val) fn validate_implant_slot_index_fast(&self, opts: &ValOptionEnabledInt) -> bool {
+        validate_slot_index_fast(&opts.kfs_items, &self.slotted_implants)
     }
-    pub(in crate::svc::vast::val) fn validate_booster_slot_index_fast(&self, kfs: &RSet<UItemId>) -> bool {
-        validate_slot_index_fast(kfs, &self.slotted_boosters)
+    pub(in crate::svc::vast::val) fn validate_booster_slot_index_fast(&self, opts: &ValOptionEnabledInt) -> bool {
+        validate_slot_index_fast(&opts.kfs_items, &self.slotted_boosters)
     }
-    pub(in crate::svc::vast::val) fn validate_subsystem_slot_index_fast(&self, kfs: &RSet<UItemId>) -> bool {
-        validate_slot_index_fast(kfs, &self.slotted_subsystems)
+    pub(in crate::svc::vast::val) fn validate_subsystem_slot_index_fast(&self, opts: &ValOptionEnabledInt) -> bool {
+        validate_slot_index_fast(&opts.kfs_items, &self.slotted_subsystems)
     }
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_implant_slot_index_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
     ) -> ValResult<ValSlotIndexFail> {
-        validate_slot_index_verbose(kfs, ctx, &self.slotted_implants)
+        validate_slot_index_verbose(&opts.kfs_items, ctx, &self.slotted_implants)
     }
     pub(in crate::svc::vast::val) fn validate_booster_slot_index_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
     ) -> ValResult<ValSlotIndexFail> {
-        validate_slot_index_verbose(kfs, ctx, &self.slotted_boosters)
+        validate_slot_index_verbose(&opts.kfs_items, ctx, &self.slotted_boosters)
     }
     pub(in crate::svc::vast::val) fn validate_subsystem_slot_index_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
     ) -> ValResult<ValSlotIndexFail> {
-        validate_slot_index_verbose(kfs, ctx, &self.slotted_subsystems)
+        validate_slot_index_verbose(&opts.kfs_items, ctx, &self.slotted_subsystems)
     }
 }
 
@@ -99,7 +102,7 @@ fn validate_slot_index_verbose(
             let users = users
                 .filter_map(|&item_uid| match kfs.contains(&item_uid) {
                     true => None,
-                    false => Some(ctx.u_data.items.ext_id_by_int_id(item_uid)),
+                    false => Some(ctx.u_data.items.get_id_by_uid(item_uid)),
                 })
                 .collect_vec();
             if !users.is_empty() {

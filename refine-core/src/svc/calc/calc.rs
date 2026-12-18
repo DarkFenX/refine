@@ -2,6 +2,7 @@ use crate::svc::calc::{
     calce_reactive::ReactiveSim,
     misc::{AttrValData, CalcReuse},
     registers::{BuffRegister, DependencyRegister, RawModStorage, RevisionRegister, StandardRegister},
+    skill::SkillReads,
 };
 
 #[derive(Clone)]
@@ -14,6 +15,7 @@ pub(crate) struct Calc {
     pub(in crate::svc::calc) deps: DependencyRegister,
     pub(in crate::svc::calc) revs: RevisionRegister,
     pub(in crate::svc::calc) reactive: ReactiveSim,
+    pub(in crate::svc::calc) skill_reads: SkillReads,
 }
 impl Calc {
     pub(in crate::svc) fn new() -> Self {
@@ -26,6 +28,7 @@ impl Calc {
             deps: DependencyRegister::new(),
             revs: RevisionRegister::new(),
             reactive: ReactiveSim::new(),
+            skill_reads: SkillReads::new(),
         }
     }
 }
@@ -36,10 +39,15 @@ impl Calc {
 #[cfg(feature = "dev")]
 mod debug {
     use super::*;
-    use crate::{dbg::DebugResult, ud::UData};
+    use crate::{
+        dbg::DebugResult,
+        svc::{SvcCtx, calc::SkillView},
+        ud::{UData, USkillKey},
+    };
 
     impl Calc {
-        pub(in crate::svc) fn consistency_check(&self, u_data: &UData) -> DebugResult {
+        pub(in crate::svc) fn consistency_check(&self, ctx: &SvcCtx) -> DebugResult {
+            let u_data = ctx.u_data;
             let Self {
                 attrs,
                 rmods,
@@ -48,6 +56,7 @@ mod debug {
                 deps,
                 revs,
                 reactive,
+                skill_reads,
                 // Scratch containers
                 reuse: _,
             } = self;
@@ -58,7 +67,9 @@ mod debug {
             deps.consistency_check(u_data)?;
             revs.consistency_check(u_data, rmods)?;
             reactive.consistency_check(u_data)?;
+            skill_reads.consistency_check(u_data)?;
             self.rmods_source_consistency_check(u_data)?;
+            self.skill_reads_cross_check(ctx)?;
             Ok(())
         }
         // Modifiers registered for an effect have to be the ones the effect generates from current
@@ -73,7 +84,7 @@ mod debug {
                 for rmod in rmods {
                     // Modifiers of partially defined buffs depend on attribute values, and are not
                     // generated here
-                    if rmod.buff_type_attr_rid.is_some() {
+                    if rmod.body.buff_type_attr_rid.is_some() {
                         continue;
                     }
                     // Not every generated modifier gets registered
@@ -82,6 +93,45 @@ mod debug {
                             generated_rmods.swap_remove(idx);
                         }
                         None => return Err(Default::default()),
+                    }
+                }
+            }
+            Ok(())
+        }
+        // While a skill is not marked as read, no calculated value can depend on it: a level change
+        // of such a skill clears nothing
+        fn skill_reads_cross_check(&self, ctx: &SvcCtx) -> DebugResult {
+            let mut affectee_uids = Vec::new();
+            for (fit_uid, fit) in ctx.u_data.fits.iter() {
+                for type_aid in fit.skills.type_ids() {
+                    let Some(skill_view) = SkillView::try_make(ctx.u_data, USkillKey::new(fit_uid, type_aid)) else {
+                        continue;
+                    };
+                    let Some(skill) = skill_view.get_skill() else {
+                        continue;
+                    };
+                    if self.skill_reads.is_marked(fit_uid, skill) {
+                        continue;
+                    }
+                    for skill_effect in skill.effects.iter() {
+                        if skill_effect.rmod_templates.is_empty() || !skill_view.is_skill_effect_running(skill_effect) {
+                            continue;
+                        }
+                        for (_, rmod) in ctx.rmt().iter_skill_effect(skill_effect, fit_uid) {
+                            let Some(cmod) = self.std.query_skill_mod(fit_uid, rmod) else {
+                                continue;
+                            };
+                            self.std.fill_affectees(&mut affectee_uids, ctx, &cmod);
+                            for &affectee_uid in affectee_uids.iter() {
+                                let has_value = self
+                                    .attrs
+                                    .get_item_attr_data(affectee_uid)
+                                    .is_some_and(|v| v.has_value(cmod.rmod.body.affectee_attr_rid));
+                                if has_value {
+                                    return Err(Default::default());
+                                }
+                            }
+                        }
                     }
                 }
             }

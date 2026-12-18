@@ -1,7 +1,7 @@
 use crate::{
     EntityIter, Item, Sol,
     sol::SolCore,
-    ud::{UItem, UItemId},
+    ud::{UItem, USkillKey, UUnifiedItemKey},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -12,8 +12,8 @@ impl Sol {
     /// charges).
     pub fn iter_items(&mut self) -> EntityIter<'_, Item<'_>> {
         let sol = self.inner_mut();
-        let item_uids = sol.internal_get_sol_items_uid();
-        EntityIter::new(sol, item_uids)
+        let item_ukeys = sol.internal_get_sol_item_ukeys();
+        EntityIter::new(sol, item_ukeys)
     }
 }
 
@@ -21,12 +21,19 @@ impl Sol {
 // Private
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl SolCore {
-    pub(in crate::api) fn internal_get_sol_items_uid(&self) -> Vec<UItemId> {
-        self.u_data
+    pub(in crate::api) fn internal_get_sol_item_ukeys(&self) -> Vec<UUnifiedItemKey> {
+        let item_ukeys = self
+            .u_data
             .items
             .iter()
             .filter(|(_, u_item)| !matches!(u_item, UItem::Charge(..) | UItem::Autocharge(..)))
-            .map(|(item_uid, _)| item_uid)
-            .collect()
+            .map(|(item_uid, _)| UUnifiedItemKey::Item(item_uid));
+        // Skills are not stored as items, but are exposed as items
+        let skill_ukeys = self.u_data.fits.iter().flat_map(|(fit_uid, fit)| {
+            fit.skills
+                .type_ids()
+                .map(move |type_aid| UUnifiedItemKey::Skill(USkillKey::new(fit_uid, type_aid)))
+        });
+        item_ukeys.chain(skill_ukeys).collect()
     }
 }

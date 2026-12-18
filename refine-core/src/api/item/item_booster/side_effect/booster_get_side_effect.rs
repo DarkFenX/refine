@@ -14,7 +14,7 @@ impl<'sol> Booster<'sol> {
         match chance_attr_aid {
             Some(chance_attr_aid) => Ok(SideEffect::new(self.sol, self.uid, effect_aid, chance_attr_aid)),
             None => Err(SideEffectGetError::SideEffectNotFound(
-                self.sol.u_data.items.ext_id_by_int_id(self.uid),
+                self.sol.u_data.items.get_id_by_uid(self.uid),
                 *effect_id,
             )),
         }

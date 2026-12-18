@@ -3,9 +3,11 @@ use itertools::Itertools;
 use crate::{
     ItemId, SkillLevel,
     ad::AItemId,
-    svc::{SvcCtx, vast::VastFitData},
-    ud::{UFit, UItemId},
-    util::RSet,
+    svc::{
+        SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
+    ud::UFit,
     val::{ValFailItemIterator, ValResult},
 };
 
@@ -49,22 +51,26 @@ impl ValFailItemIterator for ValOverloadSkillFail {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl VastFitData {
     // Fast validations
-    pub(in crate::svc::vast::val) fn validate_overload_skill_fast(&self, kfs: &RSet<UItemId>, fit: &UFit) -> bool {
+    pub(in crate::svc::vast::val) fn validate_overload_skill_fast(
+        &self,
+        opts: &ValOptionEnabledInt,
+        fit: &UFit,
+    ) -> bool {
         if self.overload_td_lvl.is_empty() {
             return true;
         }
         let td_lvl = match fit.skills.get(&AItemId::THERMODYNAMICS) {
             Some(skill) => skill.level,
-            None => return self.overload_td_lvl.is_subset(kfs),
+            None => return self.overload_td_lvl.is_subset(&opts.kfs_items),
         };
         self.overload_td_lvl
             .iter()
-            .all(|(item_uid, &req_lvl)| td_lvl >= req_lvl || kfs.contains(item_uid))
+            .all(|(item_uid, &req_lvl)| td_lvl >= req_lvl || opts.kfs_items.contains(item_uid))
     }
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_overload_skill_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         fit: &UFit,
     ) -> ValResult<ValOverloadSkillFail> {
@@ -76,10 +82,10 @@ impl VastFitData {
             .overload_td_lvl
             .iter()
             .filter_map(|(&item_uid, &req_lvl)| {
-                match td_lvl.map(|td_lvl| td_lvl >= req_lvl).unwrap_or(false) || kfs.contains(&item_uid) {
+                match td_lvl.map(|td_lvl| td_lvl >= req_lvl).unwrap_or(false) || opts.kfs_items.contains(&item_uid) {
                     true => None,
                     false => Some(ValOverloadSkillItemInfo {
-                        item_id: ctx.u_data.items.ext_id_by_int_id(item_uid),
+                        item_id: ctx.u_data.items.get_id_by_uid(item_uid),
                         level_req: req_lvl,
                     }),
                 }

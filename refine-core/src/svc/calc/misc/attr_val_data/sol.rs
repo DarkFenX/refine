@@ -38,9 +38,6 @@ impl AttrValData {
             UItem::Ship(..) if let Some(ss_attr_rid) = u_data.r_data.get_attr_consts().pilot_security_status => {
                 item_data.reg_postproc(ss_attr_rid, ItemAttrPostproc::SecStatus);
             }
-            UItem::Skill(..) if let Some(lvl_attr_rid) = u_data.r_data.get_attr_consts().skill_level => {
-                item_data.reg_postproc(lvl_attr_rid, ItemAttrPostproc::SkillLevel);
-            }
             _ => (),
         }
         self.data.insert(item_uid, item_data);

@@ -27,8 +27,14 @@ where
         }
     }
     pub(crate) fn alloc_id(&mut self) -> ExtId {
+        self.alloc_id_excluding(|_| false)
+    }
+    pub(crate) fn alloc_id_excluding<F>(&mut self, is_taken_elsewhere: F) -> ExtId
+    where
+        F: Fn(&ExtId) -> bool,
+    {
         let start = self.counter;
-        while self.ext_id_to_int_id.contains_key(&self.counter) {
+        while self.ext_id_to_int_id.contains_key(&self.counter) || is_taken_elsewhere(&self.counter) {
             self.counter.lib_increment();
             if start == self.counter {
                 panic!("ran out of {} ID space", T::lib_get_name());
@@ -45,18 +51,18 @@ where
         int_id
     }
     #[inline(always)]
-    pub(crate) fn int_id_by_ext_id(&self, ext_id: &ExtId) -> Option<IntId> {
+    pub(crate) fn get_int_id_by_ext_id(&self, ext_id: &ExtId) -> Option<IntId> {
         self.ext_id_to_int_id.get(ext_id).copied()
     }
     #[inline(always)]
-    pub(crate) fn int_id_by_ext_id_err(&self, ext_id: &ExtId) -> Result<IntId, Err> {
+    pub(crate) fn get_int_id_by_ext_id_err(&self, ext_id: &ExtId) -> Result<IntId, Err> {
         match self.ext_id_to_int_id.get(ext_id) {
             Some(&int_id) => Ok(int_id),
             None => Err(Err::from(*ext_id)),
         }
     }
     #[inline(always)]
-    pub(crate) fn ext_id_by_int_id(&self, int_id: IntId) -> ExtId {
+    pub(crate) fn get_ext_id_by_int_id(&self, int_id: IntId) -> ExtId {
         self.get(int_id).lib_get_id()
     }
     #[inline(always)]
@@ -111,7 +117,6 @@ where
     pub(crate) fn has_detached(&self) -> bool {
         !self.detached.is_empty()
     }
-    /// Removes all detached entities from storage.
     pub(crate) fn evict_detached(&mut self) {
         while let Some(int_id) = self.detached.pop() {
             self.data.remove(int_id);

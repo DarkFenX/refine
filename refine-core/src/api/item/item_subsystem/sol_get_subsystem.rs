@@ -1,5 +1,5 @@
 use crate::{
-    ItemId, Sol, Subsystem,
+    ItemId, ItemKind, Sol, Subsystem,
     err::{ItemKindMatchError, basic::ItemFoundError},
 };
 
@@ -9,7 +9,10 @@ use crate::{
 impl Sol {
     pub fn get_subsystem(&mut self, item_id: &ItemId) -> Result<Subsystem<'_>, SubsystemGetError> {
         let sol = self.inner_mut();
-        let subsystem_uid = sol.u_data.items.int_id_by_ext_id_err(item_id)?;
+        let subsystem_uid = sol
+            .u_data
+            .items
+            .get_uid_by_id::<SubsystemGetError>(item_id, ItemKind::Subsystem)?;
         sol.u_data.items.get(subsystem_uid).dc_subsystem()?;
         Ok(Subsystem::new(sol, subsystem_uid))
     }

@@ -64,7 +64,7 @@ fn mutate_raw(
         .get(&attr_aid)
     {
         Some(..) => Err(AttrMutateRawError::AlreadyMutated(
-            sol.u_data.items.ext_id_by_int_id(item_uid),
+            sol.u_data.items.get_id_by_uid(item_uid),
             AttrId::from_aid(attr_aid),
         )),
         None => {

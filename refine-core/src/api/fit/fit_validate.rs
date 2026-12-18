@@ -78,9 +78,9 @@ impl SolCore {
         if new_states.is_empty() {
             return None;
         }
-        let current = self.internal_get_item_attr(ship_uid, attr_rid).ok()?;
+        let current = self.internal_get_item_attr_calc(ship_uid, attr_rid).ok()?;
         let savepoint = self.internal_ctl_affectors_switch(new_states)?;
-        match self.internal_get_item_attr(ship_uid, attr_rid) {
+        match self.internal_get_item_attr_calc(ship_uid, attr_rid) {
             Ok(potential) if potential.extra > current.extra => Some(savepoint),
             _ => {
                 self.internal_tx_rollback(savepoint);

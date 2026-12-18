@@ -7,11 +7,12 @@ pub(in crate::svc::calc) use custom::ItemAddRemoveReviser;
 pub(in crate::svc::calc) use kind::ModifierKind;
 pub(in crate::svc::calc) use location::Location;
 pub(crate) use op::CalcOp;
-pub(crate) use raw_mod::RawModTemplates;
 pub(in crate::svc::calc) use raw_mod::{
-    RawModAffector, RawModId, RawModIdKind, RawModItemDependent, RawModSlot, RawModifier,
+    ItemModAffector, ModAffector, RawItemModifier, RawModBinding, RawModBody, RawModId, RawModIdKind,
+    RawModItemDependentError, RawModSlot, RawModifier, RawSkillModTemplate,
 };
-use strength::ModStrength;
+pub(crate) use source::ModSource;
+pub(in crate::svc::calc) use strength::ModStrength;
 
 mod affectee_filter;
 mod aggr_mode;
@@ -22,4 +23,5 @@ mod kind;
 mod location;
 mod op;
 mod raw_mod;
+mod source;
 mod strength;

@@ -1,12 +1,15 @@
 use std::hash::{Hash, Hasher};
 
-use crate::{num::U32NonMax, ud::UItemId, util::DenseId};
+use crate::{num::U32NonMax, svc::calc::NormalModTemplateId, ud::UItemId, util::DenseId};
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Main ID used in calc
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 /// Template and affector item for modifiers which come from templates, generated storage slot for
 /// the rest.
+///
+/// Identifies modifiers of items only. A skill's modifier has no ID without its fit, and is known
+/// by its context modifier key.
 #[derive(Copy, Clone)]
 pub(in crate::svc::calc) struct RawModId {
     index: U32NonMax,
@@ -14,9 +17,9 @@ pub(in crate::svc::calc) struct RawModId {
     item_uid: Option<UItemId>,
 }
 impl RawModId {
-    pub(super) fn from_template(template_id: RawModTemplateId, item_uid: UItemId) -> Self {
+    pub(in crate::svc::calc) fn from_template(template_id: NormalModTemplateId, item_uid: UItemId) -> Self {
         Self {
-            index: template_id.0,
+            index: template_id.into_inner(),
             item_uid: Some(item_uid),
         }
     }
@@ -31,7 +34,7 @@ impl RawModId {
     }
     pub(in crate::svc::calc) fn kind(self) -> RawModIdKind {
         match self.item_uid {
-            Some(item_uid) => RawModIdKind::Template(RawModTemplateId(self.index), item_uid),
+            Some(item_uid) => RawModIdKind::Template(NormalModTemplateId::from_inner(self.index), item_uid),
             None => RawModIdKind::Stored(RawModSlot(self.index)),
         }
     }
@@ -66,19 +69,8 @@ impl Hash for RawModId {
 // Secondary IDs
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 pub(in crate::svc::calc) enum RawModIdKind {
-    Template(RawModTemplateId, UItemId),
+    Template(NormalModTemplateId, UItemId),
     Stored(RawModSlot),
-}
-
-#[derive(Copy, Clone, Eq, PartialEq)]
-pub(in crate::svc::calc) struct RawModTemplateId(U32NonMax);
-impl DenseId for RawModTemplateId {
-    fn new(index: usize) -> Self {
-        Self(U32NonMax::from_usize(index))
-    }
-    fn index(self) -> usize {
-        self.0.into_usize()
-    }
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash)]
@@ -108,14 +100,16 @@ mod debug {
             rmod.consistency_check(u_data)?;
             // Nothing is stored for modifiers which come from templates, so ones left in registers
             // after their effect stopped are only seen here
-            if let RawModIdKind::Template(..) = self.kind()
-                && !u_data
+            if let RawModIdKind::Template(..) = self.kind() {
+                let espec = rmod.get_item_espec();
+                if !u_data
                     .items
-                    .get(rmod.affector_espec.item_uid)
+                    .get(espec.item_uid)
                     .get_reffs()
-                    .is_some_and(|reffs| reffs.contains(rmod.affector_espec.effect_rid))
-            {
-                return Err(Default::default());
+                    .is_some_and(|reffs| reffs.contains(espec.effect_rid))
+                {
+                    return Err(Default::default());
+                }
             }
             Ok(())
         }

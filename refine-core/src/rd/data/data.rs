@@ -3,7 +3,7 @@ use std::sync::Arc;
 use itertools::Itertools;
 
 use crate::{
-    DetectedItemKind,
+    DetectedItemKind, SkillLevel,
     ad::{
         AAbilId, AAbils, AAttrId, AAttrs, ABuffId, ABuffs, AData, AEffectId, AEffects, AItemGrpId, AItemId,
         AItemListId, AItemLists, AItems, AMutas,
@@ -51,6 +51,7 @@ pub(crate) struct RData {
     charge_lists: PDense<RChargeListId, Box<[AItemId]>>,
     ship_stances: RMap<AItemId, Box<[AItemId]>>,
     ship_subsystems: RMap<AItemId, Box<[AItemId]>>,
+    skill_srq_rev_map: RMap<AItemId, Box<[(AItemId, SkillLevel)]>>,
 }
 impl RData {
     // Item methods
@@ -71,6 +72,9 @@ impl RData {
         self.item_lists.get(item_list_rid).unwrap()
     }
     // Attr methods
+    pub(crate) fn get_attrs(&self) -> &PDense<RAttrId, RAttr> {
+        &self.attrs
+    }
     pub(crate) fn get_attr_by_rid(&self, attr_rid: RAttrId) -> &RAttr {
         self.attrs.get(attr_rid).unwrap()
     }
@@ -131,6 +135,13 @@ impl RData {
     pub(crate) fn get_ship_stance_aids(&self, ship_aid: &AItemId) -> &[AItemId] {
         match self.ship_stances.get(ship_aid) {
             Some(stance_aids) => stance_aids,
+            None => &[],
+        }
+    }
+    /// Skills which require the item type as a skill, and levels they need.
+    pub(crate) fn get_skills_requiring_skill(&self, required_type_aid: &AItemId) -> &[(AItemId, SkillLevel)] {
+        match self.skill_srq_rev_map.get(required_type_aid) {
+            Some(requiring_data) => requiring_data,
             None => &[],
         }
     }
@@ -204,7 +215,9 @@ impl RData {
         fill_effect_remote_resists(&mut effects, &items, &muta_pregen);
         // Modifier templates depend on where effects take resist attribute from, so process them
         // after resists
-        let rmod_templates = RawModTemplates::from_effects(&mut effects, &buffs, &attr_consts);
+        let rmod_templates =
+            RawModTemplates::make(&mut items, &attrs, &mut effects, &buffs, &attr_consts, &effect_consts);
+        let skill_srq_rev_map = make_skill_srq_rev_map(&items);
         for attr_rid in rmod_templates.iter_local_affector_attr_rids() {
             attrs.get_mut(attr_rid).unwrap().local_rmt_affector = true;
         }
@@ -234,6 +247,7 @@ impl RData {
             charge_lists,
             ship_stances,
             ship_subsystems,
+            skill_srq_rev_map,
         }
     }
 }
@@ -508,6 +522,25 @@ fn fill_item_charge_list_ids(items: &mut RMap<AItemId, RcItem>) -> PDense<RCharg
         charge_lists.push(charge_aids);
     }
     charge_lists
+}
+
+fn make_skill_srq_rev_map(items: &RMap<AItemId, RcItem>) -> RMap<AItemId, Box<[(AItemId, SkillLevel)]>> {
+    let mut rev_map: RMap<AItemId, Vec<(AItemId, SkillLevel)>> = RMap::new();
+    for skill in items
+        .values()
+        .filter(|item| item.base.detected_kind == Some(DetectedItemKind::Skill))
+    {
+        for (&required_aid, &level) in skill.base.srqs.iter() {
+            rev_map.entry(required_aid).or_default().push((skill.base.aid, level));
+        }
+    }
+    rev_map
+        .into_iter()
+        .map(|(required_aid, mut requiring_data)| {
+            requiring_data.sort_unstable_by_key(|(requiring_aid, _)| *requiring_aid);
+            (required_aid, requiring_data.into())
+        })
+        .collect()
 }
 
 fn make_ship_items(items: &RMap<AItemId, RcItem>, item_kind: DetectedItemKind) -> RMap<AItemId, Box<[AItemId]>> {

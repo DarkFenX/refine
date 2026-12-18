@@ -4,7 +4,7 @@ use crate::{
     err::basic::{ModulePosLimitError, RigPosLimitError, ServicePosLimitError},
     rd::RState,
     sol::SolCore,
-    ud::{UFitId, UItemId, UPhysics},
+    ud::{UFitId, UItemId, UPhysics, UUnifiedItemKey},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -15,7 +15,7 @@ impl<'sol> Fit<'sol> {
         let item_uid = self
             .sol
             .internal_fit_autodetect_add_item(self.uid, type_id.into_aid())?;
-        Ok(Item::new(self.sol, item_uid))
+        Ok(Item::new(self.sol, UUnifiedItemKey::Item(item_uid)))
     }
 }
 

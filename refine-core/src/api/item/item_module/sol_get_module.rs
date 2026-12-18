@@ -1,5 +1,5 @@
 use crate::{
-    ItemId, Module, Sol,
+    ItemId, ItemKind, Module, Sol,
     err::{ItemKindMatchError, basic::ItemFoundError},
 };
 
@@ -9,7 +9,10 @@ use crate::{
 impl Sol {
     pub fn get_module(&mut self, item_id: &ItemId) -> Result<Module<'_>, ModuleGetError> {
         let sol = self.inner_mut();
-        let module_uid = sol.u_data.items.int_id_by_ext_id_err(item_id)?;
+        let module_uid = sol
+            .u_data
+            .items
+            .get_uid_by_id::<ModuleGetError>(item_id, ItemKind::Module)?;
         sol.u_data.items.get(module_uid).dc_module()?;
         Ok(Module::new(sol, module_uid))
     }

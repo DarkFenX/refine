@@ -4,7 +4,10 @@ use super::shared::{get_max_resource, is_use_within_max};
 use crate::{
     ItemId, Value,
     rd::{RAttrId, RState},
-    svc::{Calc, SvcCtx, vast::VastFitData},
+    svc::{
+        Calc, SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
     ud::{UFit, UItemId},
     util::RSet,
     val::{ValFailItemIterator, ValResult},
@@ -54,13 +57,13 @@ impl VastFitData {
     // Fast validations
     pub(in crate::svc::vast::val) fn validate_cpu_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
         validate_fast_rounded(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit,
@@ -71,13 +74,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_powergrid_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
         validate_fast_rounded(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit,
@@ -88,13 +91,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_calibration_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
         validate_fast(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit,
@@ -104,13 +107,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_drone_bay_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
         validate_fast(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit,
@@ -120,13 +123,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_drone_bandwidth_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
         validate_fast(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit,
@@ -136,13 +139,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_fighter_bay_all_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
         validate_fast(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit,
@@ -152,13 +155,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_fighter_bay_inbay_fast(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
         validate_fast(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit,
@@ -169,13 +172,13 @@ impl VastFitData {
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_cpu_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValResourceFail> {
         validate_verbose_rounded(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit,
@@ -186,13 +189,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_powergrid_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValResourceFail> {
         validate_verbose_rounded(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit,
@@ -203,13 +206,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_calibration_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValResourceFail> {
         validate_verbose(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit,
@@ -219,13 +222,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_drone_bay_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValResourceFail> {
         validate_verbose(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit,
@@ -235,13 +238,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_drone_bandwidth_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValResourceFail> {
         validate_verbose(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit,
@@ -251,13 +254,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_fighter_bay_all_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValResourceFail> {
         validate_verbose(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit,
@@ -267,13 +270,13 @@ impl VastFitData {
     }
     pub(in crate::svc::vast::val) fn validate_fighter_bay_inbay_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValResourceFail> {
         validate_verbose(
-            kfs,
+            &opts.kfs_items,
             ctx,
             calc,
             fit,
@@ -344,7 +347,7 @@ fn validate_verbose(
         total_use += item_use;
         if item_use > Value::FLOAT_TOLERANCE && !kfs.contains(&item_uid) {
             let user = ValResourceItemInfo {
-                item_id: ctx.u_data.items.ext_id_by_int_id(item_uid),
+                item_id: ctx.u_data.items.get_id_by_uid(item_uid),
                 used: item_use,
             };
             users.push(user);
@@ -379,7 +382,7 @@ fn validate_verbose_rounded(
         total_use += item_use;
         if item_use > Value::FLOAT_TOLERANCE && !kfs.contains(&item_uid) {
             let user = ValResourceItemInfo {
-                item_id: ctx.u_data.items.ext_id_by_int_id(item_uid),
+                item_id: ctx.u_data.items.get_id_by_uid(item_uid),
                 used: item_use,
             };
             users.push(user);

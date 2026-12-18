@@ -2,9 +2,11 @@ use crate::{
     ItemGrpId, ItemId, ItemTypeId,
     ad::{AItemGrpId, AItemId},
     rd::RItemShipLimit,
-    svc::{SvcCtx, vast::VastFitData},
+    svc::{
+        SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
     ud::{UData, UFit, UFitId, UItemId, UShip},
-    util::RSet,
     val::{ValFailItemIterator, ValResult},
 };
 
@@ -66,16 +68,16 @@ impl ValFailItemIterator for ValShipLimitFail {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl VastFitData {
     // Fast validations
-    pub(in crate::svc::vast::val) fn validate_ship_limit_fast(&self, kfs: &RSet<UItemId>) -> bool {
-        match kfs.is_empty() {
+    pub(in crate::svc::vast::val) fn validate_ship_limit_fast(&self, opts: &ValOptionEnabledInt) -> bool {
+        match opts.kfs_items.is_empty() {
             true => self.ship_limit_mismatches.is_empty(),
-            false => self.ship_limit_mismatches.difference(kfs).next().is_none(),
+            false => self.ship_limit_mismatches.difference(&opts.kfs_items).next().is_none(),
         }
     }
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_ship_limit_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         ship: Option<&UShip>,
     ) -> ValResult<ValShipLimitFail> {
@@ -88,12 +90,12 @@ impl VastFitData {
         };
         let mut mismatches = Vec::new();
         for &limited_item_uid in self.ship_limit_mismatches.iter() {
-            if kfs.contains(&limited_item_uid) {
+            if opts.kfs_items.contains(&limited_item_uid) {
                 continue;
             }
             let limited_item_rib = ctx.u_data.items.get(limited_item_uid).get_r_item_base().unwrap();
             mismatches.push(ValShipLimitItemInfo::from_id_and_r_limit(
-                ctx.u_data.items.ext_id_by_int_id(limited_item_uid),
+                ctx.u_data.items.get_id_by_uid(limited_item_uid),
                 limited_item_rib.ship_limit.as_ref().unwrap(),
             ));
         }

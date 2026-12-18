@@ -5,6 +5,7 @@ use crate::{
         err::{StatItemAppliedError, StatItemError},
     },
     svc::vast::{StatCapDeltaSrcKindsInt, StatCapSimStaggerInt},
+    ud::UUnifiedItemKey,
     util::RSet,
 };
 
@@ -13,7 +14,7 @@ use crate::{
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl<'sol> ItemStats<'sol> {
     pub fn get_stat_cap_amount(&mut self) -> Result<PValue, StatItemError<!>> {
-        let item_uid = self.uid;
+        let item_uid = self.get_uid()?;
         let sol = &mut *self.sol;
         sol.svc
             .get_stat_item_cap_amount(&sol.u_data, item_uid)
@@ -27,16 +28,23 @@ impl<'sol> ItemStats<'sol> {
         time_options: StatTimeOptions,
         excluded_item_ids: &[ItemId],
     ) -> Result<Value, StatItemAppliedError<!>> {
-        let item_uid = self.uid;
+        let item_uid = self.get_uid()?;
         let sol = &mut *self.sol;
         let src_kinds = StatCapDeltaSrcKindsInt::from_pub(&src_kinds, &sol.u_data)?;
-        // Not collected, to allocate the set once
+        // Assume all passed items are not skills
         let mut excluded_item_uids = RSet::with_capacity(excluded_item_ids.len());
-        excluded_item_uids.extend(
-            excluded_item_ids
-                .iter()
-                .filter_map(|item_id| sol.u_data.items.int_id_by_ext_id(item_id)),
-        );
+        let mut excluded_skill_keys = RSet::new();
+        for item_id in excluded_item_ids.iter() {
+            match sol.u_data.items.get_ukey_by_id(item_id) {
+                Some(UUnifiedItemKey::Item(item_uid)) => {
+                    excluded_item_uids.insert(item_uid);
+                }
+                Some(UUnifiedItemKey::Skill(skill_key)) => {
+                    excluded_skill_keys.insert(skill_key);
+                }
+                None => (),
+            }
+        }
         sol.svc
             .get_stat_item_cap_delta(
                 &mut sol.reuse.cseq_cache,
@@ -45,6 +53,7 @@ impl<'sol> ItemStats<'sol> {
                 src_kinds,
                 time_options,
                 &excluded_item_uids,
+                &excluded_skill_keys,
             )
             .map_err(|e| StatItemAppliedError::from_svc_err(e, &sol.u_data.items))
     }
@@ -55,7 +64,7 @@ impl<'sol> ItemStats<'sol> {
         stagger: &StatCapSimStagger,
         nosf_projectee_item_id: Option<&ItemId>,
     ) -> Result<StatCapSim, StatItemAppliedError<!>> {
-        let item_uid = self.uid;
+        let item_uid = self.get_uid()?;
         let sol = &mut *self.sol;
         let nosf_projectee_item_uid = match nosf_projectee_item_id {
             Some(nosf_projectee_item_id) => Some(sol.u_data.get_projectee_uid(*nosf_projectee_item_id)?),
@@ -75,7 +84,7 @@ impl<'sol> ItemStats<'sol> {
             .map_err(|e| StatItemAppliedError::from_svc_err(e, &sol.u_data.items))
     }
     pub fn get_stat_neut_resist(&mut self) -> Result<UnitInterval, StatItemError<!>> {
-        let item_uid = self.uid;
+        let item_uid = self.get_uid()?;
         let sol = &mut *self.sol;
         sol.svc
             .get_stat_item_neut_resist(&sol.u_data, item_uid)

@@ -1,7 +1,6 @@
 use super::{
     pp_fighter_count::{fighter_count_postproc_fast, fighter_count_postproc_info},
     pp_sec_status::{sec_status_postproc_fast, sec_status_postproc_info},
-    pp_skill_level::{skill_level_postproc_fast, skill_level_postproc_info},
 };
 use crate::{
     svc::{
@@ -23,7 +22,6 @@ use crate::{
 
 #[derive(Copy, Clone)]
 pub(in crate::svc::calc) enum ItemAttrPostproc {
-    SkillLevel,
     FighterCount,
     SecStatus,
     RshEm,
@@ -44,7 +42,6 @@ impl ItemAttrPostproc {
         val: CalcAttrVals,
     ) -> CalcAttrVals {
         match self {
-            Self::SkillLevel => skill_level_postproc_fast(ctx, item_uid, val),
             Self::FighterCount => fighter_count_postproc_fast(ctx, item_uid, val),
             Self::SecStatus => sec_status_postproc_fast(ctx, item_uid, val),
             Self::RshEm => rsh_em_resonance_postproc_fast(calc, ctx, item_uid),
@@ -65,7 +62,6 @@ impl ItemAttrPostproc {
         info: AttrValInfo,
     ) -> AttrValInfo {
         match self {
-            Self::SkillLevel => skill_level_postproc_info(ctx, item_uid),
             Self::FighterCount => fighter_count_postproc_info(ctx, item_uid),
             Self::SecStatus => sec_status_postproc_info(ctx, item_uid),
             Self::RshEm => rsh_em_resonance_postproc_info(calc, ctx, item_uid, info),

@@ -1,7 +1,10 @@
 use crate::{
     ItemId,
     rd::RItemListId,
-    svc::{EffectSpec, SvcCtx, vast::VastFitData},
+    svc::{
+        EffectSpec, SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
     ud::UItemId,
     util::{RMap, RSet},
     val::{ValFailItemIterator, ValResult},
@@ -46,10 +49,20 @@ impl ValFailItemIterator for ValProjFilterFail {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl VastFitData {
     // Fast validations
-    pub(in crate::svc::vast::val) fn validate_projectee_filter_fast(&self, kfs: &RSet<UItemId>, ctx: &SvcCtx) -> bool {
+    pub(in crate::svc::vast::val) fn validate_projectee_filter_fast(
+        &self,
+        opts: &ValOptionEnabledInt,
+        ctx: &SvcCtx,
+    ) -> bool {
         for (&projector_espec, projectee_data) in self.projectee_filter.iter() {
             for (&projectee_uid, &allowed_type_list_rid) in projectee_data.iter() {
-                if !validate_projection(kfs, ctx, projector_espec, allowed_type_list_rid, projectee_uid) {
+                if !validate_projection(
+                    &opts.kfs_items,
+                    ctx,
+                    projector_espec,
+                    allowed_type_list_rid,
+                    projectee_uid,
+                ) {
                     return false;
                 }
             }
@@ -59,15 +72,21 @@ impl VastFitData {
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_projectee_filter_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
     ) -> ValResult<ValProjFilterFail> {
         let mut items = RMap::new();
         for (&projector_espec, projectee_data) in self.projectee_filter.iter() {
             for (&projectee_uid, &allowed_type_list_rid) in projectee_data.iter() {
-                if !validate_projection(kfs, ctx, projector_espec, allowed_type_list_rid, projectee_uid) {
-                    let projector_item_id = ctx.u_data.items.ext_id_by_int_id(projector_espec.item_uid);
-                    let projectee_item_id = ctx.u_data.items.ext_id_by_int_id(projectee_uid);
+                if !validate_projection(
+                    &opts.kfs_items,
+                    ctx,
+                    projector_espec,
+                    allowed_type_list_rid,
+                    projectee_uid,
+                ) {
+                    let projector_item_id = ctx.u_data.items.get_id_by_uid(projector_espec.item_uid);
+                    let projectee_item_id = ctx.u_data.items.get_id_by_uid(projectee_uid);
                     items
                         .entry(projector_item_id)
                         .or_insert_with(RSet::new)

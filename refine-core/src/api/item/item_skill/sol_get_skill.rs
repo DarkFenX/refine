@@ -1,6 +1,7 @@
 use crate::{
-    ItemId, Skill, Sol,
+    ItemId, ItemKind, Skill, Sol,
     err::{ItemKindMatchError, basic::ItemFoundError},
+    ud::UUnifiedItemKey,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -9,9 +10,15 @@ use crate::{
 impl Sol {
     pub fn get_skill(&mut self, item_id: &ItemId) -> Result<Skill<'_>, SkillGetError> {
         let sol = self.inner_mut();
-        let skill_uid = sol.u_data.items.int_id_by_ext_id_err(item_id)?;
-        sol.u_data.items.get(skill_uid).dc_skill()?;
-        Ok(Skill::new(sol, skill_uid))
+        match sol.u_data.items.get_ukey_by_id_err(item_id)? {
+            UUnifiedItemKey::Skill(skill_key) => Ok(Skill::new(sol, skill_key)),
+            UUnifiedItemKey::Item(item_uid) => Err(ItemKindMatchError {
+                item_id: *item_id,
+                expected_kind: ItemKind::Skill,
+                actual_kind: sol.u_data.items.get(item_uid).get_item_kind(),
+            }
+            .into()),
+        }
     }
 }
 

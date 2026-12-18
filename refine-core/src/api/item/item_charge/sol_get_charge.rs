@@ -1,5 +1,5 @@
 use crate::{
-    Charge, ItemId, Sol,
+    Charge, ItemId, ItemKind, Sol,
     err::{ItemKindMatchError, basic::ItemFoundError},
 };
 
@@ -9,7 +9,10 @@ use crate::{
 impl Sol {
     pub fn get_charge(&mut self, item_id: &ItemId) -> Result<Charge<'_>, ChargeGetError> {
         let sol = self.inner_mut();
-        let charge_uid = sol.u_data.items.int_id_by_ext_id_err(item_id)?;
+        let charge_uid = sol
+            .u_data
+            .items
+            .get_uid_by_id::<ChargeGetError>(item_id, ItemKind::Charge)?;
         sol.u_data.items.get(charge_uid).dc_charge()?;
         Ok(Charge::new(sol, charge_uid))
     }

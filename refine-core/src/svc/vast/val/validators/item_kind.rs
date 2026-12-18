@@ -2,9 +2,11 @@ use itertools::Itertools;
 
 use crate::{
     DetectedItemKind, ItemId, ModuleRack,
-    svc::{SvcCtx, vast::VastFitData},
-    ud::{UItemId, UModule},
-    util::RSet,
+    svc::{
+        SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
+    ud::{UFitId, UItemId, UModule},
     val::{ValFailItemIterator, ValResult},
 };
 
@@ -46,30 +48,52 @@ impl ValFailItemIterator for ValItemKindFail {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl VastFitData {
     // Fast validations
-    pub(in crate::svc::vast::val) fn validate_item_kind_fast(&self, kfs: &RSet<UItemId>) -> bool {
-        match kfs.is_empty() {
-            true => self.item_kind.is_empty(),
-            false => self.item_kind.difference(kfs).next().is_none(),
-        }
+    pub(in crate::svc::vast::val) fn validate_item_kind_fast(
+        &self,
+        opts: &ValOptionEnabledInt,
+        fit_uid: UFitId,
+    ) -> bool {
+        (self.item_kind_items.is_empty()
+            || self
+                .item_kind_items
+                .keys()
+                .all(|item_uid| opts.kfs_items.contains(item_uid)))
+            && (self.item_kind_skills.is_empty()
+                || self
+                    .item_kind_skills
+                    .keys()
+                    .all(|&type_aid| opts.is_skill_kf(fit_uid, type_aid)))
     }
-    // Verbose validations
     pub(in crate::svc::vast::val) fn validate_item_kind_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
+        fit_uid: UFitId,
     ) -> ValResult<ValItemKindFail> {
-        let item_kinds = self
-            .item_kind
+        let mut item_kinds = self
+            .item_kind_items
             .iter()
-            .filter_map(|(&item_uid, item_info)| match kfs.contains(&item_uid) {
+            .filter_map(|(&item_uid, item_info)| match opts.kfs_items.contains(&item_uid) {
                 true => None,
                 false => Some(ValItemKindItemInfo {
-                    item_id: ctx.u_data.items.ext_id_by_int_id(item_uid),
+                    item_id: ctx.u_data.items.get_id_by_uid(item_uid),
                     kind: item_info.kind,
                     expected_kind: item_info.expected_kind,
                 }),
             })
             .collect_vec();
+        // Skills are not items, and are tracked apart from them
+        let fit_skills = &ctx.u_data.fits.get(fit_uid).skills;
+        item_kinds.extend(self.item_kind_skills.iter().filter_map(|(&type_aid, item_info)| {
+            match opts.is_skill_kf(fit_uid, type_aid) {
+                true => None,
+                false => Some(ValItemKindItemInfo {
+                    item_id: fit_skills.get(&type_aid).unwrap().item_id,
+                    kind: item_info.kind,
+                    expected_kind: item_info.expected_kind,
+                }),
+            }
+        }));
         match item_kinds.is_empty() {
             true => ValResult::Passed,
             false => ValResult::Failed(ValItemKindFail { item_kinds }),
@@ -85,6 +109,11 @@ pub(in crate::svc::vast) struct ValItemKindItemStored {
     kind: Option<DetectedItemKind>,
     expected_kind: DetectedItemKind,
 }
+impl ValItemKindItemStored {
+    pub(in crate::svc::vast) fn new(kind: Option<DetectedItemKind>, expected_kind: DetectedItemKind) -> Self {
+        Self { kind, expected_kind }
+    }
+}
 
 impl VastFitData {
     pub(in crate::svc::vast) fn item_kind_add(
@@ -94,13 +123,8 @@ impl VastFitData {
         expected_kind: DetectedItemKind,
     ) {
         if item_kind != Some(expected_kind) {
-            self.item_kind.insert(
-                item_uid,
-                ValItemKindItemStored {
-                    kind: item_kind,
-                    expected_kind,
-                },
-            );
+            self.item_kind_items
+                .insert(item_uid, ValItemKindItemStored::new(item_kind, expected_kind));
         }
     }
     pub(in crate::svc::vast) fn item_kind_remove(
@@ -110,7 +134,7 @@ impl VastFitData {
         expected_kind: DetectedItemKind,
     ) {
         if item_kind != Some(expected_kind) {
-            self.item_kind.remove(&item_uid);
+            self.item_kind_items.remove(&item_uid);
         }
     }
     pub(in crate::svc::vast) fn module_item_kind_add(

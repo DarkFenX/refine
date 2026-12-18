@@ -3,7 +3,7 @@ use crate::{
     Service, Ship, Skill, Sol, Stance, Subsystem, SwEffect,
     err::basic::ItemFoundError,
     sol::SolCore,
-    ud::{UItem, UItemId},
+    ud::{UItem, UUnifiedItemKey},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -12,8 +12,8 @@ use crate::{
 impl Sol {
     pub fn get_item(&mut self, item_id: &ItemId) -> Result<Item<'_>, ItemGetError> {
         let sol = self.inner_mut();
-        let item_uid = sol.internal_get_sol_item_uid(item_id)?;
-        Ok(sol.internal_get_item(item_uid))
+        let item_ukey = sol.internal_get_sol_item_ukey(item_id)?;
+        Ok(sol.internal_get_item(item_ukey))
     }
 }
 
@@ -27,10 +27,14 @@ pub enum ItemGetError {
 // Private
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl SolCore {
-    pub(in crate::api) fn internal_get_sol_item_uid(&self, item_id: &ItemId) -> Result<UItemId, ItemGetError> {
-        Ok(self.u_data.items.int_id_by_ext_id_err(item_id)?)
+    pub(in crate::api) fn internal_get_sol_item_ukey(&self, item_id: &ItemId) -> Result<UUnifiedItemKey, ItemGetError> {
+        Ok(self.u_data.items.get_ukey_by_id_err(item_id)?)
     }
-    pub(in crate::api::item::item) fn internal_get_item(&mut self, item_uid: UItemId) -> Item<'_> {
+    pub(in crate::api::item::item) fn internal_get_item(&mut self, item_ukey: UUnifiedItemKey) -> Item<'_> {
+        let item_uid = match item_ukey {
+            UUnifiedItemKey::Item(item_uid) => item_uid,
+            UUnifiedItemKey::Skill(skill_key) => return Item::Skill(Skill::new(self, skill_key)),
+        };
         let u_item = self.u_data.items.get(item_uid);
         match u_item {
             UItem::Autocharge(..) => Item::Autocharge(Autocharge::new(self, item_uid)),
@@ -46,7 +50,6 @@ impl SolCore {
             UItem::Rig(..) => Item::Rig(Rig::new(self, item_uid)),
             UItem::Service(..) => Item::Service(Service::new(self, item_uid)),
             UItem::Ship(..) => Item::Ship(Ship::new(self, item_uid)),
-            UItem::Skill(..) => Item::Skill(Skill::new(self, item_uid)),
             UItem::Stance(..) => Item::Stance(Stance::new(self, item_uid)),
             UItem::Subsystem(..) => Item::Subsystem(Subsystem::new(self, item_uid)),
             UItem::SwEffect(..) => Item::SwEffect(SwEffect::new(self, item_uid)),

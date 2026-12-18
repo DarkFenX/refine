@@ -2,7 +2,7 @@ use crate::{
     FitId, ItemCommon,
     api::ItemSealed,
     sol::SolCore,
-    ud::{UFwEffect, UItemId},
+    ud::{UFwEffect, UItemId, UUnifiedItemKey},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -15,7 +15,7 @@ pub struct FwEffect<'sol> {
 impl<'sol> FwEffect<'sol> {
     pub fn get_fit_id(&self) -> FitId {
         let fit_uid = get_u_fw_effect(self.sol, self.uid).get_fit_uid();
-        self.sol.u_data.fits.ext_id_by_int_id(fit_uid)
+        self.sol.u_data.fits.get_ext_id_by_int_id(fit_uid)
     }
     pub fn get_state(&self) -> bool {
         get_u_fw_effect(self.sol, self.uid).get_fw_effect_state()
@@ -32,8 +32,8 @@ impl<'sol> FwEffect<'sol> {
     }
 }
 impl<'sol> ItemSealed for FwEffect<'sol> {
-    fn get_uid(&self) -> UItemId {
-        self.uid
+    fn get_ukey(&self) -> UUnifiedItemKey {
+        UUnifiedItemKey::Item(self.uid)
     }
     fn get_sol(&self) -> &SolCore {
         self.sol

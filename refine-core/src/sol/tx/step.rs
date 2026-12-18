@@ -2,7 +2,7 @@ use crate::{
     CountNz, EffectMode, FitSecStatus, MinionState, ModuleState, MoveMode, NpcProp, OptionalReload, RearmMinion,
     RemoveMode, SecZone, ServiceState, SkillLevel, Spool,
     ad::{AEffectId, AItemId},
-    ud::{UFitId, UFleetId, UItemId},
+    ud::{UEffectModes, UFitId, UFitSkill, UFleetId, UItemId, USkillKey},
 };
 
 /// Data needed to revert a single change done to a solar system.
@@ -111,12 +111,13 @@ pub(crate) enum UndoStep {
     ShipPhysics(UItemId),
     ShipState(UItemId, bool),
     ShipType(UItemId, AItemId),
-    // Item - skill
-    SkillAdded(UItemId),
-    SkillRemoved(UItemId),
-    SkillLevel(UItemId, SkillLevel),
-    SkillState(UItemId, bool),
-    SkillType(UItemId, AItemId),
+    // Item - skill (which are not actually items, so item is carried with the step)
+    SkillAdded(USkillKey),
+    SkillRemoved(USkillKey, UFitSkill, Option<Box<UEffectModes>>),
+    SkillLevel(USkillKey, SkillLevel),
+    SkillState(USkillKey, bool),
+    SkillType(USkillKey, AItemId),
+    SkillEffectMode(USkillKey, AEffectId, EffectMode),
     // Item - stance
     StanceAdded(UItemId),
     StanceRemoved(UItemId),

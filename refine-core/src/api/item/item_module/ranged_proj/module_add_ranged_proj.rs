@@ -14,7 +14,11 @@ use crate::{
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl<'sol> Module<'sol> {
     pub fn add_proj(&mut self, projectee_item_id: &ItemId) -> Result<RangedProj<'_>, ProjAddError> {
-        let projectee_uid = self.sol.u_data.items.int_id_by_ext_id_err(projectee_item_id)?;
+        let projectee_uid = self
+            .sol
+            .u_data
+            .items
+            .get_projectee_uid_by_id::<ProjAddError>(projectee_item_id)?;
         self.sol.internal_add_module_proj(self.uid, projectee_uid)?;
         Ok(RangedProj::new(self.sol, self.uid, projectee_uid))
     }

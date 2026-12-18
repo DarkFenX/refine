@@ -22,7 +22,7 @@ impl AAttrId {
     pub(crate) const LIMITED_PRECISION_ATTRS: [Self; 4] =
         [Self::CPU, Self::POWER, Self::CPU_OUTPUT, Self::POWER_OUTPUT];
     // TODO: improve by running large set of realistic scenarios (can share with PGO profile)
-    pub(crate) const DENSE_ATTRS: [Self; 51] = [
+    pub(crate) const DENSE_ATTRS: [Self; 50] = [
         // Resource use - validation
         Self::POWER,
         Self::CPU,
@@ -64,8 +64,6 @@ impl AAttrId {
         // Other slots - validation & stats
         Self::SERVICE_SLOTS,
         Self::MAX_SUBSYSTEMS,
-        // General
-        Self::SKILL_LEVEL,
         // Cycle-related
         Self::SPEED,
         Self::RELOAD_TIME,

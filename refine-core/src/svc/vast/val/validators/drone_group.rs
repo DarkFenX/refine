@@ -4,9 +4,10 @@ use crate::{
     ItemGrpId, ItemId,
     ad::AItemGrpId,
     rd::RItemBase,
-    svc::{SvcCtx, vast::VastFitData},
-    ud::UItemId,
-    util::RSet,
+    svc::{
+        SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
     val::{ValFailItemIterator, ValResult},
 };
 
@@ -49,16 +50,16 @@ impl ValFailItemIterator for ValDroneGroupFail {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl VastFitData {
     // Fast validations
-    pub(in crate::svc::vast::val) fn validate_drone_group_fast(&self, kfs: &RSet<UItemId>) -> bool {
-        match kfs.is_empty() {
+    pub(in crate::svc::vast::val) fn validate_drone_group_fast(&self, opts: &ValOptionEnabledInt) -> bool {
+        match opts.kfs_items.is_empty() {
             true => self.drone_groups.is_empty(),
-            false => self.drone_groups.difference(kfs).next().is_none(),
+            false => self.drone_groups.difference(&opts.kfs_items).next().is_none(),
         }
     }
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_drone_group_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
     ) -> ValResult<ValDroneGroupFail> {
         if self.drone_groups.is_empty() {
@@ -67,13 +68,15 @@ impl VastFitData {
         let drone_groups = self
             .drone_groups
             .iter()
-            .filter_map(|(&drone_uid, &drone_group_aid)| match kfs.contains(&drone_uid) {
-                true => None,
-                false => Some(ValDroneGroupInfo {
-                    drone_id: ctx.u_data.items.ext_id_by_int_id(drone_uid),
-                    group_id: ItemGrpId::from_aid(drone_group_aid),
-                }),
-            })
+            .filter_map(
+                |(&drone_uid, &drone_group_aid)| match opts.kfs_items.contains(&drone_uid) {
+                    true => None,
+                    false => Some(ValDroneGroupInfo {
+                        drone_id: ctx.u_data.items.get_id_by_uid(drone_uid),
+                        group_id: ItemGrpId::from_aid(drone_group_aid),
+                    }),
+                },
+            )
             .collect_vec();
         match drone_groups.is_empty() {
             true => ValResult::Passed,

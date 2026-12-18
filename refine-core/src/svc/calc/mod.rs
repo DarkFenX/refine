@@ -36,10 +36,15 @@ pub use misc::{Affector, Modification, Op};
 pub(crate) use misc::{CalcAttrVals, CalcModInfoAffector};
 use misc::{CalcModification, CalcModificationKey, CalcValueKind, ItemAttrPostproc, LocationKind};
 use modifier::{
-    AffecteeFilter, AggrKey, AggrMode, CtxModKey, CtxModifier, ItemAddRemoveReviser, Location, ModContext,
-    ModifierKind, RawModAffector, RawModId, RawModIdKind, RawModItemDependent, RawModSlot, RawModifier,
+    AffecteeFilter, AggrKey, AggrMode, CtxModKey, CtxModifier, ItemAddRemoveReviser, ItemModAffector, Location,
+    ModAffector, ModContext, ModStrength, ModifierKind, RawItemModifier, RawModBinding, RawModBody, RawModId,
+    RawModIdKind, RawModItemDependentError, RawModSlot, RawModifier, RawSkillModTemplate,
 };
-pub(crate) use modifier::{CalcCustomModifier, CalcOp, RawModTemplates};
+pub(crate) use modifier::{CalcCustomModifier, CalcOp, ModSource};
+pub(crate) use pregen::RawModTemplates;
+use pregen::{NormalModTemplateId, SkillModTemplateId};
+use skill::SkillStrId;
+pub(crate) use skill::{SkillAttrCalc, SkillView};
 
 mod accum;
 mod calc;
@@ -48,6 +53,9 @@ mod calce_maintain;
 mod calce_misc;
 mod calce_modgen;
 mod calce_reactive;
+mod calce_skill;
 mod misc;
 mod modifier;
+mod pregen;
 mod registers;
+mod skill;

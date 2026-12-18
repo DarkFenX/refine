@@ -22,21 +22,36 @@ impl RawModStorage {
         }
     }
     // Query methods
+    // Inlined into all of its callers: left to the compiler, it stays out of line, and a modifier
+    // is too large to be returned from a call cheaply
+    #[inline(always)]
     pub(in crate::svc::calc) fn get_rmod(&self, templates: &RawModTemplates, rmod_id: RawModId) -> RawModifier {
         match rmod_id.kind() {
-            RawModIdKind::Template(template_id, item_uid) => templates.get(template_id, item_uid),
+            RawModIdKind::Template(template_id, item_uid) => templates.get_normal(template_id, item_uid),
             RawModIdKind::Stored(slot) => *self.data.get(slot).unwrap(),
         }
     }
+    #[inline(always)]
     pub(in crate::svc::calc) fn get_cmod(&self, templates: &RawModTemplates, ckey: &CtxModKey) -> CtxModifier {
-        CtxModifier::from_ckey(self.get_rmod(templates, ckey.rmod_id), *ckey)
+        match *ckey {
+            CtxModKey::Item(rmod_id, ctx) => CtxModifier {
+                rmod: self.get_rmod(templates, rmod_id),
+                ctx,
+            },
+            CtxModKey::Skill(template_id, fit_uid) => {
+                CtxModifier::with_fit(templates.get_skill(template_id, fit_uid), fit_uid)
+            }
+        }
     }
     pub(in crate::svc::calc) fn get_rmod_for_espec(&self, slot: RawModSlot, espec: EffectSpec) -> Option<RawModifier> {
-        self.data.get(slot).filter(|rmod| rmod.affector_espec == espec).copied()
+        self.data
+            .get(slot)
+            .filter(|rmod| rmod.get_item_espec() == espec)
+            .copied()
     }
     // Modification methods
     pub(in crate::svc::calc) fn add(&mut self, rmod: RawModifier) -> RawModSlot {
-        let espec = rmod.affector_espec;
+        let espec = rmod.get_item_espec();
         let slot = self.data.insert(rmod);
         self.by_espec.add_entry(espec, slot);
         slot
@@ -53,7 +68,7 @@ impl RawModStorage {
     }
     pub(in crate::svc::calc) fn remove_full(&mut self, slot: RawModSlot) {
         let rmod = self.data.remove(slot);
-        self.by_espec.remove_entry(rmod.affector_espec, &slot);
+        self.by_espec.remove_entry(rmod.get_item_espec(), &slot);
     }
     pub(in crate::svc::calc) fn remove_by_espec_p1(
         &mut self,
@@ -82,7 +97,7 @@ mod debug {
             rmod_id: RawModId,
         ) -> Option<RawModifier> {
             match rmod_id.kind() {
-                RawModIdKind::Template(template_id, item_uid) => templates.try_get(template_id, item_uid),
+                RawModIdKind::Template(template_id, item_uid) => templates.try_get_normal(template_id, item_uid),
                 RawModIdKind::Stored(slot) => self.data.get(slot).copied(),
             }
         }
@@ -97,7 +112,7 @@ mod debug {
             let Self { data, by_espec } = self;
             for (slot, rmod) in data.iter() {
                 // Every stored modifier has to be tracked by its effect, otherwise it has leaked
-                if !by_espec.contains_entry(&rmod.affector_espec, &slot) {
+                if !by_espec.contains_entry(&rmod.get_item_espec(), &slot) {
                     return Err(Default::default());
                 }
                 rmod.consistency_check(u_data)?;

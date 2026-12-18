@@ -2,9 +2,11 @@ use itertools::Itertools;
 
 use crate::{
     Count, ItemId, ItemTypeId,
-    svc::{SvcCtx, vast::VastFitData},
-    ud::UItemId,
-    util::{RMap, RSet},
+    svc::{
+        SvcCtx,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
+    util::RMap,
     val::{ValFailItemIterator, ValResult},
 };
 
@@ -68,13 +70,13 @@ impl ValFailItemIterator for ValMaxTypeFail {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl VastFitData {
     // Fast validations
-    pub(in crate::svc::vast::val) fn validate_max_type_fitted_fast(&self, kfs: &RSet<UItemId>) -> bool {
+    pub(in crate::svc::vast::val) fn validate_max_type_fitted_fast(&self, opts: &ValOptionEnabledInt) -> bool {
         for item_type_data in self.mods_svcs_max_type_fitted.values() {
             let fitted = Count::from_usize_clamped(item_type_data.len());
             for (&item_uid, &allowed) in item_type_data.iter() {
                 if let Some(allowed) = allowed
                     && fitted > allowed
-                    && !kfs.contains(&item_uid)
+                    && !opts.kfs_items.contains(&item_uid)
                 {
                     return false;
                 }
@@ -85,7 +87,7 @@ impl VastFitData {
     // Verbose validations
     pub(in crate::svc::vast::val) fn validate_max_type_fitted_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
     ) -> ValResult<ValMaxTypeFail> {
         let mut item_types = RMap::new();
@@ -94,7 +96,7 @@ impl VastFitData {
             for (&item_uid, &allowed) in item_type_data.iter() {
                 if let Some(allowed) = allowed
                     && fitted > allowed
-                    && !kfs.contains(&item_uid)
+                    && !opts.kfs_items.contains(&item_uid)
                 {
                     item_types
                         .entry(item_aid)
@@ -102,13 +104,13 @@ impl VastFitData {
                             item_type_id: ItemTypeId::from_aid(item_aid),
                             item_type_item_ids: item_type_data
                                 .keys()
-                                .map(|&type_item_uid| ctx.u_data.items.ext_id_by_int_id(type_item_uid))
+                                .map(|&type_item_uid| ctx.u_data.items.get_id_by_uid(type_item_uid))
                                 .collect(),
                             items: Vec::new(),
                         })
                         .items
                         .push(ValMaxTypeItemInfo {
-                            item_id: ctx.u_data.items.ext_id_by_int_id(item_uid),
+                            item_id: ctx.u_data.items.get_id_by_uid(item_uid),
                             limit: allowed,
                         });
                 }

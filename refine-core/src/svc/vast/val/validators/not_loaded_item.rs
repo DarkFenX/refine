@@ -2,8 +2,11 @@ use itertools::Itertools;
 
 use crate::{
     ItemId,
-    svc::{SvcCtx, Vast, vast::VastFitData},
-    ud::UItemId,
+    svc::{
+        SvcCtx, Vast,
+        vast::{VastFitData, val::ValOptionEnabledInt},
+    },
+    ud::{UFitId, UItemId},
     util::RSet,
     val::{ValFailItemIterator, ValResult},
 };
@@ -28,28 +31,49 @@ impl ValFailItemIterator for ValNotLoadedItemFail {
 // Validators
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl Vast {
-    pub(in crate::svc::vast::val) fn validate_not_loaded_item_fast(&self, kfs: &RSet<UItemId>) -> bool {
-        validate_fast(kfs, &self.not_loaded)
+    pub(in crate::svc::vast::val) fn validate_not_loaded_item_fast(&self, opts: &ValOptionEnabledInt) -> bool {
+        validate_fast(&opts.kfs_items, &self.not_loaded)
     }
     pub(in crate::svc::vast::val) fn validate_not_loaded_item_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
     ) -> ValResult<ValNotLoadedItemFail> {
-        validate_verbose(kfs, &self.not_loaded, ctx)
+        validate_verbose(&opts.kfs_items, &self.not_loaded, ctx)
     }
 }
 
 impl VastFitData {
-    pub(in crate::svc::vast::val) fn validate_not_loaded_item_fast(&self, kfs: &RSet<UItemId>) -> bool {
-        validate_fast(kfs, &self.not_loaded)
+    pub(in crate::svc::vast::val) fn validate_not_loaded_item_fast(
+        &self,
+        opts: &ValOptionEnabledInt,
+        fit_uid: UFitId,
+    ) -> bool {
+        validate_fast(&opts.kfs_items, &self.not_loaded_items)
+            && (self.not_loaded_skills.is_empty()
+                || self
+                    .not_loaded_skills
+                    .iter()
+                    .all(|&type_aid| opts.is_skill_kf(fit_uid, type_aid)))
     }
     pub(in crate::svc::vast::val) fn validate_not_loaded_item_verbose(
         &self,
-        kfs: &RSet<UItemId>,
+        opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
+        fit_uid: UFitId,
     ) -> ValResult<ValNotLoadedItemFail> {
-        validate_verbose(kfs, &self.not_loaded, ctx)
+        let mut item_ids = collect_item_ids(&opts.kfs_items, &self.not_loaded_items, ctx);
+        let fit_skills = &ctx.u_data.fits.get(fit_uid).skills;
+        item_ids.extend(self.not_loaded_skills.iter().filter_map(
+            |&type_aid| match opts.is_skill_kf(fit_uid, type_aid) {
+                true => None,
+                false => Some(fit_skills.get(&type_aid).unwrap().item_id),
+            },
+        ));
+        match item_ids.is_empty() {
+            true => ValResult::Passed,
+            false => ValResult::Failed(ValNotLoadedItemFail { item_ids }),
+        }
     }
 }
 
@@ -60,14 +84,18 @@ fn validate_fast(kfs: &RSet<UItemId>, not_loaded: &RSet<UItemId>) -> bool {
     }
 }
 
-fn validate_verbose(kfs: &RSet<UItemId>, not_loaded: &RSet<UItemId>, ctx: &SvcCtx) -> ValResult<ValNotLoadedItemFail> {
-    let item_ids = not_loaded
+fn collect_item_ids(kfs: &RSet<UItemId>, not_loaded: &RSet<UItemId>, ctx: &SvcCtx) -> Vec<ItemId> {
+    not_loaded
         .iter()
         .filter_map(|&item_uid| match kfs.contains(&item_uid) {
             true => None,
-            false => Some(ctx.u_data.items.ext_id_by_int_id(item_uid)),
+            false => Some(ctx.u_data.items.get_id_by_uid(item_uid)),
         })
-        .collect_vec();
+        .collect_vec()
+}
+
+fn validate_verbose(kfs: &RSet<UItemId>, not_loaded: &RSet<UItemId>, ctx: &SvcCtx) -> ValResult<ValNotLoadedItemFail> {
+    let item_ids = collect_item_ids(kfs, not_loaded, ctx);
     match item_ids.is_empty() {
         true => ValResult::Passed,
         false => ValResult::Failed(ValNotLoadedItemFail { item_ids }),

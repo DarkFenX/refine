@@ -23,7 +23,7 @@ use crate::{
     rd::{
         RAttrConsts, RAttrId, RChargeListId, REffect, REffectConsts, REffectId, RItemBaseEffectData, RItemCapConsumer,
         RItemChargeLimit, RItemEffectListId, RItemEffectOptions, RItemEffectsPregenId, RItemListId, RItemShipLimit,
-        RShipDroneLimit, RShipKind, RState,
+        RShipDroneLimit, RShipKind, RSkill, RState,
     },
     util::{PDense, RMap},
 };
@@ -121,6 +121,7 @@ pub(crate) struct RItemBase {
     // Derived data - fields filled by external entities
     pub(in crate::rd::data) effects_pregen_ids: [RItemEffectsPregenId; RItemEffectOptions::ALL.len()],
     pub(in crate::rd::data) effect_list_id: RItemEffectListId,
+    pub(crate) skill: Option<Box<RSkill>>, // Only item types detected as skills have it
     // Eligibility to be a charge depends on parent's capacity, charge size charge (group) limit,
     // all of which reside on base item, thus charge list reference also is stored here
     pub(in crate::rd::data) charge_list_id: Option<RChargeListId>,
@@ -233,6 +234,7 @@ impl RItemBase {
             // Filled by external entities
             effects_pregen_ids: Default::default(),
             effect_list_id: Default::default(),
+            skill: Default::default(),
             charge_list_id: Default::default(),
         }
     }

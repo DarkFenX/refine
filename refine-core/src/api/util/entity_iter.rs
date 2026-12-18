@@ -12,7 +12,7 @@ use crate::{
     Subsystem, SwEffect,
     sol::SolCore,
     stats::{FitStats, FleetStats, ItemStats},
-    ud::{UFitId, UFleetId, UItemId},
+    ud::{UFitId, UFleetId, UItemId, USkillKey, UUnifiedItemKey},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -21,22 +21,22 @@ use crate::{
 #[expect(private_bounds)]
 pub struct EntityIter<'iter, T>
 where
-    T: FromUid,
+    T: FromKey,
 {
     sol: &'iter mut SolCore,
-    uids: Vec<T::UId>,
+    keys: Vec<T::Key>,
     index: usize,
     phantom: std::marker::PhantomData<T>,
 }
 impl<'iter, 'lend, T> Lending<'lend> for EntityIter<'iter, T>
 where
-    T: FromUid,
+    T: FromKey,
 {
     type Lend = <T as EntityFamily>::Handle<'lend>;
 }
 impl<'iter, T> Lender for EntityIter<'iter, T>
 where
-    T: FromUid,
+    T: FromKey,
 {
     #[inline(always)]
     fn __check_covariance<'long: 'short, 'short>(
@@ -46,17 +46,17 @@ where
     }
 
     fn next(&mut self) -> Option<<T as EntityFamily>::Handle<'_>> {
-        let uid = *self.uids.get(self.index)?;
+        let key = *self.keys.get(self.index)?;
         self.index += 1;
-        Some(T::from_uid(self.sol, uid))
+        Some(T::from_key(self.sol, key))
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
-        let remaining = self.uids.len() - self.index;
+        let remaining = self.keys.len() - self.index;
         (remaining, Some(remaining))
     }
 }
-impl<'iter, T> ExactSizeLender for EntityIter<'iter, T> where T: FromUid {}
+impl<'iter, T> ExactSizeLender for EntityIter<'iter, T> where T: FromKey {}
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Private
@@ -64,13 +64,13 @@ impl<'iter, T> ExactSizeLender for EntityIter<'iter, T> where T: FromUid {}
 #[expect(private_bounds)]
 impl<'iter, T> EntityIter<'iter, T>
 where
-    T: FromUid,
+    T: FromKey,
 {
-    pub(in crate::api) fn new(sol: &'iter mut SolCore, uids: Vec<T::UId>) -> Self {
+    pub(in crate::api) fn new(sol: &'iter mut SolCore, keys: Vec<T::Key>) -> Self {
         __check_lender_covariance::<Self>();
         Self {
             sol,
-            uids,
+            keys,
             index: 0,
             phantom: std::marker::PhantomData,
         }
@@ -85,9 +85,9 @@ pub trait EntityFamily {
         proof: CovariantProof<Self::Handle<'long>>,
     ) -> CovariantProof<Self::Handle<'short>>;
 }
-pub(crate) trait FromUid: EntityFamily {
-    type UId: Copy;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> <Self as EntityFamily>::Handle<'_>;
+pub(crate) trait FromKey: EntityFamily {
+    type Key: Copy;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> <Self as EntityFamily>::Handle<'_>;
 }
 
 // Implementations for non-item entities
@@ -100,10 +100,10 @@ impl EntityFamily for Fleet<'_> {
         proof
     }
 }
-impl FromUid for Fleet<'_> {
-    type UId = UFleetId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        Fleet::new(sol, uid)
+impl FromKey for Fleet<'_> {
+    type Key = UFleetId;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        Fleet::new(sol, key)
     }
 }
 impl EntityFamily for Fit<'_> {
@@ -115,10 +115,10 @@ impl EntityFamily for Fit<'_> {
         proof
     }
 }
-impl FromUid for Fit<'_> {
-    type UId = UFitId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        Fit::new(sol, uid)
+impl FromKey for Fit<'_> {
+    type Key = UFitId;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        Fit::new(sol, key)
     }
 }
 // Implementations for items
@@ -131,10 +131,10 @@ impl EntityFamily for Item<'_> {
         proof
     }
 }
-impl FromUid for Item<'_> {
-    type UId = UItemId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        Item::new(sol, uid)
+impl FromKey for Item<'_> {
+    type Key = UUnifiedItemKey;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        Item::new(sol, key)
     }
 }
 impl EntityFamily for Autocharge<'_> {
@@ -146,10 +146,10 @@ impl EntityFamily for Autocharge<'_> {
         proof
     }
 }
-impl FromUid for Autocharge<'_> {
-    type UId = UItemId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        Autocharge::new(sol, uid)
+impl FromKey for Autocharge<'_> {
+    type Key = UItemId;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        Autocharge::new(sol, key)
     }
 }
 impl EntityFamily for Booster<'_> {
@@ -161,10 +161,10 @@ impl EntityFamily for Booster<'_> {
         proof
     }
 }
-impl FromUid for Booster<'_> {
-    type UId = UItemId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        Booster::new(sol, uid)
+impl FromKey for Booster<'_> {
+    type Key = UItemId;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        Booster::new(sol, key)
     }
 }
 impl EntityFamily for Drone<'_> {
@@ -176,10 +176,10 @@ impl EntityFamily for Drone<'_> {
         proof
     }
 }
-impl FromUid for Drone<'_> {
-    type UId = UItemId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        Drone::new(sol, uid)
+impl FromKey for Drone<'_> {
+    type Key = UItemId;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        Drone::new(sol, key)
     }
 }
 impl EntityFamily for Fighter<'_> {
@@ -191,10 +191,10 @@ impl EntityFamily for Fighter<'_> {
         proof
     }
 }
-impl FromUid for Fighter<'_> {
-    type UId = UItemId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        Fighter::new(sol, uid)
+impl FromKey for Fighter<'_> {
+    type Key = UItemId;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        Fighter::new(sol, key)
     }
 }
 impl EntityFamily for FwEffect<'_> {
@@ -206,10 +206,10 @@ impl EntityFamily for FwEffect<'_> {
         proof
     }
 }
-impl FromUid for FwEffect<'_> {
-    type UId = UItemId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        FwEffect::new(sol, uid)
+impl FromKey for FwEffect<'_> {
+    type Key = UItemId;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        FwEffect::new(sol, key)
     }
 }
 impl EntityFamily for Implant<'_> {
@@ -221,10 +221,10 @@ impl EntityFamily for Implant<'_> {
         proof
     }
 }
-impl FromUid for Implant<'_> {
-    type UId = UItemId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        Implant::new(sol, uid)
+impl FromKey for Implant<'_> {
+    type Key = UItemId;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        Implant::new(sol, key)
     }
 }
 impl EntityFamily for Module<'_> {
@@ -236,10 +236,10 @@ impl EntityFamily for Module<'_> {
         proof
     }
 }
-impl FromUid for Module<'_> {
-    type UId = UItemId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        Module::new(sol, uid)
+impl FromKey for Module<'_> {
+    type Key = UItemId;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        Module::new(sol, key)
     }
 }
 impl EntityFamily for ProjEffect<'_> {
@@ -251,10 +251,10 @@ impl EntityFamily for ProjEffect<'_> {
         proof
     }
 }
-impl FromUid for ProjEffect<'_> {
-    type UId = UItemId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        ProjEffect::new(sol, uid)
+impl FromKey for ProjEffect<'_> {
+    type Key = UItemId;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        ProjEffect::new(sol, key)
     }
 }
 impl EntityFamily for Rig<'_> {
@@ -266,10 +266,10 @@ impl EntityFamily for Rig<'_> {
         proof
     }
 }
-impl FromUid for Rig<'_> {
-    type UId = UItemId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        Rig::new(sol, uid)
+impl FromKey for Rig<'_> {
+    type Key = UItemId;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        Rig::new(sol, key)
     }
 }
 impl EntityFamily for Service<'_> {
@@ -281,10 +281,10 @@ impl EntityFamily for Service<'_> {
         proof
     }
 }
-impl FromUid for Service<'_> {
-    type UId = UItemId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        Service::new(sol, uid)
+impl FromKey for Service<'_> {
+    type Key = UItemId;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        Service::new(sol, key)
     }
 }
 impl EntityFamily for Skill<'_> {
@@ -296,10 +296,10 @@ impl EntityFamily for Skill<'_> {
         proof
     }
 }
-impl FromUid for Skill<'_> {
-    type UId = UItemId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        Skill::new(sol, uid)
+impl FromKey for Skill<'_> {
+    type Key = USkillKey;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        Skill::new(sol, key)
     }
 }
 impl EntityFamily for Subsystem<'_> {
@@ -311,10 +311,10 @@ impl EntityFamily for Subsystem<'_> {
         proof
     }
 }
-impl FromUid for Subsystem<'_> {
-    type UId = UItemId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        Subsystem::new(sol, uid)
+impl FromKey for Subsystem<'_> {
+    type Key = UItemId;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        Subsystem::new(sol, key)
     }
 }
 impl EntityFamily for SwEffect<'_> {
@@ -326,10 +326,10 @@ impl EntityFamily for SwEffect<'_> {
         proof
     }
 }
-impl FromUid for SwEffect<'_> {
-    type UId = UItemId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        SwEffect::new(sol, uid)
+impl FromKey for SwEffect<'_> {
+    type Key = UItemId;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        SwEffect::new(sol, key)
     }
 }
 // Implementations for stats
@@ -342,10 +342,10 @@ impl EntityFamily for FleetStats<'_> {
         proof
     }
 }
-impl FromUid for FleetStats<'_> {
-    type UId = UFleetId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        FleetStats::new(sol, uid)
+impl FromKey for FleetStats<'_> {
+    type Key = UFleetId;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        FleetStats::new(sol, key)
     }
 }
 impl EntityFamily for FitStats<'_> {
@@ -357,10 +357,10 @@ impl EntityFamily for FitStats<'_> {
         proof
     }
 }
-impl FromUid for FitStats<'_> {
-    type UId = UFitId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        FitStats::new(sol, uid)
+impl FromKey for FitStats<'_> {
+    type Key = UFitId;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        FitStats::new(sol, key)
     }
 }
 impl EntityFamily for ItemStats<'_> {
@@ -372,9 +372,9 @@ impl EntityFamily for ItemStats<'_> {
         proof
     }
 }
-impl FromUid for ItemStats<'_> {
-    type UId = UItemId;
-    fn from_uid(sol: &mut SolCore, uid: Self::UId) -> Self::Handle<'_> {
-        ItemStats::new(sol, uid)
+impl FromKey for ItemStats<'_> {
+    type Key = UUnifiedItemKey;
+    fn from_key(sol: &mut SolCore, key: Self::Key) -> Self::Handle<'_> {
+        ItemStats::new(sol, key)
     }
 }
