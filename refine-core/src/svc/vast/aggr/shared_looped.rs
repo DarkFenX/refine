@@ -95,11 +95,14 @@ pub(super) fn alooped_route_for_looped_cseq_nonspool<I, IA, C>(
     IA: SeqInstanceAccum<I>,
     C: LibConverter<CycleDataFull, AggrPartData<I>> + LibConverter<CycleDataFull, AggrPartDataTail<I>>,
 {
-    match cseq.get_hard_dt().is_some() {
-        true => {
-            alooped_process_both_for_looped_cseq_hard_dt(cseq.convert_with_and_optimize(converter), chance_mult, accum)
-        }
-        false => {
+    match cseq.get_hard_dt() {
+        Some(&hard_dt) => alooped_process_both_for_looped_cseq_hard_dt(
+            cseq.convert_with_and_optimize(converter),
+            AggrHardDtSimple::from(hard_dt),
+            chance_mult,
+            accum,
+        ),
+        None => {
             alooped_process_both_for_looped_cseq_regular(cseq.convert_with_and_optimize(converter), chance_mult, accum)
         }
     }
@@ -124,6 +127,7 @@ fn alooped_process_both_for_looped_cseq_regular<I, IA>(
 
 pub(super) fn alooped_process_both_for_looped_cseq_hard_dt<I, IA>(
     cseq: CycleSeqLooped<AggrPartDataTail<I>, AggrHardDtSimple>,
+    hard_dt: AggrHardDtSimple,
     chance_mult: Option<PValue>,
     accum: &mut SeqAccum<IA>,
 ) where
@@ -133,11 +137,11 @@ pub(super) fn alooped_process_both_for_looped_cseq_hard_dt<I, IA>(
     match cseq {
         CycleSeqLooped::LoopSin(inner) => {
             process_output_for_cycle_hard_dt(&mut accum.instances, &inner.data, chance_mult, Count::ONE);
-            accum.time += inner.get_main_duration() + inner.hard_dt.unwrap().duration;
+            accum.time += inner.get_main_duration() + hard_dt.duration;
         }
         CycleSeqLooped::LoopLimSin(inner) => {
             process_output_for_lls_cseq_hard_dt(&mut accum.instances, &inner, chance_mult, Count::ONE);
-            accum.time += inner.get_main_duration() + inner.hard_dt.unwrap().duration;
+            accum.time += inner.get_main_duration() + hard_dt.duration;
         }
     }
 }

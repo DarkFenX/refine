@@ -172,7 +172,14 @@ fn alooped_route_for_looped_cseq<I, IA, C>(
 {
     match inv_spool {
         Some(inv_spool) => match cseq.get_hard_dt() {
-            Some(..) => alooped_process_both_for_looped_cseq_spool_hard_dt(cseq, inv_proj, inv_spool, accum, converter),
+            Some(&hard_dt) => alooped_process_both_for_looped_cseq_spool_hard_dt(
+                cseq,
+                AggrHardDtSimple::from(hard_dt),
+                inv_proj,
+                inv_spool,
+                accum,
+                converter,
+            ),
             None => alooped_process_both_for_looped_cseq_spool(
                 cseq.convert_with_and_optimize(converter),
                 inv_proj,
@@ -261,6 +268,7 @@ fn get_starting_uninterrupted_cycles(
 
 fn alooped_process_both_for_looped_cseq_spool_hard_dt<I, IA, C>(
     cseq: CycleSeqLooped<CycleDataFull, CSeqHardDtFull>,
+    hard_dt: AggrHardDtSimple,
     inv_proj: AggrProjInvData<I>,
     inv_spool: AggrSpoolInvData,
     accum: &mut SeqAccum<IA>,
@@ -274,13 +282,14 @@ fn alooped_process_both_for_looped_cseq_spool_hard_dt<I, IA, C>(
         // Infinite cycle with hard DT never spools up, process it the non-spool way
         CycleSeqLooped::LoopSin(..) => alooped_process_both_for_looped_cseq_hard_dt(
             cseq.convert_with_and_optimize(converter),
+            hard_dt,
             inv_proj.chance_mult,
             accum,
         ),
         CycleSeqLooped::LoopLimSin(inner) => {
             let inner_conv: CSeqLoopLimSin<AggrPartDataSpoolTail, AggrHardDtSimple> = inner.convert_with(converter);
             let loop_inner_duration = inner_conv.get_main_duration();
-            let loop_full_duration = loop_inner_duration + inner_conv.hard_dt.unwrap().duration;
+            let loop_full_duration = loop_inner_duration + hard_dt.duration;
             process_output_for_lls_cseq_spool_hard_dt(&inner_conv, &inv_proj, &inv_spool, &mut accum.instances);
             accum.time += loop_full_duration;
         }

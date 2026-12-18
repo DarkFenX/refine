@@ -34,8 +34,8 @@ where
 {
     let inv_local = AggrLocalInvData::try_make(ctx, calc, item_uid, effect, ospec, base_xargs)?;
     let converter = LocalConverter::new(ctx, calc, item_uid, ospec, &inv_local);
-    match cseq.get_hard_dt().is_some() {
-        true => aclip_process_both_for_cseq_hard_dt(cseq, None, accum, converter),
-        false => aclip_process_both_for_cseq_regular(cseq, None, accum, converter),
+    match cseq.get_hard_dt_seq() {
+        Some(hard_dt_cseq) => aclip_process_both_for_cseq_hard_dt(hard_dt_cseq, None, accum, converter),
+        None => aclip_process_both_for_cseq_regular(cseq, None, accum, converter),
     }
 }

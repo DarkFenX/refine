@@ -15,7 +15,7 @@ use crate::{
     stats::StatCritOptions,
     svc::{
         Calc, SvcCtx,
-        cycle::{CSeqHardDtFull, CycleDataFull, CycleSeq, InfCount},
+        cycle::{CSeqHardDtFull, CycleDataFull, CycleSeq, CycleSeqHardDt, InfCount},
     },
     ud::UItemId,
     util::LibConverter,
@@ -51,13 +51,15 @@ where
     )?;
     let inv_spool = AggrSpoolInvData::try_make(ctx, calc, projector_uid, effect, ospec);
     let converter = ProjConverter::new(ctx, calc, projector_uid, ospec, &inv_proj);
-    match (inv_spool, cseq.get_hard_dt().is_some()) {
-        (Some(inv_spool), true) => {
-            aclip_process_both_for_cseq_spool_hard_dt(cseq, &inv_proj, &inv_spool, accum, converter)
+    match (inv_spool, cseq.get_hard_dt_seq()) {
+        (Some(inv_spool), Some(hard_dt_cseq)) => {
+            aclip_process_both_for_cseq_spool_hard_dt(hard_dt_cseq, &inv_proj, &inv_spool, accum, converter)
         }
-        (Some(inv_spool), false) => aclip_process_both_for_cseq_spool(cseq, &inv_proj, &inv_spool, accum, converter),
-        (None, true) => aclip_process_both_for_cseq_hard_dt(cseq, inv_proj.chance_mult, accum, converter),
-        (None, false) => aclip_process_both_for_cseq_regular(cseq, inv_proj.chance_mult, accum, converter),
+        (Some(inv_spool), None) => aclip_process_both_for_cseq_spool(cseq, &inv_proj, &inv_spool, accum, converter),
+        (None, Some(hard_dt_cseq)) => {
+            aclip_process_both_for_cseq_hard_dt(hard_dt_cseq, inv_proj.chance_mult, accum, converter)
+        }
+        (None, None) => aclip_process_both_for_cseq_regular(cseq, inv_proj.chance_mult, accum, converter),
     }
 }
 
@@ -138,7 +140,7 @@ where
 }
 
 fn aclip_process_both_for_cseq_spool_hard_dt<I, IA, C>(
-    cseq: &CycleSeq<CycleDataFull, CSeqHardDtFull>,
+    cseq: CycleSeqHardDt<CycleDataFull, CSeqHardDtFull>,
     inv_proj: &AggrProjInvData<I>,
     inv_spool: &AggrSpoolInvData,
     mut accum: SeqAccum<IA>,
@@ -153,8 +155,10 @@ where
 {
     match cseq {
         // Infinite cycle with hard DT never spools up, process it the non-spool way
-        CycleSeq::LoopSin(..) => aclip_process_both_for_cseq_hard_dt(cseq, inv_proj.chance_mult, accum, converter),
-        CycleSeq::LoopLimSin(inner) => match inner.p1_data.soft_dt {
+        CycleSeqHardDt::LoopSin(..) => {
+            aclip_process_both_for_cseq_hard_dt(cseq, inv_proj.chance_mult, accum, converter)
+        }
+        CycleSeqHardDt::LoopLimSin(inner) => match inner.p1_data.soft_dt {
             // Composite loop with soft downtimes in first part and hard downtime after second also
             // does not spool up
             Some(..) => aclip_process_both_for_cseq_hard_dt(cseq, inv_proj.chance_mult, accum, converter),
@@ -175,7 +179,5 @@ where
                 Some(accum)
             }
         },
-        // Other sequence types do not have hard downtime, so this should be unreachable
-        _ => unreachable!("sequence type should not have a hard downtime"),
     }
 }

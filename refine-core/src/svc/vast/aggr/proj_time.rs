@@ -152,10 +152,11 @@ fn atime_process_output_for_cseq_spool<I, IA, C>(
         }
         CycleSeq::LoopSin(inner) => match inner.hard_dt {
             // Use non-spool processing in case of a single cycle with hard downtime
-            Some(..) => atime_process_output_for_ls_cseq_hard_dt(
+            Some(hard_dt) => atime_process_output_for_ls_cseq_hard_dt(
                 accum,
                 ptime,
                 inner.convert_with(converter),
+                AggrHardDtSimple::from(hard_dt),
                 inv_proj.chance_mult,
             ),
             None => {
@@ -172,8 +173,9 @@ fn atime_process_output_for_cseq_spool<I, IA, C>(
             }
         },
         CycleSeq::LoopLimSin(inner) => match inner.hard_dt {
-            Some(..) => atime_process_output_for_lls_cseq_spool_hard_dt(
+            Some(hard_dt) => atime_process_output_for_lls_cseq_spool_hard_dt(
                 &inner.convert_with(converter),
+                AggrHardDtSimple::from(hard_dt),
                 &inv_proj,
                 &inv_spool,
                 accum,
@@ -241,6 +243,7 @@ fn atime_process_output_for_lls_cseq_spool<I, IA>(
 
 fn atime_process_output_for_lls_cseq_spool_hard_dt<I, IA>(
     cseq: &CSeqLoopLimSin<AggrPartDataSpoolTail, AggrHardDtSimple>,
+    hard_dt: AggrHardDtSimple,
     inv_proj: &AggrProjInvData<I>,
     inv_spool: &AggrSpoolInvData,
     accum: &mut IA,
@@ -251,7 +254,7 @@ fn atime_process_output_for_lls_cseq_spool_hard_dt<I, IA>(
 {
     let mut time = ptime.into_value();
     let loop_inner_duration = cseq.get_main_duration();
-    let loop_full_duration = loop_inner_duration + cseq.hard_dt.unwrap().duration;
+    let loop_full_duration = loop_inner_duration + hard_dt.duration;
     let loop_full_repeat_count = get_cutoff_cycle_full_repeat_count(time, loop_inner_duration, loop_full_duration);
     // Process full cycles
     if loop_full_repeat_count > Count::ZERO {

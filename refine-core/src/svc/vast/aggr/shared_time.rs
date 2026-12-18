@@ -55,11 +55,11 @@ pub(super) fn atime_process_output_for_cseq_regular<I, IA>(
             process_output_for_part_infinite_regular(accum, &mut time, &inner.p3_data, chance_mult);
         }
         CycleSeq::LoopSin(inner) => match inner.hard_dt {
-            Some(..) => atime_process_output_for_ls_cseq_hard_dt(accum, ptime, inner, chance_mult),
+            Some(hard_dt) => atime_process_output_for_ls_cseq_hard_dt(accum, ptime, inner, hard_dt, chance_mult),
             None => process_output_for_part_infinite_regular(accum, &mut ptime.into_value(), &inner.data, chance_mult),
         },
         CycleSeq::LoopLimSin(inner) => match inner.hard_dt {
-            Some(..) => atime_process_output_for_lls_cseq_hard_dt(accum, ptime, inner, chance_mult),
+            Some(hard_dt) => atime_process_output_for_lls_cseq_hard_dt(accum, ptime, inner, hard_dt, chance_mult),
             None => atime_process_output_for_lls_cseq_regular(accum, ptime, inner, chance_mult),
         },
     }
@@ -143,13 +143,14 @@ pub(super) fn atime_process_output_for_ls_cseq_hard_dt<I, IA>(
     accum: &mut IA,
     ptime: PValue,
     cseq: CSeqLoopSin<AggrPartDataTail<I>, AggrHardDtSimple>,
+    hard_dt: AggrHardDtSimple,
     chance_mult: Option<PValue>,
 ) where
     I: Copy + InstanceDuration,
     IA: SeqInstanceAccum<I>,
 {
     let mut time = ptime.into_value();
-    let full_duration = cseq.data.cycle_main_duration + cseq.hard_dt.unwrap().duration;
+    let full_duration = cseq.data.cycle_main_duration + hard_dt.duration;
     let mut full_repeat_count = Count::from_value_trunced(time / full_duration);
     time -= full_duration * full_repeat_count.into_pvalue();
     if time >= cseq.data.cycle_main_duration.into_value() {
@@ -207,6 +208,7 @@ fn atime_process_output_for_lls_cseq_hard_dt<I, IA>(
     accum: &mut IA,
     ptime: PValue,
     cseq: CSeqLoopLimSin<AggrPartDataTail<I>, AggrHardDtSimple>,
+    hard_dt: AggrHardDtSimple,
     chance_mult: Option<PValue>,
 ) where
     I: Copy + InstanceDuration,
@@ -214,7 +216,7 @@ fn atime_process_output_for_lls_cseq_hard_dt<I, IA>(
 {
     let mut time = ptime.into_value();
     let loop_inner_duration = cseq.get_main_duration();
-    let loop_full_duration = loop_inner_duration + cseq.hard_dt.unwrap().duration;
+    let loop_full_duration = loop_inner_duration + hard_dt.duration;
     let loop_full_repeat_count = get_cutoff_cycle_full_repeat_count(time, loop_inner_duration, loop_full_duration);
     // Apply full loops
     if loop_full_repeat_count > Count::ZERO {

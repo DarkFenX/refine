@@ -1,6 +1,6 @@
 use super::{
-    seq_split::CycleSeqSplit, seq_var_lim::CSeqLim, seq_var_lim_inf::CSeqLimInf, seq_var_lim_sin_inf::CSeqLimSinInf,
-    seq_var_loop_lim_sin::CSeqLoopLimSin, seq_var_loop_sin::CSeqLoopSin,
+    seq_hard_dt::CycleSeqHardDt, seq_split::CycleSeqSplit, seq_var_lim::CSeqLim, seq_var_lim_inf::CSeqLimInf,
+    seq_var_lim_sin_inf::CSeqLimSinInf, seq_var_loop_lim_sin::CSeqLoopLimSin, seq_var_loop_sin::CSeqLoopSin,
 };
 use crate::util::LibConverter;
 
@@ -32,6 +32,13 @@ where
             Self::LimSinInf(..) => None,
             Self::LoopSin(inner) => inner.get_hard_dt(),
             Self::LoopLimSin(inner) => inner.get_hard_dt(),
+        }
+    }
+    pub(in crate::svc) fn get_hard_dt_seq(&self) -> Option<CycleSeqHardDt<'_, D, HDT>> {
+        match self {
+            Self::Lim(..) | Self::LimInf(..) | Self::LimSinInf(..) => None,
+            Self::LoopSin(inner) => inner.get_hard_dt().map(|_| CycleSeqHardDt::LoopSin(inner)),
+            Self::LoopLimSin(inner) => inner.get_hard_dt().map(|_| CycleSeqHardDt::LoopLimSin(inner)),
         }
     }
 }

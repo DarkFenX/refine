@@ -5,7 +5,7 @@ use super::{
 };
 use crate::{
     Count, PValue,
-    svc::cycle::{CSeqHardDtFull, CycleDataFull, CycleSeq, GetMainDuration, InfCount},
+    svc::cycle::{CSeqHardDtFull, CycleDataFull, CycleSeq, CycleSeqHardDt, GetMainDuration, InfCount},
     util::LibConverter,
 };
 
@@ -50,7 +50,7 @@ where
 }
 
 pub(super) fn aclip_process_both_for_cseq_hard_dt<I, IA, C>(
-    cseq: &CycleSeq<CycleDataFull, CSeqHardDtFull>,
+    cseq: CycleSeqHardDt<CycleDataFull, CSeqHardDtFull>,
     chance_mult: Option<PValue>,
     mut accum: SeqAccum<IA>,
     mut converter: C,
@@ -62,7 +62,7 @@ where
 {
     match cseq {
         // Infinite cycle with hard downtime on every cycle means we have just that cycle in clip
-        CycleSeq::LoopSin(inner) => {
+        CycleSeqHardDt::LoopSin(inner) => {
             let inner_data_conv = converter.lib_convert(inner.data);
             process_output_for_cycle_hard_dt(&mut accum.instances, &inner_data_conv, chance_mult, Count::ONE);
             // Record time until reload or hard downtime starts
@@ -73,7 +73,7 @@ where
             accum.time += p1_final_cycle_duration;
             Some(accum)
         }
-        CycleSeq::LoopLimSin(inner) => {
+        CycleSeqHardDt::LoopLimSin(inner) => {
             if let Some(soft_dt) = inner.p1_data.soft_dt
                 && soft_dt.reasons.reload
             {
@@ -110,7 +110,5 @@ where
             }
             Some(accum)
         }
-        // Other sequence types do not have hard downtime, so this should be unreachable
-        _ => unreachable!("sequence type should not have a hard downtime"),
     }
 }
