@@ -2,7 +2,7 @@ use crate::{
     rd::RState,
     sol::SolCore,
     svc::Svc,
-    ud::{UData, UEffectUpdates, UItem, UItemId},
+    ud::{UData, UEffectUpdates, UItem, UItemId, ULoadedItemView},
 };
 
 impl SolCore {
@@ -39,19 +39,19 @@ fn switch_item_state(svc: &mut Svc, item_uid: UItemId, u_item: &UItem, old_state
     match new_state.cmp(&old_state) {
         std::cmp::Ordering::Equal => (),
         std::cmp::Ordering::Greater => {
-            let is_item_loaded = u_item.is_loaded();
+            let loaded = ULoadedItemView::try_make(u_item);
             for &state in RState::above_up_to(old_state, new_state) {
                 svc.notify_state_activated(item_uid, u_item, state);
-                if is_item_loaded {
-                    svc.notify_item_state_activated_loaded(item_uid, u_item, state);
+                if let Some(loaded) = loaded {
+                    svc.notify_item_state_activated_loaded(item_uid, loaded, state);
                 }
             }
         }
         std::cmp::Ordering::Less => {
-            let is_item_loaded = u_item.is_loaded();
+            let loaded = ULoadedItemView::try_make(u_item);
             for &state in RState::above_up_to(new_state, old_state).iter().rev() {
-                if is_item_loaded {
-                    svc.notify_item_state_deactivated_loaded(item_uid, u_item, state);
+                if let Some(loaded) = loaded {
+                    svc.notify_item_state_deactivated_loaded(item_uid, loaded, state);
                 }
                 svc.notify_state_deactivated(item_uid, u_item, state);
             }

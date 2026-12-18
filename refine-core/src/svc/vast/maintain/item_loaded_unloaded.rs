@@ -10,13 +10,14 @@ use crate::{
             is_drone_group_mismatch, is_rig_size_mismatch, is_skill_level_missing,
         },
     },
-    ud::{UData, UItem, UItemId, UShipKind},
+    ud::{UData, UItem, UItemId, ULoadedItemView, UShipKind},
     util::RMap,
     val::ValShipKind,
 };
 
 impl Vast {
-    pub(in crate::svc) fn item_loaded(&mut self, u_data: &UData, item_uid: UItemId, item: &UItem) {
+    pub(in crate::svc) fn item_loaded(&mut self, u_data: &UData, item_uid: UItemId, loaded: ULoadedItemView) {
+        let item = loaded.item;
         let Some(fit_uid) = item.get_fit_uid() else {
             return;
         };
@@ -45,19 +46,19 @@ impl Vast {
             }
         }
         match item {
-            UItem::Booster(booster) => {
-                let booster_rib = booster.get_r_item_base().unwrap();
+            UItem::Booster(..) => {
+                let booster_rib = loaded.rib;
                 fit_data.item_kind_add(item_uid, booster_rib.detected_kind, DetectedItemKind::Booster);
                 if let Some(slot) = booster_rib.booster_slot {
                     fit_data.slotted_boosters.add_entry(slot, item_uid);
                 }
             }
-            UItem::Character(character) => {
-                let character_rib = character.get_r_item_base().unwrap();
+            UItem::Character(..) => {
+                let character_rib = loaded.rib;
                 fit_data.item_kind_add(item_uid, character_rib.detected_kind, DetectedItemKind::Character);
             }
             UItem::Charge(charge) => {
-                let charge_rib = charge.get_r_item_base().unwrap();
+                let charge_rib = loaded.rib;
                 let cont_uid = charge.get_cont_item_uid();
                 let cont_item = u_data.items.get(cont_uid);
                 fit_data.item_kind_add(item_uid, charge_rib.detected_kind, DetectedItemKind::Charge);
@@ -70,9 +71,9 @@ impl Vast {
                     fit_data.sec_zone_unactivable.insert(item_uid);
                 }
             }
-            UItem::Drone(drone) => {
-                let drone_rib = drone.get_r_item_base().unwrap();
-                let drone_rifd = drone.get_r_item_flex_data().unwrap();
+            UItem::Drone(..) => {
+                let drone_rib = loaded.rib;
+                let drone_rifd = loaded.rifd;
                 fit_data.item_kind_add(item_uid, drone_rib.detected_kind, DetectedItemKind::Drone);
                 fit_data.drones_volume.insert(item_uid, drone_rib.volume);
                 if let Some(bandwidth) = drone_rifd.bandwidth_use {
@@ -83,7 +84,7 @@ impl Vast {
                 }
             }
             UItem::Fighter(fighter) => {
-                let fighter_rib = fighter.get_r_item_base().unwrap();
+                let fighter_rib = loaded.rib;
                 fit_data.item_kind_add(item_uid, fighter_rib.detected_kind, DetectedItemKind::Fighter);
                 let count = fighter.get_count_info_effective().unwrap();
                 fit_data
@@ -117,16 +118,16 @@ impl Vast {
                     fit_data.st_support_fighters.insert(item_uid);
                 }
             }
-            UItem::Implant(implant) => {
-                let implant_rib = implant.get_r_item_base().unwrap();
+            UItem::Implant(..) => {
+                let implant_rib = loaded.rib;
                 fit_data.item_kind_add(item_uid, implant_rib.detected_kind, DetectedItemKind::Implant);
                 if let Some(slot) = implant_rib.implant_slot {
                     fit_data.slotted_implants.add_entry(slot, item_uid);
                 }
             }
             UItem::Module(module) => {
-                let module_rib = module.get_r_item_base().unwrap();
-                let module_rifd = module.get_r_item_flex_data().unwrap();
+                let module_rib = loaded.rib;
+                let module_rifd = loaded.rifd;
                 fit_data.module_item_kind_add(item_uid, module_rib.detected_kind, module);
                 if module_rib.takes_turret_hardpoint {
                     fit_data.mods_turret.insert(item_uid);
@@ -177,8 +178,8 @@ impl Vast {
                 fit_data.item_vs_ship_kind_add(u_data, item_uid, module_rib.cat_id, module.get_fit_uid());
             }
             UItem::Rig(rig) => {
-                let rig_rib = rig.get_r_item_base().unwrap();
-                let rig_rifd = rig.get_r_item_flex_data().unwrap();
+                let rig_rib = loaded.rib;
+                let rig_rifd = loaded.rifd;
                 fit_data.item_kind_add(item_uid, rig_rib.detected_kind, DetectedItemKind::Rig);
                 if let Some(calibration_use) = rig_rib.calibration_use {
                     fit_data.rigs_calibration.insert(item_uid, calibration_use);
@@ -206,8 +207,8 @@ impl Vast {
                 fit_data.item_vs_ship_kind_add(u_data, item_uid, rig_rib.cat_id, rig.get_fit_uid());
             }
             UItem::Service(service) => {
-                let service_rib = service.get_r_item_base().unwrap();
-                let service_rifd = service.get_r_item_flex_data().unwrap();
+                let service_rib = loaded.rib;
+                let service_rifd = loaded.rifd;
                 fit_data.item_kind_add(item_uid, service_rib.detected_kind, DetectedItemKind::Service);
                 if let Some(ship_limit) = &service_rib.ship_limit {
                     fit_data.ship_limit_add(u_data, fit_uid, item_uid, ship_limit);
@@ -236,7 +237,7 @@ impl Vast {
             }
             UItem::Ship(ship) => {
                 let fit = u_data.fits.get(fit_uid);
-                let ship_rib = ship.get_r_item_base().unwrap();
+                let ship_rib = loaded.rib;
                 fit_data.item_kind_add(item_uid, ship_rib.detected_kind, DetectedItemKind::Ship);
                 // If new ship limits drones which can be used, fill the mismatch data up
                 if let Some(drone_limit) = &ship_rib.drone_limit {
@@ -283,15 +284,15 @@ impl Vast {
                     }
                 }
             }
-            UItem::Stance(stance) => {
-                let stance_rib = stance.get_r_item_base().unwrap();
+            UItem::Stance(..) => {
+                let stance_rib = loaded.rib;
                 fit_data.item_kind_add(item_uid, stance_rib.detected_kind, DetectedItemKind::Stance);
                 if let Some(ship_limit) = &stance_rib.ship_limit {
                     fit_data.ship_limit_add(u_data, fit_uid, item_uid, ship_limit);
                 }
             }
-            UItem::Subsystem(subsystem) => {
-                let subsystem_rib = subsystem.get_r_item_base().unwrap();
+            UItem::Subsystem(..) => {
+                let subsystem_rib = loaded.rib;
                 fit_data.item_kind_add(item_uid, subsystem_rib.detected_kind, DetectedItemKind::Subsystem);
                 if let Some(slot) = subsystem_rib.subsystem_slot {
                     fit_data.slotted_subsystems.add_entry(slot, item_uid);
@@ -303,7 +304,8 @@ impl Vast {
             _ => (),
         }
     }
-    pub(in crate::svc) fn item_unloaded(&mut self, u_data: &UData, item_uid: UItemId, item: &UItem) {
+    pub(in crate::svc) fn item_unloaded(&mut self, u_data: &UData, item_uid: UItemId, loaded: ULoadedItemView) {
+        let item = loaded.item;
         let Some(fit_uid) = item.get_fit_uid() else {
             return;
         };
@@ -318,19 +320,19 @@ impl Vast {
             fit_data.srqs_missing_items.remove(&item_uid);
         }
         match item {
-            UItem::Booster(booster) => {
-                let booster_rib = booster.get_r_item_base().unwrap();
+            UItem::Booster(..) => {
+                let booster_rib = loaded.rib;
                 fit_data.item_kind_remove(item_uid, booster_rib.detected_kind, DetectedItemKind::Booster);
                 if let Some(slot) = booster_rib.booster_slot {
                     fit_data.slotted_boosters.remove_entry(slot, &item_uid);
                 }
             }
-            UItem::Character(character) => {
-                let character_rib = character.get_r_item_base().unwrap();
+            UItem::Character(..) => {
+                let character_rib = loaded.rib;
                 fit_data.item_kind_remove(item_uid, character_rib.detected_kind, DetectedItemKind::Character);
             }
-            UItem::Charge(charge) => {
-                let charge_rib = charge.get_r_item_base().unwrap();
+            UItem::Charge(..) => {
+                let charge_rib = loaded.rib;
                 fit_data.item_kind_remove(item_uid, charge_rib.detected_kind, DetectedItemKind::Charge);
                 fit_data.charge_group.remove(&item_uid);
                 fit_data.charge_size.remove(&item_uid);
@@ -339,9 +341,9 @@ impl Vast {
                     fit_data.sec_zone_unactivable.remove(&item_uid);
                 }
             }
-            UItem::Drone(drone) => {
-                let drone_rib = drone.get_r_item_base().unwrap();
-                let drone_rifd = drone.get_r_item_flex_data().unwrap();
+            UItem::Drone(..) => {
+                let drone_rib = loaded.rib;
+                let drone_rifd = loaded.rifd;
                 fit_data.item_kind_remove(item_uid, drone_rib.detected_kind, DetectedItemKind::Drone);
                 fit_data.drones_volume.remove(&item_uid);
                 if drone_rifd.bandwidth_use.is_some() {
@@ -352,7 +354,7 @@ impl Vast {
                 }
             }
             UItem::Fighter(fighter) => {
-                let fighter_rib = fighter.get_r_item_base().unwrap();
+                let fighter_rib = loaded.rib;
                 fit_data.item_kind_remove(item_uid, fighter_rib.detected_kind, DetectedItemKind::Fighter);
                 fit_data.fighters_volume.remove(&item_uid);
                 let count = fighter.get_count_info_effective().unwrap();
@@ -378,15 +380,15 @@ impl Vast {
                     fit_data.st_support_fighters.remove(&item_uid);
                 }
             }
-            UItem::Implant(implant) => {
-                let implant_rib = implant.get_r_item_base().unwrap();
+            UItem::Implant(..) => {
+                let implant_rib = loaded.rib;
                 fit_data.item_kind_remove(item_uid, implant_rib.detected_kind, DetectedItemKind::Implant);
                 if let Some(slot) = implant_rib.implant_slot {
                     fit_data.slotted_implants.remove_entry(slot, &item_uid);
                 }
             }
             UItem::Module(module) => {
-                let module_rib = module.get_r_item_base().unwrap();
+                let module_rib = loaded.rib;
                 fit_data.module_item_kind_remove(item_uid, module_rib.detected_kind, module);
                 if module_rib.takes_turret_hardpoint {
                     fit_data.mods_turret.remove(&item_uid);
@@ -432,8 +434,8 @@ impl Vast {
                     fit_data.mods_cap_consumers.remove(&item_uid);
                 }
             }
-            UItem::Rig(rig) => {
-                let rig_rib = rig.get_r_item_base().unwrap();
+            UItem::Rig(..) => {
+                let rig_rib = loaded.rib;
                 fit_data.item_kind_remove(item_uid, rig_rib.detected_kind, DetectedItemKind::Rig);
                 if rig_rib.calibration_use.is_some() {
                     fit_data.rigs_calibration.remove(&item_uid);
@@ -455,7 +457,7 @@ impl Vast {
                 fit_data.mods_rigs_svcs_vs_ship_kind.remove(&item_uid);
             }
             UItem::Service(service) => {
-                let service_rib = service.get_r_item_base().unwrap();
+                let service_rib = loaded.rib;
                 fit_data.item_kind_remove(item_uid, service_rib.detected_kind, DetectedItemKind::Service);
                 if service_rib.ship_limit.is_some() {
                     fit_data.ship_limited_items.remove(&item_uid);
@@ -480,7 +482,7 @@ impl Vast {
                 fit_data.mods_rigs_svcs_vs_ship_kind.remove(&item_uid);
             }
             UItem::Ship(ship) => {
-                let ship_rib = ship.get_r_item_base().unwrap();
+                let ship_rib = loaded.rib;
                 fit_data.item_kind_remove(item_uid, ship_rib.detected_kind, DetectedItemKind::Ship);
                 // If any drone group limits were defined, clear the mismatch data
                 if !fit_data.drone_group_limit.is_empty() {
@@ -501,16 +503,16 @@ impl Vast {
                 fit_data.refresh_ship_limit_mismatches(u_data, Some(ship.get_type_aid()), None);
                 fit_data.rig_size_mismatches.clear();
             }
-            UItem::Stance(stance) => {
-                let item_rib = stance.get_r_item_base().unwrap();
+            UItem::Stance(..) => {
+                let item_rib = loaded.rib;
                 fit_data.item_kind_remove(item_uid, item_rib.detected_kind, DetectedItemKind::Stance);
                 if item_rib.ship_limit.is_some() {
                     fit_data.ship_limited_items.remove(&item_uid);
                     fit_data.ship_limit_mismatches.remove(&item_uid);
                 }
             }
-            UItem::Subsystem(subsystem) => {
-                let subsystem_rib = subsystem.get_r_item_base().unwrap();
+            UItem::Subsystem(..) => {
+                let subsystem_rib = loaded.rib;
                 fit_data.item_kind_remove(item_uid, subsystem_rib.detected_kind, DetectedItemKind::Subsystem);
                 if let Some(slot) = subsystem_rib.subsystem_slot {
                     fit_data.slotted_subsystems.remove_entry(slot, &item_uid);

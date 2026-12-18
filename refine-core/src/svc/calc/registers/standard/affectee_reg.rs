@@ -7,7 +7,7 @@ use crate::{
             registers::{RawModStorage, RegOp, process_entry, standard::data::StandardRegister},
         },
     },
-    ud::{UData, UFitId, UItem, UItemId},
+    ud::{UData, UFitId, UItem, UItemId, ULoadedItemView},
 };
 
 impl StandardRegister {
@@ -18,8 +18,9 @@ impl StandardRegister {
         ctx: &SvcCtx,
         rmods: &RawModStorage,
         item_uid: UItemId,
-        item: &UItem,
+        loaded: ULoadedItemView,
     ) {
+        let item = loaded.item;
         if OP == RegOp::Unreg
             && let UItem::Ship(ship) = item
         {
@@ -35,7 +36,7 @@ impl StandardRegister {
         let Some(fit_uid) = item.get_fit_uid() else {
             return;
         };
-        let item_rib = item.get_r_item_base().unwrap();
+        let item_rib = loaded.rib;
         let srqs = &item_rib.srqs;
         let root_loc_kind = item.get_root_loc_kind();
         if let Some(root_loc_kind) = root_loc_kind {

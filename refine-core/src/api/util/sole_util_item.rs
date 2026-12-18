@@ -2,15 +2,15 @@ use crate::{
     rd::RState,
     sol::SolCore,
     svc::Svc,
-    ud::{UData, UEffectUpdates, UItemId},
+    ud::{UData, UEffectUpdates, UItemId, ULoadedItemView},
 };
 
 impl SolCore {
     pub(in crate::api) fn util_add_item(u_data: &UData, svc: &mut Svc, item_uid: UItemId, eupdates: &UEffectUpdates) {
         let u_item = u_data.items.get(item_uid);
         svc.notify_item_added(u_data, item_uid, u_item);
-        if u_item.is_loaded() {
-            svc.notify_item_loaded(u_data, item_uid, u_item);
+        if let Some(loaded) = ULoadedItemView::try_make(u_item) {
+            svc.notify_item_loaded(u_data, item_uid, loaded);
         }
         SolCore::util_internal_switch_item_state(
             u_data,
@@ -40,8 +40,8 @@ impl SolCore {
             RState::Ghost,
             reuse_eupdates,
         );
-        if u_item.is_loaded() {
-            svc.notify_item_unloaded(u_data, item_uid, u_item)
+        if let Some(loaded) = ULoadedItemView::try_make(u_item) {
+            svc.notify_item_unloaded(u_data, item_uid, loaded)
         }
         svc.notify_item_removed(u_data, item_uid, u_item);
         // Clear the running effects container only after services step, as they might depend on

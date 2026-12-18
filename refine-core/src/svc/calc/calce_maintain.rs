@@ -10,7 +10,7 @@ use crate::{
             registers::{RegOp, StandardRegister},
         },
     },
-    ud::{UFitId, UFleet, UItem, UItemId},
+    ud::{UFitId, UFleet, UItem, UItemId, ULoadedItemView},
 };
 
 impl Calc {
@@ -86,18 +86,18 @@ impl Calc {
             }
         }
     }
-    pub(in crate::svc) fn item_loaded(&mut self, ctx: &SvcCtx, item_uid: UItemId, item: &UItem) {
+    pub(in crate::svc) fn item_loaded(&mut self, ctx: &SvcCtx, item_uid: UItemId, loaded: ULoadedItemView) {
         // Notify core calc services
-        self.attrs.item_loaded(ctx.u_data, item_uid, item);
-        self.process_affectee::<{ RegOp::Reg }>(ctx, item_uid, item);
+        self.attrs.item_loaded(ctx.u_data, item_uid, loaded.item);
+        self.process_affectee::<{ RegOp::Reg }>(ctx, item_uid, loaded);
         // Notify reactive hardener sim
-        self.reactive_item_loaded(ctx, item);
+        self.reactive_item_loaded(ctx, loaded.item);
     }
-    pub(in crate::svc) fn item_unloaded(&mut self, ctx: &SvcCtx, item_uid: UItemId, item: &UItem) {
+    pub(in crate::svc) fn item_unloaded(&mut self, ctx: &SvcCtx, item_uid: UItemId, loaded: ULoadedItemView) {
         // Notify reactive hardener sim
-        self.reactive_item_unloaded(ctx, item);
+        self.reactive_item_unloaded(ctx, loaded.item);
         // Notify core calc services
-        self.process_affectee::<{ RegOp::Unreg }>(ctx, item_uid, item);
+        self.process_affectee::<{ RegOp::Unreg }>(ctx, item_uid, loaded);
         self.deps.remove_item(item_uid);
         self.attrs.item_unloaded(item_uid);
     }
@@ -360,7 +360,8 @@ impl Calc {
         self.force_oattr_postproc_recalc(ctx, ship_uid, ctx.ac().pilot_security_status);
     }
     // Private methods
-    fn process_affectee<const OP: RegOp>(&mut self, ctx: &SvcCtx, item_uid: UItemId, item: &UItem) {
+    fn process_affectee<const OP: RegOp>(&mut self, ctx: &SvcCtx, item_uid: UItemId, loaded: ULoadedItemView) {
+        let item = loaded.item;
         // A ship gives its fit the location kind, under which items on ship or structure root are
         // registered: before its registration collects modifiers to invalidate, and until those
         // are invalidated on its unregistration
@@ -375,7 +376,7 @@ impl Calc {
         }
         let mut reuse_cmods = self.reuse.cmods.take();
         self.std
-            .process_affectee::<OP>(&mut reuse_cmods, ctx, &self.rmods, item_uid, item);
+            .process_affectee::<OP>(&mut reuse_cmods, ctx, &self.rmods, item_uid, loaded);
         if !reuse_cmods.is_empty() {
             let mut reuse_affectees = self.reuse.items.take();
             for cmod in reuse_cmods.iter() {

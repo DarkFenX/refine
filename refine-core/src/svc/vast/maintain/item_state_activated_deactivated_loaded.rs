@@ -2,15 +2,21 @@ use crate::{
     ModuleState,
     rd::RState,
     svc::{Vast, vast::val::ValModuleStateModuleStored},
-    ud::{UItem, UItemId},
+    ud::{UItem, UItemId, ULoadedItemView},
 };
 
 impl Vast {
-    pub(in crate::svc) fn item_state_activated_loaded(&mut self, item_uid: UItemId, item: &UItem, state: RState) {
+    pub(in crate::svc) fn item_state_activated_loaded(
+        &mut self,
+        item_uid: UItemId,
+        loaded: ULoadedItemView,
+        state: RState,
+    ) {
+        let item = loaded.item;
         match state {
             RState::Online => match item {
                 UItem::Fighter(fighter) => {
-                    let fighter_rib = fighter.get_r_item_base().unwrap();
+                    let fighter_rib = loaded.rib;
                     let fit_data = self.get_fit_data_mut(fighter.get_fit_uid());
                     if fighter_rib.is_heavy_fighter {
                         fit_data.heavy_fighters_online.insert(item_uid);
@@ -33,8 +39,8 @@ impl Vast {
                 }
                 UItem::Module(module) => {
                     let fit_data = self.get_fit_data_mut(module.get_fit_uid());
-                    let module_rib = module.get_r_item_base().unwrap();
-                    let module_rifd = module.get_r_item_flex_data().unwrap();
+                    let module_rib = loaded.rib;
+                    let module_rifd = loaded.rifd;
                     fit_data.mods_svcs_online.insert(item_uid);
                     if module_rib.val_online_group_tracked {
                         fit_data.mods_svcs_max_group_online.add_entry(
@@ -61,8 +67,8 @@ impl Vast {
                 }
                 UItem::Service(service) => {
                     let fit_data = self.get_fit_data_mut(service.get_fit_uid());
-                    let service_rib = service.get_r_item_base().unwrap();
-                    let service_rifd = service.get_r_item_flex_data().unwrap();
+                    let service_rib = loaded.rib;
+                    let service_rifd = loaded.rifd;
                     fit_data.mods_svcs_online.insert(item_uid);
                     if service_rib.val_online_group_tracked {
                         fit_data.mods_svcs_max_group_online.add_entry(
@@ -82,7 +88,7 @@ impl Vast {
             },
             RState::Active => match item {
                 UItem::Charge(charge) => {
-                    let charge_rib = charge.get_r_item_base().unwrap();
+                    let charge_rib = loaded.rib;
                     if charge_rib.sec_zone_limitable {
                         let fit_data = self.get_fit_data_mut(charge.get_fit_uid());
                         fit_data.sec_zone_active.insert(item_uid);
@@ -90,8 +96,8 @@ impl Vast {
                 }
                 UItem::Module(module) => {
                     let fit_data = self.get_fit_data_mut(module.get_fit_uid());
-                    let module_rib = module.get_r_item_base().unwrap();
-                    let module_rifd = module.get_r_item_flex_data().unwrap();
+                    let module_rib = loaded.rib;
+                    let module_rifd = loaded.rifd;
                     if module_rib.val_active_group_tracked {
                         fit_data.mods_max_group_active.add_entry(
                             module_rib.grp_id,
@@ -133,8 +139,8 @@ impl Vast {
             RState::Overload => {
                 if let UItem::Module(module) = item {
                     let fit_data = self.get_fit_data_mut(module.get_fit_uid());
-                    let module_rib = module.get_r_item_base().unwrap();
-                    let module_rifd = module.get_r_item_flex_data().unwrap();
+                    let module_rib = loaded.rib;
+                    let module_rifd = loaded.rifd;
                     match module_rib.max_state {
                         RState::Offline | RState::Online => {
                             fit_data.mods_state.get_mut(&item_uid).unwrap().state = ModuleState::Overload;
@@ -158,11 +164,17 @@ impl Vast {
             _ => (),
         }
     }
-    pub(in crate::svc) fn item_state_deactivated_loaded(&mut self, item_uid: UItemId, item: &UItem, a_state: RState) {
+    pub(in crate::svc) fn item_state_deactivated_loaded(
+        &mut self,
+        item_uid: UItemId,
+        loaded: ULoadedItemView,
+        a_state: RState,
+    ) {
+        let item = loaded.item;
         match a_state {
             RState::Online => match item {
                 UItem::Fighter(fighter) => {
-                    let fighter_rib = fighter.get_r_item_base().unwrap();
+                    let fighter_rib = loaded.rib;
                     let fit_data = self.get_fit_data_mut(fighter.get_fit_uid());
                     if fighter_rib.is_heavy_fighter {
                         fit_data.heavy_fighters_online.remove(&item_uid);
@@ -185,7 +197,7 @@ impl Vast {
                 }
                 UItem::Module(module) => {
                     let fit_data = self.get_fit_data_mut(module.get_fit_uid());
-                    let module_rib = module.get_r_item_base().unwrap();
+                    let module_rib = loaded.rib;
                     fit_data.mods_svcs_online.remove(&item_uid);
                     if module_rib.val_online_group_tracked {
                         fit_data
@@ -204,7 +216,7 @@ impl Vast {
                 }
                 UItem::Service(service) => {
                     let fit_data = self.get_fit_data_mut(service.get_fit_uid());
-                    let service_rib = service.get_r_item_base().unwrap();
+                    let service_rib = loaded.rib;
                     fit_data.mods_svcs_online.remove(&item_uid);
                     if service_rib.val_online_group_tracked {
                         fit_data
@@ -227,7 +239,7 @@ impl Vast {
                 }
                 UItem::Module(module) => {
                     let fit_data = self.get_fit_data_mut(module.get_fit_uid());
-                    let module_rib = module.get_r_item_base().unwrap();
+                    let module_rib = loaded.rib;
                     if module_rib.val_active_group_tracked {
                         fit_data.mods_max_group_active.remove_l2(module_rib.grp_id, &item_uid);
                     }
@@ -259,8 +271,8 @@ impl Vast {
             RState::Overload => {
                 if let UItem::Module(module) = item {
                     let fit_data = self.get_fit_data_mut(module.get_fit_uid());
-                    let module_rib = module.get_r_item_base().unwrap();
-                    let module_rifd = module.get_r_item_flex_data().unwrap();
+                    let module_rib = loaded.rib;
+                    let module_rifd = loaded.rifd;
                     match module_rib.max_state {
                         RState::Offline | RState::Online => {
                             fit_data.mods_state.get_mut(&item_uid).unwrap().state = ModuleState::Active;

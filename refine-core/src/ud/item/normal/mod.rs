@@ -5,7 +5,7 @@ pub(crate) use base::{
 };
 use base::{UItemBase, UItemBaseMutable};
 pub use id::{ItemFoundError, ItemId, ItemIdParseError};
-pub(crate) use item::UItem;
+pub(crate) use item::{UItem, ULoadedItemView};
 pub(crate) use item_autocharge::UAutocharge;
 pub(crate) use item_booster::UBooster;
 pub(crate) use item_character::UCharacter;
