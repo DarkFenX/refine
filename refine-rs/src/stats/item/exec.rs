@@ -8,7 +8,7 @@ use crate::{
         StatJump, StatMining, StatOptionCapDelta, StatOptionCapSim, StatOptionEhp, StatOptionErps,
         StatOptionIncomingJam, StatOptionItemDmg, StatOptionItemMining, StatOptionItemOutCps, StatOptionItemOutNps,
         StatOptionItemOutRps, StatOptionJump, StatOptionMass, StatOptionRps, StatOutReps, StatResult, StatRps,
-        err::core::{StatItemAppliedError, StatItemError, StatJumpError},
+        err::core::{StatCycleError, StatItemAppliedError, StatItemError, StatJumpError},
         exec_shared::{collect_stats_err_both_br, collect_stats_err_inner},
         item::ItemStatsOptionsResolved,
     },
@@ -258,7 +258,10 @@ impl ItemStatsOptionsResolved {
 // Output
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Output stats are available on both item stats and item stats with switched states
-fn get_dmg_stat<S>(core_item_stats: &mut S, option: &StatOptionItemDmg) -> Result<StatDmg, StatItemAppliedError<!>>
+fn get_dmg_stat<S>(
+    core_item_stats: &mut S,
+    option: &StatOptionItemDmg,
+) -> Result<StatDmg, StatItemAppliedError<StatCycleError>>
 where
     S: ItemStatsCommon,
 {
@@ -272,7 +275,10 @@ where
             .map_err(conv_err_item),
     }
 }
-fn get_mps_stat<S>(core_item_stats: &mut S, option: &StatOptionItemMining) -> Result<StatMining, StatItemError<!>>
+fn get_mps_stat<S>(
+    core_item_stats: &mut S,
+    option: &StatOptionItemMining,
+) -> Result<StatMining, StatItemError<StatCycleError>>
 where
     S: ItemStatsCommon,
 {
@@ -281,7 +287,7 @@ where
 fn get_outgoing_nps_stat<S>(
     core_item_stats: &mut S,
     option: &StatOptionItemOutNps,
-) -> Result<PValue, StatItemAppliedError<!>>
+) -> Result<PValue, StatItemAppliedError<StatCycleError>>
 where
     S: ItemStatsCommon,
 {
@@ -297,7 +303,7 @@ where
 fn get_outgoing_rps_stat<S>(
     core_item_stats: &mut S,
     option: &StatOptionItemOutRps,
-) -> Result<StatOutReps, StatItemAppliedError<!>>
+) -> Result<StatOutReps, StatItemAppliedError<StatCycleError>>
 where
     S: ItemStatsCommon,
 {
@@ -311,7 +317,7 @@ where
 fn get_outgoing_cps_stat<S>(
     core_item_stats: &mut S,
     option: &StatOptionItemOutCps,
-) -> Result<PValue, StatItemAppliedError<!>>
+) -> Result<PValue, StatItemAppliedError<StatCycleError>>
 where
     S: ItemStatsCommon,
 {

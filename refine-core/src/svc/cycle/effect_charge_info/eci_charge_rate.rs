@@ -1,10 +1,7 @@
 use crate::{
-    Count, UnitInterval,
+    Count, InfCount, UnitInterval,
     nd::NEffectChargeDeplChargeRate,
-    svc::{
-        SvcCtx,
-        cycle::{InfCount, effect_charge_info::EffectChargeInfo},
-    },
+    svc::{SvcCtx, cycle::effect_charge_info::EffectChargeInfo},
     ud::UModule,
 };
 

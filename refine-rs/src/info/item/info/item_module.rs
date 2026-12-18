@@ -3,8 +3,8 @@ use rc::{ItemCommon, Lender};
 #[cfg(feature = "serde")]
 use crate::ItemKind;
 use crate::{
-    Count, EffectId, EffectMode, FitId, ItemId, ItemSpoolInfo, ItemTypeId, ModuleRack, ModuleState, OptionalReload,
-    RackPos, Spool, TriStateField,
+    Count, EffectId, EffectMode, FitId, InfCount, ItemId, ItemSpoolInfo, ItemTypeId, ModuleRack, ModuleState,
+    OptionalReload, RackPos, Spool, TriStateField,
     info::{ChargeInfo, ItemInfoFull, ItemInfoMode, ItemMutationInfo, RangedProjInfo},
     util::OvrdMapLight,
 };
@@ -34,7 +34,7 @@ pub struct ModuleInfoPartial {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "TriStateField::is_absent"))]
     pub charge_count: TriStateField<Count>,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "TriStateField::is_absent"))]
-    pub charged_cycles: TriStateField<Count>,
+    pub charged_cycles: TriStateField<InfCount>,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     pub spool_override: Option<Spool>,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -84,8 +84,8 @@ impl ModuleInfo {
                     };
                     let charged_cycle_count = match has_charge {
                         true => match core_module.get_charged_cycle_count() {
-                            Some(charged_cycle_count) => TriStateField::Value(charged_cycle_count),
-                            None => TriStateField::None,
+                            Ok(charged_cycle_count) => TriStateField::Value(charged_cycle_count),
+                            Err(..) => TriStateField::None,
                         },
                         false => TriStateField::Absent,
                     };

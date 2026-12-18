@@ -3,8 +3,7 @@ use super::{
     seq_var_loop_lim_sin::CSeqLoopLimSin, seq_var_loop_sin::CSeqLoopSin,
 };
 use crate::{
-    Count,
-    svc::cycle::InfCount,
+    Count, InfCount,
     util::{State3, State4},
 };
 

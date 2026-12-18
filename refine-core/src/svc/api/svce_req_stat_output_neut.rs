@@ -1,6 +1,6 @@
 use crate::{
     PValue,
-    stats::{StatItemChargeOptions, StatNeutItemKinds, StatTimeOptions},
+    stats::{StatItemChargeOptions, StatNeutItemKinds, StatTimeOptions, err::StatCycleError},
     svc::{Svc, SvcCtx, Vast, cycle::CseqCache, err::IntStatItemError},
     ud::{UData, UFitId, UItemId},
 };
@@ -52,7 +52,7 @@ impl Svc {
         time_options: StatTimeOptions,
         charge_options: StatItemChargeOptions,
         projectee_uid: Option<UItemId>,
-    ) -> Result<PValue, IntStatItemError<!>> {
+    ) -> Result<PValue, IntStatItemError<StatCycleError>> {
         Vast::get_stat_item_outgoing_nps(
             cseq_cache,
             &SvcCtx::new(u_data, &self.eff_projs),

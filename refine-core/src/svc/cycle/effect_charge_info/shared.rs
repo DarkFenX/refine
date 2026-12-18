@@ -1,4 +1,4 @@
-use crate::{Count, UnitInterval, svc::cycle::InfCount};
+use crate::{Count, InfCount, UnitInterval};
 
 pub(in crate::svc::cycle) struct EffectChargeInfo {
     pub(in crate::svc::cycle) fully_charged: InfCount,

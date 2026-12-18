@@ -11,10 +11,10 @@ pub use misc::{CmdResp, CmdResps, FitIdBr, FleetIdBr, ItemIdBr, TriStateField};
 pub use rc::{
     AbilityId, AddMode, Affector, AttrId, BreacherProfile, Coordinates, Count, CountNz, CustomAttrId, CustomEffectId,
     DetectedItemKind, Direction, DogmaEffectId, DpsProfile, EffectId, EffectMode, EveAttrId, FighterCountInfo, FitId,
-    FitSecStatus, FleetId, ItemAttrValues, ItemEffectInfo, ItemGrpId, ItemId, ItemKind, ItemSpoolInfo, ItemTypeId,
-    MinionState, Modification, ModuleRack, ModuleState, MoveMode, Movement, NpcProp, Op, OptionExt, OptionalReload,
-    PValue, ProjRange, RackPos, RearmMinion, RemoveMode, SecZone, SecZoneCorruption, ServiceState, SkillLevel,
-    SlotIndex, Spool, SpoolCycleInfo, UnitInterval, Value,
+    FitSecStatus, FleetId, InfCount, ItemAttrValues, ItemEffectInfo, ItemGrpId, ItemId, ItemKind, ItemSpoolInfo,
+    ItemTypeId, MinionState, Modification, ModuleRack, ModuleState, MoveMode, Movement, NpcProp, Op, OptionExt,
+    OptionalReload, PValue, ProjRange, RackPos, RearmMinion, RemoveMode, SecZone, SecZoneCorruption, ServiceState,
+    SkillLevel, SlotIndex, Spool, SpoolCycleInfo, UnitInterval, Value,
 };
 
 mod api;

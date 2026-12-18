@@ -28,7 +28,7 @@ def test_basic_not_damaged(client, consts):
     api_fit = api_sol.create_fit()
     api_module = api_fit.add_module(type_id=eve_module_id, charge_type_id=eve_charge_id)
     # Verification
-    assert api_module.update().charged_cycles is None
+    assert api_module.update().charged_cycles == 'inf'
 
 
 def test_basic_damaged(client, consts):
@@ -206,7 +206,7 @@ def test_zero_chance(client, consts):
     api_fit = api_sol.create_fit()
     api_module = api_fit.add_module(type_id=eve_module_id, charge_type_id=eve_charge_id)
     # Verification
-    assert api_module.update().charged_cycles is None
+    assert api_module.update().charged_cycles == 'inf'
 
 
 def test_zero_damage(client, consts):
@@ -236,7 +236,7 @@ def test_zero_damage(client, consts):
     api_fit = api_sol.create_fit()
     api_module = api_fit.add_module(type_id=eve_module_id, charge_type_id=eve_charge_id)
     # Verification
-    assert api_module.update().charged_cycles is None
+    assert api_module.update().charged_cycles == 'inf'
 
 
 def test_no_attr_damage_flag(client, consts):
@@ -264,7 +264,7 @@ def test_no_attr_damage_flag(client, consts):
     api_fit = api_sol.create_fit()
     api_module = api_fit.add_module(type_id=eve_module_id, charge_type_id=eve_charge_id)
     # Verification
-    assert api_module.update().charged_cycles is None
+    assert api_module.update().charged_cycles == 'inf'
 
 
 def test_no_attr_chance(client, consts):
@@ -292,7 +292,7 @@ def test_no_attr_chance(client, consts):
     api_fit = api_sol.create_fit()
     api_module = api_fit.add_module(type_id=eve_module_id, charge_type_id=eve_charge_id)
     # Verification
-    assert api_module.update().charged_cycles is None
+    assert api_module.update().charged_cycles == 'inf'
 
 
 def test_no_attr_damage(client, consts):
@@ -320,7 +320,7 @@ def test_no_attr_damage(client, consts):
     api_fit = api_sol.create_fit()
     api_module = api_fit.add_module(type_id=eve_module_id, charge_type_id=eve_charge_id)
     # Verification
-    assert api_module.update().charged_cycles is None
+    assert api_module.update().charged_cycles == 'inf'
 
 
 def test_modified(client, consts):

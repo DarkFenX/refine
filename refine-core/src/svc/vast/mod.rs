@@ -3,10 +3,10 @@ pub use shared::OptionExt;
 pub(crate) use stats::StatCapDeltaNosfsOptionsInt;
 pub use stats::{
     StatAgilityError, StatCapDeltaNosfs, StatCapDeltaRegen, StatCapDeltaSrcKinds, StatCapSim, StatCapSimStagger,
-    StatCritOptions, StatDmg, StatDmgApplied, StatDmgEntry, StatDmgEntryApplied, StatDmgEntryBreacher,
-    StatDmgItemKinds, StatEhp, StatEhpLayer, StatErps, StatErpsLayer, StatErpsLayerRegen, StatFighterBay, StatHp,
-    StatHpLayer, StatInJam, StatItemChargeOptions, StatJump, StatJumpConduit, StatJumpError, StatJumpPassenger,
-    StatJumpPortal, StatJumpRange, StatJumpSelf, StatMaxWarpRangeError, StatMining, StatMiningEntry,
+    StatCritOptions, StatCycleError, StatCycleErrorReason, StatDmg, StatDmgApplied, StatDmgEntry, StatDmgEntryApplied,
+    StatDmgEntryBreacher, StatDmgItemKinds, StatEhp, StatEhpLayer, StatErps, StatErpsLayer, StatErpsLayerRegen,
+    StatFighterBay, StatHp, StatHpLayer, StatInJam, StatItemChargeOptions, StatJump, StatJumpConduit, StatJumpError,
+    StatJumpPassenger, StatJumpPortal, StatJumpRange, StatJumpSelf, StatMaxWarpRangeError, StatMining, StatMiningEntry,
     StatMiningItemKinds, StatMiningResourceKind, StatNeutItemKinds, StatOutRepItemKinds, StatOutReps,
     StatProbingSizeError, StatResists, StatResistsLayer, StatResource, StatRps, StatRpsLayer, StatRpsLayerRegen,
     StatSensors, StatSensorsKind, StatSlot, StatTime, StatTimeError, StatTimeOptions, StatTimeOptionsBurst,

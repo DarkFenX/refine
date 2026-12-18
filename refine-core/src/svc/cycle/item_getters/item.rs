@@ -64,5 +64,5 @@ pub(in crate::svc) fn get_item_cseq_map<'c>(
         }
         _ => false,
     };
-    cseq_build.finish(cycles)
+    cseq_build.cseq_finish(cycles)
 }

@@ -3,7 +3,7 @@ use crate::{
     svc::{
         SvcCtx,
         calc::Calc,
-        cycle::{CycleActive, CycleDataFull, CycleSeq, seq_var_loop_sin::CSeqLoopSin},
+        cycle::{CycleActive, CycleDataFull, CycleFailureReason, CycleSeq, seq_var_loop_sin::CSeqLoopSin},
         funcs,
     },
     ud::{UDrone, UItemId},
@@ -29,11 +29,12 @@ pub(super) fn make_drone_cseq_map(
             continue;
         }
         let Some(duration) = funcs::get_effect_duration_s(ctx, calc, item_uid, effect) else {
+            cseq_build.failure_insert(effect_rid, CycleFailureReason::NoDuration);
             continue;
         };
         // Assume all drone effects just repeat themselves - ignoring all settings, self-destruction
         // flags, limited charges & reloads
-        cseq_build.insert(
+        cseq_build.cseq_insert(
             effect_rid,
             CycleSeq::LoopSin(CSeqLoopSin {
                 data: CycleDataFull {

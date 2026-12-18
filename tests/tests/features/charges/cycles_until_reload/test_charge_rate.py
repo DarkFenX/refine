@@ -126,7 +126,7 @@ def test_zero_charge_rate(client, consts):
     api_fit = api_sol.create_fit()
     api_module = api_fit.add_module(type_id=eve_module_id, charge_type_id=eve_charge_id)
     # Verification
-    assert api_module.update().charged_cycles is None
+    assert api_module.update().charged_cycles == 'inf'
 
 
 def test_modified_charge_rate(client, consts):

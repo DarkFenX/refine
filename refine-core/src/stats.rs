@@ -20,8 +20,8 @@ pub mod err {
             StatFleetAppliedError, StatItemAppliedError, StatItemError,
         },
         svc::vast::{
-            StatAgilityError, StatJumpError, StatMaxWarpRangeError, StatProbingSizeError, StatTimeError,
-            StatWarpSpeedError,
+            StatAgilityError, StatCycleError, StatCycleErrorReason, StatJumpError, StatMaxWarpRangeError,
+            StatProbingSizeError, StatTimeError, StatWarpSpeedError,
         },
     };
 }

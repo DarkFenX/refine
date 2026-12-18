@@ -1,11 +1,16 @@
 use super::{
-    cseq_map::{CseqFull, CseqMap},
+    cseq_map::CseqMap,
     cseq_slot_position::CseqSlotPosition,
     generation::Generation,
     item_co_code::ItemCyclingOptionsCode,
     key::{CacheKey, ItemCyclingOptions},
 };
-use crate::{rd::REffectId, ud::UItemId, util::DenseId};
+use crate::{
+    rd::REffectId,
+    svc::cycle::{CseqFull, CycleFailureReason},
+    ud::UItemId,
+    util::DenseId,
+};
 
 /// Cycle sequences of items, built once per item and cycling options.
 ///
@@ -60,7 +65,7 @@ impl CseqCache {
         };
         // The builder gets the cycling options the key was made of, and nothing else
         let cycles = builder(&mut cseq_build, item_co);
-        cseq_build.finish(cycles)
+        cseq_build.cseq_finish(cycles)
     }
     #[inline(always)]
     pub(in crate::svc::cycle::item_getters) fn select_or_start_build(&mut self, key: CacheKey) -> CseqLookup<'_> {
@@ -137,18 +142,22 @@ impl<'c> CseqBuild<'c> {
     pub(in crate::svc::cycle::item_getters) fn cache(&mut self) -> &mut CseqCache {
         self.cache
     }
-    pub(in crate::svc::cycle::item_getters) fn reserve(&mut self, additional: usize) {
-        self.cache.cseq_slots[self.slot_position].reserve(additional)
+    // Cycle sequences
+    pub(in crate::svc::cycle::item_getters) fn cseq_reserve(&mut self, additional: usize) {
+        self.cache.cseq_slots[self.slot_position].cseq_reserve(additional)
     }
-    pub(in crate::svc::cycle::item_getters) fn insert(&mut self, effect_rid: REffectId, cseq: CseqFull) {
-        self.cache.cseq_slots[self.slot_position].insert(effect_rid, cseq)
+    pub(in crate::svc::cycle::item_getters) fn cseq_insert(&mut self, effect_rid: REffectId, cseq: CseqFull) {
+        self.cache.cseq_slots[self.slot_position].cseq_insert(effect_rid, cseq)
     }
-    pub(in crate::svc::cycle::item_getters) fn retain(&mut self, func: impl FnMut(REffectId, &mut CseqFull) -> bool) {
-        self.cache.cseq_slots[self.slot_position].retain(func)
+    pub(in crate::svc::cycle::item_getters) fn cseq_retain(
+        &mut self,
+        func: impl FnMut(REffectId, &mut CseqFull) -> bool,
+    ) {
+        self.cache.cseq_slots[self.slot_position].cseq_retain(func)
     }
-    pub(in crate::svc::cycle::item_getters) fn finish(mut self, cycles: bool) -> Option<&'c CseqMap> {
+    pub(in crate::svc::cycle::item_getters) fn cseq_finish(mut self, cycles: bool) -> Option<&'c CseqMap> {
         if !cycles {
-            self.finish_not_cycling();
+            self.cseq_finish_not_cycling();
             return None;
         }
         Some(&self.cache.cseq_slots[self.slot_position])
@@ -159,12 +168,20 @@ impl<'c> CseqBuild<'c> {
     // inlined
     #[cold]
     #[inline(never)]
-    fn finish_not_cycling(&mut self) {
+    fn cseq_finish_not_cycling(&mut self) {
         self.cache.item_cells[self.item_index].slot_positions[self.item_co_code.into_usize()] =
             CseqSlotPosition::NOT_CYCLING;
         self.cache.cseq_slots[self.slot_position].clear();
         if self.slot_position + 1 == self.cache.cseq_slots_used {
             self.cache.cseq_slots_used = self.slot_position;
         }
+    }
+    // Failures
+    pub(in crate::svc::cycle::item_getters) fn failure_insert(
+        &mut self,
+        effect_rid: REffectId,
+        reason: CycleFailureReason,
+    ) {
+        self.cache.cseq_slots[self.slot_position].failure_insert(effect_rid, reason)
     }
 }

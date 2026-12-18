@@ -122,7 +122,10 @@ where
     }
 }
 
-pub(super) fn check_drone_fighter_module(u_data: &UData, item_uid: UItemId) -> Result<(), IntStatItemError<!>> {
+pub(super) fn check_drone_fighter_module<SS>(u_data: &UData, item_uid: UItemId) -> Result<(), IntStatItemError<SS>>
+where
+    SS: std::error::Error,
+{
     let item = u_data.items.get(item_uid);
     let is_loaded = match item {
         UItem::Drone(drone) => drone.is_loaded(),
@@ -136,7 +139,10 @@ pub(super) fn check_drone_fighter_module(u_data: &UData, item_uid: UItemId) -> R
     }
 }
 
-pub(super) fn check_drone_module(u_data: &UData, item_uid: UItemId) -> Result<(), IntStatItemError<!>> {
+pub(super) fn check_drone_module<SS>(u_data: &UData, item_uid: UItemId) -> Result<(), IntStatItemError<SS>>
+where
+    SS: std::error::Error,
+{
     let item = u_data.items.get(item_uid);
     let is_loaded = match item {
         UItem::Drone(drone) => drone.is_loaded(),
@@ -149,7 +155,13 @@ pub(super) fn check_drone_module(u_data: &UData, item_uid: UItemId) -> Result<()
     }
 }
 
-pub(super) fn check_charge_drone_fighter_module(u_data: &UData, item_uid: UItemId) -> Result<(), IntStatItemError<!>> {
+pub(super) fn check_charge_drone_fighter_module<SS>(
+    u_data: &UData,
+    item_uid: UItemId,
+) -> Result<(), IntStatItemError<SS>>
+where
+    SS: std::error::Error,
+{
     let item = u_data.items.get(item_uid);
     let is_loaded = match item {
         UItem::Charge(charge) => charge.is_loaded(),
@@ -164,10 +176,13 @@ pub(super) fn check_charge_drone_fighter_module(u_data: &UData, item_uid: UItemI
     }
 }
 
-pub(super) fn check_autocharge_charge_drone_fighter_module(
+pub(super) fn check_autocharge_charge_drone_fighter_module<SS>(
     u_data: &UData,
     item_uid: UItemId,
-) -> Result<(), IntStatItemError<!>> {
+) -> Result<(), IntStatItemError<SS>>
+where
+    SS: std::error::Error,
+{
     let item = u_data.items.get(item_uid);
     let is_loaded = match item {
         UItem::Autocharge(autocharge) => autocharge.is_loaded(),

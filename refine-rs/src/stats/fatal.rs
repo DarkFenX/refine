@@ -23,7 +23,10 @@ impl StatErrorFatality for StatFitShipAppliedError<!> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Item errors
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl StatErrorFatality for StatItemAppliedError<!> {
+impl<SS> StatErrorFatality for StatItemAppliedError<SS>
+where
+    SS: std::error::Error,
+{
     fn is_fatal(&self) -> bool {
         match self {
             Self::ItemNotLoaded(..) => true,

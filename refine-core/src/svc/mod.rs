@@ -1,5 +1,6 @@
 //! Solar system services - attribute & stats calculations, validation, and so on.
 
+pub use api::ChargedCycleCountGetError;
 use attr_spec::AttrSpec;
 pub(crate) use calc::Calc;
 pub(crate) use ctx::SvcCtx;

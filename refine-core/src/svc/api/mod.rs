@@ -1,3 +1,5 @@
+pub use svce_req_misc::ChargedCycleCountGetError;
+
 mod svce_req_calc;
 mod svce_req_misc;
 mod svce_req_stat_cap;

@@ -18,6 +18,7 @@ pub use crate::{
         RackPosError, RackPosParseError, SkillLevelError, SkillLevelParseError, TryMaxCountError, UnitIntervalError,
         UnitIntervalParseError, ValueError, ValueParseError,
     },
+    svc::ChargedCycleCountGetError,
     ud::err::{FitIdParseError, FleetIdParseError, ItemIdParseError},
 };
 

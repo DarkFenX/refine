@@ -2,7 +2,12 @@ use super::{
     seq_hard_dt::CycleSeqHardDt, seq_split::CycleSeqSplit, seq_var_lim::CSeqLim, seq_var_lim_inf::CSeqLimInf,
     seq_var_lim_sin_inf::CSeqLimSinInf, seq_var_loop_lim_sin::CSeqLoopLimSin, seq_var_loop_sin::CSeqLoopSin,
 };
-use crate::util::LibConverter;
+use crate::{
+    svc::cycle::{CSeqHardDtFull, CycleDataFull},
+    util::LibConverter,
+};
+
+pub(in crate::svc) type CseqFull = CycleSeq<CycleDataFull, CSeqHardDtFull>;
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash)]
 pub(in crate::svc) enum CycleSeq<D, HDT> {

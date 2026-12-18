@@ -10,8 +10,8 @@ use crate::{
         SvcCtx,
         calc::Calc,
         cycle::{
-            CSeqHardDtFull, CSeqLim, CSeqLoopLimSin, CSeqLoopSin, CycleActive, CycleDataFull, CycleSeq,
-            CycleSoftDtFull, CycleSoftDtReasons,
+            CSeqHardDtFull, CSeqLim, CSeqLoopLimSin, CSeqLoopSin, CycleActive, CycleDataFull, CycleFailureReason,
+            CycleSeq, CycleSoftDtFull, CycleSoftDtReasons,
         },
         funcs,
     },
@@ -79,6 +79,7 @@ impl EffectInfo {
 }
 
 fn get_effect_info(
+    cseq_build: &mut CseqBuild,
     ctx: &SvcCtx,
     calc: &mut Calc,
     item_uid: UItemId,
@@ -90,10 +91,14 @@ fn get_effect_info(
         return None;
     }
     // No appropriate duration - effect does not cycle
-    let active_duration = funcs::get_effect_duration_s(ctx, calc, item_uid, effect)?;
+    let Some(active_duration) = funcs::get_effect_duration_s(ctx, calc, item_uid, effect) else {
+        cseq_build.failure_insert(effect_rid, CycleFailureReason::NoDuration);
+        return None;
+    };
     let effect_data = fighter.get_r_item_base().unwrap().get_effect_data(effect_rid);
     // Completely skip effects which can't cycle
     if effect_data.ability_charge_count == Some(Count::ZERO) {
+        cseq_build.failure_insert(effect_rid, CycleFailureReason::NotEnoughCharges);
         return None;
     }
     // For fighter abilities, cooldown starts as soon as effect starts cycling. It typically is
@@ -131,7 +136,7 @@ fn burst_fill_cseqs(
     // If there are any self-killer effects, the fastest one is used, and other effects are
     // discarded
     if let Some(sk_effect_rid) = sk_item_info.get_effect_rid() {
-        cseq_build.retain(|k, _| k == sk_effect_rid);
+        cseq_build.cseq_retain(|k, _| k == sk_effect_rid);
     }
 }
 fn burst_fill_effect_cseq(
@@ -143,14 +148,14 @@ fn burst_fill_effect_cseq(
     fighter: &UFighter,
     effect_rid: REffectId,
 ) {
-    let Some(effect_info) = get_effect_info(ctx, calc, item_uid, fighter, effect_rid) else {
+    let Some(effect_info) = get_effect_info(cseq_build, ctx, calc, item_uid, fighter, effect_rid) else {
         return;
     };
     if effect_info.kills_item {
         fill_sk_effect_data(cseq_build, sk_item_info, effect_rid, effect_info);
         return;
     }
-    cseq_build.insert(effect_rid, burst_info_to_cseq(effect_info));
+    cseq_build.cseq_insert(effect_rid, burst_info_to_cseq(effect_info));
 }
 fn burst_info_to_cseq(effect_info: EffectInfo) -> CycleSeq<CycleDataFull, CSeqHardDtFull> {
     CycleSeq::LoopSin(CSeqLoopSin {
@@ -180,7 +185,7 @@ fn sim_no_rearm_fill_cseqs(
     // If there are any self-killer effects, the fastest one is used, and other effects are
     // discarded
     if let Some(sk_effect_rid) = sk_item_info.get_effect_rid() {
-        cseq_build.retain(|k, _| k == sk_effect_rid);
+        cseq_build.cseq_retain(|k, _| k == sk_effect_rid);
     }
 }
 fn sim_no_rearm_fill_effect_cseq(
@@ -192,14 +197,14 @@ fn sim_no_rearm_fill_effect_cseq(
     fighter: &UFighter,
     effect_rid: REffectId,
 ) {
-    let Some(effect_info) = get_effect_info(ctx, calc, item_uid, fighter, effect_rid) else {
+    let Some(effect_info) = get_effect_info(cseq_build, ctx, calc, item_uid, fighter, effect_rid) else {
         return;
     };
     if effect_info.kills_item {
         fill_sk_effect_data(cseq_build, sk_item_info, effect_rid, effect_info);
         return;
     }
-    cseq_build.insert(effect_rid, sim_no_rearm_info_to_cseq(effect_info));
+    cseq_build.cseq_insert(effect_rid, sim_no_rearm_info_to_cseq(effect_info));
 }
 fn sim_no_rearm_info_to_cseq(effect_info: EffectInfo) -> CycleSeq<CycleDataFull, CSeqHardDtFull> {
     let cycle_data = CycleDataFull {
@@ -231,7 +236,7 @@ fn fill_sk_effect_data(
         effect_rid,
         active_duration: effect_info.active_duration,
     });
-    cseq_build.insert(
+    cseq_build.cseq_insert(
         effect_rid,
         CycleSeq::Lim(CSeqLim {
             data: CycleDataFull {
@@ -257,13 +262,14 @@ fn sim_rearm_fill_cseqs(
     effect_rids: impl ExactSizeIterator<Item = REffectId>,
     cseq_build: &mut CseqBuild,
 ) {
-    let effect_infos = sim_rearm_collect_effect_infos(ctx, calc, item_uid, fighter, effect_rids);
+    let effect_infos = sim_rearm_collect_effect_infos(cseq_build, ctx, calc, item_uid, fighter, effect_rids);
     if sim_rearm_process_sks(cseq_build, &effect_infos) {
         return;
     }
     sim_rearm_process_refuel(cseq_build, effect_infos, fighter);
 }
 fn sim_rearm_collect_effect_infos(
+    cseq_build: &mut CseqBuild,
     ctx: &SvcCtx,
     calc: &mut Calc,
     item_uid: UItemId,
@@ -272,7 +278,7 @@ fn sim_rearm_collect_effect_infos(
 ) -> RMap<REffectId, EffectInfo> {
     let mut effect_infos = RMap::with_capacity(effect_rids.len());
     for effect_rid in effect_rids {
-        match get_effect_info(ctx, calc, item_uid, fighter, effect_rid) {
+        match get_effect_info(cseq_build, ctx, calc, item_uid, fighter, effect_rid) {
             Some(effect_info) => effect_infos.insert(effect_rid, effect_info),
             None => continue,
         };
@@ -286,7 +292,7 @@ fn sim_rearm_process_sks(cseq_build: &mut CseqBuild, effect_infos: &RMap<REffect
         .min_by_key(|(_, effect_info)| effect_info.active_duration)
     {
         Some((&fastest_sk_effect_rid, fastest_sk_info)) => {
-            cseq_build.insert(
+            cseq_build.cseq_insert(
                 fastest_sk_effect_rid,
                 CycleSeq::Lim(CSeqLim {
                     data: CycleDataFull {
@@ -309,7 +315,7 @@ fn sim_rearm_process_refuel(
     mut effect_infos: RMap<REffectId, EffectInfo>,
     fighter: &UFighter,
 ) {
-    cseq_build.reserve(effect_infos.len());
+    cseq_build.cseq_reserve(effect_infos.len());
     // Get effect which runs out of its charges first
     let (trigger_effect_rid, trigger_effect_info, trigger_rearm_info) = match effect_infos
         .iter()
@@ -326,7 +332,7 @@ fn sim_rearm_process_refuel(
         None => {
             // When no effect needs fighter to be recalled for rearming, process it the no-rearm way
             for (effect_rid, effect_info) in effect_infos.into_iter() {
-                cseq_build.insert(effect_rid, sim_no_rearm_info_to_cseq(effect_info));
+                cseq_build.cseq_insert(effect_rid, sim_no_rearm_info_to_cseq(effect_info));
             }
             return;
         }
@@ -338,14 +344,14 @@ fn sim_rearm_process_refuel(
     let refuel_duration = fighter.get_r_item_base().unwrap().fighter_refuel_duration;
     let hard_dt_duration = PValue::from_f64_unchecked(2.0) + refuel_duration + trigger_rearm_info.rearm_duration;
     // Fill data for triggering effect
-    cseq_build.insert(
+    cseq_build.cseq_insert(
         trigger_effect_rid,
         sim_rearm_trigger_info_to_cseq(trigger_effect_info, trigger_rearm_info, hard_dt_duration),
     );
     // Fill data for the rest of effects
     for (effect_rid, effect_info) in effect_infos.into_iter() {
         if let Some(cseq) = sim_rearm_other_info_to_cseq(effect_info, in_space_duration, hard_dt_duration) {
-            cseq_build.insert(effect_rid, cseq);
+            cseq_build.cseq_insert(effect_rid, cseq);
         }
     }
 }

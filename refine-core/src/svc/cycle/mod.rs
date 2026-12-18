@@ -1,11 +1,13 @@
 pub(in crate::svc) use data::{
     CSeqHardDtFull, CycleActive, CycleDataFull, CycleSoftDtFull, CycleSoftDtReasons, GetDuration, GetMainDuration,
 };
-pub(crate) use inf_count::InfCount;
 pub(crate) use item_getters::CseqCache;
-pub(in crate::svc) use item_getters::{CycleOptionsSim, CyclingOptions, get_item_cseq_map};
+pub(in crate::svc) use item_getters::{
+    CseqMap, CycleFailureReason, CycleOptionsSim, CyclingOptions, get_item_cseq_map,
+};
 pub(in crate::svc) use iter_cycle::CycleIter;
-pub(in crate::svc) use seq::CycleSeq;
+pub(in crate::svc) use select::{CycleFailure, SelectedCseq, select_item_cseqs};
+pub(in crate::svc) use seq::{CseqFull, CycleSeq};
 pub(in crate::svc) use seq_hard_dt::CycleSeqHardDt;
 pub(in crate::svc) use seq_limited::CycleSeqLimited;
 pub(in crate::svc) use seq_looped::CycleSeqLooped;
@@ -17,11 +19,11 @@ pub(in crate::svc) use seq_var_loop_sin::CSeqLoopSin;
 
 mod data;
 mod effect_charge_info;
-mod inf_count;
 mod item_getters;
 mod iter_cycle;
 mod iter_part;
 mod iter_part_split;
+mod select;
 mod seq;
 mod seq_hard_dt;
 mod seq_limited;

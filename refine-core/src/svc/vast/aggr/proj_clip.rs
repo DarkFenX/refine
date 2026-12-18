@@ -9,13 +9,13 @@ use super::{
     traits::{HasImpact, InstanceDuration, InstanceLimit},
 };
 use crate::{
-    Count, PValue, Value,
+    Count, InfCount, PValue, Value,
     nd::NEffectOutputGetter,
     rd::{REffect, REffectProjOpcSpec},
     stats::StatCritOptions,
     svc::{
         Calc, SvcCtx,
-        cycle::{CSeqHardDtFull, CycleDataFull, CycleSeq, CycleSeqHardDt, InfCount},
+        cycle::{CSeqHardDtFull, CycleDataFull, CycleSeq, CycleSeqHardDt},
     },
     ud::UItemId,
     util::LibConverter,

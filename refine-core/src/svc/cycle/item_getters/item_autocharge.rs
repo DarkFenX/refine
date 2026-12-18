@@ -26,16 +26,26 @@ pub(super) fn make_autocharge_cseq_map(
     else {
         return false;
     };
-    // If effect controlling the autocharge doesn't cycle, autocharge doesn't cycle either
-    let Some(&cont_effect_cycle) = cont_cseq_map.get(autocharge.get_cont_effect_rid()) else {
-        return false;
+    // If controlling effect is not cycling, item is not cycling either; if it cannot cycle, item
+    // cannot either
+    let cont_effect_rid = autocharge.get_cont_effect_rid();
+    let cont_effect_result = match cont_cseq_map.cseq_get(cont_effect_rid) {
+        Some(&cont_effect_cycle) => Ok(cont_effect_cycle),
+        None => match cont_cseq_map.failure_get(cont_effect_rid) {
+            Some(reason) => Err(reason),
+            None => return false,
+        },
     };
     let effect_rids = autocharge.get_reffs().unwrap().iter();
-    cseq_build.reserve(effect_rids.len());
+    cseq_build.cseq_reserve(effect_rids.len());
     for effect_rid in effect_rids {
         let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
-        if effect.is_active() {
-            cseq_build.insert(effect_rid, cont_effect_cycle);
+        if !effect.is_active() {
+            continue;
+        }
+        match cont_effect_result {
+            Ok(cont_effect_cycle) => cseq_build.cseq_insert(effect_rid, cont_effect_cycle),
+            Err(reason) => cseq_build.failure_insert(effect_rid, reason),
         }
     }
     true

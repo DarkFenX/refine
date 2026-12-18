@@ -1,8 +1,8 @@
 use crate::{
-    Charge, Count, FitId, ItemCommon, ItemSpoolInfo, ModuleRack, ModuleState, OptionalReload, RackPos, Spool,
+    Charge, Count, FitId, InfCount, ItemCommon, ItemSpoolInfo, ModuleRack, ModuleState, OptionalReload, RackPos, Spool,
     api::ItemSealed,
+    err::ChargedCycleCountGetError,
     sol::SolCore,
-    svc::cycle::InfCount,
     ud::{UItemId, UModule, UUnifiedItemKey},
 };
 
@@ -50,18 +50,13 @@ impl<'sol> Module<'sol> {
             false => None,
         }
     }
-    pub fn get_charged_cycle_count(&mut self) -> Option<Count> {
+    pub fn get_charged_cycle_count(&mut self) -> Result<InfCount, ChargedCycleCountGetError> {
         let savepoint = self.sol.internal_active_stat_prepare(self.uid);
         self.sol.reuse.cseq_cache.clear();
         let result =
-            match self
-                .sol
+            self.sol
                 .svc
-                .get_item_charged_cycle_count(&mut self.sol.reuse.cseq_cache, &self.sol.u_data, self.uid)
-            {
-                Some(InfCount::Count(count)) => Some(count),
-                _ => None,
-            };
+                .get_item_charged_cycle_count(&mut self.sol.reuse.cseq_cache, &self.sol.u_data, self.uid);
         self.sol.internal_tx_rollback(savepoint);
         result
     }

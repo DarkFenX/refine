@@ -1,6 +1,6 @@
 use crate::{
     PValue,
-    stats::{StatOutRepItemKinds, StatOutReps, StatTimeOptions},
+    stats::{StatOutRepItemKinds, StatOutReps, StatTimeOptions, err::StatCycleError},
     svc::{Svc, SvcCtx, cycle::CseqCache, err::IntStatItemError, vast::Vast},
     ud::{UData, UFitId, UItemId},
 };
@@ -51,7 +51,7 @@ impl Svc {
         item_uid: UItemId,
         time_options: StatTimeOptions,
         projectee_uid: Option<UItemId>,
-    ) -> Result<StatOutReps, IntStatItemError<!>> {
+    ) -> Result<StatOutReps, IntStatItemError<StatCycleError>> {
         Vast::get_stat_item_outgoing_rps(
             cseq_cache,
             &SvcCtx::new(u_data, &self.eff_projs),
@@ -102,7 +102,7 @@ impl Svc {
         item_uid: UItemId,
         time_options: StatTimeOptions,
         projectee_uid: Option<UItemId>,
-    ) -> Result<PValue, IntStatItemError<!>> {
+    ) -> Result<PValue, IntStatItemError<StatCycleError>> {
         Vast::get_stat_item_outgoing_cps(
             cseq_cache,
             &SvcCtx::new(u_data, &self.eff_projs),

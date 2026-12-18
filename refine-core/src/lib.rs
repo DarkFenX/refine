@@ -100,7 +100,9 @@ pub use misc::{
     AddMode, BreacherProfile, DetectedItemKind, DpsProfile, EffectMode, ItemKind, MinionState, ModuleRack, ModuleState,
     MoveMode, NpcProp, OptionalReload, RearmMinion, RemoveMode, SecZone, SecZoneCorruption, ServiceState, Spool,
 };
-pub use num::{Count, CountNz, FitSecStatus, PValue, RackPos, SkillLevel, SlotIndex, TryMaxCount, UnitInterval, Value};
+pub use num::{
+    Count, CountNz, FitSecStatus, InfCount, PValue, RackPos, SkillLevel, SlotIndex, TryMaxCount, UnitInterval, Value,
+};
 pub use sol::{Sol, SolOwned, Tx};
 pub use src::src::Src;
 pub use svc::{

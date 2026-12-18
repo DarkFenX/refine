@@ -4,16 +4,18 @@ use super::{
     self_killers::{SelfKillerEffectInfo, SelfKillerItemInfo},
 };
 use crate::{
-    Count, OptionalReload, PValue, UnitInterval, Value,
+    Count, InfCount, OptionalReload, PValue, UnitInterval, Value,
     nd::{NEffectChargeDepl, NEffectChargeDeplCrystal},
-    rd::{REffectChargeLoc, REffectId},
+    rd::{REffect, REffectChargeLoc, REffectId},
     svc::{
         SvcCtx,
         calc::Calc,
         cycle::{
-            CSeqHardDtFull, CycleActive, CycleDataFull, CycleSeq, CycleSoftDtFull, CycleSoftDtReasons, InfCount,
+            CSeqHardDtFull, CycleActive, CycleDataFull, CycleFailureReason, CycleSeq, CycleSoftDtFull,
+            CycleSoftDtReasons,
             effect_charge_info::{
-                get_eci_autocharge, get_eci_charge_rate, get_eci_crystal, get_eci_uncharged, get_eci_undepletable,
+                EffectChargeInfo, get_eci_autocharge, get_eci_charge_rate, get_eci_crystal, get_eci_uncharged,
+                get_eci_undepletable,
             },
             seq_var_lim::CSeqLim,
             seq_var_lim_inf::CSeqLimInf,
@@ -71,7 +73,7 @@ pub(super) fn make_module_cseq_map(
     // If there are any self-killer effects, the fastest one is used, and other effects are
     // discarded
     if let Some(sk_effect_rid) = sk_item_info.get_effect_rid() {
-        cseq_build.retain(|k, _| k == sk_effect_rid);
+        cseq_build.cseq_retain(|k, _| k == sk_effect_rid);
     }
     true
 }
@@ -93,32 +95,13 @@ fn fill_module_effect_info(
     }
     // No appropriate duration - no info
     let Some(active_duration) = get_effect_duration_s(ctx, calc, item_uid, effect) else {
+        cseq_build.failure_insert(effect_rid, CycleFailureReason::NoDuration);
         return;
     };
-    // Charge count info
-    let charge_info = match &effect.charge {
-        Some(r_charge) => match r_charge.location {
-            REffectChargeLoc::Autocharge => get_eci_autocharge(item, effect.rid),
-            REffectChargeLoc::Loaded(n_charge_depletion) => match n_charge_depletion {
-                NEffectChargeDepl::ChargeRate(n_charge_rate) => get_eci_charge_rate(ctx, module, n_charge_rate),
-                NEffectChargeDepl::Crystal(n_charge_crystal) => get_eci_crystal(ctx, calc, module, n_charge_crystal),
-                NEffectChargeDepl::Undepletable => get_eci_undepletable(),
-            },
-            // targetAttack effect has 2 distinct options for modules:
-            // - lasers: regular crystal cycle getter
-            // - civilian guns: infinite cycles
-            // Here, we rely on module capacity to differentiate between those
-            REffectChargeLoc::TargetAttack => {
-                match module.get_r_item_base().unwrap().capacity > PValue::FLOAT_TOLERANCE {
-                    true => get_eci_crystal(ctx, calc, module, NEffectChargeDeplCrystal { .. }),
-                    false => get_eci_undepletable(),
-                }
-            }
-        },
-        None => get_eci_uncharged(),
-    };
+    let charge_info = get_eci_module(ctx, calc, item, module, effect);
     // Completely skip effects which can't cycle
     if charge_info.is_unrunnable() {
+        cseq_build.failure_insert(effect_rid, CycleFailureReason::NotEnoughCharges);
         return;
     }
     // Record info about self-killers and bail, those do not depend on cycling options
@@ -127,7 +110,7 @@ fn fill_module_effect_info(
             effect_rid,
             active_duration,
         });
-        cseq_build.insert(
+        cseq_build.cseq_insert(
             effect_rid,
             CycleSeq::Lim(CSeqLim {
                 data: CycleDataFull {
@@ -147,7 +130,7 @@ fn fill_module_effect_info(
         // If burst cycle mode was requested, just assume first cycle is the "most charged", and
         // infinitely repeat it
         ModuleCyclingOptions::Burst => {
-            cseq_build.insert(
+            cseq_build.cseq_insert(
                 effect_rid,
                 CycleSeq::LoopSin(CSeqLoopSin {
                     data: CycleDataFull {
@@ -166,7 +149,7 @@ fn fill_module_effect_info(
     let full_count = match charge_info.fully_charged {
         InfCount::Count(full_count) => full_count,
         InfCount::Infinite => {
-            cseq_build.insert(
+            cseq_build.cseq_insert(
                 effect_rid,
                 CycleSeq::LoopSin(CSeqLoopSin {
                     data: CycleDataFull {
@@ -302,7 +285,7 @@ fn fill_module_effect_info(
             }
         },
     };
-    cseq_build.insert(effect_rid, cseq);
+    cseq_build.cseq_insert(effect_rid, cseq);
 }
 
 fn get_reload_duration(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> PValue {
@@ -503,5 +486,29 @@ impl SoftDts {
             regular: soft_dt_regular,
             reload: soft_dt_reload,
         }
+    }
+}
+
+fn get_eci_module(ctx: &SvcCtx, calc: &mut Calc, item: &UItem, module: &UModule, effect: &REffect) -> EffectChargeInfo {
+    match &effect.charge {
+        Some(r_charge) => match r_charge.location {
+            REffectChargeLoc::Autocharge => get_eci_autocharge(item, effect.rid),
+            REffectChargeLoc::Loaded(n_charge_depletion) => match n_charge_depletion {
+                NEffectChargeDepl::ChargeRate(n_charge_rate) => get_eci_charge_rate(ctx, module, n_charge_rate),
+                NEffectChargeDepl::Crystal(n_charge_crystal) => get_eci_crystal(ctx, calc, module, n_charge_crystal),
+                NEffectChargeDepl::Undepletable => get_eci_undepletable(),
+            },
+            // targetAttack effect has 2 distinct options for modules:
+            // - lasers: regular crystal cycle getter
+            // - civilian guns: infinite cycles
+            // Here, we rely on module capacity to differentiate between those
+            REffectChargeLoc::TargetAttack => {
+                match module.get_r_item_base().unwrap().capacity > PValue::FLOAT_TOLERANCE {
+                    true => get_eci_crystal(ctx, calc, module, NEffectChargeDeplCrystal { .. }),
+                    false => get_eci_undepletable(),
+                }
+            }
+        },
+        None => get_eci_uncharged(),
     }
 }

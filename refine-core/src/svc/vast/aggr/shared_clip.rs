@@ -4,8 +4,8 @@ use super::{
     traits::{InstanceDuration, InstanceLimit},
 };
 use crate::{
-    Count, PValue,
-    svc::cycle::{CSeqHardDtFull, CycleDataFull, CycleSeq, CycleSeqHardDt, GetMainDuration, InfCount},
+    Count, InfCount, PValue,
+    svc::cycle::{CSeqHardDtFull, CycleDataFull, CycleSeq, CycleSeqHardDt, GetMainDuration},
     util::LibConverter,
 };
 

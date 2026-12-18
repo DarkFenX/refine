@@ -1,5 +1,8 @@
 use crate::{
-    stats::{StatCritOptions, StatDmg, StatDmgApplied, StatDmgItemKinds, StatItemChargeOptions, StatTimeOptions},
+    stats::{
+        StatCritOptions, StatDmg, StatDmgApplied, StatDmgItemKinds, StatItemChargeOptions, StatTimeOptions,
+        err::StatCycleError,
+    },
     svc::{Svc, SvcCtx, Vast, cycle::CseqCache, err::IntStatItemError},
     ud::{UData, UFitId, UItemId},
 };
@@ -93,7 +96,7 @@ impl Svc {
         time_options: StatTimeOptions,
         crit_options: StatCritOptions,
         charge_options: StatItemChargeOptions,
-    ) -> Result<StatDmg, IntStatItemError<!>> {
+    ) -> Result<StatDmg, IntStatItemError<StatCycleError>> {
         Vast::get_stat_item_dmg_raw(
             cseq_cache,
             &SvcCtx::new(u_data, &self.eff_projs),
@@ -113,7 +116,7 @@ impl Svc {
         crit_options: StatCritOptions,
         charge_options: StatItemChargeOptions,
         projectee_uid: UItemId,
-    ) -> Result<StatDmgApplied, IntStatItemError<!>> {
+    ) -> Result<StatDmgApplied, IntStatItemError<StatCycleError>> {
         Vast::get_stat_item_dmg_applied(
             cseq_cache,
             &SvcCtx::new(u_data, &self.eff_projs),
