@@ -359,8 +359,8 @@ def test_item_ship_error(client):
     assert api_fit.update().get_raw().keys() == {'id', 'sec_status'}
 
 
-def test_item_skill_error(client, consts):
-    eve_skill_id = client.mk_eve_item(cat_id=consts.EveItemCat.skill)
+def test_item_skill_error(client):
+    eve_skill_id = client.mk_eve_skill()
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()

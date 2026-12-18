@@ -19,7 +19,7 @@ def test_add(client, consts):
     eve_basic_info = setup_mod_basics(client=client, consts=consts)
     eve_level_attr_id, eve_level_effect_id, eve_effect_id = setup_skill_effects(
         client=client, consts=consts, basic_info=eve_basic_info)
-    eve_skill_id = client.mk_eve_item(
+    eve_skill_id = client.mk_eve_skill(
         attrs={eve_level_attr_id: 0, eve_basic_info.affector_attr_id: 20},
         eff_ids=[eve_level_effect_id, eve_effect_id])
     eve_ship_id = client.mk_eve_ship(attrs={eve_basic_info.affectee_attr_id: 100})
@@ -39,7 +39,7 @@ def test_remove(client, consts):
     eve_basic_info = setup_mod_basics(client=client, consts=consts)
     eve_level_attr_id, eve_level_effect_id, eve_effect_id = setup_skill_effects(
         client=client, consts=consts, basic_info=eve_basic_info)
-    eve_skill_id = client.mk_eve_item(
+    eve_skill_id = client.mk_eve_skill(
         attrs={eve_level_attr_id: 0, eve_basic_info.affector_attr_id: 20},
         eff_ids=[eve_level_effect_id, eve_effect_id])
     eve_ship_id = client.mk_eve_ship(attrs={eve_basic_info.affectee_attr_id: 100})
@@ -62,10 +62,10 @@ def test_change(client, consts):
     eve_basic_info = setup_mod_basics(client=client, consts=consts)
     eve_level_attr_id, eve_level_effect_id, eve_effect_id = setup_skill_effects(
         client=client, consts=consts, basic_info=eve_basic_info)
-    eve_skill1_id = client.mk_eve_item(
+    eve_skill1_id = client.mk_eve_skill(
         attrs={eve_level_attr_id: 0, eve_basic_info.affector_attr_id: 20},
         eff_ids=[eve_level_effect_id, eve_effect_id])
-    eve_skill2_id = client.mk_eve_item(
+    eve_skill2_id = client.mk_eve_skill(
         attrs={eve_level_attr_id: 0, eve_basic_info.affector_attr_id: 50},
         eff_ids=[eve_level_effect_id, eve_effect_id])
     eve_ship_id = client.mk_eve_ship(attrs={eve_basic_info.affectee_attr_id: 100})

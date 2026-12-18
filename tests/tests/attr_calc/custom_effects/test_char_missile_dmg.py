@@ -18,8 +18,8 @@ def test_filter(client, consts):
         affector_attr_id=eve_attr_bcs_id,
         affectee_attr_id=eve_attr_char_id)
     eve_effect_bcs_id = client.mk_eve_effect(cat_id=consts.EveEffCat.online, mod_info=[eve_mod_bcs])
-    eve_item_skill1_id = client.mk_eve_item(id_=consts.EveItem.missile_launcher_operation)
-    eve_item_skill2_id = client.mk_eve_item()
+    eve_item_srq1_id = client.mk_eve_item(id_=consts.EveItem.missile_launcher_operation)
+    eve_item_srq2_id = client.mk_eve_item()
     eve_item_bcs_id = client.mk_eve_item(
         cat_id=consts.EveItemCat.module,
         attrs={eve_attr_bcs_id: 1.1},
@@ -30,12 +30,12 @@ def test_filter(client, consts):
         attrs={
             eve_attr_missile_em_id: 50, eve_attr_missile_therm_id: 70,
             eve_attr_missile_kin_id: 80, eve_attr_missile_expl_id: 100},
-        srqs={eve_item_skill1_id: 1})
+        srqs={eve_item_srq1_id: 1})
     eve_item_nonmissile_id = client.mk_eve_item(
         attrs={
             eve_attr_missile_em_id: 50, eve_attr_missile_therm_id: 70,
             eve_attr_missile_kin_id: 80, eve_attr_missile_expl_id: 100},
-        srqs={eve_item_skill2_id: 1})
+        srqs={eve_item_srq2_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
@@ -66,7 +66,7 @@ def test_penalization(client, consts):
     # penalties thanks to their carriers being in immune categories, but some are not - like
     # magnetar, wolf-rayet, and plasma storm effect. Here, we check that character modification is
     # not stacking penalized against those.
-    eve_item_skill_id = client.mk_eve_item(id_=consts.EveItem.missile_launcher_operation)
+    eve_item_srq_id = client.mk_eve_item(id_=consts.EveItem.missile_launcher_operation)
     eve_attr_magnetar_id = client.mk_eve_attr()
     eve_attr_char_id = client.mk_eve_attr(id_=consts.EveAttr.missile_dmg_mult)
     eve_attr_missile_em_id = client.mk_eve_attr(id_=consts.EveAttr.em_dmg, stackable=False)
@@ -77,28 +77,28 @@ def test_penalization(client, consts):
     eve_mod_magnetar_em = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_item_skill_id,
+        srq=eve_item_srq_id,
         op=consts.EveModOp.post_mul,
         affector_attr_id=eve_attr_magnetar_id,
         affectee_attr_id=eve_attr_missile_em_id)
     eve_mod_magnetar_therm = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_item_skill_id,
+        srq=eve_item_srq_id,
         op=consts.EveModOp.post_mul,
         affector_attr_id=eve_attr_magnetar_id,
         affectee_attr_id=eve_attr_missile_therm_id)
     eve_mod_magnetar_kin = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_item_skill_id,
+        srq=eve_item_srq_id,
         op=consts.EveModOp.post_mul,
         affector_attr_id=eve_attr_magnetar_id,
         affectee_attr_id=eve_attr_missile_kin_id)
     eve_mod_magnetar_expl = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_item_skill_id,
+        srq=eve_item_srq_id,
         op=consts.EveModOp.post_mul,
         affector_attr_id=eve_attr_magnetar_id,
         affectee_attr_id=eve_attr_missile_expl_id)
@@ -116,7 +116,7 @@ def test_penalization(client, consts):
         attrs={
             eve_attr_missile_em_id: 50, eve_attr_missile_therm_id: 70,
             eve_attr_missile_kin_id: 80, eve_attr_missile_expl_id: 100},
-        srqs={eve_item_skill_id: 1})
+        srqs={eve_item_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
@@ -191,14 +191,14 @@ def test_state(client, consts):
     eve_attr_missile_therm_id = client.mk_eve_attr(id_=consts.EveAttr.therm_dmg)
     eve_attr_missile_kin_id = client.mk_eve_attr(id_=consts.EveAttr.kin_dmg)
     eve_attr_missile_expl_id = client.mk_eve_attr(id_=consts.EveAttr.expl_dmg)
-    eve_item_skill_id = client.mk_eve_item(id_=consts.EveItem.missile_launcher_operation)
+    eve_item_srq_id = client.mk_eve_item(id_=consts.EveItem.missile_launcher_operation)
     eve_item_char_id = client.mk_eve_item(grp_id=consts.EveItemGrp.character, attrs={eve_attr_char_id: 5})
     eve_item_launcher_id = client.mk_eve_item()
     eve_item_missile_id = client.mk_eve_item(
         attrs={
             eve_attr_missile_em_id: 50, eve_attr_missile_therm_id: 70,
             eve_attr_missile_kin_id: 80, eve_attr_missile_expl_id: 100},
-        srqs={eve_item_skill_id: 1})
+        srqs={eve_item_srq_id: 1})
     client.create_sources()
     api_custom_effect_id = Effect.custom_to_api(custom_effect_id=consts.CustomEffect.char_missile_dmg)
     api_sol = client.create_sol()

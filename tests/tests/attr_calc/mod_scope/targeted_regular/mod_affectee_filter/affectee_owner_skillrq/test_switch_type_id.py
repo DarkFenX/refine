@@ -2,13 +2,13 @@ from fw import approx
 
 
 def setup_ship_test(*, client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
@@ -17,7 +17,7 @@ def setup_ship_test(*, client, consts):
         attrs={eve_affector_attr_id: 20},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id)
-    eve_affectee_id = client.mk_eve_drone(attrs={eve_affectee_attr_id: 80}, srqs={eve_skill_id: 1})
+    eve_affectee_id = client.mk_eve_drone(attrs={eve_affectee_attr_id: 80}, srqs={eve_srq_id: 1})
     eve_char_id = client.mk_eve_item()
     eve_root_ship_id = client.mk_eve_ship()
     eve_root_struct_id = client.mk_eve_struct()
@@ -180,13 +180,13 @@ def test_root_not_loaded_to_ship_remove(client, consts):
 
 
 def setup_char_test(*, client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
@@ -195,7 +195,7 @@ def setup_char_test(*, client, consts):
         attrs={eve_affector_attr_id: 20},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id)
-    eve_affectee_id = client.mk_eve_drone(attrs={eve_affectee_attr_id: 80}, srqs={eve_skill_id: 1})
+    eve_affectee_id = client.mk_eve_drone(attrs={eve_affectee_attr_id: 80}, srqs={eve_srq_id: 1})
     eve_char_loaded_id = client.mk_eve_item()
     eve_char_not_loaded_id = client.alloc_item_id()
     eve_ship_id = client.mk_eve_ship()

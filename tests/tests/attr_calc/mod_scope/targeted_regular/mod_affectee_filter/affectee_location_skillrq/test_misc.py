@@ -3,7 +3,7 @@ from fw import approx
 
 def test_propagation(client, consts):
     # Check that changes to attribute value which is source of modification are propagated to target
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_middle_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
@@ -18,7 +18,7 @@ def test_propagation(client, consts):
     eve_middle_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_middle_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
@@ -27,7 +27,7 @@ def test_propagation(client, consts):
         attrs={eve_middle_attr_id: 20},
         eff_ids=[eve_middle_effect_id],
         defeff_id=eve_middle_effect_id)
-    eve_affectee_item_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 80}, srqs={eve_skill_id: 1})
+    eve_affectee_item_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 80}, srqs={eve_srq_id: 1})
     eve_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()
@@ -46,19 +46,19 @@ def test_propagation(client, consts):
 
 
 def test_replace_proj(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_attr1_id = client.mk_eve_attr()
     eve_attr2_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_attr1_id,
         affectee_attr_id=eve_attr2_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.target, mod_info=[eve_mod])
     eve_module_id = client.mk_eve_item(attrs={eve_attr1_id: 20}, eff_ids=[eve_effect_id], defeff_id=eve_effect_id)
-    eve_rig_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_skill_id: 1})
+    eve_rig_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_srq_id: 1})
     eve_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()
@@ -78,13 +78,13 @@ def test_replace_proj(client, consts):
 
 
 def test_non_target_effect(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
@@ -93,7 +93,7 @@ def test_non_target_effect(client, consts):
         attrs={eve_affector_attr_id: 20},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id)
-    eve_affectee_module_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 80}, srqs={eve_skill_id: 1})
+    eve_affectee_module_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 80}, srqs={eve_srq_id: 1})
     eve_affectee_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()

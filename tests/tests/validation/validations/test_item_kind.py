@@ -341,7 +341,7 @@ def test_kind_ship(client, consts):
 
 
 def test_kind_skill(client, consts):
-    eve_skill_id = client.mk_eve_item(cat_id=consts.EveItemCat.skill)
+    eve_skill_id = client.mk_eve_skill()
     eve_other_id = client.mk_eve_item(cat_id=consts.EveItemCat.charge)
     client.create_sources()
     api_sol = client.create_sol()
@@ -476,28 +476,49 @@ def test_multiple_matches_module(client, consts):
 def test_known_failures(client, consts):
     eve_slot_attr_id = client.mk_eve_attr(id_=consts.EveAttr.implantness)
     eve_implant_id = client.mk_eve_item(cat_id=consts.EveItemCat.implant, attrs={eve_slot_attr_id: 1})
-    eve_other_id = client.mk_eve_item(cat_id=consts.EveItemCat.drone)
+    eve_charge_id = client.mk_eve_item(cat_id=consts.EveItemCat.charge)
+    eve_drone_id = client.mk_eve_item(cat_id=consts.EveItemCat.drone)
+    eve_skill_id = client.mk_eve_skill()
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_other = api_fit.add_drone(type_id=eve_other_id)
+    api_other_item = api_fit.add_drone(type_id=eve_drone_id)
+    api_other_skill = api_fit.add_skill(type_id=eve_skill_id, level=1)
     api_fit.add_implant(type_id=eve_implant_id)
     api_booster1 = api_fit.add_booster(type_id=eve_implant_id)
     api_booster2 = api_fit.add_booster(type_id=eve_implant_id)
+    api_skill1 = api_fit.add_skill(type_id=eve_charge_id, level=1)
+    api_skill2 = api_fit.add_skill(type_id=eve_drone_id, level=1)
     # Verification
     api_val = api_fit.validate(options=ValOptions(item_kind=[api_booster1.id]))
     assert api_val.passed is False
     assert api_val.details.item_kind == {
-        api_booster2.id: (consts.ApiDetectedItemKind.implant, consts.ApiDetectedItemKind.booster)}
-    api_val = api_fit.validate(options=ValOptions(item_kind=[api_booster2.id]))
+        api_booster2.id: (consts.ApiDetectedItemKind.implant, consts.ApiDetectedItemKind.booster),
+        api_skill1.id: (consts.ApiDetectedItemKind.charge, consts.ApiDetectedItemKind.skill),
+        api_skill2.id: (consts.ApiDetectedItemKind.drone, consts.ApiDetectedItemKind.skill)}
+    api_val = api_fit.validate(options=ValOptions(item_kind=[api_skill1.id]))
     assert api_val.passed is False
     assert api_val.details.item_kind == {
-        api_booster1.id: (consts.ApiDetectedItemKind.implant, consts.ApiDetectedItemKind.booster)}
+        api_booster1.id: (consts.ApiDetectedItemKind.implant, consts.ApiDetectedItemKind.booster),
+        api_booster2.id: (consts.ApiDetectedItemKind.implant, consts.ApiDetectedItemKind.booster),
+        api_skill2.id: (consts.ApiDetectedItemKind.drone, consts.ApiDetectedItemKind.skill)}
     api_val = api_fit.validate(options=ValOptions(item_kind=[api_booster1.id, api_booster2.id]))
+    assert api_val.passed is False
+    assert api_val.details.item_kind == {
+        api_skill1.id: (consts.ApiDetectedItemKind.charge, consts.ApiDetectedItemKind.skill),
+        api_skill2.id: (consts.ApiDetectedItemKind.drone, consts.ApiDetectedItemKind.skill)}
+    api_val = api_fit.validate(options=ValOptions(item_kind=[api_skill2.id, api_skill1.id]))
+    assert api_val.passed is False
+    assert api_val.details.item_kind == {
+        api_booster1.id: (consts.ApiDetectedItemKind.implant, consts.ApiDetectedItemKind.booster),
+        api_booster2.id: (consts.ApiDetectedItemKind.implant, consts.ApiDetectedItemKind.booster)}
+    api_val = api_fit.validate(options=ValOptions(
+        item_kind=[api_booster1.id, api_skill1.id, api_booster2.id, api_skill2.id]))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
-    api_val = api_fit.validate(options=ValOptions(item_kind=[api_booster1.id, api_other.id, api_booster2.id]))
+    api_val = api_fit.validate(options=ValOptions(item_kind=[
+        api_booster1.id, api_other_item.id, api_skill1.id, api_booster2.id, api_other_skill.id, api_skill2.id]))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
@@ -600,6 +621,60 @@ def test_not_loaded(client):
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_fit.add_booster(type_id=eve_item_id)
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(item_kind=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+
+
+def test_src_switch(client, consts):
+    eve_d1 = client.mk_eve_data()
+    eve_d2 = client.mk_eve_data()
+    eve_d3 = client.mk_eve_data()
+    eve_item1_id = client.alloc_item_id(datas=[eve_d1, eve_d2, eve_d3])
+    client.mk_eve_skill(datas=[eve_d1], id_=eve_item1_id)
+    client.mk_eve_item(datas=[eve_d2], id_=eve_item1_id, cat_id=consts.EveItemCat.charge)
+    eve_item2_id = client.mk_eve_item(datas=[eve_d1, eve_d2, eve_d3], cat_id=consts.EveItemCat.drone)
+    client.create_sources()
+    api_sol = client.create_sol(data=eve_d1)
+    api_fit = api_sol.create_fit()
+    api_skill = api_fit.add_skill(type_id=eve_item1_id, level=1)
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(item_kind=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+    # Action
+    api_sol.change_src(data=eve_d2)
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(item_kind=True))
+    assert api_val.passed is False
+    assert api_val.details.item_kind == {
+        api_skill.id: (consts.ApiDetectedItemKind.charge, consts.ApiDetectedItemKind.skill)}
+    # Action - kind of types which are not loaded is not known
+    api_sol.change_src(data=eve_d3)
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(item_kind=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+    # Action
+    api_sol.change_src(data=eve_d1)
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(item_kind=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+    # Action
+    api_skill.change_skill(type_id=eve_item2_id)
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(item_kind=True))
+    assert api_val.passed is False
+    assert api_val.details.item_kind == {
+        api_skill.id: (consts.ApiDetectedItemKind.drone, consts.ApiDetectedItemKind.skill)}
+    # Action
+    api_skill.change_skill(type_id=eve_item1_id)
     # Verification
     api_val = api_fit.validate(options=ValOptions(item_kind=True))
     assert api_val.passed is True

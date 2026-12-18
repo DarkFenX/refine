@@ -3,7 +3,7 @@ from fw import approx
 
 def test_propagation(client, consts):
     # Check that changes to attribute value which is source of modification are propagated to target
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_buff_type_attr_id = client.mk_eve_attr(id_=consts.EveAttr.warfare_buff_1_id)
     eve_buff_val_attr_id = client.mk_eve_attr(id_=consts.EveAttr.warfare_buff_1_value)
     eve_buff_mult_attr_id = client.mk_eve_attr()
@@ -11,7 +11,7 @@ def test_propagation(client, consts):
     eve_buff_id = client.mk_eve_buff(
         aggr_mode=consts.EveBuffAggrMode.max,
         op=consts.EveBuffOp.post_percent,
-        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_skill_id)])
+        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_srq_id)])
     eve_effect_id = client.mk_eve_effect(id_=consts.UtilEffect.buff_fleet_ships, cat_id=consts.EveEffCat.active)
     eve_module_id = client.mk_eve_item(
         attrs={eve_buff_type_attr_id: eve_buff_id, eve_buff_val_attr_id: 50},
@@ -24,7 +24,7 @@ def test_propagation(client, consts):
         affectee_attr_id=eve_buff_val_attr_id)
     eve_implant_effect_id = client.mk_eve_effect(mod_info=[eve_implant_mod])
     eve_implant_id = client.mk_eve_item(attrs={eve_buff_mult_attr_id: 2}, eff_ids=[eve_implant_effect_id])
-    eve_rig_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 7.5}, srqs={eve_skill_id: 1})
+    eve_rig_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 7.5}, srqs={eve_srq_id: 1})
     eve_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()

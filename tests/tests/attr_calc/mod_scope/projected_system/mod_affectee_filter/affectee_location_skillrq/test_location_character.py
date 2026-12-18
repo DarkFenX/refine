@@ -2,19 +2,19 @@ from fw import approx
 
 
 def test_affected_via_ship(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.system, mod_info=[eve_mod])
     eve_proj_effect_id = client.mk_eve_item(attrs={eve_affector_attr_id: 20}, eff_ids=[eve_effect_id])
-    eve_implant_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100}, srqs={eve_skill_id: 1})
+    eve_implant_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100}, srqs={eve_srq_id: 1})
     eve_char_id = client.mk_eve_item()
     eve_ship_id = client.mk_eve_ship()
     client.create_sources()
@@ -29,19 +29,19 @@ def test_affected_via_ship(client, consts):
 
 
 def test_affected_via_struct(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.system, mod_info=[eve_mod])
     eve_proj_effect_id = client.mk_eve_item(attrs={eve_affector_attr_id: 20}, eff_ids=[eve_effect_id])
-    eve_implant_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100}, srqs={eve_skill_id: 1})
+    eve_implant_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100}, srqs={eve_srq_id: 1})
     eve_char_id = client.mk_eve_item()
     eve_struct_id = client.mk_eve_struct()
     client.create_sources()
@@ -57,19 +57,19 @@ def test_affected_via_struct(client, consts):
 
 def test_unaffected_other_location(client, consts):
     # Check that entities from other locations are not affected
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.system, mod_info=[eve_mod])
     eve_proj_effect_id = client.mk_eve_item(attrs={eve_affector_attr_id: 20}, eff_ids=[eve_effect_id])
-    eve_rig_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100}, srqs={eve_skill_id: 1})
+    eve_rig_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100}, srqs={eve_srq_id: 1})
     eve_char_id = client.mk_eve_item()
     eve_ship_id = client.mk_eve_ship()
     client.create_sources()
@@ -85,20 +85,20 @@ def test_unaffected_other_location(client, consts):
 
 def test_unaffected_other_skillreq(client, consts):
     # Check that entities which don't have needed skill requirement are not affected
-    eve_skill1_id = client.mk_eve_item()
-    eve_skill2_id = client.mk_eve_item()
+    eve_srq1_id = client.mk_eve_item()
+    eve_srq2_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_skill1_id,
+        srq=eve_srq1_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.system, mod_info=[eve_mod])
     eve_proj_effect_id = client.mk_eve_item(attrs={eve_affector_attr_id: 20}, eff_ids=[eve_effect_id])
-    eve_implant_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100}, srqs={eve_skill2_id: 1})
+    eve_implant_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100}, srqs={eve_srq2_id: 1})
     eve_char_id = client.mk_eve_item()
     eve_ship_id = client.mk_eve_ship()
     client.create_sources()
@@ -114,19 +114,19 @@ def test_unaffected_other_skillreq(client, consts):
 
 def test_unaffected_other_fit(client, consts):
     # Check that projected modifications are not carried over to another fit
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.system, mod_info=[eve_mod])
     eve_proj_effect_id = client.mk_eve_item(attrs={eve_affector_attr_id: 20}, eff_ids=[eve_effect_id])
-    eve_implant_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100}, srqs={eve_skill_id: 1})
+    eve_implant_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100}, srqs={eve_srq_id: 1})
     eve_char_id = client.mk_eve_item()
     eve_ship_id = client.mk_eve_ship()
     client.create_sources()
@@ -143,19 +143,19 @@ def test_unaffected_other_fit(client, consts):
 
 
 def test_replace_root(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.system, mod_info=[eve_mod])
     eve_proj_effect_id = client.mk_eve_item(attrs={eve_affector_attr_id: 20}, eff_ids=[eve_effect_id])
-    eve_implant_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100}, srqs={eve_skill_id: 1})
+    eve_implant_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100}, srqs={eve_srq_id: 1})
     eve_char_id = client.mk_eve_item()
     eve_ship_id = client.mk_eve_ship()
     client.create_sources()
@@ -174,19 +174,19 @@ def test_replace_root(client, consts):
 
 
 def setup_switch_type_id_char_test(*, client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.system, mod_info=[eve_mod])
     eve_proj_effect_id = client.mk_eve_item(attrs={eve_affector_attr_id: 20}, eff_ids=[eve_effect_id])
-    eve_implant_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100}, srqs={eve_skill_id: 1})
+    eve_implant_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100}, srqs={eve_srq_id: 1})
     eve_char_loaded_id = client.mk_eve_item()
     eve_char_not_loaded_id = client.alloc_item_id()
     eve_ship_id = client.mk_eve_ship()
@@ -241,19 +241,19 @@ def test_switch_type_id_char_not_loaded_to_loaded_remove(client, consts):
 
 
 def setup_switch_type_id_tgt_test(*, client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.system, mod_info=[eve_mod])
     eve_proj_effect_id = client.mk_eve_item(attrs={eve_affector_attr_id: 20}, eff_ids=[eve_effect_id])
-    eve_implant_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100}, srqs={eve_skill_id: 1})
+    eve_implant_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100}, srqs={eve_srq_id: 1})
     eve_char_id = client.mk_eve_item()
     eve_tgt_ship_id = client.mk_eve_ship()
     eve_tgt_struct_id = client.mk_eve_struct()

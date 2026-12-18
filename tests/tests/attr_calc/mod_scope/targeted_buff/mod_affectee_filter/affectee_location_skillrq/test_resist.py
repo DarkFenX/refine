@@ -2,7 +2,7 @@ from fw import approx
 
 
 def test_resisted_value_change(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr(id_=consts.EveAttr.speed_factor)
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_resist_attr_id = client.mk_eve_attr()
@@ -11,7 +11,7 @@ def test_resisted_value_change(client, consts):
         id_=consts.EveBuff.stasis_webification_burst,
         aggr_mode=consts.EveBuffAggrMode.max,
         op=consts.EveBuffOp.post_percent,
-        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_skill_id)])
+        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_srq_id)])
     eve_module_effect_id = client.mk_eve_effect(
         id_=consts.EveEffect.doomsday_aoe_web,
         cat_id=consts.EveEffCat.active,
@@ -20,7 +20,7 @@ def test_resisted_value_change(client, consts):
         attrs={eve_affector_attr_id: -55},
         eff_ids=[eve_module_effect_id],
         defeff_id=eve_module_effect_id)
-    eve_affectee_module_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 200}, srqs={eve_skill_id: 1})
+    eve_affectee_module_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 200}, srqs={eve_srq_id: 1})
     eve_rig_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.item,
         loc=consts.EveModLoc.ship,

@@ -743,7 +743,7 @@ def test_switch_src_incoming(client, consts):
 
 
 def test_modified_radius_outgoing(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_radius_attr_id = client.mk_eve_attr(id_=consts.EveAttr.radius)
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
@@ -769,12 +769,12 @@ def test_modified_radius_outgoing(client, consts):
             eve_falloff_attr_id: 10000},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id,
-        srqs={eve_skill_id: 1})
+        srqs={eve_srq_id: 1})
     eve_affectee_ship_id = client.mk_eve_ship(attrs={eve_affectee_attr_id: 500})
     eve_radius_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_assign,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_radius_attr_id)
@@ -813,7 +813,7 @@ def test_modified_radius_outgoing(client, consts):
 
 
 def test_modified_radius_incoming(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_radius_attr_id = client.mk_eve_attr(id_=consts.EveAttr.radius)
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
@@ -838,11 +838,11 @@ def test_modified_radius_incoming(client, consts):
     eve_affector_ship_id = client.mk_eve_ship()
     eve_affectee_drone_id = client.mk_eve_drone(
         attrs={eve_radius_attr_id: 25, eve_affectee_attr_id: 1000},
-        srqs={eve_skill_id: 1})
+        srqs={eve_srq_id: 1})
     eve_radius_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_assign,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_radius_attr_id)

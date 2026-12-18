@@ -47,7 +47,7 @@ def test_autocharge_remove(client, consts):
     assert api_tgt_ship.update().attrs[eve_affectee_attr_id].modified == approx(1200)
 
 
-def test_kind_mismatch(client, consts):
+def test_kind_mismatch_normal(client, consts):
     eve_drone_id = client.mk_eve_drone()
     eve_module_id = client.mk_eve_item()
     client.create_sources()
@@ -65,6 +65,36 @@ def test_kind_mismatch(client, consts):
     api_drone.update()
     assert api_drone.type_id == eve_drone_id
     assert api_drone.state == consts.ApiMinionState.engaging
+
+
+def test_kind_mismatch_skill(client, consts):
+    eve_skill_id = client.mk_eve_skill()
+    eve_module_id = client.mk_eve_item()
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_skill = api_fit.add_skill(type_id=eve_skill_id, level=3)
+    api_module = api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.online)
+    # Action & verification
+    api_skill.change_module(
+        state=consts.ApiModuleState.offline,
+        status_code=400,
+        json_predicate={
+            'code': 'MOD-001',
+            'message': f'failed to change module: item {api_skill.id} was requested as a module, but is a skill'})
+    api_skill.update()
+    assert api_skill.kind == consts.ApiItemKind.skill
+    assert api_skill.level == 3
+    # Action & verification
+    api_module.change_skill(
+        level=5,
+        status_code=400,
+        json_predicate={
+            'code': 'SKL-001',
+            'message': f'failed to change skill: item {api_module.id} was requested as a skill, but is a module'})
+    api_module.update()
+    assert api_module.kind == consts.ApiItemKind.module
+    assert api_module.state == consts.ApiModuleState.online
 
 
 def test_module_rolls_not_mutated(client):
@@ -133,7 +163,7 @@ def test_skill_collision_on_add(client, consts):
         affector_attr_id=eve_skill_level_attr_id,
         affectee_attr_id=eve_attr_id)
     eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
-    eve_skill_id = client.mk_eve_item(attrs={eve_skill_level_attr_id: 0}, eff_ids=[eve_effect_id])
+    eve_skill_id = client.mk_eve_skill(attrs={eve_skill_level_attr_id: 0}, eff_ids=[eve_effect_id])
     eve_ship_id = client.mk_eve_ship(attrs={eve_attr_id: 100})
     client.create_sources()
     api_sol = client.create_sol()
@@ -168,8 +198,8 @@ def test_skill_collision_on_change(client, consts):
         affector_attr_id=eve_skill_level_attr_id,
         affectee_attr_id=eve_attr_id)
     eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
-    eve_skill1_id = client.mk_eve_item(attrs={eve_skill_level_attr_id: 0}, eff_ids=[eve_effect_id])
-    eve_skill2_id = client.mk_eve_item(attrs={eve_skill_level_attr_id: 0})
+    eve_skill1_id = client.mk_eve_skill(attrs={eve_skill_level_attr_id: 0}, eff_ids=[eve_effect_id])
+    eve_skill2_id = client.mk_eve_skill(attrs={eve_skill_level_attr_id: 0})
     eve_ship_id = client.mk_eve_ship(attrs={eve_attr_id: 100})
     client.create_sources()
     api_sol = client.create_sol()

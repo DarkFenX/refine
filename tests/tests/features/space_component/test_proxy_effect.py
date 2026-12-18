@@ -106,18 +106,18 @@ def test_affectee_filter_location_group(client, consts):
 
 
 def test_affectee_filter_location_skillreq(client, consts):
-    eve_skill1_id = client.mk_eve_item()
-    eve_skill2_id = client.mk_eve_item()
+    eve_srq1_id = client.mk_eve_item()
+    eve_srq2_id = client.mk_eve_item()
     eve_attr_id = client.mk_eve_attr()
     eve_buff_id = client.mk_eve_buff(
         aggr_mode=consts.EveBuffAggrMode.max,
         op=consts.EveBuffOp.post_percent,
-        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_attr_id, skill_id=eve_skill1_id)])
+        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_attr_id, skill_id=eve_srq1_id)])
     eve_beacon_id = client.mk_eve_item(pe_buffs={eve_buff_id: 10})
-    eve_ship_id = client.mk_eve_ship(attrs={eve_attr_id: 200}, srqs={eve_skill1_id: 1})
-    eve_struct_id = client.mk_eve_struct(attrs={eve_attr_id: 200}, srqs={eve_skill1_id: 1})
-    eve_item_id = client.mk_eve_item(attrs={eve_attr_id: 200}, srqs={eve_skill1_id: 1})
-    eve_other_id = client.mk_eve_item(attrs={eve_attr_id: 200}, srqs={eve_skill2_id: 1})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_attr_id: 200}, srqs={eve_srq1_id: 1})
+    eve_struct_id = client.mk_eve_struct(attrs={eve_attr_id: 200}, srqs={eve_srq1_id: 1})
+    eve_item_id = client.mk_eve_item(attrs={eve_attr_id: 200}, srqs={eve_srq1_id: 1})
+    eve_other_id = client.mk_eve_item(attrs={eve_attr_id: 200}, srqs={eve_srq2_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_sol.add_sw_effect(type_id=eve_beacon_id)

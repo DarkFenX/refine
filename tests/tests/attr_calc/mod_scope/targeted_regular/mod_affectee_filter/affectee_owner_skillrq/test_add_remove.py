@@ -2,13 +2,13 @@ from fw import approx
 
 
 def test_add_afor_afee_proj_remove_state_proj_fit(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
@@ -17,7 +17,7 @@ def test_add_afor_afee_proj_remove_state_proj_fit(client, consts):
         attrs={eve_affector_attr_id: 20},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id)
-    eve_affectee_drone_id = client.mk_eve_drone(attrs={eve_affectee_attr_id: 80}, srqs={eve_skill_id: 1})
+    eve_affectee_drone_id = client.mk_eve_drone(attrs={eve_affectee_attr_id: 80}, srqs={eve_srq_id: 1})
     eve_affectee_struct_id = client.mk_eve_struct()
     client.create_sources()
     api_sol = client.create_sol()
@@ -41,13 +41,13 @@ def test_add_afor_afee_proj_remove_state_proj_fit(client, consts):
 
 
 def test_add_afee_afor_proj_state_remove_afor_afee(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
@@ -56,7 +56,7 @@ def test_add_afee_afor_proj_state_remove_afor_afee(client, consts):
         attrs={eve_affector_attr_id: 20},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id)
-    eve_affectee_drone_id = client.mk_eve_drone(attrs={eve_affectee_attr_id: 80}, srqs={eve_skill_id: 1})
+    eve_affectee_drone_id = client.mk_eve_drone(attrs={eve_affectee_attr_id: 80}, srqs={eve_srq_id: 1})
     eve_affectee_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()
@@ -82,13 +82,13 @@ def test_add_afee_afor_proj_state_remove_afor_afee(client, consts):
 
 
 def test_add_afee_afor_proj_remove_afee(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
@@ -97,7 +97,7 @@ def test_add_afee_afor_proj_remove_afee(client, consts):
         attrs={eve_affector_attr_id: 20},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id)
-    eve_affectee_drone_id = client.mk_eve_drone(attrs={eve_affectee_attr_id: 80}, srqs={eve_skill_id: 1})
+    eve_affectee_drone_id = client.mk_eve_drone(attrs={eve_affectee_attr_id: 80}, srqs={eve_srq_id: 1})
     eve_affectee_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()

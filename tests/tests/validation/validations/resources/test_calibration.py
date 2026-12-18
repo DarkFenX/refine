@@ -181,12 +181,27 @@ def test_modified_use(client, consts):
     eve_rig_id = client.mk_eve_item(attrs={eve_use_attr_id: 150})
     eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 125})
     eve_implant_id = client.mk_eve_item(attrs={eve_mod_attr_id: -50}, eff_ids=[eve_mod_effect_id])
+    eve_skill_id = client.mk_eve_skill(attrs={eve_mod_attr_id: -50}, eff_ids=[eve_mod_effect_id])
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_implant = api_fit.add_implant(type_id=eve_implant_id)
+    api_skill = api_fit.add_skill(type_id=eve_skill_id, level=1)
     api_fit.set_ship(type_id=eve_ship_id)
     api_rig = api_fit.add_rig(type_id=eve_rig_id)
+    # Verification
+    assert api_rig.update().attrs[eve_use_attr_id].modified == approx(37.5)
+    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_stats.calibration.one() == (approx(150), approx(125))
+    api_rig_stats = api_rig.get_stats(options=ItemStatsOptions(calibration_use=True))
+    assert api_rig_stats.calibration_use.one() == approx(150)
+    api_val = api_fit.validate(options=ValOptions(calibration=True))
+    assert api_val.passed is False
+    assert api_val.details.calibration.used == approx(150)
+    assert api_val.details.calibration.max == approx(125)
+    assert api_val.details.calibration.users == {api_rig.id: approx(150)}
+    # Action
+    api_implant.remove()
     # Verification
     assert api_rig.update().attrs[eve_use_attr_id].modified == approx(75)
     api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
@@ -199,7 +214,7 @@ def test_modified_use(client, consts):
     assert api_val.details.calibration.max == approx(125)
     assert api_val.details.calibration.users == {api_rig.id: approx(150)}
     # Action
-    api_implant.remove()
+    api_skill.remove()
     # Verification
     assert api_rig.update().attrs[eve_use_attr_id].modified == approx(150)
     api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))

@@ -142,19 +142,28 @@ def test_modified_use(client, consts):
     eve_rig3_id = client.mk_eve_rig(attrs={eve_use_attr_id: 105})
     eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 125})
     eve_implant_id = client.mk_eve_item(attrs={eve_mod_attr_id: -50}, eff_ids=[eve_mod_effect_id])
+    eve_skill_id = client.mk_eve_skill(attrs={eve_mod_attr_id: -50}, eff_ids=[eve_mod_effect_id])
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_implant = api_fit.add_implant(type_id=eve_implant_id)
+    api_skill = api_fit.add_skill(type_id=eve_skill_id, level=1)
     api_fit.set_ship(type_id=eve_ship_id)
     api_rig = api_fit.add_rig(type_id=eve_rig1_id)
+    # Verification
+    assert api_rig.update().attrs[eve_use_attr_id].modified == approx(5)
+    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_stats.calibration.one() == (approx(20), approx(125))
+    api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[eve_rig3_id], failing=[eve_rig2_id])
+    # Action
+    api_implant.remove()
     # Verification
     assert api_rig.update().attrs[eve_use_attr_id].modified == approx(10)
     api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
     assert api_stats.calibration.one() == (approx(20), approx(125))
     api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[eve_rig3_id], failing=[eve_rig2_id])
     # Action
-    api_implant.remove()
+    api_skill.remove()
     # Verification
     assert api_rig.update().attrs[eve_use_attr_id].modified == approx(20)
     api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))

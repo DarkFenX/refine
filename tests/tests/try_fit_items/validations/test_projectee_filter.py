@@ -4,8 +4,8 @@ from fw.api import ValOptions
 def test_src_direct_dd(client, consts):
     # Also check multiple projectee items
     eve_grp_id = client.mk_eve_charge_group()
-    eve_capships_skill_id = client.mk_eve_item(id_=consts.EveItem.capital_ships)
-    eve_other_skill_id = client.mk_eve_item()
+    eve_capships_srq_id = client.mk_eve_item(id_=consts.EveItem.capital_ships)
+    eve_other_srq_id = client.mk_eve_item()
     eve_group_attr_id = client.mk_eve_attr(id_=consts.EveAttr.charge_group1)
     eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
     eve_launcher_effect_id = client.mk_eve_effect(
@@ -21,11 +21,11 @@ def test_src_direct_dd(client, consts):
         eff_ids=[eve_src_effect_id],
         defeff_id=eve_src_effect_id)
     eve_other_charge_id = client.mk_eve_charge(grp_id=eve_grp_id)
-    eve_cap_ship_id = client.mk_eve_ship(srqs={eve_capships_skill_id: 1})
+    eve_cap_ship_id = client.mk_eve_ship(srqs={eve_capships_srq_id: 1})
     eve_freighter_id = client.mk_eve_ship(grp_id=consts.EveItemGrp.freighter)
     eve_jf_id = client.mk_eve_ship(grp_id=consts.EveItemGrp.jump_freighter)
     eve_other_ship1_id = client.mk_eve_ship()
-    eve_other_ship2_id = client.mk_eve_ship(srqs={eve_other_skill_id: 1})
+    eve_other_ship2_id = client.mk_eve_ship(srqs={eve_other_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_src_fit = api_sol.create_fit()

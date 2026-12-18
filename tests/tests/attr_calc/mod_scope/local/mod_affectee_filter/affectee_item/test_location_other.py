@@ -181,14 +181,14 @@ def test_propagation_charge(client, consts):
 
 def test_propagation_module(client, consts):
     # Check that changes to attribute value which is source of modification are propagated to target
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_middle_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_affector_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_mul,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_middle_attr_id)
@@ -204,7 +204,7 @@ def test_propagation_module(client, consts):
     eve_middle_item_id = client.mk_eve_item(
         attrs={eve_middle_attr_id: 20},
         eff_ids=[eve_middle_effect_id],
-        srqs={eve_skill_id: 1})
+        srqs={eve_srq_id: 1})
     eve_affectee_item_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100})
     client.create_sources()
     api_sol = client.create_sol()

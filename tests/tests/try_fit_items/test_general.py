@@ -13,7 +13,7 @@ def test_skipped_types(client, consts):
     eve_subsystem_id = client.mk_eve_subsystem()
     eve_char_id = client.mk_eve_item(grp_id=consts.EveItemGrp.character)
     eve_ship_id = client.mk_eve_ship()
-    eve_skill_id = client.mk_eve_item(cat_id=consts.EveItemCat.skill)
+    eve_skill_id = client.mk_eve_skill()
     eve_stance_id = client.mk_eve_item(cat_id=consts.EveItemCat.module, grp_id=consts.EveItemGrp.ship_modifier)
     eve_undetectable_id = client.mk_eve_item()
     eve_unknown_id = client.alloc_item_id()

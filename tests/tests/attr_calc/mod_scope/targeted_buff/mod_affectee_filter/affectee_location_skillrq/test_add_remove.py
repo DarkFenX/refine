@@ -2,20 +2,20 @@ from fw import approx
 
 
 def test_add_afor_afee_proj_remove_state_proj_fit(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr(id_=consts.EveAttr.speed_factor)
     eve_affectee_attr_id = client.mk_eve_attr()
     client.mk_eve_buff(
         id_=consts.EveBuff.stasis_webification_burst,
         aggr_mode=consts.EveBuffAggrMode.max,
         op=consts.EveBuffOp.post_percent,
-        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_skill_id)])
+        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_srq_id)])
     eve_effect_id = client.mk_eve_effect(id_=consts.EveEffect.doomsday_aoe_web, cat_id=consts.EveEffCat.active)
     eve_affector_module_id = client.mk_eve_item(
         attrs={eve_affector_attr_id: -55},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id)
-    eve_affectee_module_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 200}, srqs={eve_skill_id: 1})
+    eve_affectee_module_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 200}, srqs={eve_srq_id: 1})
     eve_affectee_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()
@@ -39,20 +39,20 @@ def test_add_afor_afee_proj_remove_state_proj_fit(client, consts):
 
 
 def test_add_afee_afor_proj_state_remove_afor_afee(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr(id_=consts.EveAttr.speed_factor)
     eve_affectee_attr_id = client.mk_eve_attr()
     client.mk_eve_buff(
         id_=consts.EveBuff.stasis_webification_burst,
         aggr_mode=consts.EveBuffAggrMode.max,
         op=consts.EveBuffOp.post_percent,
-        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_skill_id)])
+        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_srq_id)])
     eve_effect_id = client.mk_eve_effect(id_=consts.EveEffect.doomsday_aoe_web, cat_id=consts.EveEffCat.active)
     eve_affector_module_id = client.mk_eve_item(
         attrs={eve_affector_attr_id: -55},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id)
-    eve_affectee_module_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 200}, srqs={eve_skill_id: 1})
+    eve_affectee_module_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 200}, srqs={eve_srq_id: 1})
     eve_affectee_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()
@@ -78,20 +78,20 @@ def test_add_afee_afor_proj_state_remove_afor_afee(client, consts):
 
 
 def test_add_afee_afor_proj_remove_afee(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr(id_=consts.EveAttr.speed_factor)
     eve_affectee_attr_id = client.mk_eve_attr()
     client.mk_eve_buff(
         id_=consts.EveBuff.stasis_webification_burst,
         aggr_mode=consts.EveBuffAggrMode.max,
         op=consts.EveBuffOp.post_percent,
-        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_skill_id)])
+        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_srq_id)])
     eve_effect_id = client.mk_eve_effect(id_=consts.EveEffect.doomsday_aoe_web, cat_id=consts.EveEffCat.active)
     eve_affector_module_id = client.mk_eve_item(
         attrs={eve_affector_attr_id: -55},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id)
-    eve_affectee_module_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 200}, srqs={eve_skill_id: 1})
+    eve_affectee_module_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 200}, srqs={eve_srq_id: 1})
     eve_affectee_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()
@@ -115,7 +115,7 @@ def test_add_afee_afor_proj_remove_afee(client, consts):
 def test_attr_change_same_mod_count(client, consts):
     # Under the hood, IDs are assigned to modifiers; in this case, the ID is reused by new buff
     # modifier
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_buff_type_attr_id = client.mk_eve_attr(id_=consts.EveAttr.warfare_buff_1_id)
     eve_buff_val_attr_id = client.mk_eve_attr(id_=consts.EveAttr.warfare_buff_1_value)
     eve_mult_attr_id = client.mk_eve_attr()
@@ -124,11 +124,11 @@ def test_attr_change_same_mod_count(client, consts):
     eve_buff1_id = client.mk_eve_buff(
         aggr_mode=consts.EveBuffAggrMode.max,
         op=consts.EveBuffOp.post_mul,
-        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr1_id, skill_id=eve_skill_id)])
+        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr1_id, skill_id=eve_srq_id)])
     eve_buff2_id = client.mk_eve_buff(
         aggr_mode=consts.EveBuffAggrMode.max,
         op=consts.EveBuffOp.post_mul,
-        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr2_id, skill_id=eve_skill_id)])
+        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr2_id, skill_id=eve_srq_id)])
     eve_module_effect_id = client.mk_eve_effect(id_=consts.UtilEffect.buff_ships, cat_id=consts.EveEffCat.active)
     eve_module_id = client.mk_eve_item(
         attrs={eve_buff_val_attr_id: 1.25},
@@ -155,7 +155,7 @@ def test_attr_change_same_mod_count(client, consts):
         eff_ids=[eve_charge_effect_id])
     eve_affectee_module_id = client.mk_eve_item(
         attrs={eve_affectee_attr1_id: 20, eve_affectee_attr2_id: 50},
-        srqs={eve_skill_id: 1})
+        srqs={eve_srq_id: 1})
     eve_affectee_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()
@@ -194,7 +194,7 @@ def test_attr_change_same_mod_count(client, consts):
 def test_attr_change_different_mod_count(client, consts):
     # Under the hood, IDs are assigned to modifiers; in this case, buffs' modifier count does not
     # match, so IDs are not fully reused
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_buff_type_attr_id = client.mk_eve_attr(id_=consts.EveAttr.warfare_buff_1_id)
     eve_buff_val_attr_id = client.mk_eve_attr(id_=consts.EveAttr.warfare_buff_1_value)
     eve_mult_attr_id = client.mk_eve_attr()
@@ -204,13 +204,13 @@ def test_attr_change_different_mod_count(client, consts):
     eve_buff1_id = client.mk_eve_buff(
         aggr_mode=consts.EveBuffAggrMode.max,
         op=consts.EveBuffOp.post_mul,
-        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr1_id, skill_id=eve_skill_id)])
+        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr1_id, skill_id=eve_srq_id)])
     eve_buff2_id = client.mk_eve_buff(
         aggr_mode=consts.EveBuffAggrMode.max,
         op=consts.EveBuffOp.post_mul,
         loc_srq_mods=[
-            client.mk_eve_buff_mod(attr_id=eve_affectee_attr2_id, skill_id=eve_skill_id),
-            client.mk_eve_buff_mod(attr_id=eve_affectee_attr3_id, skill_id=eve_skill_id)])
+            client.mk_eve_buff_mod(attr_id=eve_affectee_attr2_id, skill_id=eve_srq_id),
+            client.mk_eve_buff_mod(attr_id=eve_affectee_attr3_id, skill_id=eve_srq_id)])
     eve_module_effect_id = client.mk_eve_effect(id_=consts.UtilEffect.buff_ships, cat_id=consts.EveEffCat.active)
     eve_module_id = client.mk_eve_item(
         attrs={eve_buff_val_attr_id: 1.25},
@@ -237,7 +237,7 @@ def test_attr_change_different_mod_count(client, consts):
         eff_ids=[eve_charge_effect_id])
     eve_affectee_module_id = client.mk_eve_item(
         attrs={eve_affectee_attr1_id: 20, eve_affectee_attr2_id: 50},
-        srqs={eve_skill_id: 1})
+        srqs={eve_srq_id: 1})
     eve_affectee_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()

@@ -2,7 +2,7 @@ from fw import approx, check_no_field
 
 
 def setup_root_test(*, client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_loaded_onlist_id = client.mk_eve_ship()
     eve_loaded_offlist_id = client.mk_eve_ship()
@@ -12,9 +12,9 @@ def setup_root_test(*, client, consts):
     eve_buff_id = client.mk_eve_buff(
         aggr_mode=consts.EveBuffAggrMode.max,
         op=consts.EveBuffOp.post_mul,
-        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_skill_id)])
+        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_srq_id)])
     eve_proj_effect_id = client.mk_eve_item(sw_buffs=({eve_buff_id: 5}, eve_item_list_id))
-    eve_module_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 7.5}, srqs={eve_skill_id: 1})
+    eve_module_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 7.5}, srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_proj_effect = api_sol.add_proj_effect(type_id=eve_proj_effect_id)
@@ -170,21 +170,21 @@ def test_root_unloaded_offlist_to_loaded_onlist_remove(client, consts):
 
 
 def test_child_module(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_buff_type_attr_id = client.mk_eve_attr(id_=consts.EveAttr.warfare_buff_1_id)
     eve_buff_val_attr_id = client.mk_eve_attr(id_=consts.EveAttr.warfare_buff_1_value)
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_buff_id = client.mk_eve_buff(
         aggr_mode=consts.EveBuffAggrMode.max,
         op=consts.EveBuffOp.post_mul,
-        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_skill_id)])
+        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_srq_id)])
     eve_effect_id = client.mk_eve_effect(id_=consts.UtilEffect.buff_everything, cat_id=consts.EveEffCat.active)
     eve_proj_effect_id = client.mk_eve_item(
         attrs={eve_buff_type_attr_id: eve_buff_id, eve_buff_val_attr_id: 5},
         eff_ids=[eve_effect_id], defeff_id=eve_effect_id)
     eve_ship_id = client.mk_eve_ship()
-    eve_module1_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 7.5}, srqs={eve_skill_id: 1})
-    eve_module2_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 5}, srqs={eve_skill_id: 1})
+    eve_module1_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 7.5}, srqs={eve_srq_id: 1})
+    eve_module2_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 5}, srqs={eve_srq_id: 1})
     eve_module3_id = client.alloc_item_id()
     client.create_sources()
     api_sol = client.create_sol()

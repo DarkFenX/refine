@@ -2,13 +2,13 @@ from fw import approx
 
 
 def setup_root_test(*, client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
@@ -21,7 +21,7 @@ def setup_root_test(*, client, consts):
     eve_root_struct_id = client.mk_eve_struct()
     eve_root_unknown_id = client.mk_eve_item()
     eve_root_not_loaded_id = client.alloc_item_id()
-    eve_affectee_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 80}, srqs={eve_skill_id: 1})
+    eve_affectee_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 80}, srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit1 = api_sol.create_fit()

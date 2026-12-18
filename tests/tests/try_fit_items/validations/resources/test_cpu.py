@@ -128,18 +128,37 @@ def test_ignore_current_fails(client, consts):
 def test_modified_use(client, consts):
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu)
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu_output)
+    eve_level_attr_id = client.mk_eve_attr(id_=consts.EveAttr.skill_level)
     eve_mod_attr_id = client.mk_eve_attr()
-    eve_mod = client.mk_eve_effect_mod(
+    eve_srq_id = client.mk_eve_item()
+    eve_implant_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc,
         loc=consts.EveModLoc.ship,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_mod_attr_id,
         affectee_attr_id=eve_use_attr_id)
-    eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
+    eve_implant_effect_id = client.mk_eve_effect(mod_info=[eve_implant_mod])
+    eve_level_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.item,
+        op=consts.EveModOp.pre_mul,
+        affector_attr_id=eve_level_attr_id,
+        affectee_attr_id=eve_mod_attr_id)
+    eve_level_effect_id = client.mk_eve_effect(mod_info=[eve_level_mod])
+    eve_skill_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc_srq,
+        loc=consts.EveModLoc.ship,
+        srq=eve_srq_id,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_mod_attr_id,
+        affectee_attr_id=eve_use_attr_id)
+    eve_skill_effect_id = client.mk_eve_effect(mod_info=[eve_skill_mod])
+    eve_implant_id = client.mk_eve_item(attrs={eve_mod_attr_id: -50}, eff_ids=[eve_implant_effect_id])
+    eve_skill_id = client.mk_eve_skill(attrs={eve_mod_attr_id: -10}, eff_ids=[eve_level_effect_id, eve_skill_effect_id])
     eve_module1_id = client.mk_eve_module(attrs={eve_use_attr_id: 20})
     eve_module2_id = client.mk_eve_module(attrs={eve_use_attr_id: 150})
-    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 125})
-    eve_implant_id = client.mk_eve_item(attrs={eve_mod_attr_id: -50}, eff_ids=[eve_effect_id])
+    eve_module3_id = client.mk_eve_module(attrs={eve_use_attr_id: 250}, srqs={eve_srq_id: 1})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 100})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
@@ -148,15 +167,42 @@ def test_modified_use(client, consts):
     # Verification
     assert api_module.update().attrs[eve_use_attr_id].modified == 20
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
-    assert api_stats.cpu.one() == (20, 125)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[], failing=[eve_module2_id])
+    assert api_stats.cpu.one() == (20, 100)
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[], failing=[eve_module2_id, eve_module3_id])
     # Action
     api_fit.add_implant(type_id=eve_implant_id)
     # Verification
     assert api_module.update().attrs[eve_use_attr_id].modified == 10
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
-    assert api_stats.cpu.one() == (10, 125)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id], failing=[])
+    assert api_stats.cpu.one() == (10, 100)
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id], failing=[eve_module3_id])
+    # Action
+    api_skill = api_fit.add_skill(type_id=eve_skill_id, level=2)
+    # Verification
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id], failing=[eve_module3_id])
+    # Action
+    api_skill.change_skill(level=3)
+    # Verification
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id, eve_module3_id], failing=[])
+    assert api_module.update().attrs[eve_use_attr_id].modified == 10
+    api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
+    assert api_stats.cpu.one() == (10, 100)
+    # Action
+    api_skill.change_skill(state=False)
+    # Verification
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id], failing=[eve_module3_id])
+    # Action
+    api_skill.change_skill(state=True, effect_modes={eve_skill_effect_id: consts.ApiEffMode.force_stop})
+    # Verification
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id], failing=[eve_module3_id])
+    # Action
+    api_skill.change_skill(effect_modes={eve_skill_effect_id: consts.ApiEffMode.full_compliance})
+    # Verification
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id, eve_module3_id], failing=[])
+    # Action
+    api_skill.remove()
+    # Verification
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id], failing=[eve_module3_id])
 
 
 def test_modified_max(client, consts):

@@ -128,18 +128,18 @@ def test_modified_module(client, consts):
 
 def test_modified_charge(client, consts):
     eve_grp_id = client.mk_eve_charge_group()
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_group_attr_id = client.mk_eve_attr(id_=consts.EveAttr.charge_group1)
     eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
     eve_vol_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
-    eve_charge1_id = client.mk_eve_charge(grp_id=eve_grp_id, attrs={eve_vol_attr_id: 1.2}, srqs={eve_skill_id: 1})
-    eve_charge2_id = client.mk_eve_charge(grp_id=eve_grp_id, attrs={eve_vol_attr_id: 1}, srqs={eve_skill_id: 1})
+    eve_charge1_id = client.mk_eve_charge(grp_id=eve_grp_id, attrs={eve_vol_attr_id: 1.2}, srqs={eve_srq_id: 1})
+    eve_charge2_id = client.mk_eve_charge(grp_id=eve_grp_id, attrs={eve_vol_attr_id: 1}, srqs={eve_srq_id: 1})
     eve_module_id = client.mk_eve_item(attrs={eve_group_attr_id: eve_grp_id, eve_capacity_attr_id: 1})
     eve_mod_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_assign,
         affector_attr_id=eve_mod_attr_id,
         affectee_attr_id=eve_vol_attr_id)

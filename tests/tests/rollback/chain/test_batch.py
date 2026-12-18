@@ -48,7 +48,7 @@ def test_sol_additions_manual(client, consts):
         attrs={eve_affector_attr_id: 30},
         eff_ids=[eve_tgt_effect_id],
         defeff_id=eve_tgt_effect_id)
-    eve_skill_id = client.mk_eve_item(attrs={eve_skill_level_attr_id: 0}, eff_ids=[eve_skill_effect_id])
+    eve_skill_id = client.mk_eve_skill(attrs={eve_skill_level_attr_id: 0}, eff_ids=[eve_skill_effect_id])
     eve_sw_effect_id = client.mk_eve_item(attrs={eve_affector_attr_id: 10}, eff_ids=[eve_system_effect_id])
     eve_proj_effect_id = client.mk_eve_item(attrs={eve_affector_attr_id: 40}, eff_ids=[eve_system_effect_id])
     eve_ship_id = client.mk_eve_ship(attrs={eve_attr_id: 100})
@@ -285,7 +285,7 @@ def test_sol_changes(client, consts):
     eve_module1_id = client.mk_eve_item(attrs={eve_affector_attr_id: 20}, eff_ids=[eve_ship_effect_id])
     eve_module2_id = client.mk_eve_item(attrs={eve_affector_attr_id: 30}, eff_ids=[eve_ship_effect_id])
     eve_charge_id = client.mk_eve_item(attrs={eve_affector_attr_id: 50}, eff_ids=[eve_ship_effect_id])
-    eve_skill_id = client.mk_eve_item(attrs={eve_skill_level_attr_id: 0}, eff_ids=[eve_skill_effect_id])
+    eve_skill_id = client.mk_eve_skill(attrs={eve_skill_level_attr_id: 0}, eff_ids=[eve_skill_effect_id])
     eve_ship1_id = client.mk_eve_ship(attrs={eve_attr_id: 100})
     eve_ship2_id = client.mk_eve_ship(attrs={eve_attr_id: 200})
     client.create_sources()

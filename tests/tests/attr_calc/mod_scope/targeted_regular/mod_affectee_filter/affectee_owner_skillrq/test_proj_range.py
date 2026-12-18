@@ -2,7 +2,7 @@ from fw import approx
 
 
 def test_add_with_change_without_remove(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_optimal_attr_id = client.mk_eve_attr()
@@ -10,7 +10,7 @@ def test_add_with_change_without_remove(client, consts):
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
@@ -25,7 +25,7 @@ def test_add_with_change_without_remove(client, consts):
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id)
     eve_ship_id = client.mk_eve_ship()
-    eve_affectee_drone_id = client.mk_eve_drone(attrs={eve_affectee_attr_id: 500}, srqs={eve_skill_id: 1})
+    eve_affectee_drone_id = client.mk_eve_drone(attrs={eve_affectee_attr_id: 500}, srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_affector_fit = api_sol.create_fit()
@@ -46,7 +46,7 @@ def test_add_with_change_without_remove(client, consts):
 
 
 def test_add_without_change_with_remove(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_optimal_attr_id = client.mk_eve_attr()
@@ -54,7 +54,7 @@ def test_add_without_change_with_remove(client, consts):
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
@@ -69,7 +69,7 @@ def test_add_without_change_with_remove(client, consts):
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id)
     eve_ship_id = client.mk_eve_ship()
-    eve_affectee_fighter_id = client.mk_eve_fighter(attrs={eve_affectee_attr_id: 500}, srqs={eve_skill_id: 1})
+    eve_affectee_fighter_id = client.mk_eve_fighter(attrs={eve_affectee_attr_id: 500}, srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_affector_fit = api_sol.create_fit()
@@ -90,7 +90,7 @@ def test_add_without_change_with_remove(client, consts):
 
 
 def test_add_with_change_with_remove(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_optimal_attr_id = client.mk_eve_attr()
@@ -98,7 +98,7 @@ def test_add_with_change_with_remove(client, consts):
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
@@ -113,7 +113,7 @@ def test_add_with_change_with_remove(client, consts):
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id)
     eve_struct_id = client.mk_eve_struct()
-    eve_affectee_drone_id = client.mk_eve_drone(attrs={eve_affectee_attr_id: 500}, srqs={eve_skill_id: 1})
+    eve_affectee_drone_id = client.mk_eve_drone(attrs={eve_affectee_attr_id: 500}, srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_affector_fit = api_sol.create_fit()
@@ -134,7 +134,7 @@ def test_add_with_change_with_remove(client, consts):
 
 
 def test_value_change_optimal(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_optimal_attr_id = client.mk_eve_attr()
@@ -143,7 +143,7 @@ def test_value_change_optimal(client, consts):
     eve_module_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
@@ -166,7 +166,7 @@ def test_value_change_optimal(client, consts):
     eve_rig_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.passive, mod_info=[eve_rig_mod])
     eve_affector_rig_id = client.mk_eve_item(attrs={eve_boost_attr_id: 25}, eff_ids=[eve_rig_effect_id])
     eve_ship_id = client.mk_eve_ship()
-    eve_affectee_drone_id = client.mk_eve_drone(attrs={eve_affectee_attr_id: 500}, srqs={eve_skill_id: 1})
+    eve_affectee_drone_id = client.mk_eve_drone(attrs={eve_affectee_attr_id: 500}, srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_affector_fit = api_sol.create_fit()
@@ -184,7 +184,7 @@ def test_value_change_optimal(client, consts):
 
 
 def test_value_change_falloff(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_optimal_attr_id = client.mk_eve_attr()
@@ -193,7 +193,7 @@ def test_value_change_falloff(client, consts):
     eve_module_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
@@ -217,7 +217,7 @@ def test_value_change_falloff(client, consts):
     eve_affector_rig_id = client.mk_eve_item(attrs={eve_boost_attr_id: 50}, eff_ids=[eve_rig_effect_id])
     eve_affector_ship_id = client.mk_eve_ship()
     eve_affectee_struct_id = client.mk_eve_struct()
-    eve_affectee_fighter_id = client.mk_eve_fighter(attrs={eve_affectee_attr_id: 500}, srqs={eve_skill_id: 1})
+    eve_affectee_fighter_id = client.mk_eve_fighter(attrs={eve_affectee_attr_id: 500}, srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_affector_fit = api_sol.create_fit()

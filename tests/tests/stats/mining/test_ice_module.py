@@ -21,7 +21,7 @@ def test_state(client, consts):
         id_=consts.EveEffect.mining_laser,
         cat_id=consts.EveEffCat.target,
         duration_attr_id=eve_cycle_time_attr_id)
-    eve_skill_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
+    eve_srq_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
     eve_module_id = client.mk_eve_item(
         attrs={
             eve_yield_attr_id: 1000,
@@ -32,7 +32,7 @@ def test_state(client, consts):
             eve_waste_mult_attr_id: 1},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id,
-        srqs={eve_skill_id: 1})
+        srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
@@ -79,7 +79,7 @@ def test_stacking(client, consts):
         id_=consts.EveEffect.mining_laser,
         cat_id=consts.EveEffCat.target,
         duration_attr_id=eve_cycle_time_attr_id)
-    eve_skill_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
+    eve_srq_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
     eve_module_id = client.mk_eve_item(
         attrs={
             eve_yield_attr_id: 1000,
@@ -90,7 +90,7 @@ def test_stacking(client, consts):
             eve_waste_mult_attr_id: 1},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id,
-        srqs={eve_skill_id: 1})
+        srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit1 = api_sol.create_fit()
@@ -119,7 +119,7 @@ def test_mission(client, consts):
         id_=consts.EveEffect.mining_laser,
         cat_id=consts.EveEffCat.target,
         duration_attr_id=eve_cycle_time_attr_id)
-    eve_skill_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
+    eve_srq_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
     eve_module_id = client.mk_eve_item(
         attrs={
             eve_yield_attr_id: 1000,
@@ -130,7 +130,7 @@ def test_mission(client, consts):
             eve_waste_mult_attr_id: 1},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id,
-        srqs={eve_skill_id: 1})
+        srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
@@ -175,7 +175,7 @@ def test_crit_chance(client, consts):
         id_=consts.EveEffect.mining_laser,
         cat_id=consts.EveEffCat.target,
         duration_attr_id=eve_cycle_time_attr_id)
-    eve_skill_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
+    eve_srq_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
     eve_module_id = client.mk_eve_item(
         attrs={
             eve_yield_attr_id: 1000,
@@ -186,7 +186,7 @@ def test_crit_chance(client, consts):
             eve_waste_mult_attr_id: 1},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id,
-        srqs={eve_skill_id: 1})
+        srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
@@ -213,7 +213,7 @@ def test_waste_chance(client, consts):
         id_=consts.EveEffect.mining_laser,
         cat_id=consts.EveEffCat.target,
         duration_attr_id=eve_cycle_time_attr_id)
-    eve_skill_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
+    eve_srq_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
     eve_module_id = client.mk_eve_item(
         attrs={
             eve_yield_attr_id: 1000,
@@ -224,7 +224,7 @@ def test_waste_chance(client, consts):
             eve_waste_mult_attr_id: 1},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id,
-        srqs={eve_skill_id: 1})
+        srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
@@ -250,7 +250,7 @@ def test_no_waste(client, consts):
         id_=consts.EveEffect.mining_laser,
         cat_id=consts.EveEffCat.target,
         duration_attr_id=eve_cycle_time_attr_id)
-    eve_skill_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
+    eve_srq_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
     eve_module1_id = client.mk_eve_item(
         attrs={
             eve_yield_attr_id: 1000,
@@ -261,7 +261,7 @@ def test_no_waste(client, consts):
             eve_waste_mult_attr_id: 1},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id,
-        srqs={eve_skill_id: 1})
+        srqs={eve_srq_id: 1})
     eve_module2_id = client.mk_eve_item(
         attrs={
             eve_yield_attr_id: 1000,
@@ -272,7 +272,7 @@ def test_no_waste(client, consts):
             eve_waste_mult_attr_id: 0},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id,
-        srqs={eve_skill_id: 1})
+        srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
@@ -301,7 +301,7 @@ def test_item_kind(client, consts):
         id_=consts.EveEffect.mining_laser,
         cat_id=consts.EveEffCat.target,
         duration_attr_id=eve_cycle_time_attr_id)
-    eve_skill_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
+    eve_srq_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
     eve_module_id = client.mk_eve_item(
         attrs={
             eve_yield_attr_id: 1000,
@@ -312,7 +312,7 @@ def test_item_kind(client, consts):
             eve_waste_mult_attr_id: 1},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id,
-        srqs={eve_skill_id: 1})
+        srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
@@ -352,7 +352,7 @@ def test_time(client, consts):
         id_=consts.EveEffect.mining_laser,
         cat_id=consts.EveEffCat.target,
         duration_attr_id=eve_cycle_time_attr_id)
-    eve_skill_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
+    eve_srq_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
     eve_module_id = client.mk_eve_item(
         attrs={
             eve_yield_attr_id: 1000,
@@ -363,7 +363,7 @@ def test_time(client, consts):
             eve_waste_mult_attr_id: 1},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id,
-        srqs={eve_skill_id: 1})
+        srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
@@ -418,7 +418,7 @@ def test_other_mining_kinds(client, consts):
         id_=consts.EveEffect.mining_laser,
         cat_id=consts.EveEffCat.target,
         duration_attr_id=eve_cycle_time_attr_id)
-    eve_skill_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
+    eve_srq_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
     eve_module_id = client.mk_eve_item(
         attrs={
             eve_yield_attr_id: 1000,
@@ -429,7 +429,7 @@ def test_other_mining_kinds(client, consts):
             eve_waste_mult_attr_id: 1},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id,
-        srqs={eve_skill_id: 1})
+        srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
@@ -458,7 +458,7 @@ def test_cycle_time_zero(client, consts):
         id_=consts.EveEffect.mining_laser,
         cat_id=consts.EveEffCat.target,
         duration_attr_id=eve_cycle_time_attr_id)
-    eve_skill_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
+    eve_srq_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
     eve_module_id = client.mk_eve_item(
         attrs={
             eve_yield_attr_id: 1000,
@@ -469,7 +469,7 @@ def test_cycle_time_zero(client, consts):
             eve_waste_mult_attr_id: 1},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id,
-        srqs={eve_skill_id: 1})
+        srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
@@ -492,7 +492,7 @@ def test_cycle_time_absent(client, consts):
     eve_waste_mult_attr_id = client.mk_eve_attr(id_=consts.EveAttr.mining_wasted_volume_mult)
     eve_cycle_time_attr_id = client.mk_eve_attr()
     eve_effect_id = client.mk_eve_effect(id_=consts.EveEffect.mining_laser, cat_id=consts.EveEffCat.target)
-    eve_skill_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
+    eve_srq_id = client.mk_eve_attr(id_=consts.EveItem.ice_harvesting)
     eve_module_id = client.mk_eve_item(
         attrs={
             eve_yield_attr_id: 1000,
@@ -503,7 +503,7 @@ def test_cycle_time_absent(client, consts):
             eve_waste_mult_attr_id: 1},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id,
-        srqs={eve_skill_id: 1})
+        srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()

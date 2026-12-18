@@ -3,19 +3,19 @@ from fw import approx
 
 def test_affected_child_ship(client, consts):
     # Make sure items on ship location which pass skill requirement check are affected
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_attr1_id = client.mk_eve_attr()
     eve_attr2_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_attr1_id,
         affectee_attr_id=eve_attr2_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.target, mod_info=[eve_mod])
     eve_module_id = client.mk_eve_item(attrs={eve_attr1_id: 20}, eff_ids=[eve_effect_id], defeff_id=eve_effect_id)
-    eve_rig_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_skill_id: 1})
+    eve_rig_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_srq_id: 1})
     eve_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()
@@ -30,19 +30,19 @@ def test_affected_child_ship(client, consts):
 
 def test_affected_child_struct(client, consts):
     # Make sure items on structure location which pass skill requirement check are affected
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_attr1_id = client.mk_eve_attr()
     eve_attr2_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_attr1_id,
         affectee_attr_id=eve_attr2_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.target, mod_info=[eve_mod])
     eve_module_id = client.mk_eve_item(attrs={eve_attr1_id: 20}, eff_ids=[eve_effect_id], defeff_id=eve_effect_id)
-    eve_rig_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_skill_id: 1})
+    eve_rig_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_srq_id: 1})
     eve_struct_id = client.mk_eve_struct()
     client.create_sources()
     api_sol = client.create_sol()
@@ -57,20 +57,20 @@ def test_affected_child_struct(client, consts):
 
 def test_affected_charge(client, consts):
     # Make sure items on ship location which pass skill requirement check are affected
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_attr1_id = client.mk_eve_attr()
     eve_attr2_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_attr1_id,
         affectee_attr_id=eve_attr2_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.target, mod_info=[eve_mod])
     eve_module1_id = client.mk_eve_item(attrs={eve_attr1_id: 20}, eff_ids=[eve_effect_id], defeff_id=eve_effect_id)
     eve_module2_id = client.mk_eve_item()
-    eve_charge_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_skill_id: 1})
+    eve_charge_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_srq_id: 1})
     eve_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()
@@ -85,19 +85,19 @@ def test_affected_charge(client, consts):
 
 def test_unaffected_root(client, consts):
     # Ship shouldn't be affected
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_attr1_id = client.mk_eve_attr()
     eve_attr2_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_attr1_id,
         affectee_attr_id=eve_attr2_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.target, mod_info=[eve_mod])
     eve_module_id = client.mk_eve_item(attrs={eve_attr1_id: 20}, eff_ids=[eve_effect_id], defeff_id=eve_effect_id)
-    eve_ship_id = client.mk_eve_ship(attrs={eve_attr2_id: 80}, srqs={eve_skill_id: 1})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_attr2_id: 80}, srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit1 = api_sol.create_fit()
@@ -110,21 +110,21 @@ def test_unaffected_root(client, consts):
 
 def test_unaffected_char_child(client, consts):
     # On-character items shouldn't be affected
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_attr1_id = client.mk_eve_attr()
     eve_attr2_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_attr1_id,
         affectee_attr_id=eve_attr2_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.target, mod_info=[eve_mod])
     eve_module_id = client.mk_eve_item(attrs={eve_attr1_id: 20}, eff_ids=[eve_effect_id], defeff_id=eve_effect_id)
-    eve_implant_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_skill_id: 1})
-    eve_ship_id = client.mk_eve_ship(srqs={eve_skill_id: 1})
-    eve_char_id = client.mk_eve_item(srqs={eve_skill_id: 1})
+    eve_implant_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_srq_id: 1})
+    eve_ship_id = client.mk_eve_ship(srqs={eve_srq_id: 1})
+    eve_char_id = client.mk_eve_item(srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit1 = api_sol.create_fit()
@@ -139,20 +139,20 @@ def test_unaffected_char_child(client, consts):
 
 def test_unaffected_targeted_child(client, consts):
     # When it's not ship/structure which is getting targeted, target item shouldn't be affected
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_attr1_id = client.mk_eve_attr()
     eve_attr2_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_attr1_id,
         affectee_attr_id=eve_attr2_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.target, mod_info=[eve_mod])
     eve_module_id = client.mk_eve_item(attrs={eve_attr1_id: 20}, eff_ids=[eve_effect_id], defeff_id=eve_effect_id)
-    eve_drone_id = client.mk_eve_drone(attrs={eve_attr2_id: 80}, srqs={eve_skill_id: 1})
-    eve_ship_id = client.mk_eve_ship(srqs={eve_skill_id: 1})
+    eve_drone_id = client.mk_eve_drone(attrs={eve_attr2_id: 80}, srqs={eve_srq_id: 1})
+    eve_ship_id = client.mk_eve_ship(srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit1 = api_sol.create_fit()
@@ -166,21 +166,21 @@ def test_unaffected_targeted_child(client, consts):
 
 def test_unaffected_via_child_target(client, consts):
     # Ship items shouldn't be affected when target is something which isn't ship (e.g. drone)
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_attr1_id = client.mk_eve_attr()
     eve_attr2_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_attr1_id,
         affectee_attr_id=eve_attr2_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.target, mod_info=[eve_mod])
     eve_module_id = client.mk_eve_item(attrs={eve_attr1_id: 20}, eff_ids=[eve_effect_id], defeff_id=eve_effect_id)
-    eve_rig_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_skill_id: 1})
-    eve_drone_id = client.mk_eve_drone(srqs={eve_skill_id: 1})
-    eve_ship_id = client.mk_eve_ship(srqs={eve_skill_id: 1})
+    eve_rig_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_srq_id: 1})
+    eve_drone_id = client.mk_eve_drone(srqs={eve_srq_id: 1})
+    eve_ship_id = client.mk_eve_ship(srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit1 = api_sol.create_fit()
@@ -195,21 +195,21 @@ def test_unaffected_via_child_target(client, consts):
 
 def test_unaffected_other_skillreq(client, consts):
     # Check that entities which don't have needed skill requirement are not affected
-    eve_skill1_id = client.mk_eve_item()
-    eve_skill2_id = client.mk_eve_item()
+    eve_srq1_id = client.mk_eve_item()
+    eve_srq2_id = client.mk_eve_item()
     eve_attr1_id = client.mk_eve_attr()
     eve_attr2_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill1_id,
+        srq=eve_srq1_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_attr1_id,
         affectee_attr_id=eve_attr2_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.target, mod_info=[eve_mod])
     eve_module_id = client.mk_eve_item(attrs={eve_attr1_id: 20}, eff_ids=[eve_effect_id], defeff_id=eve_effect_id)
-    eve_rig_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_skill2_id: 1})
-    eve_ship_id = client.mk_eve_ship(srqs={eve_skill1_id: 1})
+    eve_rig_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_srq2_id: 1})
+    eve_ship_id = client.mk_eve_ship(srqs={eve_srq1_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit1 = api_sol.create_fit()
@@ -222,19 +222,19 @@ def test_unaffected_other_skillreq(client, consts):
 
 
 def test_unaffected_other_fit(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_attr1_id = client.mk_eve_attr()
     eve_attr2_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.tgt,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_attr1_id,
         affectee_attr_id=eve_attr2_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.target, mod_info=[eve_mod])
     eve_module_id = client.mk_eve_item(attrs={eve_attr1_id: 20}, eff_ids=[eve_effect_id], defeff_id=eve_effect_id)
-    eve_rig_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_skill_id: 1})
+    eve_rig_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_srq_id: 1})
     eve_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()
@@ -251,19 +251,19 @@ def test_unaffected_other_fit(client, consts):
 
 def test_unaffected_nontgt_location_item(client, consts):
     # Targets shouldn't be affected by modifiers which do not have target location
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_attr1_id = client.mk_eve_attr()
     eve_attr2_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.item,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_attr1_id,
         affectee_attr_id=eve_attr2_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.target, mod_info=[eve_mod])
     eve_module_id = client.mk_eve_item(attrs={eve_attr1_id: 20}, eff_ids=[eve_effect_id], defeff_id=eve_effect_id)
-    eve_rig_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_skill_id: 1})
+    eve_rig_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_srq_id: 1})
     eve_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()
@@ -278,19 +278,19 @@ def test_unaffected_nontgt_location_item(client, consts):
 
 def test_unaffected_nontgt_location_ship(client, consts):
     # Targets shouldn't be affected by modifiers which do not have target location
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_attr1_id = client.mk_eve_attr()
     eve_attr2_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.ship,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_attr1_id,
         affectee_attr_id=eve_attr2_id)
     eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.target, mod_info=[eve_mod])
     eve_module_id = client.mk_eve_item(attrs={eve_attr1_id: 20}, eff_ids=[eve_effect_id], defeff_id=eve_effect_id)
-    eve_rig_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_skill_id: 1})
+    eve_rig_id = client.mk_eve_item(attrs={eve_attr2_id: 80}, srqs={eve_srq_id: 1})
     eve_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()

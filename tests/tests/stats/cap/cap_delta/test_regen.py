@@ -158,6 +158,10 @@ def test_excluded_items(client, consts):
     eve_regen_effect_id = client.mk_eve_effect(mod_info=[eve_regen_mod])
     eve_amount_rig_id = client.mk_eve_item(attrs={eve_mod_attr_id: 20}, eff_ids=[eve_amount_effect_id])
     eve_regen_rig_id = client.mk_eve_item(attrs={eve_mod_attr_id: -20}, eff_ids=[eve_regen_effect_id])
+    # Strengths of skills and rigs differ, to see that an excluded skill is not taken for a rig, and
+    # the other way around
+    eve_amount_skill_id = client.mk_eve_skill(attrs={eve_mod_attr_id: 10}, eff_ids=[eve_amount_effect_id])
+    eve_regen_skill_id = client.mk_eve_skill(attrs={eve_mod_attr_id: -50}, eff_ids=[eve_regen_effect_id])
     eve_ship_id = client.mk_eve_ship(attrs={eve_amount_attr_id: 1000, eve_regen_attr_id: 100000})
     client.create_sources()
     api_sol = client.create_sol()
@@ -165,21 +169,30 @@ def test_excluded_items(client, consts):
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_amount_rig = api_fit.add_rig(type_id=eve_amount_rig_id)
     api_regen_rig = api_fit.add_rig(type_id=eve_regen_rig_id)
+    api_amount_skill = api_fit.add_skill(type_id=eve_amount_skill_id, level=5)
+    api_regen_skill = api_fit.add_skill(type_id=eve_regen_skill_id, level=5)
     # Verification - regen is calculated without modifications excluded items apply to ship's cap
     # amount and recharge time, so the effect of two items is not the sum of their own effects
     api_options = [
         StatsOptionCapDelta(),
         StatsOptionCapDelta(excluded_item_ids=[api_amount_rig.id]),
         StatsOptionCapDelta(excluded_item_ids=[api_regen_rig.id]),
-        StatsOptionCapDelta(excluded_item_ids=[api_amount_rig.id, api_regen_rig.id])]
+        StatsOptionCapDelta(excluded_item_ids=[api_amount_rig.id, api_regen_rig.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_amount_skill.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_regen_skill.id]),
+        StatsOptionCapDelta(excluded_item_ids=[api_amount_skill.id, api_regen_skill.id]),
+        StatsOptionCapDelta(excluded_item_ids=[
+            api_amount_rig.id, api_regen_rig.id, api_amount_skill.id, api_regen_skill.id])]
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=api_options))
-    assert api_fit_stats.cap_delta == [approx(37.5), approx(31.25), approx(30), approx(25)]
+    assert api_fit_stats.cap_delta == [
+        approx(82.5), approx(68.75), approx(66), approx(55), approx(75), approx(41.25), approx(37.5), approx(25)]
     api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_delta=api_options))
-    assert api_ship_stats.cap_delta == [approx(37.5), approx(31.25), approx(30), approx(25)]
+    assert api_ship_stats.cap_delta == [
+        approx(82.5), approx(68.75), approx(66), approx(55), approx(75), approx(41.25), approx(37.5), approx(25)]
     # Verification - ship attributes themselves are not affected
     api_ship.update()
-    assert api_ship.attrs[eve_amount_attr_id].modified == approx(1200)
-    assert api_ship.attrs[eve_regen_attr_id].modified == approx(80000)
+    assert api_ship.attrs[eve_amount_attr_id].modified == approx(1320)
+    assert api_ship.attrs[eve_regen_attr_id].modified == approx(40000)
 
 
 def test_excluded_items_stacking(client, consts):

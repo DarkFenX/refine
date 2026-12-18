@@ -3,7 +3,7 @@ from fw import approx
 
 def test_propagation(client, consts):
     # Check that changes to attribute value which is source of modification are propagated to target
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_middle_attr_id = client.mk_eve_attr(id_=consts.EveAttr.speed_factor)
     eve_affectee_attr_id = client.mk_eve_attr()
@@ -19,13 +19,13 @@ def test_propagation(client, consts):
         id_=consts.EveBuff.stasis_webification_burst,
         aggr_mode=consts.EveBuffAggrMode.max,
         op=consts.EveBuffOp.post_percent,
-        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_skill_id)])
+        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_srq_id)])
     eve_middle_effect_id = client.mk_eve_effect(id_=consts.EveEffect.doomsday_aoe_web, cat_id=consts.EveEffCat.active)
     eve_middle_item_id = client.mk_eve_item(
         attrs={eve_middle_attr_id: -55},
         eff_ids=[eve_middle_effect_id],
         defeff_id=eve_middle_effect_id)
-    eve_affectee_item_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 200}, srqs={eve_skill_id: 1})
+    eve_affectee_item_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 200}, srqs={eve_srq_id: 1})
     eve_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()

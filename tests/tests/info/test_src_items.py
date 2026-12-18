@@ -56,7 +56,7 @@ def test_detected_kind(client, consts):
     eve_rig_id = client.mk_eve_item(cat_id=consts.EveItemCat.module, eff_ids=[eve_rig_effect_id])
     eve_service_id = client.mk_eve_item(cat_id=consts.EveItemCat.structure_module, eff_ids=[eve_service_effect_id])
     eve_ship_id = client.mk_eve_item(cat_id=consts.EveItemCat.ship)
-    eve_skill_id = client.mk_eve_item(cat_id=consts.EveItemCat.skill)
+    eve_skill_id = client.mk_eve_skill()
     eve_stance_id = client.mk_eve_item(cat_id=consts.EveItemCat.module, grp_id=consts.EveItemGrp.ship_modifier)
     eve_subsystem_id = client.mk_eve_item(cat_id=consts.EveItemCat.subsystem)
     api_src = client.create_source()
@@ -430,7 +430,7 @@ def test_booster_slot_other_kinds(client, consts):
     # Slot is exposed only for types detected as boosters, whatever attributes other types have
     eve_booster_attr_id = client.mk_eve_attr(id_=consts.EveAttr.boosterness)
     eve_implant_attr_id = client.mk_eve_attr(id_=consts.EveAttr.implantness)
-    eve_skill_id = client.mk_eve_item(cat_id=consts.EveItemCat.skill, attrs={eve_booster_attr_id: 1})
+    eve_skill_id = client.mk_eve_skill(attrs={eve_booster_attr_id: 1})
     eve_implant_id = client.mk_eve_item(cat_id=consts.EveItemCat.implant, attrs={eve_implant_attr_id: 2})
     # Booster and implant at once, which leaves no kind
     eve_no_kind_id = client.mk_eve_item(
@@ -472,7 +472,7 @@ def test_implant_slot_other_kinds(client, consts):
     # Slot is exposed only for types detected as implants, whatever attributes other types have
     eve_booster_attr_id = client.mk_eve_attr(id_=consts.EveAttr.boosterness)
     eve_implant_attr_id = client.mk_eve_attr(id_=consts.EveAttr.implantness)
-    eve_skill_id = client.mk_eve_item(cat_id=consts.EveItemCat.skill, attrs={eve_implant_attr_id: 1})
+    eve_skill_id = client.mk_eve_skill(attrs={eve_implant_attr_id: 1})
     eve_booster_id = client.mk_eve_item(cat_id=consts.EveItemCat.implant, attrs={eve_booster_attr_id: 2})
     # Booster and implant at once, which leaves no kind
     eve_no_kind_id = client.mk_eve_item(
@@ -527,7 +527,7 @@ def test_subsystem_slot_none(client, consts):
 def test_subsystem_slot_other_kinds(client, consts):
     # Slot is exposed only for types detected as subsystems, whatever attributes other types have
     eve_slot_attr_id = client.mk_eve_attr(id_=consts.EveAttr.subsystem_slot)
-    eve_skill_id = client.mk_eve_item(cat_id=consts.EveItemCat.skill, attrs={eve_slot_attr_id: 125})
+    eve_skill_id = client.mk_eve_skill(attrs={eve_slot_attr_id: 125})
     eve_no_kind_id = client.mk_eve_item(cat_id=consts.EveItemCat.module, attrs={eve_slot_attr_id: 126})
     api_src = client.create_source()
     # Action

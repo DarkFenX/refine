@@ -646,22 +646,22 @@ def test_item_category(client, consts):
 
 def test_item_skillreqs(client, consts):
     # Check that mutated item skill requirements are used
-    eve_skill1_id = client.mk_eve_item()
-    eve_skill2_id = client.mk_eve_item()
+    eve_srq1_id = client.mk_eve_item()
+    eve_srq2_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr1_id = client.mk_eve_attr()
     eve_affectee_attr2_id = client.mk_eve_attr()
     eve_mod1 = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.ship,
-        srq=eve_skill1_id,
+        srq=eve_srq1_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr1_id)
     eve_mod2 = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.ship,
-        srq=eve_skill2_id,
+        srq=eve_srq2_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr2_id)
@@ -669,8 +669,8 @@ def test_item_skillreqs(client, consts):
     eve_implant_id = client.mk_eve_item(attrs={eve_affector_attr_id: 20}, eff_ids=[eve_effect_id])
     eve_base_item_id = client.mk_eve_item(
         attrs={eve_affectee_attr1_id: 100, eve_affectee_attr2_id: 100},
-        srqs={eve_skill1_id: 1})
-    eve_mutated_item_id = client.mk_eve_item(is_dynamic=True, srqs={eve_skill2_id: 1})
+        srqs={eve_srq1_id: 1})
+    eve_mutated_item_id = client.mk_eve_item(is_dynamic=True, srqs={eve_srq2_id: 1})
     eve_mutator_id = client.mk_eve_mutator(
         items=[([eve_base_item_id], eve_mutated_item_id)],
         attrs={eve_affectee_attr1_id: (0.8, 1.2), eve_affectee_attr2_id: (0.8, 1.2)})

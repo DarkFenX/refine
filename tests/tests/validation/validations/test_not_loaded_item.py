@@ -802,28 +802,37 @@ def test_item_dynamic_switch_type_id(client):
 
 def test_known_failures(client):
     eve_loaded_id = client.mk_eve_item()
-    eve_not_loaded_id = client.alloc_item_id()
-    eve_other_id = client.mk_eve_item()
+    eve_not_loaded1_id = client.alloc_item_id()
+    eve_not_loaded2_id = client.alloc_item_id()
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_other = api_fit.add_implant(type_id=eve_other_id)
-    api_fit.add_module(type_id=eve_loaded_id)
-    api_not_loaded1 = api_fit.add_module(type_id=eve_not_loaded_id)
-    api_not_loaded2 = api_fit.add_module(type_id=eve_not_loaded_id)
+    api_other_item = api_fit.add_implant(type_id=eve_loaded_id)
+    api_other_skill = api_fit.add_skill(type_id=eve_loaded_id, level=1)
+    api_module1 = api_fit.add_module(type_id=eve_not_loaded1_id)
+    api_module2 = api_fit.add_module(type_id=eve_not_loaded1_id)
+    api_skill1 = api_fit.add_skill(type_id=eve_not_loaded1_id, level=1)
+    api_skill2 = api_fit.add_skill(type_id=eve_not_loaded2_id, level=1)
     # Verification
-    api_val = api_fit.validate(options=ValOptions(not_loaded_item=[api_not_loaded1.id]))
+    api_val = api_fit.validate(options=ValOptions(not_loaded_item=[api_module1.id]))
     assert api_val.passed is False
-    assert api_val.details.not_loaded_item == [api_not_loaded2.id]
-    api_val = api_fit.validate(options=ValOptions(not_loaded_item=[api_not_loaded2.id]))
+    assert api_val.details.not_loaded_item == sorted([api_module2.id, api_skill1.id, api_skill2.id])
+    api_val = api_fit.validate(options=ValOptions(not_loaded_item=[api_skill1.id]))
     assert api_val.passed is False
-    assert api_val.details.not_loaded_item == [api_not_loaded1.id]
-    api_val = api_fit.validate(options=ValOptions(not_loaded_item=[api_not_loaded1.id, api_not_loaded2.id]))
+    assert api_val.details.not_loaded_item == sorted([api_module1.id, api_module2.id, api_skill2.id])
+    api_val = api_fit.validate(options=ValOptions(not_loaded_item=[api_module1.id, api_module2.id]))
+    assert api_val.passed is False
+    assert api_val.details.not_loaded_item == sorted([api_skill1.id, api_skill2.id])
+    api_val = api_fit.validate(options=ValOptions(not_loaded_item=[api_skill2.id, api_skill1.id]))
+    assert api_val.passed is False
+    assert api_val.details.not_loaded_item == sorted([api_module1.id, api_module2.id])
+    api_val = api_fit.validate(options=ValOptions(
+        not_loaded_item=[api_module1.id, api_skill1.id, api_module2.id, api_skill2.id]))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
-    api_val = api_fit.validate(options=ValOptions(
-        not_loaded_item=[api_not_loaded1.id, api_other.id, api_not_loaded2.id]))
+    api_val = api_fit.validate(options=ValOptions(not_loaded_item=[
+        api_module1.id, api_other_item.id, api_skill1.id, api_module2.id, api_other_skill.id, api_skill2.id]))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
@@ -844,3 +853,35 @@ def test_state(client, consts):
     api_val = api_fit.validate(options=ValOptions(not_loaded_item=True))
     assert api_val.passed is False
     assert api_val.details.not_loaded_item == sorted([api_implant.id, api_ship.id, api_module.id, api_module.charge.id])
+
+
+def test_src_switch(client):
+    eve_d1 = client.mk_eve_data()
+    eve_d2 = client.mk_eve_data()
+    eve_skill1_id = client.mk_eve_item(datas=[eve_d1, eve_d2])
+    eve_skill2_id = client.alloc_item_id(datas=[eve_d1, eve_d2])
+    client.mk_eve_item(datas=[eve_d1], id_=eve_skill2_id)
+    eve_skill3_id = client.alloc_item_id(datas=[eve_d1, eve_d2])
+    client.mk_eve_item(datas=[eve_d2], id_=eve_skill3_id)
+    client.create_sources()
+    api_sol = client.create_sol(data=eve_d1)
+    api_fit = api_sol.create_fit()
+    api_fit.add_skill(type_id=eve_skill1_id, level=1)
+    api_skill2 = api_fit.add_skill(type_id=eve_skill2_id, level=1)
+    api_skill3 = api_fit.add_skill(type_id=eve_skill3_id, level=1)
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(not_loaded_item=True))
+    assert api_val.passed is False
+    assert api_val.details.not_loaded_item == [api_skill3.id]
+    # Action
+    api_sol.change_src(data=eve_d2)
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(not_loaded_item=True))
+    assert api_val.passed is False
+    assert api_val.details.not_loaded_item == [api_skill2.id]
+    # Action
+    api_sol.change_src(data=eve_d1)
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(not_loaded_item=True))
+    assert api_val.passed is False
+    assert api_val.details.not_loaded_item == [api_skill3.id]

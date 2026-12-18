@@ -269,19 +269,19 @@ def test_known_failures(client, consts):
 def test_modified_use(client, consts):
     # Drone bandwidth use is never modified, so the lib just uses unmodified attributes for faster
     # access to the attr value
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.drone_bandwidth_used)
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.drone_bandwidth)
     eve_mod_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_mod_attr_id,
         affectee_attr_id=eve_use_attr_id)
     eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
-    eve_drone_id = client.mk_eve_item(attrs={eve_use_attr_id: 40}, srqs={eve_skill_id: 1})
+    eve_drone_id = client.mk_eve_item(attrs={eve_use_attr_id: 40}, srqs={eve_srq_id: 1})
     eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 25})
     eve_implant_id = client.mk_eve_item(attrs={eve_mod_attr_id: -50}, eff_ids=[eve_effect_id])
     client.create_sources()

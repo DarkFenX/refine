@@ -306,7 +306,7 @@ def test_gate_sscript(client, consts):
 
 def test_block_module_mwd_dscript(client, consts):
     # Disruption script doesn't disable micro warp drives
-    eve_skill_id = client.mk_eve_item(id_=consts.EveItem.high_speed_maneuvering)
+    eve_srq_id = client.mk_eve_item(id_=consts.EveItem.high_speed_maneuvering)
     eve_str_attr_id = client.mk_eve_attr(id_=consts.EveAttr.activation_blocked_strength, def_val=0)
     eve_block_attr_id = client.mk_eve_attr(id_=consts.EveAttr.activation_blocked, def_val=0)
     eve_immunity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.disallow_offensive_modifiers)
@@ -324,7 +324,7 @@ def test_block_module_mwd_dscript(client, consts):
         is_offensive=True)
     eve_script_id = client.mk_eve_item(eff_ids=[eve_script_effect_id], defeff_id=eve_script_effect_id)
     eve_ship_id = client.mk_eve_ship(attrs={eve_immunity_attr_id: 1})
-    eve_mwd_id = client.mk_eve_item(attrs={eve_block_attr_id: 0}, srqs={eve_skill_id: 1})
+    eve_mwd_id = client.mk_eve_item(attrs={eve_block_attr_id: 0}, srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_src_fit = api_sol.create_fit()
@@ -362,7 +362,7 @@ def test_block_module_mwd_dscript(client, consts):
 
 def test_block_module_mwd_sscript(client, consts):
     # Scrambling script disables micro warp drives
-    eve_skill_id = client.mk_eve_item(id_=consts.EveItem.high_speed_maneuvering)
+    eve_srq_id = client.mk_eve_item(id_=consts.EveItem.high_speed_maneuvering)
     eve_str_attr_id = client.mk_eve_attr(id_=consts.EveAttr.activation_blocked_strength, def_val=0)
     eve_block_attr_id = client.mk_eve_attr(id_=consts.EveAttr.activation_blocked, def_val=0)
     eve_immunity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.disallow_offensive_modifiers)
@@ -380,7 +380,7 @@ def test_block_module_mwd_sscript(client, consts):
         is_offensive=True)
     eve_script_id = client.mk_eve_item(eff_ids=[eve_script_effect_id], defeff_id=eve_script_effect_id)
     eve_ship_id = client.mk_eve_ship(attrs={eve_immunity_attr_id: 1})
-    eve_mwd_id = client.mk_eve_item(attrs={eve_block_attr_id: 0}, srqs={eve_skill_id: 1})
+    eve_mwd_id = client.mk_eve_item(attrs={eve_block_attr_id: 0}, srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_src_fit = api_sol.create_fit()
@@ -417,9 +417,9 @@ def test_block_module_mwd_sscript(client, consts):
 
 def test_block_module_mjd_dscript(client, consts):
     # Disruption script disables micro jump drives
-    eve_skill_sub_id = client.mk_eve_item(id_=consts.EveItem.micro_jump_drive_operation)
+    eve_srq_sub_id = client.mk_eve_item(id_=consts.EveItem.micro_jump_drive_operation)
     # Capital MJFG doesn't use regular skill, so test capital skill separately
-    eve_skill_cap_id = client.mk_eve_item(id_=consts.EveItem.capital_micro_jump_drive_operation)
+    eve_srq_cap_id = client.mk_eve_item(id_=consts.EveItem.capital_micro_jump_drive_operation)
     eve_str_attr_id = client.mk_eve_attr(id_=consts.EveAttr.activation_blocked_strength, def_val=0)
     eve_block_attr_id = client.mk_eve_attr(id_=consts.EveAttr.activation_blocked, def_val=0)
     eve_immunity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.disallow_offensive_modifiers)
@@ -437,8 +437,8 @@ def test_block_module_mjd_dscript(client, consts):
         is_offensive=True)
     eve_script_id = client.mk_eve_item(eff_ids=[eve_script_effect_id], defeff_id=eve_script_effect_id)
     eve_ship_id = client.mk_eve_ship(attrs={eve_immunity_attr_id: 1})
-    eve_mjd_sub_id = client.mk_eve_item(attrs={eve_block_attr_id: 0}, srqs={eve_skill_sub_id: 1})
-    eve_mjd_cap_id = client.mk_eve_item(attrs={eve_block_attr_id: 0}, srqs={eve_skill_cap_id: 1})
+    eve_mjd_sub_id = client.mk_eve_item(attrs={eve_block_attr_id: 0}, srqs={eve_srq_sub_id: 1})
+    eve_mjd_cap_id = client.mk_eve_item(attrs={eve_block_attr_id: 0}, srqs={eve_srq_cap_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_src_fit = api_sol.create_fit()
@@ -476,9 +476,9 @@ def test_block_module_mjd_dscript(client, consts):
 
 def test_block_module_mjd_sscript(client, consts):
     # Scrambling script disables micro jump drives
-    eve_skill_sub_id = client.mk_eve_item(id_=consts.EveItem.micro_jump_drive_operation)
+    eve_srq_sub_id = client.mk_eve_item(id_=consts.EveItem.micro_jump_drive_operation)
     # Capital MJFG doesn't use regular skill, so test capital skill separately
-    eve_skill_cap_id = client.mk_eve_item(id_=consts.EveItem.capital_micro_jump_drive_operation)
+    eve_srq_cap_id = client.mk_eve_item(id_=consts.EveItem.capital_micro_jump_drive_operation)
     eve_str_attr_id = client.mk_eve_attr(id_=consts.EveAttr.activation_blocked_strength, def_val=0)
     eve_block_attr_id = client.mk_eve_attr(id_=consts.EveAttr.activation_blocked, def_val=0)
     eve_immunity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.disallow_offensive_modifiers)
@@ -496,8 +496,8 @@ def test_block_module_mjd_sscript(client, consts):
         is_offensive=True)
     eve_script_id = client.mk_eve_item(eff_ids=[eve_script_effect_id], defeff_id=eve_script_effect_id)
     eve_ship_id = client.mk_eve_ship(attrs={eve_immunity_attr_id: 1})
-    eve_mjd_sub_id = client.mk_eve_item(attrs={eve_block_attr_id: 0}, srqs={eve_skill_sub_id: 1})
-    eve_mjd_cap_id = client.mk_eve_item(attrs={eve_block_attr_id: 0}, srqs={eve_skill_cap_id: 1})
+    eve_mjd_sub_id = client.mk_eve_item(attrs={eve_block_attr_id: 0}, srqs={eve_srq_sub_id: 1})
+    eve_mjd_cap_id = client.mk_eve_item(attrs={eve_block_attr_id: 0}, srqs={eve_srq_cap_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_src_fit = api_sol.create_fit()

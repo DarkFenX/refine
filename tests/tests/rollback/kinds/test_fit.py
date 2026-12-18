@@ -48,6 +48,8 @@ def test_remove(client, consts):
         mod_info=[eve_basic_info.tgt_mod])
     # One type serves every item kind which applies to the ship of its fit
     eve_local_id = client.mk_eve_item(attrs={eve_basic_info.affector_attr_id: 10}, eff_ids=[eve_ship_effect_id])
+    # Except for skills, which apply something only when their item type is detected as skill
+    eve_skill_id = client.mk_eve_skill(attrs={eve_basic_info.affector_attr_id: 10}, eff_ids=[eve_ship_effect_id])
     eve_module_id = client.mk_eve_item(
         attrs={eve_basic_info.affector_attr_id: 10},
         eff_ids=[eve_tgt_effect_id],
@@ -76,7 +78,7 @@ def test_remove(client, consts):
     api_fit = api_sol.create_fit(fleet_id=api_fleet.id)
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_character = api_fit.set_character(type_id=eve_local_id)
-    api_skill = api_fit.add_skill(type_id=eve_local_id, level=1)
+    api_skill = api_fit.add_skill(type_id=eve_skill_id, level=1)
     api_implant = api_fit.add_implant(type_id=eve_local_id)
     api_booster = api_fit.add_booster(type_id=eve_local_id)
     api_stance = api_fit.set_stance(type_id=eve_local_id)

@@ -2,10 +2,10 @@ from fw.api import ValOptions
 
 
 def test_skill_add_remove_lower(client):
-    eve_skill1_id = client.mk_eve_item()
-    eve_skill2_id = client.mk_eve_item()
-    eve_module1_id = client.mk_eve_module(srqs={eve_skill1_id: 3})
-    eve_module2_id = client.mk_eve_module(srqs={eve_skill1_id: 3, eve_skill2_id: 5})
+    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
+    eve_module1_id = client.mk_eve_module(srqs={eve_skill_id: 3})
+    eve_module2_id = client.mk_eve_module(srqs={eve_skill_id: 3, eve_srq_id: 5})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
@@ -15,7 +15,7 @@ def test_skill_add_remove_lower(client):
         passing=[],
         failing=[eve_module1_id, eve_module2_id])
     # Action
-    api_skill = api_fit.add_skill(type_id=eve_skill1_id, level=2)
+    api_skill = api_fit.add_skill(type_id=eve_skill_id, level=2)
     # Verification
     api_fit.check_try_fit_items(
         val_options=ValOptions(skill_reqs=True),
@@ -31,10 +31,10 @@ def test_skill_add_remove_lower(client):
 
 
 def test_skill_add_remove_equal(client):
-    eve_skill1_id = client.mk_eve_item()
-    eve_skill2_id = client.mk_eve_item()
-    eve_module1_id = client.mk_eve_module(srqs={eve_skill1_id: 3})
-    eve_module2_id = client.mk_eve_module(srqs={eve_skill1_id: 3, eve_skill2_id: 5})
+    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
+    eve_module1_id = client.mk_eve_module(srqs={eve_skill_id: 3})
+    eve_module2_id = client.mk_eve_module(srqs={eve_skill_id: 3, eve_srq_id: 5})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
@@ -44,7 +44,7 @@ def test_skill_add_remove_equal(client):
         passing=[],
         failing=[eve_module1_id, eve_module2_id])
     # Action
-    api_skill = api_fit.add_skill(type_id=eve_skill1_id, level=3)
+    api_skill = api_fit.add_skill(type_id=eve_skill_id, level=3)
     # Verification
     api_fit.check_try_fit_items(
         val_options=ValOptions(skill_reqs=True),
@@ -60,10 +60,10 @@ def test_skill_add_remove_equal(client):
 
 
 def test_skill_add_remove_higher(client):
-    eve_skill1_id = client.mk_eve_item()
-    eve_skill2_id = client.mk_eve_item()
-    eve_module1_id = client.mk_eve_module(srqs={eve_skill1_id: 3})
-    eve_module2_id = client.mk_eve_module(srqs={eve_skill1_id: 3, eve_skill2_id: 5})
+    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
+    eve_module1_id = client.mk_eve_module(srqs={eve_skill_id: 3})
+    eve_module2_id = client.mk_eve_module(srqs={eve_skill_id: 3, eve_srq_id: 5})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
@@ -73,7 +73,7 @@ def test_skill_add_remove_higher(client):
         passing=[],
         failing=[eve_module1_id, eve_module2_id])
     # Action
-    api_skill = api_fit.add_skill(type_id=eve_skill1_id, level=4)
+    api_skill = api_fit.add_skill(type_id=eve_skill_id, level=4)
     # Verification
     api_fit.check_try_fit_items(
         val_options=ValOptions(skill_reqs=True),
@@ -89,10 +89,10 @@ def test_skill_add_remove_higher(client):
 
 
 def test_skill_add_remove_zero(client):
-    eve_skill1_id = client.mk_eve_item()
-    eve_skill2_id = client.mk_eve_item()
-    eve_module1_id = client.mk_eve_module(srqs={eve_skill1_id: 0})
-    eve_module2_id = client.mk_eve_module(srqs={eve_skill1_id: 0, eve_skill2_id: 5})
+    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
+    eve_module1_id = client.mk_eve_module(srqs={eve_skill_id: 0})
+    eve_module2_id = client.mk_eve_module(srqs={eve_skill_id: 0, eve_srq_id: 5})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
@@ -104,7 +104,7 @@ def test_skill_add_remove_zero(client):
         passing=[],
         failing=[eve_module1_id, eve_module2_id])
     # Action
-    api_skill = api_fit.add_skill(type_id=eve_skill1_id, level=0)
+    api_skill = api_fit.add_skill(type_id=eve_skill_id, level=0)
     # Verification
     api_fit.check_try_fit_items(
         val_options=ValOptions(skill_reqs=True),
@@ -120,16 +120,16 @@ def test_skill_add_remove_zero(client):
 
 
 def test_item_add_remove(client):
-    eve_skill1_id = client.mk_eve_item()
-    eve_skill2_id = client.mk_eve_item()
-    eve_module1_id = client.mk_eve_module(srqs={eve_skill1_id: 0})
-    eve_module2_id = client.mk_eve_module(srqs={eve_skill1_id: 0, eve_skill2_id: 5})
-    eve_module3_id = client.mk_eve_module(srqs={eve_skill1_id: 3})
-    eve_module4_id = client.mk_eve_module(srqs={eve_skill1_id: 3, eve_skill2_id: 5})
+    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
+    eve_module1_id = client.mk_eve_module(srqs={eve_skill_id: 0})
+    eve_module2_id = client.mk_eve_module(srqs={eve_skill_id: 0, eve_srq_id: 5})
+    eve_module3_id = client.mk_eve_module(srqs={eve_skill_id: 3})
+    eve_module4_id = client.mk_eve_module(srqs={eve_skill_id: 3, eve_srq_id: 5})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_fit.add_skill(type_id=eve_skill1_id, level=0)
+    api_fit.add_skill(type_id=eve_skill_id, level=0)
     # Verification
     api_fit.check_try_fit_items(
         val_options=ValOptions(skill_reqs=True),
@@ -138,14 +138,14 @@ def test_item_add_remove(client):
 
 
 def test_skill_level_change(client):
-    eve_skill1_id = client.mk_eve_item()
-    eve_skill2_id = client.mk_eve_item()
-    eve_module1_id = client.mk_eve_module(srqs={eve_skill1_id: 3})
-    eve_module2_id = client.mk_eve_module(srqs={eve_skill1_id: 3, eve_skill2_id: 5})
+    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
+    eve_module1_id = client.mk_eve_module(srqs={eve_skill_id: 3})
+    eve_module2_id = client.mk_eve_module(srqs={eve_skill_id: 3, eve_srq_id: 5})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_skill = api_fit.add_skill(type_id=eve_skill1_id, level=2)
+    api_skill = api_fit.add_skill(type_id=eve_skill_id, level=2)
     # Verification
     api_fit.check_try_fit_items(
         val_options=ValOptions(skill_reqs=True),
@@ -210,8 +210,8 @@ def test_skill_level_change(client):
 
 
 def test_known_failures(client):
-    eve_skill_id = client.mk_eve_item()
-    eve_module1_id = client.mk_eve_module(srqs={eve_skill_id: 3})
+    eve_srq_id = client.mk_eve_item()
+    eve_module1_id = client.mk_eve_module(srqs={eve_srq_id: 3})
     eve_module2_id = client.mk_eve_module()
     client.create_sources()
     api_sol = client.create_sol()
@@ -234,8 +234,8 @@ def test_known_failures(client):
 
 
 def test_ignore_current_fails(client):
-    eve_skill_id = client.mk_eve_item()
-    eve_module1_id = client.mk_eve_module(srqs={eve_skill_id: 3})
+    eve_srq_id = client.mk_eve_item()
+    eve_module1_id = client.mk_eve_module(srqs={eve_srq_id: 3})
     eve_module2_id = client.mk_eve_module()
     client.create_sources()
     api_sol = client.create_sol()
@@ -299,20 +299,20 @@ def test_skill_state(client):
 
 def test_item_kinds(client, consts):
     eve_grp_id = client.mk_eve_charge_group()
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_group_attr_id = client.mk_eve_attr(id_=consts.EveAttr.charge_group1)
     eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
-    eve_booster_id = client.mk_eve_booster(srqs={eve_skill_id: 3})
-    eve_charge_id = client.mk_eve_charge(grp_id=eve_grp_id, srqs={eve_skill_id: 3})
-    eve_drone_id = client.mk_eve_drone(srqs={eve_skill_id: 3})
-    eve_fighter_id = client.mk_eve_fighter(srqs={eve_skill_id: 3})
-    eve_implant_id = client.mk_eve_implant(srqs={eve_skill_id: 3})
-    eve_module_high_id = client.mk_eve_module(rack=consts.Rack.high, srqs={eve_skill_id: 3})
-    eve_module_mid_id = client.mk_eve_module(rack=consts.Rack.mid, srqs={eve_skill_id: 3})
-    eve_module_low_id = client.mk_eve_module(rack=consts.Rack.low, srqs={eve_skill_id: 3})
-    eve_rig_id = client.mk_eve_rig(srqs={eve_skill_id: 3})
-    eve_service_id = client.mk_eve_service(srqs={eve_skill_id: 3})
-    eve_subsystem_id = client.mk_eve_subsystem(srqs={eve_skill_id: 3})
+    eve_booster_id = client.mk_eve_booster(srqs={eve_srq_id: 3})
+    eve_charge_id = client.mk_eve_charge(grp_id=eve_grp_id, srqs={eve_srq_id: 3})
+    eve_drone_id = client.mk_eve_drone(srqs={eve_srq_id: 3})
+    eve_fighter_id = client.mk_eve_fighter(srqs={eve_srq_id: 3})
+    eve_implant_id = client.mk_eve_implant(srqs={eve_srq_id: 3})
+    eve_module_high_id = client.mk_eve_module(rack=consts.Rack.high, srqs={eve_srq_id: 3})
+    eve_module_mid_id = client.mk_eve_module(rack=consts.Rack.mid, srqs={eve_srq_id: 3})
+    eve_module_low_id = client.mk_eve_module(rack=consts.Rack.low, srqs={eve_srq_id: 3})
+    eve_rig_id = client.mk_eve_rig(srqs={eve_srq_id: 3})
+    eve_service_id = client.mk_eve_service(srqs={eve_srq_id: 3})
+    eve_subsystem_id = client.mk_eve_subsystem(srqs={eve_srq_id: 3})
     eve_launcher_id = client.mk_eve_item(attrs={eve_group_attr_id: eve_grp_id, eve_capacity_attr_id: 1})
     client.create_sources()
     api_sol = client.create_sol()

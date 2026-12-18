@@ -173,7 +173,7 @@ def test_changed_count(client, consts):
 def test_modified_count(client, consts):
     # Max fighter squad size is never modified, so the lib just uses unmodified attributes for
     # faster access to the attr value
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_capacity)
     eve_count_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_sq_max_size)
@@ -181,14 +181,14 @@ def test_modified_count(client, consts):
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_assign,
         affector_attr_id=eve_mod_attr_id,
         affectee_attr_id=eve_count_attr_id)
     eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
-    eve_fighter1_id = client.mk_eve_fighter(attrs={eve_use_attr_id: 100, eve_count_attr_id: 9}, srqs={eve_skill_id: 1})
-    eve_fighter2_id = client.mk_eve_fighter(attrs={eve_use_attr_id: 700, eve_count_attr_id: 9}, srqs={eve_skill_id: 1})
-    eve_fighter3_id = client.mk_eve_fighter(attrs={eve_use_attr_id: 900, eve_count_attr_id: 9}, srqs={eve_skill_id: 1})
+    eve_fighter1_id = client.mk_eve_fighter(attrs={eve_use_attr_id: 100, eve_count_attr_id: 9}, srqs={eve_srq_id: 1})
+    eve_fighter2_id = client.mk_eve_fighter(attrs={eve_use_attr_id: 700, eve_count_attr_id: 9}, srqs={eve_srq_id: 1})
+    eve_fighter3_id = client.mk_eve_fighter(attrs={eve_use_attr_id: 900, eve_count_attr_id: 9}, srqs={eve_srq_id: 1})
     eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 8000})
     eve_implant_id = client.mk_eve_item(attrs={eve_mod_attr_id: 12}, eff_ids=[eve_effect_id])
     client.create_sources()
@@ -220,7 +220,7 @@ def test_modified_count(client, consts):
 def test_modified_use(client, consts):
     # Fighter volume is never modified, so the lib just uses unmodified attributes for faster access
     # to the attr value
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_capacity)
     eve_count_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_sq_max_size)
@@ -228,22 +228,34 @@ def test_modified_use(client, consts):
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_mod_attr_id,
         affectee_attr_id=eve_use_attr_id)
     eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
-    eve_fighter1_id = client.mk_eve_fighter(attrs={eve_use_attr_id: 100, eve_count_attr_id: 9}, srqs={eve_skill_id: 1})
-    eve_fighter2_id = client.mk_eve_fighter(attrs={eve_use_attr_id: 700, eve_count_attr_id: 9}, srqs={eve_skill_id: 1})
-    eve_fighter3_id = client.mk_eve_fighter(attrs={eve_use_attr_id: 900, eve_count_attr_id: 9}, srqs={eve_skill_id: 1})
+    eve_fighter1_id = client.mk_eve_fighter(attrs={eve_use_attr_id: 100, eve_count_attr_id: 9}, srqs={eve_srq_id: 1})
+    eve_fighter2_id = client.mk_eve_fighter(attrs={eve_use_attr_id: 700, eve_count_attr_id: 9}, srqs={eve_srq_id: 1})
+    eve_fighter3_id = client.mk_eve_fighter(attrs={eve_use_attr_id: 900, eve_count_attr_id: 9}, srqs={eve_srq_id: 1})
     eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 8000})
     eve_implant_id = client.mk_eve_item(attrs={eve_mod_attr_id: -50}, eff_ids=[eve_effect_id])
+    eve_skill_id = client.mk_eve_skill(attrs={eve_mod_attr_id: -50}, eff_ids=[eve_effect_id])
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_implant = api_fit.add_implant(type_id=eve_implant_id)
+    api_skill = api_fit.add_skill(type_id=eve_skill_id, level=1)
     api_fit.set_ship(type_id=eve_ship_id)
     api_fighter = api_fit.add_fighter(type_id=eve_fighter1_id)
+    # Verification
+    assert api_fighter.update().attrs[eve_use_attr_id].modified == approx(25)
+    api_stats = api_fit.get_stats(options=FitStatsOptions(fighter_bay=True))
+    assert api_stats.fighter_bay.one() == (approx(900), approx(900), approx(8000))
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(fighter_bay_inbay=True),
+        passing=[eve_fighter2_id],
+        failing=[eve_fighter3_id])
+    # Action
+    api_implant.remove()
     # Verification
     assert api_fighter.update().attrs[eve_use_attr_id].modified == approx(50)
     api_stats = api_fit.get_stats(options=FitStatsOptions(fighter_bay=True))
@@ -253,7 +265,7 @@ def test_modified_use(client, consts):
         passing=[eve_fighter2_id],
         failing=[eve_fighter3_id])
     # Action
-    api_implant.remove()
+    api_skill.remove()
     # Verification
     assert api_fighter.update().attrs[eve_use_attr_id].modified == approx(100)
     api_stats = api_fit.get_stats(options=FitStatsOptions(fighter_bay=True))

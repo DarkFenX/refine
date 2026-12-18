@@ -41,7 +41,7 @@ def test_resisted_value_change_root(client, consts):
 
 
 def test_resisted_value_change_child(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_buff_type_attr_id = client.mk_eve_attr(id_=consts.EveAttr.warfare_buff_1_id)
     eve_buff_val_attr_id = client.mk_eve_attr(id_=consts.EveAttr.warfare_buff_1_value)
     eve_affectee_attr_id = client.mk_eve_attr()
@@ -61,7 +61,7 @@ def test_resisted_value_change_child(client, consts):
     eve_rig_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_boost_attr_id,
         affectee_attr_id=eve_resist_attr_id)
@@ -69,7 +69,7 @@ def test_resisted_value_change_child(client, consts):
     eve_rig_id = client.mk_eve_item(attrs={eve_boost_attr_id: -25}, eff_ids=[eve_rig_effect_id])
     eve_drone_id = client.mk_eve_drone(
         attrs={eve_affectee_attr_id: 7.5, eve_resist_attr_id: 0.4},
-        srqs={eve_skill_id: 1})
+        srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()

@@ -2,7 +2,7 @@ from fw import approx, check_no_field
 
 
 def setup_root_test(*, client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_loaded_onlist_id = client.mk_eve_ship()
     eve_loaded_offlist_id = client.mk_eve_ship()
@@ -12,9 +12,9 @@ def setup_root_test(*, client, consts):
     eve_buff_id = client.mk_eve_buff(
         aggr_mode=consts.EveBuffAggrMode.max,
         op=consts.EveBuffOp.post_percent,
-        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_skill_id)])
+        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_srq_id)])
     eve_module_id = client.mk_eve_item(sw_buffs=({eve_buff_id: -55}, eve_item_list_id))
-    eve_rig_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 200}, srqs={eve_skill_id: 1})
+    eve_rig_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 200}, srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit1 = api_sol.create_fit()
@@ -171,21 +171,21 @@ def test_root_unloaded_offlist_to_loaded_onlist_remove(client, consts):
 
 
 def test_child_rig(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr(id_=consts.EveAttr.speed_factor)
     eve_affectee_attr_id = client.mk_eve_attr()
     client.mk_eve_buff(
         id_=consts.EveBuff.stasis_webification_burst,
         aggr_mode=consts.EveBuffAggrMode.max,
         op=consts.EveBuffOp.post_percent,
-        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_skill_id)])
+        loc_srq_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id, skill_id=eve_srq_id)])
     eve_effect_id = client.mk_eve_effect(id_=consts.EveEffect.doomsday_aoe_web, cat_id=consts.EveEffCat.active)
     eve_module_id = client.mk_eve_item(
         attrs={eve_affector_attr_id: -55},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id)
-    eve_rig1_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 200}, srqs={eve_skill_id: 1})
-    eve_rig2_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100}, srqs={eve_skill_id: 1})
+    eve_rig1_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 200}, srqs={eve_srq_id: 1})
+    eve_rig2_id = client.mk_eve_item(attrs={eve_affectee_attr_id: 100}, srqs={eve_srq_id: 1})
     eve_rig3_id = client.alloc_item_id()
     eve_ship_id = client.mk_eve_ship()
     client.create_sources()

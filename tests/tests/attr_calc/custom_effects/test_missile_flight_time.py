@@ -136,7 +136,7 @@ def test_state(client, consts):
 def test_dogma_interaction(client, consts):
     # Modification is applied after all normal dogma operations, so should work even with
     # post-assignment
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_flight_time_attr_id = client.mk_eve_attr(id_=consts.EveAttr.explosion_delay)
     eve_speed_attr_id = client.mk_eve_attr(id_=consts.EveAttr.max_velocity)
     eve_radius_attr_id = client.mk_eve_attr(id_=consts.EveAttr.radius)
@@ -145,14 +145,14 @@ def test_dogma_interaction(client, consts):
         attrs={eve_speed_attr_id: 500, eve_flight_time_attr_id: 10000},
         eff_ids=[eve_missile_effect_id],
         defeff_id=eve_missile_effect_id,
-        srqs={eve_skill_id: 2})
+        srqs={eve_srq_id: 2})
     eve_module_id = client.mk_eve_item()
     eve_ship_id = client.mk_eve_ship(attrs={eve_radius_attr_id: 2000})
     eve_affector_attr_id = client.mk_eve_attr()
     eve_rig_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_assign,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_flight_time_attr_id)
@@ -196,7 +196,7 @@ def test_speed_zero(client, consts):
 
 
 def test_modifier_ship_change(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_flight_time_attr_id = client.mk_eve_attr(id_=consts.EveAttr.explosion_delay)
     eve_speed_attr_id = client.mk_eve_attr(id_=consts.EveAttr.max_velocity)
     eve_radius_attr_id = client.mk_eve_attr(id_=consts.EveAttr.radius)
@@ -205,7 +205,7 @@ def test_modifier_ship_change(client, consts):
         attrs={eve_speed_attr_id: 500, eve_flight_time_attr_id: 10000},
         eff_ids=[eve_missile_effect_id],
         defeff_id=eve_missile_effect_id,
-        srqs={eve_skill_id: 2})
+        srqs={eve_srq_id: 2})
     eve_module_id = client.mk_eve_item()
     eve_ship1_id = client.mk_eve_ship(attrs={eve_radius_attr_id: 2000})
     eve_ship2_id = client.mk_eve_ship(attrs={eve_radius_attr_id: 1000})
@@ -240,7 +240,7 @@ def test_modifier_ship_change(client, consts):
 
 
 def test_modifier_switch_type_id_ship(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_flight_time_attr_id = client.mk_eve_attr(id_=consts.EveAttr.explosion_delay)
     eve_speed_attr_id = client.mk_eve_attr(id_=consts.EveAttr.max_velocity)
     eve_radius_attr_id = client.mk_eve_attr(id_=consts.EveAttr.radius)
@@ -249,7 +249,7 @@ def test_modifier_switch_type_id_ship(client, consts):
         attrs={eve_speed_attr_id: 500, eve_flight_time_attr_id: 10000},
         eff_ids=[eve_missile_effect_id],
         defeff_id=eve_missile_effect_id,
-        srqs={eve_skill_id: 2})
+        srqs={eve_srq_id: 2})
     eve_module_id = client.mk_eve_item()
     eve_ship1_id = client.mk_eve_ship(attrs={eve_radius_attr_id: 2000})
     eve_ship2_id = client.mk_eve_ship(attrs={eve_radius_attr_id: 1000})
@@ -276,7 +276,7 @@ def test_modifier_switch_type_id_ship(client, consts):
 
 
 def test_modifier_missile_velocity_changed(client, consts):
-    eve_skill_id = client.mk_eve_item()
+    eve_srq_id = client.mk_eve_item()
     eve_flight_time_attr_id = client.mk_eve_attr(id_=consts.EveAttr.explosion_delay)
     eve_speed_attr_id = client.mk_eve_attr(id_=consts.EveAttr.max_velocity)
     eve_radius_attr_id = client.mk_eve_attr(id_=consts.EveAttr.radius)
@@ -285,14 +285,14 @@ def test_modifier_missile_velocity_changed(client, consts):
         attrs={eve_speed_attr_id: 500, eve_flight_time_attr_id: 10000},
         eff_ids=[eve_missile_effect_id],
         defeff_id=eve_missile_effect_id,
-        srqs={eve_skill_id: 2})
+        srqs={eve_srq_id: 2})
     eve_module_id = client.mk_eve_item()
     eve_ship_id = client.mk_eve_ship(attrs={eve_radius_attr_id: 2000})
     eve_affector_attr_id = client.mk_eve_attr()
     eve_rig_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.own_srq,
         loc=consts.EveModLoc.char,
-        srq=eve_skill_id,
+        srq=eve_srq_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_speed_attr_id)

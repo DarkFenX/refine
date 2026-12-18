@@ -1,4 +1,4 @@
-from fw import Muta, check_no_field
+from fw import Muta, approx, check_no_field
 from fw.api import FitStatsOptions, ItemStatsOptions, ValOptions
 
 
@@ -173,45 +173,107 @@ def test_known_failures(client, consts):
 def test_modified_use(client, consts):
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu)
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu_output)
+    eve_level_attr_id = client.mk_eve_attr(id_=consts.EveAttr.skill_level)
     eve_mod_attr_id = client.mk_eve_attr()
-    eve_mod = client.mk_eve_effect_mod(
+    eve_srq_id = client.mk_eve_item()
+    eve_implant_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc,
         loc=consts.EveModLoc.ship,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_mod_attr_id,
         affectee_attr_id=eve_use_attr_id)
-    eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
-    eve_module_id = client.mk_eve_item(attrs={eve_use_attr_id: 150})
-    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 125})
-    eve_implant_id = client.mk_eve_item(attrs={eve_mod_attr_id: -50}, eff_ids=[eve_effect_id])
+    eve_implant_effect_id = client.mk_eve_effect(mod_info=[eve_implant_mod])
+    eve_level_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.item,
+        op=consts.EveModOp.pre_mul,
+        affector_attr_id=eve_level_attr_id,
+        affectee_attr_id=eve_mod_attr_id)
+    eve_level_effect_id = client.mk_eve_effect(mod_info=[eve_level_mod])
+    eve_skill_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc_srq,
+        loc=consts.EveModLoc.ship,
+        srq=eve_srq_id,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_mod_attr_id,
+        affectee_attr_id=eve_use_attr_id)
+    eve_skill_effect_id = client.mk_eve_effect(mod_info=[eve_skill_mod])
+    eve_implant_id = client.mk_eve_item(attrs={eve_mod_attr_id: -50}, eff_ids=[eve_implant_effect_id])
+    eve_skill_id = client.mk_eve_skill(attrs={eve_mod_attr_id: -10}, eff_ids=[eve_level_effect_id, eve_skill_effect_id])
+    eve_module_id = client.mk_eve_item(attrs={eve_use_attr_id: 250}, srqs={eve_srq_id: 1})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 100})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     api_module = api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.online)
     # Verification
-    assert api_module.update().attrs[eve_use_attr_id].modified == 150
+    assert api_module.update().attrs[eve_use_attr_id].modified == approx(250)
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
-    assert api_stats.cpu.one() == (150, 125)
+    assert api_stats.cpu.one() == (approx(250), approx(100))
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(cpu_use=True))
-    assert api_module_stats.cpu_use.one() == 150
+    assert api_module_stats.cpu_use.one() == approx(250)
     api_val = api_fit.validate(options=ValOptions(cpu=True))
     assert api_val.passed is False
-    assert api_val.details.cpu.used == 150
-    assert api_val.details.cpu.max == 125
-    assert api_val.details.cpu.users == {api_module.id: 150}
+    assert api_val.details.cpu.used == approx(250)
+    assert api_val.details.cpu.max == approx(100)
+    assert api_val.details.cpu.users == {api_module.id: approx(250)}
     # Action
     api_fit.add_implant(type_id=eve_implant_id)
     # Verification
-    assert api_module.update().attrs[eve_use_attr_id].modified == 75
+    assert api_module.update().attrs[eve_use_attr_id].modified == approx(125)
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
-    assert api_stats.cpu.one() == (75, 125)
+    assert api_stats.cpu.one() == (approx(125), approx(100))
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(cpu_use=True))
-    assert api_module_stats.cpu_use.one() == 75
+    assert api_module_stats.cpu_use.one() == approx(125)
+    api_val = api_fit.validate(options=ValOptions(cpu=True))
+    assert api_val.passed is False
+    assert api_val.details.cpu.used == approx(125)
+    assert api_val.details.cpu.max == approx(100)
+    assert api_val.details.cpu.users == {api_module.id: approx(125)}
+    # Action
+    api_skill = api_fit.add_skill(type_id=eve_skill_id, level=1)
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(cpu=True))
+    assert api_val.passed is False
+    assert api_val.details.cpu.used == approx(112.5)
+    # Action
+    api_skill.change_skill(level=3)
+    # Verification
+    assert api_module.update().attrs[eve_use_attr_id].modified == approx(87.5)
+    api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
+    assert api_stats.cpu.one() == (approx(87.5), approx(100))
+    api_module_stats = api_module.get_stats(options=ItemStatsOptions(cpu_use=True))
+    assert api_module_stats.cpu_use.one() == approx(87.5)
     api_val = api_fit.validate(options=ValOptions(cpu=True))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
+    # Action
+    api_skill.change_skill(state=False)
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(cpu=True))
+    assert api_val.passed is False
+    assert api_val.details.cpu.used == approx(125)
+    # Action
+    api_skill.change_skill(state=True, effect_modes={eve_skill_effect_id: consts.ApiEffMode.force_stop})
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(cpu=True))
+    assert api_val.passed is False
+    assert api_val.details.cpu.used == approx(125)
+    # Action
+    api_skill.change_skill(effect_modes={eve_skill_effect_id: consts.ApiEffMode.full_compliance})
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(cpu=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+    # Action
+    api_skill.remove()
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(cpu=True))
+    assert api_val.passed is False
+    assert api_val.details.cpu.used == approx(125)
 
 
 def test_modified_max(client, consts):

@@ -4,12 +4,12 @@ from fw.api import ValOptions
 
 def test_main(client, consts):
     # Test regular module and capital volume on regular ship, capital ship and structure
-    eve_skill_id = client.mk_eve_item(id_=consts.EveItem.capital_ships)
+    eve_srq_id = client.mk_eve_item(id_=consts.EveItem.capital_ships)
     eve_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
     eve_cap_module_id = client.mk_eve_item(cat_id=consts.EveItemCat.module, attrs={eve_attr_id: 4000})
     eve_subcap_module_id = client.mk_eve_item(cat_id=consts.EveItemCat.module, attrs={eve_attr_id: 50})
     eve_subcap_ship_id = client.mk_eve_ship()
-    eve_cap_ship_id = client.mk_eve_ship(srqs={eve_skill_id: 1})
+    eve_cap_ship_id = client.mk_eve_ship(srqs={eve_srq_id: 1})
     eve_struct_id = client.mk_eve_struct()
     client.create_sources()
     api_sol = client.create_sol()
@@ -189,10 +189,10 @@ def test_no_value(client, consts):
 
 
 def test_no_skill(client, consts):
-    eve_skill_id = consts.EveItem.capital_ships
+    eve_srq_id = consts.EveItem.capital_ships
     eve_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
     eve_module_id = client.mk_eve_item(cat_id=consts.EveItemCat.module, attrs={eve_attr_id: 4000})
-    eve_ship_id = client.mk_eve_ship(srqs={eve_skill_id: 1})
+    eve_ship_id = client.mk_eve_ship(srqs={eve_srq_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
