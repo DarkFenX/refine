@@ -7,6 +7,7 @@ impl CtxItemModifier {
     pub(in crate::svc::calc) fn get_ckey(&self, rmod_id: RawModId) -> CtxModKey {
         CtxModKey::Item(rmod_id, self.ctx)
     }
+    #[inline(always)]
     pub(in crate::svc::calc) fn into_complete(self) -> CtxModifier {
         CtxModifier {
             rmod: self.rmod.into_complete(),
