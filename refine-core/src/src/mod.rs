@@ -11,5 +11,5 @@ mod src_new;
 mod warnings;
 
 pub mod err {
-    pub use crate::src::src_new::SrcInitError;
+    pub use crate::{rd::AttrCountError, src::src_new::SrcInitError};
 }

@@ -1,4 +1,5 @@
 pub(crate) use abil::RAbil;
+pub use attr::AttrCountError;
 pub(crate) use attr::{RAttr, RAttrConsts, RAttrId};
 pub(crate) use buff::{RBuff, RBuffId, RBuffModifier};
 pub(crate) use data::{RData, RcData, RcItem, RcMuta};

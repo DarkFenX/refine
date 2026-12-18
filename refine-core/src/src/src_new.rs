@@ -7,7 +7,7 @@ use crate::{
         err::{ADataGeneratorError, AdcLoadError},
     },
     ed::EveDataHandler,
-    rd::RData,
+    rd::{AttrCountError, RData},
     src::{SrcOrigin, SrcOriginGeneratedReason, SrcWarnings},
 };
 
@@ -57,6 +57,8 @@ impl Src {
 pub enum SrcInitError {
     #[error(transparent)]
     ADataGeneration(#[from] ADataGeneratorError),
+    #[error(transparent)]
+    AttrCount(#[from] AttrCountError),
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -64,7 +66,7 @@ pub enum SrcInitError {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 fn process(mut a_data: AData, origin: SrcOrigin) -> Result<Src, SrcInitError> {
     let warnings = SrcWarnings::from_adapted_warnings(&mut a_data);
-    let r_data = RData::from_a_data(a_data);
+    let r_data = RData::try_from_a_data(a_data)?;
     Ok(Src {
         r_data: Arc::new(r_data),
         origin,
@@ -92,7 +94,7 @@ fn generate_and_cache(
         .err();
     let mut warnings = SrcWarnings::from_adapted_warnings(&mut a_data);
     warnings.cache_write = cache_write_warning;
-    let r_data = RData::from_a_data(a_data);
+    let r_data = RData::try_from_a_data(a_data)?;
     Ok(Src {
         r_data: Arc::new(r_data),
         origin,

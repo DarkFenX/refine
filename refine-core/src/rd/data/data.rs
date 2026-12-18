@@ -9,9 +9,9 @@ use crate::{
         AItemListId, AItemLists, AItems, AMutas,
     },
     rd::{
-        RAbil, RAttr, RAttrConsts, RAttrId, RBuff, RBuffId, RChargeListId, REffect, REffectConsts, REffectId, RItem,
-        RItemBase, RItemEffectListId, RItemEffectsPregenEntry, RItemEffectsPregenId, RItemList, RItemListId, RMuta,
-        RMutasPregen,
+        AttrCountError, RAbil, RAttr, RAttrConsts, RAttrId, RBuff, RBuffId, RChargeListId, REffect, REffectConsts,
+        REffectId, RItem, RItemBase, RItemEffectListId, RItemEffectsPregenEntry, RItemEffectsPregenId, RItemList,
+        RItemListId, RMuta, RMutasPregen,
         data::{
             effect_resist_transfer::fill_effect_remote_resists, item_effects_pregen::RItemsEffectsPregen,
             rmod_template_affectors::RLocalRmtAffectors,
@@ -157,7 +157,13 @@ impl RData {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl RData {
-    pub(crate) fn from_a_data(a_data: AData) -> Self {
+    pub(crate) fn try_from_a_data(a_data: AData) -> Result<Self, AttrCountError> {
+        // Internal parts impose more restrictions on attr ID space, check them here
+        if a_data.attrs.data.len() > RAttrId::MAX_INDEX + 1 {
+            return Err(AttrCountError {
+                count: a_data.attrs.data.len(),
+            });
+        }
         let mut items = make_items(&a_data.items);
         let mut mutas = make_mutas(&a_data.mutas);
         let mut abils = make_abils(&a_data.abils);
@@ -225,7 +231,7 @@ impl RData {
             RLocalRmtAffectors::new(&items, &muta_pregen, effect_list_count, &effects, &rmod_templates);
         let ship_stances = make_ship_items(&items, DetectedItemKind::Stance);
         let ship_subsystems = make_ship_items(&items, DetectedItemKind::Subsystem);
-        Self {
+        Ok(Self {
             items,
             item_effects_pregen,
             item_lists,
@@ -248,7 +254,7 @@ impl RData {
             ship_stances,
             ship_subsystems,
             skill_srq_rev_map,
-        }
+        })
     }
 }
 
@@ -288,8 +294,6 @@ fn make_item_lists(a_item_lists: &AItemLists) -> (PDense<RItemListId, RItemList>
 }
 
 fn make_attrs(a_attrs: &AAttrs) -> (PDense<RAttrId, RAttr>, RMap<AAttrId, RAttrId>) {
-    // Internal parts impose more restrictions on attr ID space, check them here via plain assert
-    assert!(a_attrs.data.len() <= RAttrId::MAX_INDEX + 1);
     let mut attr_aid_rid_map = RMap::with_capacity(a_attrs.data.len());
     let mut attrs = PDense::with_capacity(a_attrs.data.len());
     // Densely stored attrs go first

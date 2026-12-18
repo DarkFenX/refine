@@ -17,7 +17,7 @@ pub mod err {
         pub use rc::{
             ad::err::{ADataGeneratorCleanupError, ADataGeneratorError},
             ed::err::EveDataHandlerError,
-            src::err::SrcInitError,
+            src::err::{AttrCountError, SrcInitError},
         };
     }
 }

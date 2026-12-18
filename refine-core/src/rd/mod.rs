@@ -8,6 +8,7 @@
 //! - Combining adapted and hardcoded data (as well as derived from both of those) under one roof;
 //! - Remapping some IDs to dense IDs for faster access to some entity types.
 
+pub use data::AttrCountError;
 pub(crate) use data::{
     RAbil, RAttr, RAttrConsts, RAttrId, RBuff, RBuffId, RBuffModifier, RChargeListId, RData, REffect, REffectBuff,
     REffectBuffFull, REffectBuffScope, REffectCharge, REffectChargeLoc, REffectConsts, REffectDisallows, REffectEcm,
