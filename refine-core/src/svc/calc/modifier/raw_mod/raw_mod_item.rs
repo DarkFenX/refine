@@ -5,12 +5,14 @@ use super::{
     raw_mod_skill::RawSkillModTemplate,
 };
 use crate::{
+    Value,
     ad::AEffectCatId,
     rd::{RAttrId, RBuff, RBuffModifier, REffect, REffectBuffFull, REffectBuffScope, REffectId, REffectModifier},
     svc::{
-        EffectSpec,
+        EffectSpec, SvcCtx,
         calc::{
-            AffecteeFilter, AggrMode, CalcOp, Location, ModAffector, ModStrength, ModifierKind, skill::SkillModStrength,
+            AffecteeFilter, AggrMode, Calc, CalcOp, ItemAddRemoveReviser, Location, ModAffector, ModStrength,
+            ModifierKind, skill::SkillModStrength,
         },
     },
     ud::UItemId,
@@ -21,6 +23,35 @@ use crate::{
 pub(in crate::svc::calc) struct ItemModAffector {
     pub(in crate::svc::calc) espec: EffectSpec,
     pub(in crate::svc::calc) strength: ModStrength,
+}
+impl ItemModAffector {
+    #[inline(always)]
+    pub(in crate::svc::calc) fn get_mod_val(self, calc: &mut Calc, ctx: &SvcCtx) -> Option<Value> {
+        match self.strength {
+            ModStrength::Attr(attr_rid) => {
+                Some(calc.get_item_attr_rfull(ctx, self.espec.item_uid, attr_rid).ok()?.dogma)
+            }
+            ModStrength::Hardcoded(strength) => Some(strength),
+            ModStrength::Custom(custom_str) => custom_str.get_strength(calc, ctx, self.espec),
+        }
+    }
+}
+
+/// Modifier of an item's effect.
+pub(in crate::svc::calc) type RawItemModifier = RawModifierGen<ItemModAffector>;
+impl RawItemModifier {
+    pub(in crate::svc::calc) fn get_affector_attr_rid(&self) -> Option<RAttrId> {
+        self.affector.strength.get_affector_attr_rid()
+    }
+    // Revision methods - define if modification value can change upon some action
+    pub(in crate::svc::calc) fn get_item_add_remove_reviser(&self) -> Option<ItemAddRemoveReviser> {
+        self.affector.strength.get_item_add_remove_reviser()
+    }
+    // Dependency methods - define if modifier registers ad-hoc attribute dependencies with its
+    // effect as source
+    pub(in crate::svc::calc) fn adds_deps_with_source(&self) -> bool {
+        self.affector.strength.adds_deps_with_source()
+    }
 }
 
 #[derive(Copy, Clone)]
@@ -196,12 +227,22 @@ impl RawItemModTemplate {
         }
     }
     /// Make a modifier out of a template, with the item running its effect.
-    pub(in crate::svc::calc) fn complete_with_affector_uid(&self, item_uid: UItemId) -> RawModifier {
-        RawModifier {
-            affector: ModAffector::Item(ItemModAffector {
+    pub(in crate::svc::calc) fn complete_with_affector_uid(&self, item_uid: UItemId) -> RawItemModifier {
+        RawItemModifier {
+            affector: ItemModAffector {
                 espec: EffectSpec::new(item_uid, self.affector.effect_rid),
                 strength: self.affector.strength,
-            }),
+            },
+            body: self.body,
+        }
+    }
+}
+
+impl RawItemModifier {
+    #[inline(always)]
+    pub(in crate::svc::calc) fn into_complete(self) -> RawModifier {
+        RawModifier {
+            affector: ModAffector::Item(self.affector),
             body: self.body,
         }
     }

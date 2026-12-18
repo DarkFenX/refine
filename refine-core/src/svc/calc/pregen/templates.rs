@@ -11,8 +11,9 @@ use crate::{
         RItemEffectOptions, RItemEffectsResolver, RSkill, RSkillEffect, RSkillSelfMod, RState, RcItem,
     },
     svc::calc::{
-        AffecteeFilter, Location, LocationKind, ModifierKind, NormalModTemplateId, RawItemModTemplate, RawModBinding,
-        RawModId, RawModItemDependentError, RawModifier, RawSkillModTemplate, SkillAttrCalc, SkillModTemplateId,
+        AffecteeFilter, Location, LocationKind, ModifierKind, NormalModTemplateId, RawItemModTemplate, RawItemModifier,
+        RawModBinding, RawModId, RawModItemDependentError, RawModifier, RawSkillModTemplate, SkillAttrCalc,
+        SkillModTemplateId,
         skill::{SkillModStrength, SkillStrId},
     },
     ud::{UFitId, UItemId},
@@ -35,7 +36,11 @@ pub(crate) struct RawModTemplates {
     skill_strs: SkillStrTables,
 }
 impl RawModTemplates {
-    pub(in crate::svc::calc) fn get_normal(&self, template_id: NormalModTemplateId, item_uid: UItemId) -> RawModifier {
+    pub(in crate::svc::calc) fn get_normal(
+        &self,
+        template_id: NormalModTemplateId,
+        item_uid: UItemId,
+    ) -> RawItemModifier {
         self.normal[template_id.index()].complete_with_affector_uid(item_uid)
     }
     pub(in crate::svc::calc) fn get_skill(&self, template_id: SkillModTemplateId, fit_uid: UFitId) -> RawModifier {
@@ -45,7 +50,7 @@ impl RawModTemplates {
         &self,
         effect: &REffect,
         item_uid: UItemId,
-    ) -> impl ExactSizeIterator<Item = (RawModId, RawModifier)> {
+    ) -> impl ExactSizeIterator<Item = (RawModId, RawItemModifier)> {
         let start = effect.rmod_templates.start as usize;
         let end = effect.rmod_templates.end as usize;
         self.normal[start..end].iter().enumerate().map(move |(i, template)| {
@@ -97,7 +102,7 @@ impl RawModTemplates {
         effect: &REffect,
         item_uid: UItemId,
         affector_attr_rid: RAttrId,
-    ) -> impl Iterator<Item = RawModifier> {
+    ) -> impl Iterator<Item = RawItemModifier> {
         let start = effect.rmod_templates.start as usize;
         let end = effect.rmod_templates.end as usize;
         self.normal[start..end]
@@ -382,7 +387,7 @@ mod debug {
             &self,
             template_id: NormalModTemplateId,
             item_uid: UItemId,
-        ) -> Option<RawModifier> {
+        ) -> Option<RawItemModifier> {
             self.normal
                 .get(template_id.index())
                 .map(|template| template.complete_with_affector_uid(item_uid))

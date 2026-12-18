@@ -3,7 +3,7 @@ use crate::{
     svc::{
         SvcCtx,
         calc::{
-            AffecteeFilter, CtxModifier, Location, RawModId, RawModTemplates, RawModifier,
+            AffecteeFilter, CtxItemModifier, CtxModifier, Location, RawItemModifier, RawModId, RawModTemplates,
             registers::{
                 RawModStorage, RegOp, process_entry,
                 standard::{
@@ -24,7 +24,7 @@ impl StandardRegister {
         ctx: &SvcCtx,
         item: &UItem,
         rmod_id: RawModId,
-        rmod: RawModifier,
+        rmod: RawItemModifier,
     ) -> bool {
         let Some(fit_uid) = item.get_fit_uid() else {
             return false;
@@ -119,7 +119,7 @@ fn get_rmods_with_ids(
     rmods: &RawModStorage,
     rmods_fleet: &RMapRSet<UFitId, RawModId>,
     fit_uid: UFitId,
-) -> impl ExactSizeIterator<Item = (RawModId, RawModifier)> {
+) -> impl ExactSizeIterator<Item = (RawModId, RawItemModifier)> {
     rmods_fleet
         .get(&fit_uid)
         .map(|&rmod_id| (rmod_id, rmods.get_rmod(templates, rmod_id)))
@@ -152,16 +152,16 @@ fn process_fleet_mod_with_fit_uid<const OP: RegOp>(
     ctx: &SvcCtx,
     reg_cmods: &mut StandardRegisterCtxMods,
     rmod_id: RawModId,
-    rmod: RawModifier,
+    rmod: RawItemModifier,
     fit_uid: UFitId,
 ) -> bool {
     match rmod.body.affectee_filter {
         AffecteeFilter::Direct(Location::ItemList(item_list_rid)) => {
             if let Some((ship_uid, _)) = is_fit_ship_on_fleet_item_list(ctx, fit_uid, item_list_rid) {
-                let cmod = CtxModifier::with_item(rmod, ship_uid);
+                let cmod = CtxItemModifier::with_item(rmod, ship_uid);
                 let key = (ship_uid, cmod.rmod.body.affectee_attr_rid);
                 process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.direct, &mut reg_cmods.by_aspec);
-                reuse_cmods.push(cmod);
+                reuse_cmods.push(cmod.into_complete());
             }
             true
         }
@@ -169,10 +169,10 @@ fn process_fleet_mod_with_fit_uid<const OP: RegOp>(
             if let Some((ship_uid, ship)) = is_fit_ship_on_fleet_item_list(ctx, fit_uid, item_list_rid)
                 && let Ok(loc_kind) = ship.get_ship_kind().try_into()
             {
-                let cmod = CtxModifier::with_fit_item(rmod, fit_uid, ship_uid);
+                let cmod = CtxItemModifier::with_fit_item(rmod, fit_uid, ship_uid);
                 let key = (fit_uid, loc_kind, cmod.rmod.body.affectee_attr_rid);
                 process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.loc, &mut reg_cmods.by_aspec);
-                reuse_cmods.push(cmod);
+                reuse_cmods.push(cmod.into_complete());
             }
             true
         }
@@ -180,10 +180,10 @@ fn process_fleet_mod_with_fit_uid<const OP: RegOp>(
             if let Some((ship_uid, ship)) = is_fit_ship_on_fleet_item_list(ctx, fit_uid, item_list_rid)
                 && let Ok(loc_kind) = ship.get_ship_kind().try_into()
             {
-                let cmod = CtxModifier::with_fit_item(rmod, fit_uid, ship_uid);
+                let cmod = CtxItemModifier::with_fit_item(rmod, fit_uid, ship_uid);
                 let key = (fit_uid, loc_kind, item_grp_id, cmod.rmod.body.affectee_attr_rid);
                 process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.loc_grp, &mut reg_cmods.by_aspec);
-                reuse_cmods.push(cmod);
+                reuse_cmods.push(cmod.into_complete());
             }
             true
         }
@@ -191,10 +191,10 @@ fn process_fleet_mod_with_fit_uid<const OP: RegOp>(
             if let Some((ship_uid, ship)) = is_fit_ship_on_fleet_item_list(ctx, fit_uid, item_list_rid)
                 && let Ok(loc_kind) = ship.get_ship_kind().try_into()
             {
-                let cmod = CtxModifier::with_fit_item(rmod, fit_uid, ship_uid);
+                let cmod = CtxItemModifier::with_fit_item(rmod, fit_uid, ship_uid);
                 let key = (fit_uid, loc_kind, srq_type_aid, cmod.rmod.body.affectee_attr_rid);
                 process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.loc_srq, &mut reg_cmods.by_aspec);
-                reuse_cmods.push(cmod);
+                reuse_cmods.push(cmod.into_complete());
             }
             true
         }
@@ -207,7 +207,7 @@ fn process_fleet_mod_with_fit_uid<const OP: RegOp>(
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 fn process_fleet_mods_for_ship<const OP: RegOp>(
     reg_cmods: &mut StandardRegisterCtxMods,
-    fleet_rmods: impl Iterator<Item = (RawModId, RawModifier)>,
+    fleet_rmods: impl Iterator<Item = (RawModId, RawItemModifier)>,
     ship_uid: UItemId,
     ship: &UShip,
 ) {
@@ -217,7 +217,7 @@ fn process_fleet_mods_for_ship<const OP: RegOp>(
             AffecteeFilter::Direct(Location::ItemList(item_list_rid))
                 if is_ship_on_fleet_item_list(ship, item_list_rid) =>
             {
-                let cmod = CtxModifier::with_item(rmod, ship_uid);
+                let cmod = CtxItemModifier::with_item(rmod, ship_uid);
                 let key = (ship_uid, cmod.rmod.body.affectee_attr_rid);
                 process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.direct, &mut reg_cmods.by_aspec);
             }
@@ -225,7 +225,7 @@ fn process_fleet_mods_for_ship<const OP: RegOp>(
                 if is_ship_on_fleet_item_list(ship, item_list_rid)
                     && let Ok(loc_kind) = ship.get_ship_kind().try_into() =>
             {
-                let cmod = CtxModifier::with_fit_item(rmod, fit_uid, ship_uid);
+                let cmod = CtxItemModifier::with_fit_item(rmod, fit_uid, ship_uid);
                 let key = (fit_uid, loc_kind, cmod.rmod.body.affectee_attr_rid);
                 process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.loc, &mut reg_cmods.by_aspec);
             }
@@ -233,7 +233,7 @@ fn process_fleet_mods_for_ship<const OP: RegOp>(
                 if is_ship_on_fleet_item_list(ship, item_list_rid)
                     && let Ok(loc_kind) = ship.get_ship_kind().try_into() =>
             {
-                let cmod = CtxModifier::with_fit_item(rmod, fit_uid, ship_uid);
+                let cmod = CtxItemModifier::with_fit_item(rmod, fit_uid, ship_uid);
                 let key = (fit_uid, loc_kind, item_grp_id, cmod.rmod.body.affectee_attr_rid);
                 process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.loc_grp, &mut reg_cmods.by_aspec);
             }
@@ -241,7 +241,7 @@ fn process_fleet_mods_for_ship<const OP: RegOp>(
                 if is_ship_on_fleet_item_list(ship, item_list_rid)
                     && let Ok(loc_kind) = ship.get_ship_kind().try_into() =>
             {
-                let cmod = CtxModifier::with_fit_item(rmod, fit_uid, ship_uid);
+                let cmod = CtxItemModifier::with_fit_item(rmod, fit_uid, ship_uid);
                 let key = (fit_uid, loc_kind, srq_type_aid, cmod.rmod.body.affectee_attr_rid);
                 process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.loc_srq, &mut reg_cmods.by_aspec);
             }

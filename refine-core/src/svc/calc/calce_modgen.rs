@@ -3,7 +3,7 @@ use crate::{
     rd::{RAttrId, RBuff, REffect, REffectBuffScope, REffectId},
     svc::{
         SvcCtx,
-        calc::{Calc, RawItemModTemplate, RawModBinding, RawModifier},
+        calc::{Calc, RawItemModTemplate, RawItemModifier, RawModBinding},
     },
     ud::{UData, UItem, UItemId},
 };
@@ -11,7 +11,7 @@ use crate::{
 impl Calc {
     pub(super) fn generate_mods_for_effect(
         &self,
-        reuse_rmods: &mut Vec<RawModifier>,
+        reuse_rmods: &mut Vec<RawItemModifier>,
         u_data: &UData,
         item_uid: UItemId,
         item: &UItem,
@@ -46,7 +46,7 @@ impl Calc {
     }
     pub(super) fn generate_dependent_buff_mods_for_effect(
         &mut self,
-        reuse_rmods: &mut Vec<RawModifier>,
+        reuse_rmods: &mut Vec<RawItemModifier>,
         ctx: &SvcCtx,
         item_uid: UItemId,
         item: &UItem,
@@ -87,7 +87,7 @@ impl Calc {
         item: &UItem,
         effect_rids: impl Iterator<Item = REffectId>,
         buff_type_attr_rid: RAttrId,
-    ) -> Vec<RawModifier> {
+    ) -> Vec<RawItemModifier> {
         let mut rmods = Vec::new();
         let Some(buff_str_attr_rid) = ctx.u_data.r_data.get_attr_by_rid(buff_type_attr_rid).buff_str_attr_rid else {
             return rmods;
@@ -122,7 +122,7 @@ impl Calc {
 }
 
 fn add_buff_mods_with_attr(
-    rmods: &mut Vec<RawModifier>,
+    rmods: &mut Vec<RawItemModifier>,
     u_data: &UData,
     item_uid: UItemId,
     item: &UItem,

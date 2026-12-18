@@ -42,14 +42,16 @@ impl StandardRegister {
     }
     // Private methods
     fn fill_no_context(&self, affectees: &mut Vec<UItemId>, ctx: &SvcCtx, rmod: &RawModifier) {
-        // No-context modifiers are used only for self/other modifications
-        if let AffecteeFilter::Direct(loc) = rmod.body.affectee_filter {
+        // No-context modifiers are used only for self/other modifications of items
+        if let AffecteeFilter::Direct(loc) = rmod.body.affectee_filter
+            && let Some(espec) = rmod.get_item_espec()
+        {
             match loc {
                 Location::Item => {
-                    affectees.push(rmod.get_item_espec().item_uid);
+                    affectees.push(espec.item_uid);
                 }
                 Location::Other => {
-                    let item = ctx.u_data.items.get(rmod.get_item_espec().item_uid);
+                    let item = ctx.u_data.items.get(espec.item_uid);
                     if let Some(other_item_uid) = item.get_other_uid() {
                         affectees.push(other_item_uid);
                     }

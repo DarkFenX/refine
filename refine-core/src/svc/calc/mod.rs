@@ -36,10 +36,10 @@ pub use misc::{Affector, Modification, Op};
 pub(crate) use misc::{CALC_MAX_ATTR_INDEX, CalcAttrVals, CalcModInfoAffector};
 use misc::{CalcModification, CalcModificationKey, CalcValueKind, ItemAttrPostproc, LocationKind};
 use modifier::{
-    AffecteeFilter, AggrKey, AggrMode, CtxModKey, CtxModifier, ItemAddRemoveReviser, ItemModAffector,
+    AffecteeFilter, AggrKey, AggrMode, CtxItemModifier, CtxModKey, CtxModifier, ItemAddRemoveReviser, ItemModAffector,
     ItemModTemplateAffector, Location, ModAffector, ModContext, ModStrength, ModifierKind, RawItemModTemplate,
-    RawModBinding, RawModBody, RawModId, RawModIdKind, RawModItemDependentError, RawModSlot, RawModifier,
-    RawSkillModTemplate,
+    RawItemModifier, RawModBinding, RawModBody, RawModId, RawModIdKind, RawModItemDependentError, RawModSlot,
+    RawModifier, RawSkillModTemplate,
 };
 pub(crate) use modifier::{CalcCustomModifier, CalcOp, ModSource};
 pub(crate) use pregen::RawModTemplates;

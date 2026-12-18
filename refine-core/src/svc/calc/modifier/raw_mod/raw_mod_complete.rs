@@ -4,13 +4,9 @@ use super::{raw_mod_shared::RawModifierGen, raw_mod_skill::SkillModAffector};
 use crate::{
     Value,
     ad::AItemCatId,
-    rd::RAttrId,
     svc::{
         EffectSpec, SvcCtx,
-        calc::{
-            Calc, CalcModInfoAffector, CalcModificationKey, ItemAddRemoveReviser, ItemModAffector, ModSource,
-            ModStrength,
-        },
+        calc::{Calc, CalcModInfoAffector, CalcModificationKey, ItemModAffector, ModSource, ModStrength},
     },
     ud::UUnifiedItemKey,
 };
@@ -33,16 +29,11 @@ impl RawModifier {
             ModAffector::Skill(affector) => ModSource::Skill(affector.get_skill_key()),
         }
     }
-    // TODO: check if it is needed on general modifier
-    /// Affector effect of a modifier which is known to come from an item.
-    ///
-    /// Skills apply only local modifiers which they do not generate, so whatever is specific to
-    /// other modifiers (projected, buff, custom, stored ones) can use it.
     #[inline]
-    pub(in crate::svc::calc) fn get_item_espec(&self) -> EffectSpec {
+    pub(in crate::svc::calc) fn get_item_espec(&self) -> Option<EffectSpec> {
         match self.affector {
-            ModAffector::Item(affector) => affector.espec,
-            ModAffector::Skill(..) => unreachable!("modifier is expected to come from an item"),
+            ModAffector::Item(affector) => Some(affector.espec),
+            ModAffector::Skill(..) => None,
         }
     }
     /// Category of what the modifier comes from.
@@ -55,13 +46,6 @@ impl RawModifier {
             }
             // Skills are not items, and types they come from are detected as skills by category
             ModAffector::Skill(..) => AItemCatId::SKILL,
-        }
-    }
-    pub(in crate::svc::calc) fn get_affector_attr_rid(&self) -> Option<RAttrId> {
-        match self.affector {
-            ModAffector::Item(affector) => affector.strength.get_affector_attr_rid(),
-            // Skill changes clear attributes affected by skill modifiers directly
-            ModAffector::Skill(..) => None,
         }
     }
     #[inline]
@@ -103,29 +87,8 @@ impl RawModifier {
     }
     pub(in crate::svc::calc) fn get_mod_val(&self, calc: &mut Calc, ctx: &SvcCtx) -> Option<Value> {
         match self.affector {
-            ModAffector::Item(ItemModAffector { espec, strength }) => match strength {
-                ModStrength::Attr(attr_rid) => {
-                    Some(calc.get_item_attr_rfull(ctx, espec.item_uid, attr_rid).ok()?.dogma)
-                }
-                ModStrength::Hardcoded(strength) => Some(strength),
-                ModStrength::Custom(custom_str) => custom_str.get_strength(calc, ctx, espec),
-            },
+            ModAffector::Item(affector) => affector.get_mod_val(calc, ctx),
             ModAffector::Skill(SkillModAffector { fit_uid, strength }) => strength.get_strength(calc, ctx, fit_uid),
-        }
-    }
-    // Revision methods - define if modification value can change upon some action
-    pub(in crate::svc::calc) fn get_item_add_remove_reviser(&self) -> Option<ItemAddRemoveReviser> {
-        match self.affector {
-            ModAffector::Item(affector) => affector.strength.get_item_add_remove_reviser(),
-            ModAffector::Skill(..) => None,
-        }
-    }
-    // Dependency methods - define if modifier registers ad-hoc attribute dependencies with its
-    // effect as source
-    pub(in crate::svc::calc) fn adds_deps_with_source(&self) -> bool {
-        match self.affector {
-            ModAffector::Item(affector) => affector.strength.adds_deps_with_source(),
-            ModAffector::Skill(..) => false,
         }
     }
 }

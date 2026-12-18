@@ -1,7 +1,9 @@
 use std::hash::Hash;
 
 use crate::{
-    svc::calc::{CalcModification, CalcModificationKey, CtxModKey, CtxModifier, ModAccumFast, RawModSlot, RawModifier},
+    svc::calc::{
+        CalcModification, CalcModificationKey, CtxModKey, CtxModifier, ModAccumFast, RawItemModifier, RawModSlot,
+    },
     ud::UItemId,
     util::{RMap, ROrdMap},
 };
@@ -15,7 +17,7 @@ const MAX_MAP_CAPACITY: usize = 128;
 pub(in crate::svc::calc) struct CalcReuse {
     pub(in crate::svc::calc) items: Reuse<Vec<UItemId>>,
     pub(in crate::svc::calc) rmod_slots: Reuse<Vec<RawModSlot>>,
-    pub(in crate::svc::calc) rmods: Reuse<Vec<RawModifier>>,
+    pub(in crate::svc::calc) rmods: Reuse<Vec<RawItemModifier>>,
     pub(in crate::svc::calc) ckeys: Reuse<Vec<CtxModKey>>,
     pub(in crate::svc::calc) cmods: Reuse<Vec<CtxModifier>>,
     pub(in crate::svc::calc) mods: Reuse<ROrdMap<CalcModificationKey, CalcModification>>,

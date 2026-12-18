@@ -7,7 +7,7 @@ use crate::{
     svc::{
         EffectSpec,
         calc::{
-            CtxModifier, ModifierKind, RawModId, RawModTemplates, RawModifier,
+            CtxItemModifier, CtxModifier, ModifierKind, RawItemModifier, RawModId, RawModTemplates,
             registers::{
                 RawModStorage, RegOp, StandardRegister, process_entry,
                 standard::data::{StandardRegisterCtxMods, StandardRegisterRawProjStatus},
@@ -18,8 +18,12 @@ use crate::{
 };
 
 impl StandardRegister {
-    pub(in crate::svc::calc) fn process_proj_mod<const OP: RegOp>(&mut self, rmod_id: RawModId, rmod: &RawModifier) {
-        process_entry::<OP, _, _>(&mut self.rmods_proj, rmod.get_item_espec(), rmod_id);
+    pub(in crate::svc::calc) fn process_proj_mod<const OP: RegOp>(
+        &mut self,
+        rmod_id: RawModId,
+        rmod: &RawItemModifier,
+    ) {
+        process_entry::<OP, _, _>(&mut self.rmods_proj, rmod.affector.espec, rmod_id);
     }
     pub(in crate::svc::calc) fn process_effect_projection<const OP: RegOp>(
         &mut self,
@@ -42,17 +46,17 @@ impl StandardRegister {
                 projectee_uid,
                 projectee_item,
             ) {
-                reuse_cmods.push(cmod);
+                reuse_cmods.push(cmod.into_complete());
             }
         }
     }
     pub(in crate::svc::calc) fn process_mod_projection<const OP: RegOp>(
         &mut self,
         rmod_id: RawModId,
-        rmod: RawModifier,
+        rmod: RawItemModifier,
         projectee_uid: UItemId,
         projectee_item: &UItem,
-    ) -> Option<CtxModifier> {
+    ) -> Option<CtxItemModifier> {
         process_mod_projection::<OP>(
             &mut self.rmods_proj_status,
             &mut self.cmods,
@@ -82,7 +86,7 @@ impl StandardRegister {
                 ModifierKind::Buff => query_buff_mod(rmod, projectee_uid, projectee_item),
                 _ => None,
             } {
-                reuse_cmods.push(cmod);
+                reuse_cmods.push(cmod.into_complete());
             }
         }
     }
@@ -123,10 +127,10 @@ fn process_mod_projection<const OP: RegOp>(
     reg_proj_status: &mut StandardRegisterRawProjStatus,
     reg_cmods: &mut StandardRegisterCtxMods,
     rmod_id: RawModId,
-    rmod: RawModifier,
+    rmod: RawItemModifier,
     projectee_uid: UItemId,
     projectee_item: &UItem,
-) -> Option<CtxModifier> {
+) -> Option<CtxItemModifier> {
     match rmod.body.kind {
         ModifierKind::System => process_system_mod_projection::<OP>(reg_cmods, rmod_id, rmod, projectee_item),
         ModifierKind::Targeted => process_target_mod_projection::<OP>(

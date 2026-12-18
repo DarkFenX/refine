@@ -61,7 +61,7 @@ impl Calc {
             if rmod.body.op != op {
                 return None;
             }
-            strengths.push(rmod.get_mod_val(self, ctx)?);
+            strengths.push(rmod.affector.get_mod_val(self, ctx)?);
         }
         // Strength closest to 0 has the smallest tolerance, so comparing against it makes the
         // result independent of modifier order

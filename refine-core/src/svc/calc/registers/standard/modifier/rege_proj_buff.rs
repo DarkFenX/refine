@@ -1,7 +1,7 @@
 use crate::{
     rd::RItemListId,
     svc::calc::{
-        AffecteeFilter, CtxModifier, Location, RawModId, RawModifier,
+        AffecteeFilter, CtxItemModifier, Location, RawItemModifier, RawModId,
         registers::{
             RegOp, process_entry,
             standard::{
@@ -17,15 +17,15 @@ pub(super) fn process_buff_mod_projection<const OP: RegOp>(
     reg_proj_status: &mut StandardRegisterRawProjStatus,
     reg_cmods: &mut StandardRegisterCtxMods,
     rmod_id: RawModId,
-    rmod: RawModifier,
+    rmod: RawItemModifier,
     projectee_uid: UItemId,
     projectee_item: &UItem,
-) -> Option<CtxModifier> {
+) -> Option<CtxItemModifier> {
     match rmod.body.affectee_filter {
         AffecteeFilter::Direct(Location::ItemList(item_list_rid)) => {
             match is_item_buffable_by_proj_item_list(projectee_item, item_list_rid) {
                 true => {
-                    let cmod = CtxModifier::with_item(rmod, projectee_uid);
+                    let cmod = CtxItemModifier::with_item(rmod, projectee_uid);
                     let key = (projectee_uid, cmod.rmod.body.affectee_attr_rid);
                     process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.direct, &mut reg_cmods.by_aspec);
                     process_entry::<OP, _, _>(&mut reg_proj_status.active, projectee_uid, rmod_id);
@@ -41,7 +41,7 @@ pub(super) fn process_buff_mod_projection<const OP: RegOp>(
             match is_ship_buffable_by_proj_item_list(projectee_item, item_list_rid) {
                 Some(projectee_ship) if let Ok(loc_kind) = projectee_ship.get_ship_kind().try_into() => {
                     let fit_uid = projectee_ship.get_fit_uid();
-                    let cmod = CtxModifier::with_fit_item(rmod, fit_uid, projectee_uid);
+                    let cmod = CtxItemModifier::with_fit_item(rmod, fit_uid, projectee_uid);
                     let key = (fit_uid, loc_kind, cmod.rmod.body.affectee_attr_rid);
                     process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.loc, &mut reg_cmods.by_aspec);
                     process_entry::<OP, _, _>(&mut reg_proj_status.active, projectee_uid, rmod_id);
@@ -57,7 +57,7 @@ pub(super) fn process_buff_mod_projection<const OP: RegOp>(
             match is_ship_buffable_by_proj_item_list(projectee_item, item_list_rid) {
                 Some(projectee_ship) if let Ok(loc_kind) = projectee_ship.get_ship_kind().try_into() => {
                     let fit_uid = projectee_ship.get_fit_uid();
-                    let cmod = CtxModifier::with_fit_item(rmod, fit_uid, projectee_uid);
+                    let cmod = CtxItemModifier::with_fit_item(rmod, fit_uid, projectee_uid);
                     let key = (fit_uid, loc_kind, item_grp_id, cmod.rmod.body.affectee_attr_rid);
                     process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.loc_grp, &mut reg_cmods.by_aspec);
                     process_entry::<OP, _, _>(&mut reg_proj_status.active, projectee_uid, rmod_id);
@@ -73,7 +73,7 @@ pub(super) fn process_buff_mod_projection<const OP: RegOp>(
             match is_ship_buffable_by_proj_item_list(projectee_item, item_list_rid) {
                 Some(projectee_ship) if let Ok(loc_kind) = projectee_ship.get_ship_kind().try_into() => {
                     let fit_uid = projectee_ship.get_fit_uid();
-                    let cmod = CtxModifier::with_fit_item(rmod, fit_uid, projectee_uid);
+                    let cmod = CtxItemModifier::with_fit_item(rmod, fit_uid, projectee_uid);
                     let key = (fit_uid, loc_kind, srq_type_aid, cmod.rmod.body.affectee_attr_rid);
                     process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.loc_srq, &mut reg_cmods.by_aspec);
                     process_entry::<OP, _, _>(&mut reg_proj_status.active, projectee_uid, rmod_id);
@@ -88,12 +88,16 @@ pub(super) fn process_buff_mod_projection<const OP: RegOp>(
         _ => None,
     }
 }
-pub(super) fn query_buff_mod(rmod: RawModifier, projectee_uid: UItemId, projectee_item: &UItem) -> Option<CtxModifier> {
+pub(super) fn query_buff_mod(
+    rmod: RawItemModifier,
+    projectee_uid: UItemId,
+    projectee_item: &UItem,
+) -> Option<CtxItemModifier> {
     match rmod.body.affectee_filter {
         AffecteeFilter::Direct(Location::ItemList(item_list_rid))
             if is_item_buffable_by_proj_item_list(projectee_item, item_list_rid) =>
         {
-            let cmod = CtxModifier::with_item(rmod, projectee_uid);
+            let cmod = CtxItemModifier::with_item(rmod, projectee_uid);
             Some(cmod)
         }
         AffecteeFilter::Loc(Location::ItemList(item_list_rid))
@@ -102,7 +106,7 @@ pub(super) fn query_buff_mod(rmod: RawModifier, projectee_uid: UItemId, projecte
             if let Some(projectee_ship) = is_ship_buffable_by_proj_item_list(projectee_item, item_list_rid) =>
         {
             let fit_uid = projectee_ship.get_fit_uid();
-            let cmod = CtxModifier::with_fit_item(rmod, fit_uid, projectee_uid);
+            let cmod = CtxItemModifier::with_fit_item(rmod, fit_uid, projectee_uid);
             Some(cmod)
         }
         _ => None,
@@ -116,7 +120,7 @@ pub(super) fn query_buff_mod(rmod: RawModifier, projectee_uid: UItemId, projecte
 pub(super) fn process_affectee_for_proj_buff<const OP: RegOp>(
     reg_cmods: &mut StandardRegisterCtxMods,
     rmod_id: RawModId,
-    rmod: &RawModifier,
+    rmod: &RawItemModifier,
     projectee_uid: UItemId,
     projectee_item: &UItem,
 ) -> bool {
@@ -125,7 +129,7 @@ pub(super) fn process_affectee_for_proj_buff<const OP: RegOp>(
             if let Some(proj_buff_item_lists) = projectee_item.get_proj_buff_item_lists()
                 && proj_buff_item_lists.contains(&item_list_rid) =>
         {
-            let cmod = CtxModifier::with_item(*rmod, projectee_uid);
+            let cmod = CtxItemModifier::with_item(*rmod, projectee_uid);
             let key = (projectee_uid, cmod.rmod.body.affectee_attr_rid);
             process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.direct, &mut reg_cmods.by_aspec);
             true
@@ -137,7 +141,7 @@ pub(super) fn process_affectee_for_proj_buff<const OP: RegOp>(
                 && let Ok(loc_kind) = projectee_ship.get_ship_kind().try_into() =>
         {
             let fit_uid = projectee_ship.get_fit_uid();
-            let cmod = CtxModifier::with_fit_item(*rmod, fit_uid, projectee_uid);
+            let cmod = CtxItemModifier::with_fit_item(*rmod, fit_uid, projectee_uid);
             let key = (fit_uid, loc_kind, cmod.rmod.body.affectee_attr_rid);
             process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.loc, &mut reg_cmods.by_aspec);
             true
@@ -149,7 +153,7 @@ pub(super) fn process_affectee_for_proj_buff<const OP: RegOp>(
                 && let Ok(loc_kind) = projectee_ship.get_ship_kind().try_into() =>
         {
             let fit_uid = projectee_ship.get_fit_uid();
-            let cmod = CtxModifier::with_fit_item(*rmod, fit_uid, projectee_uid);
+            let cmod = CtxItemModifier::with_fit_item(*rmod, fit_uid, projectee_uid);
             let key = (fit_uid, loc_kind, item_grp_id, cmod.rmod.body.affectee_attr_rid);
             process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.loc_grp, &mut reg_cmods.by_aspec);
             true
@@ -161,7 +165,7 @@ pub(super) fn process_affectee_for_proj_buff<const OP: RegOp>(
                 && let Ok(loc_kind) = projectee_ship.get_ship_kind().try_into() =>
         {
             let fit_uid = projectee_ship.get_fit_uid();
-            let cmod = CtxModifier::with_fit_item(*rmod, fit_uid, projectee_uid);
+            let cmod = CtxItemModifier::with_fit_item(*rmod, fit_uid, projectee_uid);
             let key = (fit_uid, loc_kind, srq_type_aid, cmod.rmod.body.affectee_attr_rid);
             process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.loc_srq, &mut reg_cmods.by_aspec);
             true

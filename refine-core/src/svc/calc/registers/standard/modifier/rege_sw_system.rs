@@ -2,7 +2,7 @@ use crate::{
     svc::{
         SvcCtx,
         calc::{
-            AffecteeFilter, CtxModifier, RawModId, RawModTemplates, RawModifier,
+            AffecteeFilter, CtxItemModifier, CtxModifier, RawItemModifier, RawModId, RawModTemplates,
             registers::{
                 RawModStorage, RegOp,
                 standard::{StandardRegister, modifier::func::process_cmod},
@@ -18,56 +18,56 @@ impl StandardRegister {
         reuse_cmods: &mut Vec<CtxModifier>,
         ctx: &SvcCtx,
         rmod_id: RawModId,
-        rmod: RawModifier,
+        rmod: RawItemModifier,
     ) -> bool {
         let valid = match rmod.body.affectee_filter {
             AffecteeFilter::Direct(loc) if let Ok(loc_kind) = loc.try_into() => {
                 reuse_cmods.reserve(ctx.u_data.fits.len());
                 for fit_uid in ctx.u_data.fits.keys() {
-                    let cmod = CtxModifier::with_fit(rmod, fit_uid);
+                    let cmod = CtxItemModifier::with_fit(rmod, fit_uid);
                     let key = (fit_uid, loc_kind, cmod.rmod.body.affectee_attr_rid);
                     process_cmod::<OP, _>(key, rmod_id, &cmod, &mut self.cmods.root, &mut self.cmods.by_aspec);
-                    reuse_cmods.push(cmod);
+                    reuse_cmods.push(cmod.into_complete());
                 }
                 true
             }
             AffecteeFilter::Loc(loc) if let Ok(loc_kind) = loc.try_into() => {
                 reuse_cmods.reserve(ctx.u_data.fits.len());
                 for fit_uid in ctx.u_data.fits.keys() {
-                    let cmod = CtxModifier::with_fit(rmod, fit_uid);
+                    let cmod = CtxItemModifier::with_fit(rmod, fit_uid);
                     let key = (fit_uid, loc_kind, cmod.rmod.body.affectee_attr_rid);
                     process_cmod::<OP, _>(key, rmod_id, &cmod, &mut self.cmods.loc, &mut self.cmods.by_aspec);
-                    reuse_cmods.push(cmod);
+                    reuse_cmods.push(cmod.into_complete());
                 }
                 true
             }
             AffecteeFilter::LocGrp(loc, item_grp_id) if let Ok(loc_kind) = loc.try_into() => {
                 reuse_cmods.reserve(ctx.u_data.fits.len());
                 for fit_uid in ctx.u_data.fits.keys() {
-                    let cmod = CtxModifier::with_fit(rmod, fit_uid);
+                    let cmod = CtxItemModifier::with_fit(rmod, fit_uid);
                     let key = (fit_uid, loc_kind, item_grp_id, cmod.rmod.body.affectee_attr_rid);
                     process_cmod::<OP, _>(key, rmod_id, &cmod, &mut self.cmods.loc_grp, &mut self.cmods.by_aspec);
-                    reuse_cmods.push(cmod);
+                    reuse_cmods.push(cmod.into_complete());
                 }
                 true
             }
             AffecteeFilter::LocSrq(loc, srq_type_aid) if let Ok(loc_kind) = loc.try_into() => {
                 reuse_cmods.reserve(ctx.u_data.fits.len());
                 for fit_uid in ctx.u_data.fits.keys() {
-                    let cmod = CtxModifier::with_fit(rmod, fit_uid);
+                    let cmod = CtxItemModifier::with_fit(rmod, fit_uid);
                     let key = (fit_uid, loc_kind, srq_type_aid, cmod.rmod.body.affectee_attr_rid);
                     process_cmod::<OP, _>(key, rmod_id, &cmod, &mut self.cmods.loc_srq, &mut self.cmods.by_aspec);
-                    reuse_cmods.push(cmod);
+                    reuse_cmods.push(cmod.into_complete());
                 }
                 true
             }
             AffecteeFilter::OwnSrq(srq_type_aid) => {
                 reuse_cmods.reserve(ctx.u_data.fits.len());
                 for fit_uid in ctx.u_data.fits.keys() {
-                    let cmod = CtxModifier::with_fit(rmod, fit_uid);
+                    let cmod = CtxItemModifier::with_fit(rmod, fit_uid);
                     let key = (fit_uid, srq_type_aid, cmod.rmod.body.affectee_attr_rid);
                     process_cmod::<OP, _>(key, rmod_id, &cmod, &mut self.cmods.own_srq, &mut self.cmods.by_aspec);
-                    reuse_cmods.push(cmod);
+                    reuse_cmods.push(cmod.into_complete());
                 }
                 true
             }
@@ -92,27 +92,27 @@ impl StandardRegister {
             let rmod = rmods.get_rmod(templates, rmod_id);
             match rmod.body.affectee_filter {
                 AffecteeFilter::Direct(loc) if let Ok(loc_kind) = loc.try_into() => {
-                    let cmod = CtxModifier::with_fit(rmod, fit_uid);
+                    let cmod = CtxItemModifier::with_fit(rmod, fit_uid);
                     let key = (fit_uid, loc_kind, cmod.rmod.body.affectee_attr_rid);
                     process_cmod::<OP, _>(key, rmod_id, &cmod, &mut self.cmods.root, &mut self.cmods.by_aspec);
                 }
                 AffecteeFilter::Loc(loc) if let Ok(loc_kind) = loc.try_into() => {
-                    let cmod = CtxModifier::with_fit(rmod, fit_uid);
+                    let cmod = CtxItemModifier::with_fit(rmod, fit_uid);
                     let key = (fit_uid, loc_kind, cmod.rmod.body.affectee_attr_rid);
                     process_cmod::<OP, _>(key, rmod_id, &cmod, &mut self.cmods.loc, &mut self.cmods.by_aspec);
                 }
                 AffecteeFilter::LocGrp(loc, item_grp_id) if let Ok(loc_kind) = loc.try_into() => {
-                    let cmod = CtxModifier::with_fit(rmod, fit_uid);
+                    let cmod = CtxItemModifier::with_fit(rmod, fit_uid);
                     let key = (fit_uid, loc_kind, item_grp_id, cmod.rmod.body.affectee_attr_rid);
                     process_cmod::<OP, _>(key, rmod_id, &cmod, &mut self.cmods.loc_grp, &mut self.cmods.by_aspec);
                 }
                 AffecteeFilter::LocSrq(loc, srq_type_aid) if let Ok(loc_kind) = loc.try_into() => {
-                    let cmod = CtxModifier::with_fit(rmod, fit_uid);
+                    let cmod = CtxItemModifier::with_fit(rmod, fit_uid);
                     let key = (fit_uid, loc_kind, srq_type_aid, cmod.rmod.body.affectee_attr_rid);
                     process_cmod::<OP, _>(key, rmod_id, &cmod, &mut self.cmods.loc_srq, &mut self.cmods.by_aspec);
                 }
                 AffecteeFilter::OwnSrq(srq_type_aid) => {
-                    let cmod = CtxModifier::with_fit(rmod, fit_uid);
+                    let cmod = CtxItemModifier::with_fit(rmod, fit_uid);
                     let key = (fit_uid, srq_type_aid, cmod.rmod.body.affectee_attr_rid);
                     process_cmod::<OP, _>(key, rmod_id, &cmod, &mut self.cmods.own_srq, &mut self.cmods.by_aspec);
                 }

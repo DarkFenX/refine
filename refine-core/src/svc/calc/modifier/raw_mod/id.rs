@@ -97,11 +97,11 @@ mod debug {
             let Some(rmod) = rmods.try_get_rmod(u_data.r_data.get_rmod_templates(), *self) else {
                 return Err(Default::default());
             };
-            rmod.consistency_check(u_data)?;
+            rmod.into_complete().consistency_check(u_data)?;
             // Nothing is stored for modifiers which come from templates, so ones left in registers
             // after their effect stopped are only seen here
             if let RawModIdKind::Template(..) = self.kind() {
-                let espec = rmod.get_item_espec();
+                let espec = rmod.affector.espec;
                 if !u_data
                     .items
                     .get(espec.item_uid)
