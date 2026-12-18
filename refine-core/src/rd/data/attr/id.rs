@@ -1,7 +1,10 @@
-use crate::{num::U32NonMax, util::DenseId};
+use crate::{num::U32NonMax, svc::calc::CALC_MAX_ATTR_INDEX, util::DenseId};
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash)]
 pub(crate) struct RAttrId(U32NonMax);
+impl RAttrId {
+    pub(crate) const MAX_INDEX: usize = CALC_MAX_ATTR_INDEX;
+}
 
 impl DenseId for RAttrId {
     fn new(index: usize) -> Self {

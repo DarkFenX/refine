@@ -5,6 +5,7 @@ pub(crate) use info::CalcModInfoAffector;
 pub use item_attr_modifications::{Affector, Modification};
 pub(in crate::svc::calc) use loc_kind::LocationKind;
 pub(in crate::svc::calc) use modification::CalcModification;
+pub(crate) use modification_key::CALC_MAX_ATTR_INDEX;
 pub(in crate::svc::calc) use modification_key::CalcModificationKey;
 pub use op::Op;
 pub(in crate::svc::calc) use reuse::{CalcReuse, Reuse};

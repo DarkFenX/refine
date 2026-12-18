@@ -33,7 +33,7 @@
 use accum::{AttrValInfo, ModAccumFast, ModAccumInfo};
 pub(crate) use calc::Calc;
 pub use misc::{Affector, Modification, Op};
-pub(crate) use misc::{CalcAttrVals, CalcModInfoAffector};
+pub(crate) use misc::{CALC_MAX_ATTR_INDEX, CalcAttrVals, CalcModInfoAffector};
 use misc::{CalcModification, CalcModificationKey, CalcValueKind, ItemAttrPostproc, LocationKind};
 use modifier::{
     AffecteeFilter, AggrKey, AggrMode, CtxModKey, CtxModifier, ItemAddRemoveReviser, ItemModAffector, Location,

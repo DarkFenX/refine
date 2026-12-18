@@ -2,6 +2,12 @@ use std::hash::{Hash, Hasher};
 
 use crate::ud::{UFitId, UItemId};
 
+const BITS_ID: u32 = 32;
+// Compile-time checks
+const _: () = assert!(2 * BITS_ID == u64::BITS);
+const _: () = assert!(size_of::<UFitId>() * 8 <= BITS_ID as usize);
+const _: () = assert!(size_of::<UItemId>() * 8 <= BITS_ID as usize);
+
 #[derive(Copy, Clone)]
 pub(in crate::svc::calc) struct ModContext {
     fit_uid: Option<UFitId>,
@@ -41,7 +47,7 @@ impl ModContext {
     fn into_raw(self) -> u64 {
         let fit = self.fit_uid.map_or(UFitId::NICHE, UFitId::into_raw) as u64;
         let item = self.item_uid.map_or(UItemId::NICHE, UItemId::into_raw) as u64;
-        fit << 32 | item
+        fit << BITS_ID | item
     }
 }
 impl Eq for ModContext {}

@@ -288,6 +288,8 @@ fn make_item_lists(a_item_lists: &AItemLists) -> (PDense<RItemListId, RItemList>
 }
 
 fn make_attrs(a_attrs: &AAttrs) -> (PDense<RAttrId, RAttr>, RMap<AAttrId, RAttrId>) {
+    // Internal parts impose more restrictions on attr ID space, check them here via plain assert
+    assert!(a_attrs.data.len() <= RAttrId::MAX_INDEX + 1);
     let mut attr_aid_rid_map = RMap::with_capacity(a_attrs.data.len());
     let mut attrs = PDense::with_capacity(a_attrs.data.len());
     // Densely stored attrs go first
