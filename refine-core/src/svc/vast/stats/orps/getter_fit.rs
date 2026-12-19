@@ -6,7 +6,7 @@ use crate::{
     svc::{
         Calc, SvcCtx, Vast,
         cycle::{CseqCache, CyclingOptions, get_item_cseq_map},
-        vast::aggr::{SeqAccum, aggr_proj_burst, aggr_proj_looped, aggr_proj_time},
+        vast::aggr::{SeqAccum, aggr_proj_by_time_options},
     },
     ud::{UFitId, UItemId},
     util::RMapRMap,
@@ -125,48 +125,19 @@ fn get_orps(
                 continue;
             };
             let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
-            if let Some(accum) = match time_options {
-                StatTimeOptions::Burst(burst_opts) => aggr_proj_burst(
-                    ctx,
-                    calc,
-                    item_uid,
-                    effect,
-                    cseq,
-                    ospec,
-                    (),
-                    StatCritOptions::default(),
-                    projectee_uid,
-                    burst_opts.spool,
-                    SeqAccum::new_stack(),
-                ),
-                StatTimeOptions::Sim(sim_options) => match sim_options.time.map(|v| v.into_pvalue()) {
-                    Some(time) if time > PValue::ZERO => aggr_proj_time(
-                        ctx,
-                        calc,
-                        item_uid,
-                        effect,
-                        cseq,
-                        ospec,
-                        (),
-                        StatCritOptions::default(),
-                        projectee_uid,
-                        SeqAccum::new_stack(),
-                        time,
-                    ),
-                    _ => aggr_proj_looped(
-                        ctx,
-                        calc,
-                        item_uid,
-                        effect,
-                        cseq,
-                        ospec,
-                        (),
-                        StatCritOptions::default(),
-                        projectee_uid,
-                        SeqAccum::new_stack(),
-                    ),
-                },
-            } {
+            if let Some(accum) = aggr_proj_by_time_options(
+                ctx,
+                calc,
+                item_uid,
+                effect,
+                cseq,
+                ospec,
+                (),
+                StatCritOptions::default(),
+                projectee_uid,
+                time_options,
+                SeqAccum::new_stack(),
+            ) {
                 orps += accum.get_per_second();
             }
         }

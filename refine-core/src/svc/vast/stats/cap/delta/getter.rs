@@ -9,10 +9,7 @@ use crate::{
         err::IntStatItemError,
         vast::{
             VastFitData,
-            aggr::{
-                SeqAccum, aggr_local_burst, aggr_local_looped, aggr_local_time, aggr_proj_burst, aggr_proj_looped,
-                aggr_proj_time,
-            },
+            aggr::{SeqAccum, aggr_local_burst, aggr_local_looped, aggr_local_time, aggr_proj_by_time_options},
             stats::{
                 item_checks::check_ship,
                 shared::{calc_regen_for_attrs, calc_regen_for_attrs_filtered},
@@ -230,48 +227,19 @@ fn get_nosfs(
                 continue;
             };
             let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
-            if let Some(accum) = match time_options {
-                StatTimeOptions::Burst(burst_opts) => aggr_proj_burst(
-                    ctx,
-                    calc,
-                    nosf_item_uid,
-                    effect,
-                    cseq,
-                    ospec,
-                    (),
-                    StatCritOptions::default(),
-                    projectee_item_uid,
-                    burst_opts.spool,
-                    SeqAccum::new_stack(),
-                ),
-                StatTimeOptions::Sim(sim_options) => match sim_options.time.map(|v| v.into_pvalue()) {
-                    Some(time) if time > PValue::ZERO => aggr_proj_time(
-                        ctx,
-                        calc,
-                        nosf_item_uid,
-                        effect,
-                        cseq,
-                        ospec,
-                        (),
-                        StatCritOptions::default(),
-                        projectee_item_uid,
-                        SeqAccum::new_stack(),
-                        time,
-                    ),
-                    _ => aggr_proj_looped(
-                        ctx,
-                        calc,
-                        nosf_item_uid,
-                        effect,
-                        cseq,
-                        ospec,
-                        (),
-                        StatCritOptions::default(),
-                        projectee_item_uid,
-                        SeqAccum::new_stack(),
-                    ),
-                },
-            } {
+            if let Some(accum) = aggr_proj_by_time_options(
+                ctx,
+                calc,
+                nosf_item_uid,
+                effect,
+                cseq,
+                ospec,
+                (),
+                StatCritOptions::default(),
+                projectee_item_uid,
+                time_options,
+                SeqAccum::new_stack(),
+            ) {
                 cps += accum.get_per_second();
             }
         }
@@ -305,48 +273,19 @@ fn get_incoming_cap_transfers(
                 continue;
             };
             let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
-            if let Some(accum) = match time_options {
-                StatTimeOptions::Burst(burst_opts) => aggr_proj_burst(
-                    ctx,
-                    calc,
-                    transfer_item_uid,
-                    effect,
-                    cseq,
-                    ospec,
-                    (),
-                    StatCritOptions::default(),
-                    Some(cap_item_uid),
-                    burst_opts.spool,
-                    SeqAccum::new_stack(),
-                ),
-                StatTimeOptions::Sim(sim_options) => match sim_options.time.map(|v| v.into_pvalue()) {
-                    Some(time) if time > PValue::ZERO => aggr_proj_time(
-                        ctx,
-                        calc,
-                        transfer_item_uid,
-                        effect,
-                        cseq,
-                        ospec,
-                        (),
-                        StatCritOptions::default(),
-                        Some(cap_item_uid),
-                        SeqAccum::new_stack(),
-                        time,
-                    ),
-                    _ => aggr_proj_looped(
-                        ctx,
-                        calc,
-                        transfer_item_uid,
-                        effect,
-                        cseq,
-                        ospec,
-                        (),
-                        StatCritOptions::default(),
-                        Some(cap_item_uid),
-                        SeqAccum::new_stack(),
-                    ),
-                },
-            } {
+            if let Some(accum) = aggr_proj_by_time_options(
+                ctx,
+                calc,
+                transfer_item_uid,
+                effect,
+                cseq,
+                ospec,
+                (),
+                StatCritOptions::default(),
+                Some(cap_item_uid),
+                time_options,
+                SeqAccum::new_stack(),
+            ) {
                 cps += accum.get_per_second();
             }
         }
@@ -380,48 +319,19 @@ fn get_incoming_neuts(
                 continue;
             };
             let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
-            if let Some(accum) = match time_options {
-                StatTimeOptions::Burst(burst_opts) => aggr_proj_burst(
-                    ctx,
-                    calc,
-                    neut_item_uid,
-                    effect,
-                    cseq,
-                    ospec,
-                    (),
-                    StatCritOptions::default(),
-                    Some(cap_item_uid),
-                    burst_opts.spool,
-                    SeqAccum::new_stack(),
-                ),
-                StatTimeOptions::Sim(sim_options) => match sim_options.time.map(|v| v.into_pvalue()) {
-                    Some(time) if time > PValue::ZERO => aggr_proj_time(
-                        ctx,
-                        calc,
-                        neut_item_uid,
-                        effect,
-                        cseq,
-                        ospec,
-                        (),
-                        StatCritOptions::default(),
-                        Some(cap_item_uid),
-                        SeqAccum::new_stack(),
-                        time,
-                    ),
-                    _ => aggr_proj_looped(
-                        ctx,
-                        calc,
-                        neut_item_uid,
-                        effect,
-                        cseq,
-                        ospec,
-                        (),
-                        StatCritOptions::default(),
-                        Some(cap_item_uid),
-                        SeqAccum::new_stack(),
-                    ),
-                },
-            } {
+            if let Some(accum) = aggr_proj_by_time_options(
+                ctx,
+                calc,
+                neut_item_uid,
+                effect,
+                cseq,
+                ospec,
+                (),
+                StatCritOptions::default(),
+                Some(cap_item_uid),
+                time_options,
+                SeqAccum::new_stack(),
+            ) {
                 nps += accum.get_per_second();
             }
         }

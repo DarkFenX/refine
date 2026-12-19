@@ -1,5 +1,4 @@
 use crate::{
-    PValue,
     nd::{NEffectMiningAmount, NEffectMiningOutputGetter, NEffectMiningXargs},
     rd::{REffect, REffectProjOpcSpec},
     stats::{StatCritOptions, StatMining, StatMiningEntry, StatMiningResourceKind, StatTimeOptions},
@@ -8,7 +7,7 @@ use crate::{
         cycle::{CseqCache, CseqFull, CyclingOptions, get_item_cseq_map, select_item_cseqs},
         err::IntStatItemError,
         vast::{
-            aggr::{SeqAccum, aggr_proj_burst, aggr_proj_looped, aggr_proj_time},
+            aggr::{SeqAccum, aggr_proj_by_time_options},
             stats::item_checks::check_drone_module,
         },
     },
@@ -109,48 +108,19 @@ fn get_effect_mps(
     time_options: StatTimeOptions,
     base_xargs: NEffectMiningXargs,
 ) -> NEffectMiningAmount {
-    let accum = match time_options {
-        StatTimeOptions::Burst(burst_opts) => aggr_proj_burst(
-            ctx,
-            calc,
-            item_uid,
-            effect,
-            cseq,
-            ospec,
-            base_xargs,
-            StatCritOptions::default(),
-            None,
-            burst_opts.spool,
-            SeqAccum::new_stack(),
-        ),
-        StatTimeOptions::Sim(sim_options) => match sim_options.time.map(|v| v.into_pvalue()) {
-            Some(time) if time > PValue::ZERO => aggr_proj_time(
-                ctx,
-                calc,
-                item_uid,
-                effect,
-                cseq,
-                ospec,
-                base_xargs,
-                StatCritOptions::default(),
-                None,
-                SeqAccum::new_stack(),
-                time,
-            ),
-            _ => aggr_proj_looped(
-                ctx,
-                calc,
-                item_uid,
-                effect,
-                cseq,
-                ospec,
-                base_xargs,
-                StatCritOptions::default(),
-                None,
-                SeqAccum::new_stack(),
-            ),
-        },
-    };
+    let accum = aggr_proj_by_time_options(
+        ctx,
+        calc,
+        item_uid,
+        effect,
+        cseq,
+        ospec,
+        base_xargs,
+        StatCritOptions::default(),
+        None,
+        time_options,
+        SeqAccum::new_stack(),
+    );
     match accum {
         Some(accum) => accum.get_per_second(),
         None => NEffectMiningAmount::new(),
