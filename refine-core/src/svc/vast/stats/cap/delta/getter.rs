@@ -9,7 +9,7 @@ use crate::{
         err::IntStatItemError,
         vast::{
             VastFitData,
-            aggr::{SeqAccum, aggr_local_burst, aggr_local_looped, aggr_local_time, aggr_proj_by_time_options},
+            aggr::{SeqAccum, aggr_local_by_time_options, aggr_proj_by_time_options},
             stats::{
                 item_checks::check_ship,
                 shared::{calc_regen_for_attrs, calc_regen_for_attrs_filtered},
@@ -130,25 +130,17 @@ fn get_cap_injects(
                 continue;
             };
             let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
-            if let Some(accum) = match time_options {
-                StatTimeOptions::Burst(..) => {
-                    aggr_local_burst(ctx, calc, item_uid, effect, cseq, ospec, (), SeqAccum::new_stack())
-                }
-                StatTimeOptions::Sim(sim_options) => match sim_options.time.map(|v| v.into_pvalue()) {
-                    Some(time) if time > PValue::ZERO => aggr_local_time(
-                        ctx,
-                        calc,
-                        item_uid,
-                        effect,
-                        cseq,
-                        ospec,
-                        (),
-                        SeqAccum::new_stack(),
-                        time,
-                    ),
-                    _ => aggr_local_looped(ctx, calc, item_uid, effect, cseq, ospec, (), SeqAccum::new_stack()),
-                },
-            } {
+            if let Some(accum) = aggr_local_by_time_options(
+                ctx,
+                calc,
+                item_uid,
+                effect,
+                cseq,
+                ospec,
+                (),
+                time_options,
+                SeqAccum::new_stack(),
+            ) {
                 cps += accum.get_per_second();
             }
         }
@@ -178,25 +170,17 @@ fn get_cap_consumed(
                 continue;
             };
             let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
-            if let Some(accum) = match time_options {
-                StatTimeOptions::Burst(..) => {
-                    aggr_local_burst(ctx, calc, item_uid, effect, cseq, ospec, (), SeqAccum::new_stack())
-                }
-                StatTimeOptions::Sim(sim_options) => match sim_options.time.map(|v| v.into_pvalue()) {
-                    Some(time) if time > PValue::ZERO => aggr_local_time(
-                        ctx,
-                        calc,
-                        item_uid,
-                        effect,
-                        cseq,
-                        ospec,
-                        (),
-                        SeqAccum::new_stack(),
-                        time,
-                    ),
-                    _ => aggr_local_looped(ctx, calc, item_uid, effect, cseq, ospec, (), SeqAccum::new_stack()),
-                },
-            } {
+            if let Some(accum) = aggr_local_by_time_options(
+                ctx,
+                calc,
+                item_uid,
+                effect,
+                cseq,
+                ospec,
+                (),
+                time_options,
+                SeqAccum::new_stack(),
+            ) {
                 cps += accum.get_per_second();
             }
         }

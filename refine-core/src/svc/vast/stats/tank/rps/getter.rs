@@ -8,10 +8,7 @@ use crate::{
         cycle::{CseqCache, CyclingOptions, GetMainDuration, get_item_cseq_map},
         err::IntStatItemError,
         vast::{
-            aggr::{
-                SeqAccum, aggr_local_burst, aggr_local_looped, aggr_local_time, aggr_proj_burst, aggr_proj_looped,
-                aggr_proj_time,
-            },
+            aggr::{SeqAccum, aggr_local_by_time_options, aggr_proj_burst, aggr_proj_looped, aggr_proj_time},
             stats::{item_checks::check_drone_fighter_ship, shared::calc_regen_for_attrs},
         },
     },
@@ -133,25 +130,17 @@ fn get_local_rps(
                 continue;
             };
             let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
-            if let Some(accum) = match time_options {
-                StatTimeOptions::Burst(..) => {
-                    aggr_local_burst(ctx, calc, item_uid, effect, cseq, ospec, (), SeqAccum::new_stack())
-                }
-                StatTimeOptions::Sim(sim_options) => match sim_options.time.map(|v| v.into_pvalue()) {
-                    Some(time) if time > PValue::ZERO => aggr_local_time(
-                        ctx,
-                        calc,
-                        item_uid,
-                        effect,
-                        cseq,
-                        ospec,
-                        (),
-                        SeqAccum::new_stack(),
-                        time,
-                    ),
-                    _ => aggr_local_looped(ctx, calc, item_uid, effect, cseq, ospec, (), SeqAccum::new_stack()),
-                },
-            } {
+            if let Some(accum) = aggr_local_by_time_options(
+                ctx,
+                calc,
+                item_uid,
+                effect,
+                cseq,
+                ospec,
+                (),
+                time_options,
+                SeqAccum::new_stack(),
+            ) {
                 total_rps += accum.get_per_second();
             }
         }
