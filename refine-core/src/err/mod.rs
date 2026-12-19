@@ -14,8 +14,8 @@ pub use crate::{
     id::{AttrIdParseError, EffectIdParseError},
     misc::SpoolParseError,
     num::{
-        CountNzError, CountNzParseError, CountParseError, FitSecStatusError, PValueError, PValueParseError,
-        RackPosError, RackPosParseError, SkillLevelError, SkillLevelParseError, TryMaxCountError, UnitIntervalError,
+        CountNzError, CountNzParseError, CountParseError, FitSecStatusError, OrderedPosError, OrderedPosParseError,
+        PValueError, PValueParseError, SkillLevelError, SkillLevelParseError, TryMaxCountError, UnitIntervalError,
         UnitIntervalParseError, ValueError, ValueParseError,
     },
     svc::ChargedCycleCountGetError,

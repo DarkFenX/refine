@@ -1,7 +1,7 @@
 use std::str::FromStr;
 
 use crate::{
-    PValue, RackPos, Value,
+    OrderedPos, PValue, Value,
     ad::ACount,
     util::{ceil_f64_to_u32, round_f64_to_u32, trunc_f64_to_u32},
 };
@@ -74,8 +74,8 @@ impl Count {
     pub(crate) const fn into_pvalue(self) -> PValue {
         PValue::from_f64_unchecked(self.0 as f64)
     }
-    pub(crate) const fn into_rack_pos(self) -> RackPos {
-        RackPos::from_usize_clamped(self.0 as usize)
+    pub(crate) const fn into_ordered_pos(self) -> OrderedPos {
+        OrderedPos::from_usize_clamped(self.0 as usize)
     }
 }
 impl From<Count> for u32 {

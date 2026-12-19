@@ -51,8 +51,8 @@ pub use rc::stats::{
     StatFighterBay, StatHp, StatHpLayer, StatInJam, StatItemChargeOptions, StatJump, StatJumpConduit, StatJumpPortal,
     StatJumpRange, StatJumpSelf, StatMining, StatMiningEntry, StatMiningItemKinds, StatMiningResourceKind,
     StatNeutItemKinds, StatOutRepItemKinds, StatOutReps, StatResists, StatResistsLayer, StatResource, StatRps,
-    StatRpsLayer, StatRpsLayerRegen, StatSensors, StatSensorsKind, StatSlot, StatTime, StatTimeOptions,
-    StatTimeOptionsBurst, StatTimeOptionsSim,
+    StatRpsLayer, StatRpsLayerRegen, StatSensors, StatSensorsKind, StatSlotOrdered, StatSlotUnordered, StatTime,
+    StatTimeOptions, StatTimeOptionsBurst, StatTimeOptionsSim,
 };
 pub use result_details::{
     StatBrFallibleError, StatDmg, StatDmgEntry, StatDmgEntryBreacher, StatDmgEntryBreacherRaw, StatResult,

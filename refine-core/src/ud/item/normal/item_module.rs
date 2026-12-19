@@ -1,5 +1,5 @@
 use crate::{
-    Count, EffectMode, ItemId, ItemKind, ModuleRack, ModuleState, OptionalReload, PValue, RackPos, Spool,
+    Count, EffectMode, ItemId, ItemKind, ModuleRack, ModuleState, OptionalReload, OrderedPos, PValue, Spool,
     ad::{AEffectId, AItemId},
     err::basic::ItemNotMutatedError,
     rd::{RAttrId, RData, REffectId, RItemBase, RItemEffectOptions, RItemFlexData, RState},
@@ -15,7 +15,7 @@ pub(crate) struct UModule {
     base: UItemBaseMutable,
     fit_uid: UFitId,
     rack: ModuleRack,
-    pos: RackPos,
+    pos: OrderedPos,
     charge_uid: Option<UItemId>,
     projs: UProjs,
     // Optional settings related to cycling
@@ -29,7 +29,7 @@ impl UModule {
         fit_uid: UFitId,
         module_state: ModuleState,
         rack: ModuleRack,
-        pos: RackPos,
+        pos: OrderedPos,
         mutation: Option<UItemMutationRequest>,
         charge_uid: Option<UItemId>,
         r_data: &RData,
@@ -187,10 +187,10 @@ impl UModule {
     pub(crate) fn get_rack(&self) -> ModuleRack {
         self.rack
     }
-    pub(crate) fn get_pos(&self) -> RackPos {
+    pub(crate) fn get_pos(&self) -> OrderedPos {
         self.pos
     }
-    pub(in crate::ud::item::normal) fn get_pos_mut(&mut self) -> &mut RackPos {
+    pub(in crate::ud::item::normal) fn get_pos_mut(&mut self) -> &mut OrderedPos {
         &mut self.pos
     }
     pub(crate) fn get_charge_uid(&self) -> Option<UItemId> {

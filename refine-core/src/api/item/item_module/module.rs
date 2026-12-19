@@ -1,5 +1,6 @@
 use crate::{
-    Charge, Count, FitId, InfCount, ItemCommon, ItemSpoolInfo, ModuleRack, ModuleState, OptionalReload, RackPos, Spool,
+    Charge, Count, FitId, InfCount, ItemCommon, ItemSpoolInfo, ModuleRack, ModuleState, OptionalReload, OrderedPos,
+    Spool,
     api::ItemSealed,
     err::ChargedCycleCountGetError,
     sol::SolCore,
@@ -24,7 +25,7 @@ impl<'sol> Module<'sol> {
     pub fn get_rack(&self) -> ModuleRack {
         get_u_module(self.sol, self.uid).get_rack()
     }
-    pub fn get_pos(&self) -> RackPos {
+    pub fn get_pos(&self) -> OrderedPos {
         get_u_module(self.sol, self.uid).get_pos()
     }
     pub fn get_charge(&mut self) -> Option<Charge<'_>> {

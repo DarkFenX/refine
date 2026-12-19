@@ -13,7 +13,7 @@ pub use rc::{
     DetectedItemKind, Direction, DogmaEffectId, DpsProfile, EffectId, EffectMode, EveAttrId, FighterCountInfo, FitId,
     FitSecStatus, FleetId, InfCount, ItemAttrValues, ItemEffectInfo, ItemGrpId, ItemId, ItemKind, ItemSpoolInfo,
     ItemTypeId, MinionState, Modification, ModuleRack, ModuleState, MoveMode, Movement, NpcProp, Op, OptionExt,
-    OptionalReload, PValue, ProjRange, RackPos, RearmMinion, RemoveMode, SecZone, SecZoneCorruption, ServiceState,
+    OptionalReload, OrderedPos, PValue, ProjRange, RearmMinion, RemoveMode, SecZone, SecZoneCorruption, ServiceState,
     SkillLevel, SlotIndex, Spool, SpoolCycleInfo, UnitInterval, Value,
 };
 

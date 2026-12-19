@@ -36,7 +36,7 @@ from fw.consts import (
     ApiValResultMode,
     Rack,
 )
-from fw.util import Absent, AttrDict, AttrHookDef, Default, NttRack, is_subset
+from fw.util import Absent, AttrDict, AttrHookDef, Default, NttOrdered, is_subset
 
 if typing.TYPE_CHECKING:
     from fw.aliases import JsonPredicate, ReqHook
@@ -66,11 +66,11 @@ class Fit(AttrDict):
             'ship': AttrHookDef(func=lambda d: mk_item(data=d)),
             'stance': AttrHookDef(func=lambda d: mk_item(data=d)),
             'modules': AttrHookDef(func=lambda d: AttrDict(data=d, hooks={
-                rack.value: AttrHookDef(func=lambda ms: NttRack(None if m is None else AttrDict(data=m) for m in ms))
+                rack.value: AttrHookDef(func=lambda ms: NttOrdered(None if m is None else AttrDict(data=m) for m in ms))
                 for rack in Rack})),
             'subsystems': AttrHookDef(func=lambda d: mk_items(data=d)),
-            'rigs': AttrHookDef(func=lambda rs: NttRack(None if r is None else AttrDict(data=r) for r in rs)),
-            'services': AttrHookDef(func=lambda ss: NttRack(None if s is None else AttrDict(data=s) for s in ss)),
+            'rigs': AttrHookDef(func=lambda rs: NttOrdered(None if r is None else AttrDict(data=r) for r in rs)),
+            'services': AttrHookDef(func=lambda ss: NttOrdered(None if s is None else AttrDict(data=s) for s in ss)),
             'drones': AttrHookDef(func=lambda d: mk_items(data=d)),
             'fighters': AttrHookDef(func=lambda d: mk_items(data=d)),
             'fw_effects': AttrHookDef(func=lambda d: mk_items(data=d)),

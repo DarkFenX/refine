@@ -4,16 +4,16 @@ const MIN_RAW: u16 = 0;
 const MAX_RAW: u16 = 999;
 type Range = pattern_type!(u16 is MIN_RAW..=MAX_RAW);
 
-/// Zero-based position of an item within its rack, within `[0, 999]` range.
+/// Zero-based position of an ordered item (module, rig, service), within `[0, 999]` range.
 ///
 /// Serialization notes: deserialization clamps out-of-range input instead of failing.
 #[derive(Copy, Clone)]
-pub struct RackPos(Range);
-impl RackPos {
-    pub const fn from_usize_checked(pos: usize) -> Result<Self, RackPosError> {
+pub struct OrderedPos(Range);
+impl OrderedPos {
+    pub const fn from_usize_checked(pos: usize) -> Result<Self, OrderedPosError> {
         match pos <= Self::MAX.into_usize() {
             true => Ok(Self::from_u16(pos as u16)),
-            false => Err(RackPosError { pos }),
+            false => Err(OrderedPosError { pos }),
         }
     }
     pub const fn from_usize_clamped(pos: usize) -> Self {
@@ -31,15 +31,19 @@ impl RackPos {
 }
 
 #[derive(Debug, thiserror::Error)]
-#[error("rack position {pos} is out of allowed range [{}, {}]", RackPos::MIN, RackPos::MAX)]
-pub struct RackPosError {
+#[error(
+    "ordered position {pos} is out of allowed range [{}, {}]",
+    OrderedPos::MIN,
+    OrderedPos::MAX
+)]
+pub struct OrderedPosError {
     pub pos: usize,
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Constants
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl RackPos {
+impl OrderedPos {
     pub const MIN: Self = Self::from_u16(MIN_RAW);
     pub const MAX: Self = Self::from_u16(MAX_RAW);
 }
@@ -47,7 +51,7 @@ impl RackPos {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl RackPos {
+impl OrderedPos {
     const fn from_u16(pos: u16) -> Self {
         assert!(pos <= MAX_RAW);
         // SAFETY: just checked that the position is in range
@@ -64,8 +68,8 @@ impl RackPos {
         )
     }
 }
-impl From<RackPos> for usize {
-    fn from(v: RackPos) -> Self {
+impl From<OrderedPos> for usize {
+    fn from(v: OrderedPos) -> Self {
         v.into_usize()
     }
 }
@@ -73,7 +77,7 @@ impl From<RackPos> for usize {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Mathematics
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl RackPos {
+impl OrderedPos {
     // Callers ensure the result stays within range
     pub(crate) fn inc_unchecked(self) -> Self {
         Self::from_u16(self.into_u16() + 1)
@@ -86,20 +90,20 @@ impl RackPos {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Ordering/equality/hash - pattern types do not provide those
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl Eq for RackPos {}
-impl PartialEq for RackPos {
+impl Eq for OrderedPos {}
+impl PartialEq for OrderedPos {
     fn eq(&self, other: &Self) -> bool {
         self.into_u16() == other.into_u16()
     }
 }
-impl std::marker::StructuralPartialEq for RackPos {}
+impl std::marker::StructuralPartialEq for OrderedPos {}
 
-impl Ord for RackPos {
+impl Ord for OrderedPos {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         self.into_u16().cmp(&other.into_u16())
     }
 }
-impl PartialOrd for RackPos {
+impl PartialOrd for OrderedPos {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
         Some(self.cmp(other))
     }
@@ -108,14 +112,14 @@ impl PartialOrd for RackPos {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Custom de/serialization
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl std::fmt::Display for RackPos {
+impl std::fmt::Display for OrderedPos {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         std::fmt::Display::fmt(&self.into_usize(), f)
     }
 }
 
-impl FromStr for RackPos {
-    type Err = RackPosParseError;
+impl FromStr for OrderedPos {
+    type Err = OrderedPosParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         if let Ok(value) = i64::from_str(s) {
@@ -123,7 +127,7 @@ impl FromStr for RackPos {
         }
         let value = f64::from_str(s)?;
         if !value.is_finite() {
-            return Err(RackPosParseError::NotFinite(value));
+            return Err(OrderedPosParseError::NotFinite(value));
         }
         let value = Self::from_f64_rounded(value);
         Ok(value)
@@ -131,7 +135,7 @@ impl FromStr for RackPos {
 }
 
 #[derive(Debug, thiserror::Error)]
-pub enum RackPosParseError {
+pub enum OrderedPosParseError {
     #[error(transparent)]
     InvalidNumber(#[from] std::num::ParseFloatError),
     #[error("value {0} is not finite")]
@@ -147,7 +151,7 @@ mod custom_serde {
 
     use super::*;
 
-    impl Serialize for RackPos {
+    impl Serialize for OrderedPos {
         fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
         where
             S: Serializer,
@@ -158,30 +162,30 @@ mod custom_serde {
 
     struct VisitorImpl;
     impl Visitor<'_> for VisitorImpl {
-        type Value = RackPos;
+        type Value = OrderedPos;
 
         fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
-            formatter.write_str("number with rack position")
+            formatter.write_str("number with ordered position")
         }
 
         fn visit_u64<E>(self, v: u64) -> Result<Self::Value, E> {
-            Ok(RackPos::from_u64_clamped(v))
+            Ok(OrderedPos::from_u64_clamped(v))
         }
         fn visit_i64<E>(self, v: i64) -> Result<Self::Value, E> {
-            Ok(RackPos::from_i64_clamped(v))
+            Ok(OrderedPos::from_i64_clamped(v))
         }
         fn visit_f64<E>(self, v: f64) -> Result<Self::Value, E>
         where
             E: Error,
         {
             match v.is_finite() {
-                true => Ok(RackPos::from_f64_rounded(v)),
-                false => Err(Error::custom(RackPosParseError::NotFinite(v))),
+                true => Ok(OrderedPos::from_f64_rounded(v)),
+                false => Err(Error::custom(OrderedPosParseError::NotFinite(v))),
             }
         }
     }
 
-    impl<'de> Deserialize<'de> for RackPos {
+    impl<'de> Deserialize<'de> for OrderedPos {
         fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
         where
             D: Deserializer<'de>,

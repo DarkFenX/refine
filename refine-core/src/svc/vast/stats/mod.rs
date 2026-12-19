@@ -15,7 +15,7 @@ pub use neut::StatNeutItemKinds;
 pub use orps::{StatOutRepItemKinds, StatOutReps};
 pub use resource::{StatFighterBay, StatResource};
 pub use sensors::{StatProbingSizeError, StatSensors, StatSensorsKind};
-pub use slot::StatSlot;
+pub use slot::{StatSlotOrdered, StatSlotUnordered};
 pub use tank::{
     StatEhp, StatEhpLayer, StatErps, StatErpsLayer, StatErpsLayerRegen, StatHp, StatHpLayer, StatResists,
     StatResistsLayer, StatRps, StatRpsLayer, StatRpsLayerRegen,

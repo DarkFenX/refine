@@ -12,7 +12,7 @@ def test_fail_single(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (0, 0)
+    assert api_stats.rig_slots.one() == (0, 0, 0)
     api_fit.check_try_fit_items(val_options=ValOptions(rig_slot_count=True), passing=[], failing=[eve_rig_id])
 
 
@@ -27,7 +27,7 @@ def test_fail_multiple_ship(client, consts):
     api_fit.add_rig(type_id=eve_rig_id)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (1, 1)
+    assert api_stats.rig_slots.one() == (1, 1, 1)
     api_fit.check_try_fit_items(val_options=ValOptions(rig_slot_count=True), passing=[], failing=[eve_rig_id])
 
 
@@ -42,7 +42,7 @@ def test_fail_multiple_struct(client, consts):
     api_fit.add_rig(type_id=eve_rig_id)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (1, 1)
+    assert api_stats.rig_slots.one() == (1, 1, 1)
     api_fit.check_try_fit_items(val_options=ValOptions(rig_slot_count=True), passing=[], failing=[eve_rig_id])
 
 
@@ -60,7 +60,7 @@ def test_holes(client, consts):
     api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.insert(pos=2))
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (3, 3)
+    assert api_stats.rig_slots.one() == (1, 3, 3)
     api_fit.check_try_fit_items(
         val_options=ValOptions(rig_slot_count=True),
         passing=[eve_module_id, eve_rig_id],
@@ -77,7 +77,7 @@ def test_equal(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (0, 1)
+    assert api_stats.rig_slots.one() == (0, 0, 1)
     api_fit.check_try_fit_items(val_options=ValOptions(rig_slot_count=True), passing=[eve_rig_id], failing=[])
 
 
@@ -93,7 +93,7 @@ def test_known_failures(client, consts):
     api_rig1 = api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=0))
     # Verification - check case with KF specified, but used <= max being true
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (1, 3)
+    assert api_stats.rig_slots.one() == (1, 1, 3)
     api_fit.check_try_fit_items(
         val_options=ValOptions(rig_slot_count=[api_rig1.id]),
         passing=[eve_module_id, eve_rig_id],
@@ -102,7 +102,7 @@ def test_known_failures(client, consts):
     api_rig2 = api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=2))
     # Verification - check case with KF specified, but used <= max being true
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (3, 3)
+    assert api_stats.rig_slots.one() == (2, 3, 3)
     api_fit.check_try_fit_items(
         val_options=ValOptions(rig_slot_count=[api_rig2.id]),
         passing=[eve_module_id, eve_rig_id],
@@ -112,7 +112,7 @@ def test_known_failures(client, consts):
     # Verification - tried rig is put into free slot within slot limit, so it does not trigger
     # anything
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (7, 3)
+    assert api_stats.rig_slots.one() == (3, 7, 3)
     api_fit.check_try_fit_items(
         val_options=ValOptions(rig_slot_count=[api_rig3.id]),
         passing=[eve_module_id, eve_rig_id],
@@ -121,7 +121,7 @@ def test_known_failures(client, consts):
     api_rig4 = api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=4))
     # Verification - the fit fails with any item until both rigs past slot limit are known
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (7, 3)
+    assert api_stats.rig_slots.one() == (4, 7, 3)
     api_fit.check_try_fit_items(
         val_options=ValOptions(rig_slot_count=[api_rig3.id]),
         passing=[],
@@ -138,7 +138,7 @@ def test_known_failures(client, consts):
     api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=1))
     # Verification - no free slots within slot limit left, so tried rig is put past it
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (7, 3)
+    assert api_stats.rig_slots.one() == (5, 7, 3)
     api_fit.check_try_fit_items(
         val_options=ValOptions(rig_slot_count=[api_rig3.id, api_rig4.id]),
         passing=[eve_module_id],
@@ -147,7 +147,7 @@ def test_known_failures(client, consts):
     api_rig6 = api_fit.add_rig(type_id=eve_rig_id, add_mode=AddMode.replace(pos=3))
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (7, 3)
+    assert api_stats.rig_slots.one() == (6, 7, 3)
     api_fit.check_try_fit_items(
         val_options=ValOptions(rig_slot_count=[api_rig3.id, api_rig4.id, api_rig6.id]),
         passing=[eve_module_id],
@@ -194,14 +194,14 @@ def test_modified_max(client, consts):
     # Verification
     assert api_ship.update().attrs[eve_max_attr_id].modified == approx(0)
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (0, 0)
+    assert api_stats.rig_slots.one() == (0, 0, 0)
     api_fit.check_try_fit_items(val_options=ValOptions(rig_slot_count=True), passing=[], failing=[eve_rig_id])
     # Action
     api_fit.add_implant(type_id=eve_implant_id)
     # Verification
     assert api_ship.update().attrs[eve_max_attr_id].modified == approx(1)
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (0, 1)
+    assert api_stats.rig_slots.one() == (0, 0, 1)
     api_fit.check_try_fit_items(val_options=ValOptions(rig_slot_count=True), passing=[eve_rig_id], failing=[])
 
 
@@ -216,13 +216,13 @@ def test_fractional_max(client, consts):
     api_fit.set_ship(type_id=eve_ship1_id)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (0, 0)
+    assert api_stats.rig_slots.one() == (0, 0, 0)
     api_fit.check_try_fit_items(val_options=ValOptions(rig_slot_count=True), passing=[], failing=[eve_rig_id])
     # Action
     api_fit.set_ship(type_id=eve_ship2_id)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (0, 1)
+    assert api_stats.rig_slots.one() == (0, 0, 1)
     api_fit.check_try_fit_items(val_options=ValOptions(rig_slot_count=True), passing=[eve_rig_id], failing=[])
 
 
@@ -234,7 +234,7 @@ def test_no_ship(client, consts):
     api_fit = api_sol.create_fit()
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (0, None)
+    assert api_stats.rig_slots.one() == (0, 0, None)
     api_fit.check_try_fit_items(val_options=ValOptions(rig_slot_count=True), passing=[], failing=[eve_rig_id])
 
 
@@ -248,7 +248,7 @@ def test_no_value_max(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (0, 0)
+    assert api_stats.rig_slots.one() == (0, 0, 0)
     api_fit.check_try_fit_items(val_options=ValOptions(rig_slot_count=True), passing=[], failing=[eve_rig_id])
 
 
@@ -277,7 +277,7 @@ def test_not_loaded_user(client, consts):
     api_fit.add_rig(type_id=eve_rig1_id)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (1, 1)
+    assert api_stats.rig_slots.one() == (1, 1, 1)
     api_fit.check_try_fit_items(val_options=ValOptions(rig_slot_count=True), passing=[], failing=[eve_rig2_id])
 
 
@@ -291,7 +291,7 @@ def test_not_loaded_ship(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (0, None)
+    assert api_stats.rig_slots.one() == (0, 0, None)
     api_fit.check_try_fit_items(val_options=ValOptions(rig_slot_count=True), passing=[], failing=[eve_rig_id])
 
 
@@ -307,13 +307,13 @@ def test_criterion_rig_state(client, consts):
     api_rig = api_fit.add_rig(type_id=eve_rig_id)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (1, 1)
+    assert api_stats.rig_slots.one() == (1, 1, 1)
     api_fit.check_try_fit_items(val_options=ValOptions(rig_slot_count=True), passing=[], failing=[eve_rig_id])
     # Action
     api_rig.change_rig(state=False)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (1, 1)
+    assert api_stats.rig_slots.one() == (1, 1, 1)
     api_fit.check_try_fit_items(val_options=ValOptions(rig_slot_count=True), passing=[], failing=[eve_rig_id])
 
 
@@ -340,7 +340,7 @@ def test_criterion_item_kind(client, consts):
     api_fit.add_module(type_id=eve_launcher_id)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(rig_slots=True))
-    assert api_stats.rig_slots.one() == (0, 0)
+    assert api_stats.rig_slots.one() == (0, 0, 0)
     api_fit.check_try_fit_items(
         val_options=ValOptions(rig_slot_count=True),
         passing=[

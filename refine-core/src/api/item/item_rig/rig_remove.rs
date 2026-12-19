@@ -1,6 +1,6 @@
 use crate::{
     RemoveMode, Rig,
-    api::item::shared::remove_from_rack,
+    api::item::shared::remove_from_ordered,
     sol::{SolCore, UndoStep},
     ud::UItemId,
 };
@@ -23,7 +23,7 @@ impl SolCore {
         let u_rig = self.u_data.items.get(rig_uid).dc_rig().unwrap();
         let pos = u_rig.get_pos();
         let u_fit_rack = &mut self.u_data.fits.get_mut(u_rig.get_fit_uid()).rigs;
-        remove_from_rack(u_fit_rack, &mut self.u_data.items, pos, pos_mode);
+        remove_from_ordered(u_fit_rack, &mut self.u_data.items, pos, pos_mode);
         self.internal_discard_item(rig_uid, |rig_uid| UndoStep::RigRemoved(rig_uid, pos_mode));
     }
 }

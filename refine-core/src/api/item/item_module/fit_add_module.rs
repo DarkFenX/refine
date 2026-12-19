@@ -2,7 +2,7 @@ use super::shared::get_fit_rack_mut;
 use crate::{
     AddMode, Fit, ItemTypeId, Module, ModuleRack, ModuleState, RemoveMode,
     ad::AItemId,
-    api::item::shared::{add_to_rack, get_rack_add_pos, get_rack_add_undo_mode, return_to_rack},
+    api::item::shared::{add_to_ordered, get_ordered_add_pos, get_ordered_add_undo_mode, return_to_ordered},
     err::basic::ModulePosLimitError,
     sol::{SolCore, UndoStep},
     ud::{UCharge, UFitId, UItem, UItemId, UItemMutationRequest, UModule},
@@ -49,7 +49,7 @@ impl SolCore {
         let u_fit_rack = get_fit_rack_mut(&mut self.u_data.fits, fit_uid, rack);
         // Calculate position for the module before changing anything, since the module or modules
         // it shifts might need a position past the last one
-        let Some(pos) = get_rack_add_pos(u_fit_rack, pos_mode) else {
+        let Some(pos) = get_ordered_add_pos(u_fit_rack, pos_mode) else {
             return Err(ModulePosLimitError {
                 fit_id: self.u_data.fits.get_ext_id_by_int_id(fit_uid),
                 rack,
@@ -78,7 +78,7 @@ impl SolCore {
         }
         // Update part of user data (fit rack and modules from it)
         let u_fit_rack = get_fit_rack_mut(&mut self.u_data.fits, fit_uid, rack);
-        add_to_rack(u_fit_rack, &mut self.u_data.items, module_uid, pos, pos_mode);
+        add_to_ordered(u_fit_rack, &mut self.u_data.items, module_uid, pos, pos_mode);
         // Create and add charge
         let charge_uid = match charge_type_aid {
             Some(charge_type_aid) => {
@@ -105,7 +105,7 @@ impl SolCore {
         self.attach_module(module_uid, charge_uid);
         if self.undo.is_recording() {
             self.undo
-                .record(UndoStep::ModuleAdded(module_uid, get_rack_add_undo_mode(pos_mode)));
+                .record(UndoStep::ModuleAdded(module_uid, get_ordered_add_undo_mode(pos_mode)));
         }
         Ok(module_uid)
     }
@@ -122,7 +122,7 @@ impl SolCore {
         }
         // Put module back to the position it was removed from
         let u_fit_rack = get_fit_rack_mut(&mut self.u_data.fits, fit_uid, rack);
-        return_to_rack(u_fit_rack, &mut self.u_data.items, module_uid, pos, pos_mode);
+        return_to_ordered(u_fit_rack, &mut self.u_data.items, module_uid, pos, pos_mode);
         self.attach_module(module_uid, charge_uid);
         // Only reattached modules and charges can have projections. Charge projects whatever its
         // module projects

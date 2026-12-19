@@ -10,8 +10,7 @@ use crate::{
 impl<'sol> Item<'sol> {
     /// Remove item.
     ///
-    /// Removal mode is used only for items which are organized as racks: modules, rigs and
-    /// services.
+    /// Removal mode is used only for ordered items: modules, rigs and services.
     pub fn remove(self, pos_mode: RemoveMode) -> Result<(), ItemRemoveError> {
         match self {
             // Autocharge can not be removed no matter what

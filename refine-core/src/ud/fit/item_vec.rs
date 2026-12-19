@@ -2,11 +2,11 @@ use std::{collections::BTreeMap, ops::Bound};
 
 use itertools::Itertools;
 
-use crate::{RackPos, ud::UItemId};
+use crate::{OrderedPos, ud::UItemId};
 
 #[derive(Clone)]
 pub(crate) struct UItemVec {
-    data: BTreeMap<RackPos, UItemId>,
+    data: BTreeMap<OrderedPos, UItemId>,
 }
 impl UItemVec {
     pub(in crate::ud::fit) fn new() -> Self {
@@ -15,11 +15,14 @@ impl UItemVec {
     pub(crate) fn iter_uids(&self) -> impl ExactSizeIterator<Item = UItemId> {
         self.data.values().copied()
     }
-    pub(crate) fn iter_uids_from_pos(&self, start_pos: RackPos) -> impl Iterator<Item = UItemId> {
+    pub(crate) fn iter_uids_from_pos(&self, start_pos: OrderedPos) -> impl Iterator<Item = UItemId> {
         self.data.range(start_pos..).map(|(_, item_uid)| *item_uid)
     }
-    pub(crate) fn get(&self, pos: RackPos) -> Option<UItemId> {
+    pub(crate) fn get(&self, pos: OrderedPos) -> Option<UItemId> {
         self.data.get(&pos).copied()
+    }
+    pub(crate) fn item_count(&self) -> usize {
+        self.data.len()
     }
     pub(crate) fn slot_count(&self) -> usize {
         match self.data.last_key_value() {
@@ -33,10 +36,10 @@ impl UItemVec {
 // Addition
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl UItemVec {
-    pub(crate) fn get_append_pos(&self) -> Option<RackPos> {
-        RackPos::from_usize_checked(self.slot_count()).ok()
+    pub(crate) fn get_append_pos(&self) -> Option<OrderedPos> {
+        OrderedPos::from_usize_checked(self.slot_count()).ok()
     }
-    pub(crate) fn get_equip_pos(&self) -> Option<RackPos> {
+    pub(crate) fn get_equip_pos(&self) -> Option<OrderedPos> {
         let mut pos = 0;
         for &iter_pos in self.data.keys() {
             let iter_pos = iter_pos.into_usize();
@@ -45,15 +48,15 @@ impl UItemVec {
             }
             pos = iter_pos + 1;
         }
-        RackPos::from_usize_checked(pos).ok()
+        OrderedPos::from_usize_checked(pos).ok()
     }
     /// Insertion shifts items on and after its position right, which fails only when the last
     /// position is taken
     pub(crate) fn can_insert(&self) -> bool {
-        !self.data.contains_key(&RackPos::MAX)
+        !self.data.contains_key(&OrderedPos::MAX)
     }
     /// Returns item UIDs for items which need their positions shifted right
-    pub(crate) fn insert(&mut self, pos: RackPos, item_uid: UItemId) -> impl ExactSizeIterator<Item = UItemId> {
+    pub(crate) fn insert(&mut self, pos: OrderedPos, item_uid: UItemId) -> impl ExactSizeIterator<Item = UItemId> {
         // Update positions of all elements on requested position and past it, to make space for the
         // new one
         let shifts = self
@@ -69,7 +72,7 @@ impl UItemVec {
         self.data.insert(pos, item_uid);
         shifts.into_iter().map(|(_, item_uid)| item_uid)
     }
-    pub(crate) fn place(&mut self, pos: RackPos, item_uid: UItemId) {
+    pub(crate) fn place(&mut self, pos: OrderedPos, item_uid: UItemId) {
         self.data.insert(pos, item_uid);
     }
 }
@@ -81,8 +84,8 @@ impl UItemVec {
     /// Returns item UIDs and shift direction
     pub(crate) fn shift(
         &mut self,
-        src_pos: RackPos,
-        tgt_pos: RackPos,
+        src_pos: OrderedPos,
+        tgt_pos: OrderedPos,
     ) -> Option<(impl ExactSizeIterator<Item = UItemId>, UItemVecShiftDir)> {
         let item_uid = self.data.remove(&src_pos);
         let (shifts, dir) = match tgt_pos.cmp(&src_pos) {
@@ -118,7 +121,7 @@ impl UItemVec {
         Some((shifts.into_iter().map(|(_, item_uid)| item_uid), dir))
     }
     /// Returns item ID of target item, if there is one
-    pub(crate) fn swap(&mut self, src_pos: RackPos, tgt_pos: RackPos) -> Option<UItemId> {
+    pub(crate) fn swap(&mut self, src_pos: OrderedPos, tgt_pos: OrderedPos) -> Option<UItemId> {
         let src_item_uid = self.data.remove(&src_pos);
         let tgt_item_uid = self.data.remove(&tgt_pos);
         if let Some(src_item_uid) = src_item_uid {
@@ -140,11 +143,11 @@ pub(crate) enum UItemVecShiftDir {
 // Removal
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl UItemVec {
-    pub(crate) fn free(&mut self, pos: RackPos) {
+    pub(crate) fn free(&mut self, pos: OrderedPos) {
         self.data.remove(&pos);
     }
     /// Returns item UIDs for items which need their positions shifted left
-    pub(crate) fn remove(&mut self, pos: RackPos) -> impl ExactSizeIterator<Item = UItemId> {
+    pub(crate) fn remove(&mut self, pos: OrderedPos) -> impl ExactSizeIterator<Item = UItemId> {
         self.data.remove(&pos);
         // Update positions of all elements on positions to the right of requested one
         let shifts = self
@@ -165,7 +168,7 @@ impl UItemVec {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 #[cfg(feature = "dev")]
 impl UItemVec {
-    pub(in crate::ud::fit) fn iter(&self) -> impl ExactSizeIterator<Item = (RackPos, UItemId)> {
+    pub(in crate::ud::fit) fn iter(&self) -> impl ExactSizeIterator<Item = (OrderedPos, UItemId)> {
         self.data.iter().map(|(pos, item_uid)| (*pos, *item_uid))
     }
 }

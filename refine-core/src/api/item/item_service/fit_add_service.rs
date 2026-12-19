@@ -1,7 +1,7 @@
 use crate::{
     AddMode, Fit, ItemTypeId, RemoveMode, Service, ServiceState,
     ad::AItemId,
-    api::item::shared::{add_to_rack, get_rack_add_pos, get_rack_add_undo_mode, return_to_rack},
+    api::item::shared::{add_to_ordered, get_ordered_add_pos, get_ordered_add_undo_mode, return_to_ordered},
     err::basic::ServicePosLimitError,
     sol::{SolCore, UndoStep},
     ud::{UFitId, UItem, UItemId, UService},
@@ -44,7 +44,7 @@ impl SolCore {
         let u_fit_rack = &mut self.u_data.fits.get_mut(fit_uid).services;
         // Calculate position for the service before changing anything, since the service or
         // services it shifts might need a position past the last one
-        let Some(pos) = get_rack_add_pos(u_fit_rack, pos_mode) else {
+        let Some(pos) = get_ordered_add_pos(u_fit_rack, pos_mode) else {
             return Err(ServicePosLimitError {
                 fit_id: self.u_data.fits.get_ext_id_by_int_id(fit_uid),
             });
@@ -61,11 +61,11 @@ impl SolCore {
             self.internal_remove_service(old_service_uid, RemoveMode::Free);
         }
         let u_fit_rack = &mut self.u_data.fits.get_mut(fit_uid).services;
-        add_to_rack(u_fit_rack, &mut self.u_data.items, service_uid, pos, pos_mode);
+        add_to_ordered(u_fit_rack, &mut self.u_data.items, service_uid, pos, pos_mode);
         SolCore::util_add_service(&mut self.u_data, &mut self.svc, service_uid, &mut self.reuse.eupdates);
         if self.undo.is_recording() {
             self.undo
-                .record(UndoStep::ServiceAdded(service_uid, get_rack_add_undo_mode(pos_mode)));
+                .record(UndoStep::ServiceAdded(service_uid, get_ordered_add_undo_mode(pos_mode)));
         }
         Ok(service_uid)
     }
@@ -76,7 +76,7 @@ impl SolCore {
         let pos = u_service.get_pos();
         // Put service back to the position it was removed from
         let u_fit_rack = &mut self.u_data.fits.get_mut(fit_uid).services;
-        return_to_rack(u_fit_rack, &mut self.u_data.items, service_uid, pos, pos_mode);
+        return_to_ordered(u_fit_rack, &mut self.u_data.items, service_uid, pos, pos_mode);
         SolCore::util_add_service(&mut self.u_data, &mut self.svc, service_uid, &mut self.reuse.eupdates);
     }
 }

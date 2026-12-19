@@ -1,6 +1,6 @@
 use crate::{
     RemoveMode, Service,
-    api::item::shared::remove_from_rack,
+    api::item::shared::remove_from_ordered,
     sol::{SolCore, UndoStep},
     ud::UItemId,
 };
@@ -23,7 +23,7 @@ impl SolCore {
         let u_service = self.u_data.items.get(service_uid).dc_service().unwrap();
         let pos = u_service.get_pos();
         let u_fit_rack = &mut self.u_data.fits.get_mut(u_service.get_fit_uid()).services;
-        remove_from_rack(u_fit_rack, &mut self.u_data.items, pos, pos_mode);
+        remove_from_ordered(u_fit_rack, &mut self.u_data.items, pos, pos_mode);
         self.internal_discard_item(service_uid, |service_uid| {
             UndoStep::ServiceRemoved(service_uid, pos_mode)
         });

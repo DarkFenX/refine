@@ -1,5 +1,5 @@
 use crate::{
-    EffectMode, ItemId, ItemKind, RackPos,
+    EffectMode, ItemId, ItemKind, OrderedPos,
     ad::{AEffectId, AItemId},
     rd::{RData, REffectId, RItemBase, RItemEffectOptions, RItemFlexData, RState},
     ud::{
@@ -14,7 +14,7 @@ use crate::{
 pub(crate) struct URig {
     base: UItemBase,
     fit_uid: UFitId,
-    pos: RackPos,
+    pos: OrderedPos,
 }
 impl URig {
     pub(crate) fn new(
@@ -22,7 +22,7 @@ impl URig {
         type_aid: AItemId,
         fit_uid: UFitId,
         rig_state: bool,
-        pos: RackPos,
+        pos: OrderedPos,
         r_data: &RData,
     ) -> Self {
         Self {
@@ -115,10 +115,10 @@ impl URig {
     pub(crate) fn get_fit_uid(&self) -> UFitId {
         self.fit_uid
     }
-    pub(crate) fn get_pos(&self) -> RackPos {
+    pub(crate) fn get_pos(&self) -> OrderedPos {
         self.pos
     }
-    pub(in crate::ud::item::normal) fn get_pos_mut(&mut self) -> &mut RackPos {
+    pub(in crate::ud::item::normal) fn get_pos_mut(&mut self) -> &mut OrderedPos {
         &mut self.pos
     }
 }

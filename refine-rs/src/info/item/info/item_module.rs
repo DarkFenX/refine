@@ -4,7 +4,7 @@ use rc::{ItemCommon, Lender};
 use crate::ItemKind;
 use crate::{
     Count, EffectId, EffectMode, FitId, InfCount, ItemId, ItemSpoolInfo, ItemTypeId, ModuleRack, ModuleState,
-    OptionalReload, RackPos, Spool, TriStateField,
+    OptionalReload, OrderedPos, Spool, TriStateField,
     info::{ChargeInfo, ItemInfoFull, ItemInfoMode, ItemMutationInfo, RangedProjInfo},
     util::OvrdMapLight,
 };
@@ -28,7 +28,7 @@ pub struct ModuleInfoPartial {
     pub fit_id: FitId,
     pub state: ModuleState,
     pub rack: ModuleRack,
-    pub pos: RackPos,
+    pub pos: OrderedPos,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     pub mutation: Option<ItemMutationInfo>,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "TriStateField::is_absent"))]

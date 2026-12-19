@@ -1,5 +1,5 @@
 use crate::{
-    EffectMode, ItemId, ItemKind, NpcProp, OptionalReload, PValue, RackPos, RearmMinion, SkillLevel, Spool,
+    EffectMode, ItemId, ItemKind, NpcProp, OptionalReload, OrderedPos, PValue, RearmMinion, SkillLevel, Spool,
     ad::{AEffectId, AItemId},
     rd::{RData, REffectId, RItemBase, RItemCapConsumer, RItemFlexData, RState},
     ud::{
@@ -505,7 +505,7 @@ impl UItem {
             _ => None,
         }
     }
-    pub(crate) fn get_rack_pos_mut(&mut self) -> Option<&mut RackPos> {
+    pub(crate) fn get_ordered_pos_mut(&mut self) -> Option<&mut OrderedPos> {
         match self {
             Self::Module(module) => Some(module.get_pos_mut()),
             Self::Rig(rig) => Some(rig.get_pos_mut()),

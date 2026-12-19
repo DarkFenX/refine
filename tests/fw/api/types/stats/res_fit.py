@@ -13,7 +13,7 @@ from .stat_resists import StatResists
 from .stat_resource import StatResource
 from .stat_rps import StatRps
 from .stat_sensors import StatSensors
-from .stat_slot import StatSlot
+from .stat_slot import StatSlotOrdered, StatSlotUnordered
 
 
 class FitStatsResp(AttrDict):
@@ -52,37 +52,37 @@ class FitStats(AttrDict):
                 NttList(StatFighterBay(data=e) for e in d) if d is not None else None)),
             # Fit slots
             'high_slots': AttrHookDef(func=lambda d: (
-                NttList(StatSlot(data=e) for e in d) if d is not None else None)),
+                NttList(StatSlotOrdered(data=e) for e in d) if d is not None else None)),
             'mid_slots': AttrHookDef(func=lambda d: (
-                NttList(StatSlot(data=e) for e in d) if d is not None else None)),
+                NttList(StatSlotOrdered(data=e) for e in d) if d is not None else None)),
             'low_slots': AttrHookDef(func=lambda d: (
-                NttList(StatSlot(data=e) for e in d) if d is not None else None)),
+                NttList(StatSlotOrdered(data=e) for e in d) if d is not None else None)),
             'turret_slots': AttrHookDef(func=lambda d: (
-                NttList(StatSlot(data=e) for e in d) if d is not None else None)),
+                NttList(StatSlotUnordered(data=e) for e in d) if d is not None else None)),
             'launcher_slots': AttrHookDef(func=lambda d: (
-                NttList(StatSlot(data=e) for e in d) if d is not None else None)),
+                NttList(StatSlotUnordered(data=e) for e in d) if d is not None else None)),
             'rig_slots': AttrHookDef(func=lambda d: (
-                NttList(StatSlot(data=e) for e in d) if d is not None else None)),
+                NttList(StatSlotOrdered(data=e) for e in d) if d is not None else None)),
             'service_slots': AttrHookDef(func=lambda d: (
-                NttList(StatSlot(data=e) for e in d) if d is not None else None)),
+                NttList(StatSlotOrdered(data=e) for e in d) if d is not None else None)),
             'subsystem_slots': AttrHookDef(func=lambda d: (
-                NttList(StatSlot(data=e) for e in d) if d is not None else None)),
+                NttList(StatSlotUnordered(data=e) for e in d) if d is not None else None)),
             'launched_drones': AttrHookDef(func=lambda d: (
-                NttList(StatSlot(data=e) for e in d) if d is not None else None)),
+                NttList(StatSlotUnordered(data=e) for e in d) if d is not None else None)),
             'launched_fighters': AttrHookDef(func=lambda d: (
-                NttList(StatSlot(data=e) for e in d) if d is not None else None)),
+                NttList(StatSlotUnordered(data=e) for e in d) if d is not None else None)),
             'launched_heavy_fighters': AttrHookDef(func=lambda d: (
-                NttList(StatSlot(data=e) for e in d) if d is not None else None)),
+                NttList(StatSlotUnordered(data=e) for e in d) if d is not None else None)),
             'launched_light_fighters': AttrHookDef(func=lambda d: (
-                NttList(StatSlot(data=e) for e in d) if d is not None else None)),
+                NttList(StatSlotUnordered(data=e) for e in d) if d is not None else None)),
             'launched_support_fighters': AttrHookDef(func=lambda d: (
-                NttList(StatSlot(data=e) for e in d) if d is not None else None)),
+                NttList(StatSlotUnordered(data=e) for e in d) if d is not None else None)),
             'launched_st_heavy_fighters': AttrHookDef(func=lambda d: (
-                NttList(StatSlot(data=e) for e in d) if d is not None else None)),
+                NttList(StatSlotUnordered(data=e) for e in d) if d is not None else None)),
             'launched_st_light_fighters': AttrHookDef(func=lambda d: (
-                NttList(StatSlot(data=e) for e in d) if d is not None else None)),
+                NttList(StatSlotUnordered(data=e) for e in d) if d is not None else None)),
             'launched_st_support_fighters': AttrHookDef(func=lambda d: (
-                NttList(StatSlot(data=e) for e in d) if d is not None else None)),
+                NttList(StatSlotUnordered(data=e) for e in d) if d is not None else None)),
             # Ship tank
             'resists': AttrHookDef(func=lambda d: NttList(StatResists(data=e) for e in d) if d is not None else None),
             'hp': AttrHookDef(func=lambda d: NttList(StatHp(data=e) for e in d) if d is not None else None),

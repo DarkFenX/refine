@@ -1,6 +1,6 @@
 use crate::{
     MoveMode, Rig,
-    api::item::shared::move_within_rack,
+    api::item::shared::move_within_ordered,
     sol::{SolCore, UndoStep},
     ud::UItemId,
 };
@@ -21,7 +21,7 @@ impl SolCore {
     pub(in crate::api) fn internal_move_rig(&mut self, rig_uid: UItemId, pos_mode: MoveMode) {
         let u_rig = self.u_data.items.get(rig_uid).dc_rig().unwrap();
         let u_fit_rack = &mut self.u_data.fits.get_mut(u_rig.get_fit_uid()).rigs;
-        let Some(undo_pos_mode) = move_within_rack(u_fit_rack, &mut self.u_data.items, rig_uid, pos_mode) else {
+        let Some(undo_pos_mode) = move_within_ordered(u_fit_rack, &mut self.u_data.items, rig_uid, pos_mode) else {
             return;
         };
         if self.undo.is_recording() {

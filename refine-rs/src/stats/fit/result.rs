@@ -2,7 +2,8 @@ use crate::{
     Count, PValue, UnitInterval, Value,
     stats::{
         StatBrFallibleError, StatCapSim, StatDmg, StatEhp, StatErps, StatFighterBay, StatHp, StatInJam, StatJump,
-        StatMining, StatOutReps, StatResists, StatResource, StatResult, StatRps, StatSensors, StatSlot,
+        StatMining, StatOutReps, StatResists, StatResource, StatResult, StatRps, StatSensors, StatSlotOrdered,
+        StatSlotUnordered,
         err::core::{
             StatAgilityError, StatFitAppliedError, StatFitCharacterError, StatFitShipAppliedError, StatFitShipError,
             StatJumpError, StatMaxWarpRangeError, StatProbingSizeError, StatWarpSpeedError,
@@ -39,37 +40,37 @@ pub struct FitStats {
     pub fighter_bay: StatResult<StatFighterBay, !, !> = StatResult::NotRequested,
     // Fit slots
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub high_slots: StatResult<StatSlot, !, !> = StatResult::NotRequested,
+    pub high_slots: StatResult<StatSlotOrdered, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub mid_slots: StatResult<StatSlot, !, !> = StatResult::NotRequested,
+    pub mid_slots: StatResult<StatSlotOrdered, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub low_slots: StatResult<StatSlot, !, !> = StatResult::NotRequested,
+    pub low_slots: StatResult<StatSlotOrdered, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub turret_slots: StatResult<StatSlot, !, !> = StatResult::NotRequested,
+    pub turret_slots: StatResult<StatSlotUnordered, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub launcher_slots: StatResult<StatSlot, !, !> = StatResult::NotRequested,
+    pub launcher_slots: StatResult<StatSlotUnordered, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub rig_slots: StatResult<StatSlot, !, !> = StatResult::NotRequested,
+    pub rig_slots: StatResult<StatSlotOrdered, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub service_slots: StatResult<StatSlot, !, !> = StatResult::NotRequested,
+    pub service_slots: StatResult<StatSlotOrdered, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub subsystem_slots: StatResult<StatSlot, !, !> = StatResult::NotRequested,
+    pub subsystem_slots: StatResult<StatSlotUnordered, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub launched_drones: StatResult<StatSlot, !, !> = StatResult::NotRequested,
+    pub launched_drones: StatResult<StatSlotUnordered, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub launched_fighters: StatResult<StatSlot, !, !> = StatResult::NotRequested,
+    pub launched_fighters: StatResult<StatSlotUnordered, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub launched_heavy_fighters: StatResult<StatSlot, !, !> = StatResult::NotRequested,
+    pub launched_heavy_fighters: StatResult<StatSlotUnordered, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub launched_light_fighters: StatResult<StatSlot, !, !> = StatResult::NotRequested,
+    pub launched_light_fighters: StatResult<StatSlotUnordered, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub launched_support_fighters: StatResult<StatSlot, !, !> = StatResult::NotRequested,
+    pub launched_support_fighters: StatResult<StatSlotUnordered, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub launched_st_heavy_fighters: StatResult<StatSlot, !, !> = StatResult::NotRequested,
+    pub launched_st_heavy_fighters: StatResult<StatSlotUnordered, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub launched_st_light_fighters: StatResult<StatSlot, !, !> = StatResult::NotRequested,
+    pub launched_st_light_fighters: StatResult<StatSlotUnordered, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub launched_st_support_fighters: StatResult<StatSlot, !, !> = StatResult::NotRequested,
+    pub launched_st_support_fighters: StatResult<StatSlotUnordered, !, !> = StatResult::NotRequested,
     // Ship tank
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub resists: StatResult<StatResists, StatFitShipError<!>, !> = StatResult::NotRequested,

@@ -558,7 +558,9 @@ fn validate_fast_ordered(
         true => used <= max,
         false => match used <= max {
             true => true,
-            false => users.iter_uids_from_pos(max.into_rack_pos()).all(|v| kfs.contains(&v)),
+            false => users
+                .iter_uids_from_pos(max.into_ordered_pos())
+                .all(|v| kfs.contains(&v)),
         },
     }
 }
@@ -622,7 +624,7 @@ fn validate_verbose_ordered(
         return ValResult::Passed;
     }
     let users = users
-        .iter_uids_from_pos(effective_max.into_rack_pos())
+        .iter_uids_from_pos(effective_max.into_ordered_pos())
         .filter_map(|item_uid| match kfs.contains(&item_uid) {
             true => None,
             false => Some(ctx.u_data.items.get_id_by_uid(item_uid)),

@@ -1,7 +1,7 @@
 use crate::{
     AddMode, Fit, ItemTypeId, RemoveMode, Rig,
     ad::AItemId,
-    api::item::shared::{add_to_rack, get_rack_add_pos, get_rack_add_undo_mode, return_to_rack},
+    api::item::shared::{add_to_ordered, get_ordered_add_pos, get_ordered_add_undo_mode, return_to_ordered},
     err::basic::RigPosLimitError,
     sol::{SolCore, UndoStep},
     ud::{UFitId, UItem, UItemId, URig},
@@ -36,7 +36,7 @@ impl SolCore {
         let u_fit_rack = &mut self.u_data.fits.get_mut(fit_uid).rigs;
         // Calculate position for the rig before changing anything, since the rig or rigs it
         // shifts might need a position past the last one
-        let Some(pos) = get_rack_add_pos(u_fit_rack, pos_mode) else {
+        let Some(pos) = get_ordered_add_pos(u_fit_rack, pos_mode) else {
             return Err(RigPosLimitError {
                 fit_id: self.u_data.fits.get_ext_id_by_int_id(fit_uid),
             });
@@ -53,11 +53,11 @@ impl SolCore {
             self.internal_remove_rig(old_rig_uid, RemoveMode::Free);
         }
         let u_fit_rack = &mut self.u_data.fits.get_mut(fit_uid).rigs;
-        add_to_rack(u_fit_rack, &mut self.u_data.items, rig_uid, pos, pos_mode);
+        add_to_ordered(u_fit_rack, &mut self.u_data.items, rig_uid, pos, pos_mode);
         SolCore::util_add_rig(&mut self.u_data, &mut self.svc, rig_uid, &mut self.reuse.eupdates);
         if self.undo.is_recording() {
             self.undo
-                .record(UndoStep::RigAdded(rig_uid, get_rack_add_undo_mode(pos_mode)));
+                .record(UndoStep::RigAdded(rig_uid, get_ordered_add_undo_mode(pos_mode)));
         }
         Ok(rig_uid)
     }
@@ -68,7 +68,7 @@ impl SolCore {
         let pos = u_rig.get_pos();
         // Put rig back to the position it was removed from
         let u_fit_rack = &mut self.u_data.fits.get_mut(fit_uid).rigs;
-        return_to_rack(u_fit_rack, &mut self.u_data.items, rig_uid, pos, pos_mode);
+        return_to_ordered(u_fit_rack, &mut self.u_data.items, rig_uid, pos, pos_mode);
         SolCore::util_add_rig(&mut self.u_data, &mut self.svc, rig_uid, &mut self.reuse.eupdates);
     }
 }
