@@ -299,6 +299,7 @@ fn get_dmg_stats(
         ))),
     })
 }
+
 fn get_mps_stats(
     core_fit_stats: &mut rc::stats::FitStats,
     options: &[StatOptionFitMining],
@@ -318,6 +319,7 @@ fn get_outgoing_nps_stats(
         None => Ok(core_fit_stats.get_stat_outgoing_nps(option.item_kinds, option.time)),
     })
 }
+
 fn get_outgoing_rps_stats(
     core_fit_stats: &mut rc::stats::FitStats,
     options: &[Result<StatOptionFitOutRps, BrResolveError>],
@@ -329,6 +331,7 @@ fn get_outgoing_rps_stats(
         None => Ok(core_fit_stats.get_stat_outgoing_rps(option.item_kinds, option.time)),
     })
 }
+
 fn get_outgoing_cps_stats(
     core_fit_stats: &mut rc::stats::FitStats,
     options: &[Result<StatOptionFitOutCps, BrResolveError>],
@@ -360,6 +363,7 @@ fn get_ehp_stats(
 ) -> StatResult<StatEhp, StatFitShipError<!>, !> {
     collect_stats_err_inner(options, |option| core_fit_stats.get_stat_ehp(option.incoming_dps))
 }
+
 fn get_rps_stats(
     core_fit_stats: &mut rc::stats::FitStats,
     options: &[StatOptionRps],
@@ -368,6 +372,7 @@ fn get_rps_stats(
         core_fit_stats.get_stat_rps(option.time, option.shield_perc)
     })
 }
+
 fn get_erps_stats(
     core_fit_stats: &mut rc::stats::FitStats,
     options: &[StatOptionErps],
@@ -384,22 +389,49 @@ fn get_cap_delta_stats(
     core_fit_stats: &mut rc::stats::FitStats,
     options: &[Result<StatOptionCapDelta, BrResolveError>],
 ) -> StatResult<Value, StatFitShipAppliedError<!>, StatBrFallibleError<StatFitShipAppliedError<!>>> {
-    collect_stats_err_both_br(options, |option| {
-        core_fit_stats.get_stat_cap_delta(option.src_kinds, option.time, &option.excluded_item_ids)
-    })
+    collect_stats_err_both_br(
+        options,
+        |option| core_fit_stats.get_stat_cap_delta(option.src_kinds, option.time, &option.excluded_item_ids),
+        is_cap_delta_error_fatal,
+    )
 }
+fn is_cap_delta_error_fatal(error: &StatFitShipAppliedError<!>) -> bool {
+    match error {
+        StatFitShipAppliedError::NoShip(..) => true,
+        StatFitShipAppliedError::ItemNotLoaded(..) => true,
+        StatFitShipAppliedError::UnsupportedStat(..) => true,
+        StatFitShipAppliedError::StatSpecific(never) => match *never {},
+        StatFitShipAppliedError::ProjecteeNotFound(..) => false,
+        StatFitShipAppliedError::ProjecteeCantTakeProjs(..) => false,
+    }
+}
+
 fn get_cap_sim_stats(
     core_fit_stats: &mut rc::stats::FitStats,
     options: &[Result<StatOptionCapSim, BrResolveError>],
 ) -> StatResult<StatCapSim, StatFitShipAppliedError<!>, StatBrFallibleError<StatFitShipAppliedError<!>>> {
-    collect_stats_err_both_br(options, |option| {
-        core_fit_stats.get_stat_cap_sim(
-            option.cap_perc,
-            option.optional_reloads,
-            &option.stagger,
-            option.nosf_projectee_item_id.as_ref(),
-        )
-    })
+    collect_stats_err_both_br(
+        options,
+        |option| {
+            core_fit_stats.get_stat_cap_sim(
+                option.cap_perc,
+                option.optional_reloads,
+                &option.stagger,
+                option.nosf_projectee_item_id.as_ref(),
+            )
+        },
+        is_cap_sim_error_fatal,
+    )
+}
+fn is_cap_sim_error_fatal(error: &StatFitShipAppliedError<!>) -> bool {
+    match error {
+        StatFitShipAppliedError::NoShip(..) => true,
+        StatFitShipAppliedError::ItemNotLoaded(..) => true,
+        StatFitShipAppliedError::UnsupportedStat(..) => true,
+        StatFitShipAppliedError::StatSpecific(never) => match *never {},
+        StatFitShipAppliedError::ProjecteeNotFound(..) => false,
+        StatFitShipAppliedError::ProjecteeCantTakeProjs(..) => false,
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -421,6 +453,7 @@ fn get_mass_stats(
 ) -> StatResult<PValue, StatFitShipError<!>, !> {
     collect_stats_err_inner(options, |option| core_fit_stats.get_stat_mass(option.increasers))
 }
+
 fn get_jump_stats(
     core_fit_stats: &mut rc::stats::FitStats,
     options: &[StatOptionJump],

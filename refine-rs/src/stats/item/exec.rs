@@ -9,7 +9,7 @@ use crate::{
         StatOptionIncomingJam, StatOptionItemDmg, StatOptionItemMining, StatOptionItemOutCps, StatOptionItemOutNps,
         StatOptionItemOutRps, StatOptionJump, StatOptionMass, StatOptionRps, StatOutReps, StatResult, StatRps,
         err::core::{StatCycleError, StatItemAppliedError, StatItemError, StatJumpError},
-        exec_shared::{collect_stats_err_both_br, collect_stats_err_inner},
+        exec_shared::{collect_stats_err_both, collect_stats_err_both_br, collect_stats_err_inner},
         item::ItemStatsOptionsResolved,
     },
 };
@@ -98,30 +98,35 @@ impl ItemStatsOptionsResolved {
             stats.dmg = collect_stats_err_both_br(
                 options,
                 dmg_switched.or_get(|option| get_dmg_stat(core_item_stats, option)),
+                is_dmg_error_fatal,
             );
         }
         if let Some(options) = mps {
-            stats.mps = collect_stats_err_inner(
+            stats.mps = collect_stats_err_both(
                 options,
                 mps_switched.or_get(|option| get_mps_stat(core_item_stats, option)),
+                is_mps_error_fatal,
             );
         }
         if let Some(options) = outgoing_nps {
             stats.outgoing_nps = collect_stats_err_both_br(
                 options,
                 outgoing_nps_switched.or_get(|option| get_outgoing_nps_stat(core_item_stats, option)),
+                is_outgoing_nps_error_fatal,
             );
         }
         if let Some(options) = outgoing_cps {
             stats.outgoing_cps = collect_stats_err_both_br(
                 options,
                 outgoing_cps_switched.or_get(|option| get_outgoing_cps_stat(core_item_stats, option)),
+                is_outgoing_cps_error_fatal,
             );
         }
         if let Some(options) = outgoing_rps {
             stats.outgoing_rps = collect_stats_err_both_br(
                 options,
                 outgoing_rps_switched.or_get(|option| get_outgoing_rps_stat(core_item_stats, option)),
+                is_outgoing_rps_error_fatal,
             );
         }
         // Resources
@@ -275,6 +280,17 @@ where
             .map_err(conv_err_item),
     }
 }
+fn is_dmg_error_fatal(error: &StatItemAppliedError<StatCycleError>) -> bool {
+    match error {
+        StatItemAppliedError::ItemNotLoaded(..) => true,
+        StatItemAppliedError::UnsupportedStat(..) => true,
+        // Item state option decides which effects run, and only running effects fail to cycle
+        StatItemAppliedError::StatSpecific(..) => false,
+        StatItemAppliedError::ProjecteeNotFound(..) => false,
+        StatItemAppliedError::ProjecteeCantTakeProjs(..) => false,
+    }
+}
+
 fn get_mps_stat<S>(
     core_item_stats: &mut S,
     option: &StatOptionItemMining,
@@ -284,6 +300,15 @@ where
 {
     core_item_stats.get_stat_mps(option.time, option.resource_kind)
 }
+fn is_mps_error_fatal(error: &StatItemError<StatCycleError>) -> bool {
+    match error {
+        StatItemError::ItemNotLoaded(..) => true,
+        StatItemError::UnsupportedStat(..) => true,
+        // Item state option decides which effects run, and only running effects fail to cycle
+        StatItemError::StatSpecific(..) => false,
+    }
+}
+
 fn get_outgoing_nps_stat<S>(
     core_item_stats: &mut S,
     option: &StatOptionItemOutNps,
@@ -300,6 +325,17 @@ where
             .map_err(conv_err_item),
     }
 }
+fn is_outgoing_nps_error_fatal(error: &StatItemAppliedError<StatCycleError>) -> bool {
+    match error {
+        StatItemAppliedError::ItemNotLoaded(..) => true,
+        StatItemAppliedError::UnsupportedStat(..) => true,
+        // Item state option decides which effects run, and only running effects fail to cycle
+        StatItemAppliedError::StatSpecific(..) => false,
+        StatItemAppliedError::ProjecteeNotFound(..) => false,
+        StatItemAppliedError::ProjecteeCantTakeProjs(..) => false,
+    }
+}
+
 fn get_outgoing_rps_stat<S>(
     core_item_stats: &mut S,
     option: &StatOptionItemOutRps,
@@ -314,6 +350,17 @@ where
             .map_err(conv_err_item),
     }
 }
+fn is_outgoing_rps_error_fatal(error: &StatItemAppliedError<StatCycleError>) -> bool {
+    match error {
+        StatItemAppliedError::ItemNotLoaded(..) => true,
+        StatItemAppliedError::UnsupportedStat(..) => true,
+        // Item state option decides which effects run, and only running effects fail to cycle
+        StatItemAppliedError::StatSpecific(..) => false,
+        StatItemAppliedError::ProjecteeNotFound(..) => false,
+        StatItemAppliedError::ProjecteeCantTakeProjs(..) => false,
+    }
+}
+
 fn get_outgoing_cps_stat<S>(
     core_item_stats: &mut S,
     option: &StatOptionItemOutCps,
@@ -328,6 +375,16 @@ where
             .map_err(conv_err_item),
     }
 }
+fn is_outgoing_cps_error_fatal(error: &StatItemAppliedError<StatCycleError>) -> bool {
+    match error {
+        StatItemAppliedError::ItemNotLoaded(..) => true,
+        StatItemAppliedError::UnsupportedStat(..) => true,
+        // Item state option decides which effects run, and only running effects fail to cycle
+        StatItemAppliedError::StatSpecific(..) => false,
+        StatItemAppliedError::ProjecteeNotFound(..) => false,
+        StatItemAppliedError::ProjecteeCantTakeProjs(..) => false,
+    }
+}
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Tank
@@ -338,6 +395,7 @@ fn get_ehp_stats(
 ) -> StatResult<StatEhp, StatItemError<!>, !> {
     collect_stats_err_inner(options, |option| core_item_stats.get_stat_ehp(option.incoming_dps))
 }
+
 fn get_rps_stats(
     core_item_stats: &mut rc::stats::ItemStats,
     options: &[StatOptionRps],
@@ -346,6 +404,7 @@ fn get_rps_stats(
         core_item_stats.get_stat_rps(option.time, option.shield_perc)
     })
 }
+
 fn get_erps_stats(
     core_item_stats: &mut rc::stats::ItemStats,
     options: &[StatOptionErps],
@@ -362,22 +421,47 @@ fn get_cap_delta_stats(
     core_item_stats: &mut rc::stats::ItemStats,
     options: &[Result<StatOptionCapDelta, BrResolveError>],
 ) -> StatResult<Value, StatItemAppliedError<!>, StatBrFallibleError<StatItemAppliedError<!>>> {
-    collect_stats_err_both_br(options, |option| {
-        core_item_stats.get_stat_cap_delta(option.src_kinds, option.time, &option.excluded_item_ids)
-    })
+    collect_stats_err_both_br(
+        options,
+        |option| core_item_stats.get_stat_cap_delta(option.src_kinds, option.time, &option.excluded_item_ids),
+        is_cap_delta_error_fatal,
+    )
 }
+fn is_cap_delta_error_fatal(error: &StatItemAppliedError<!>) -> bool {
+    match error {
+        StatItemAppliedError::ItemNotLoaded(..) => true,
+        StatItemAppliedError::UnsupportedStat(..) => true,
+        StatItemAppliedError::StatSpecific(never) => match *never {},
+        StatItemAppliedError::ProjecteeNotFound(..) => false,
+        StatItemAppliedError::ProjecteeCantTakeProjs(..) => false,
+    }
+}
+
 fn get_cap_sim_stats(
     core_item_stats: &mut rc::stats::ItemStats,
     options: &[Result<StatOptionCapSim, BrResolveError>],
 ) -> StatResult<StatCapSim, StatItemAppliedError<!>, StatBrFallibleError<StatItemAppliedError<!>>> {
-    collect_stats_err_both_br(options, |option| {
-        core_item_stats.get_stat_cap_sim(
-            option.cap_perc,
-            option.optional_reloads,
-            &option.stagger,
-            option.nosf_projectee_item_id.as_ref(),
-        )
-    })
+    collect_stats_err_both_br(
+        options,
+        |option| {
+            core_item_stats.get_stat_cap_sim(
+                option.cap_perc,
+                option.optional_reloads,
+                &option.stagger,
+                option.nosf_projectee_item_id.as_ref(),
+            )
+        },
+        is_cap_sim_error_fatal,
+    )
+}
+fn is_cap_sim_error_fatal(error: &StatItemAppliedError<!>) -> bool {
+    match error {
+        StatItemAppliedError::ItemNotLoaded(..) => true,
+        StatItemAppliedError::UnsupportedStat(..) => true,
+        StatItemAppliedError::StatSpecific(never) => match *never {},
+        StatItemAppliedError::ProjecteeNotFound(..) => false,
+        StatItemAppliedError::ProjecteeCantTakeProjs(..) => false,
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -399,6 +483,7 @@ fn get_mass_stats(
 ) -> StatResult<PValue, StatItemError<!>, !> {
     collect_stats_err_inner(options, |option| core_item_stats.get_stat_mass(option.increasers))
 }
+
 fn get_jump_stats(
     core_item_stats: &mut rc::stats::ItemStats,
     options: &[StatOptionJump],

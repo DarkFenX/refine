@@ -21,7 +21,7 @@
 // During processing of a single stat errors might occur. They can be split into two groups: fatal
 // and non-fatal. Fatal errors fail stat for the whole set of passed options (e.g. attempt to fetch
 // some stat from an item which is not loaded is fatal), while non-fatal errors fail fetch for that
-// specific stat option.
+// specific stat option. Each stat decides which of its errors are fatal.
 
 pub use fit::{
     FitStats, FitStatsCmd, FitStatsCmdBr, FitStatsEnumCmdBr, FitStatsOptions, FitStatsOptionsBr, FitStatsResp,
@@ -62,7 +62,6 @@ pub(crate) use sol::{SolStatsCmdGen, SolStatsEnumCmd};
 
 pub mod err;
 mod exec_shared;
-mod fatal;
 mod fit;
 mod fleet;
 mod item;

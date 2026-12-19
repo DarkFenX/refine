@@ -4,8 +4,8 @@ use crate::{
     FitId, FleetId, ItemId,
     err::BrResolveError,
     stats::{
-        FitStats, FleetStats, ItemStats, StatBrFallibleError, StatResult, fatal::StatErrorFatality,
-        fit::FitStatsOptionsResolved, fleet::FleetStatsOptionsResolved, item::ItemStatsOptionsResolved,
+        FitStats, FleetStats, ItemStats, StatBrFallibleError, StatResult, fit::FitStatsOptionsResolved,
+        fleet::FleetStatsOptionsResolved, item::ItemStatsOptionsResolved,
     },
     util::OvrdMapHeavy,
 };
@@ -129,9 +129,9 @@ where
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Per-option stat getters
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-pub(in crate::stats) fn collect_stats_err_inner<O, T, E, F>(options: &[O], mut getter: F) -> StatResult<T, E, !>
+pub(in crate::stats) fn collect_stats_err_inner<O, T, E, G>(options: &[O], mut getter: G) -> StatResult<T, E, !>
 where
-    F: FnMut(&O) -> Result<T, E>,
+    G: FnMut(&O) -> Result<T, E>,
 {
     let mut stats = Vec::with_capacity(options.len());
     for option in options.iter() {
@@ -143,12 +143,12 @@ where
     StatResult::Result(stats)
 }
 
-pub(in crate::stats) fn collect_stats_err_outer_br<O, T, E, F>(
+pub(in crate::stats) fn collect_stats_err_outer_br<O, T, E, G>(
     options: &[Result<O, BrResolveError>],
-    mut getter: F,
+    mut getter: G,
 ) -> StatResult<T, !, StatBrFallibleError<E>>
 where
-    F: FnMut(&O) -> Result<T, E>,
+    G: FnMut(&O) -> Result<T, E>,
 {
     let mut stats = Vec::with_capacity(options.len());
     for option in options.iter() {
@@ -160,20 +160,43 @@ where
     StatResult::Result(stats)
 }
 
-pub(in crate::stats) fn collect_stats_err_both_br<O, T, E, F>(
+pub(in crate::stats) fn collect_stats_err_both<O, T, E, G, F>(
+    options: &[O],
+    mut getter: G,
+    is_fatal: F,
+) -> StatResult<T, E, E>
+where
+    G: FnMut(&O) -> Result<T, E>,
+    F: Fn(&E) -> bool,
+{
+    let mut stats = Vec::with_capacity(options.len());
+    for option in options.iter() {
+        match getter(option) {
+            Ok(stat) => stats.push(Ok(stat)),
+            Err(err) => match is_fatal(&err) {
+                true => return StatResult::Error(err),
+                false => stats.push(Err(err)),
+            },
+        }
+    }
+    StatResult::Result(stats)
+}
+
+pub(in crate::stats) fn collect_stats_err_both_br<O, T, E, G, F>(
     options: &[Result<O, BrResolveError>],
-    mut getter: F,
+    mut getter: G,
+    is_fatal: F,
 ) -> StatResult<T, E, StatBrFallibleError<E>>
 where
-    E: StatErrorFatality,
-    F: FnMut(&O) -> Result<T, E>,
+    G: FnMut(&O) -> Result<T, E>,
+    F: Fn(&E) -> bool,
 {
     let mut stats = Vec::with_capacity(options.len());
     for option in options.iter() {
         match option {
             Ok(option) => match getter(option) {
                 Ok(stat) => stats.push(Ok(stat)),
-                Err(err) => match err.is_fatal() {
+                Err(err) => match is_fatal(&err) {
                     true => return StatResult::Error(err),
                     false => stats.push(Err(StatBrFallibleError::Stat(err))),
                 },

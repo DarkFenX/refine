@@ -18,7 +18,8 @@ pub struct ItemStats {
     pub dmg: StatResult<StatDmg, StatItemAppliedError<StatCycleError>, StatBrFallibleError<StatItemAppliedError<StatCycleError>>> =
         StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub mps: StatResult<StatMining, StatItemError<StatCycleError>, !> = StatResult::NotRequested,
+    pub mps: StatResult<StatMining, StatItemError<StatCycleError>, StatItemError<StatCycleError>> =
+        StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub outgoing_nps: StatResult<PValue, StatItemAppliedError<StatCycleError>, StatBrFallibleError<StatItemAppliedError<StatCycleError>>> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]

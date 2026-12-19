@@ -58,6 +58,7 @@ fn get_dmg_stats(
         ))),
     })
 }
+
 fn get_mps_stats(
     core_fleet_stats: &mut rc::stats::FleetStats,
     options: &[StatOptionFitMining],
@@ -66,6 +67,7 @@ fn get_mps_stats(
         Ok(core_fleet_stats.get_stat_mps(option.item_kinds, option.time, option.resource_kind))
     })
 }
+
 fn get_outgoing_nps_stats(
     core_fleet_stats: &mut rc::stats::FleetStats,
     options: &[Result<StatOptionFitOutNps, BrResolveError>],
@@ -77,6 +79,7 @@ fn get_outgoing_nps_stats(
         None => Ok(core_fleet_stats.get_stat_outgoing_nps(option.item_kinds, option.time)),
     })
 }
+
 fn get_outgoing_rps_stats(
     core_fleet_stats: &mut rc::stats::FleetStats,
     options: &[Result<StatOptionFitOutRps, BrResolveError>],
@@ -88,6 +91,7 @@ fn get_outgoing_rps_stats(
         None => Ok(core_fleet_stats.get_stat_outgoing_rps(option.item_kinds, option.time)),
     })
 }
+
 fn get_outgoing_cps_stats(
     core_fleet_stats: &mut rc::stats::FleetStats,
     options: &[Result<StatOptionFitOutCps, BrResolveError>],
@@ -97,6 +101,7 @@ fn get_outgoing_cps_stats(
         None => Ok(core_fleet_stats.get_stat_outgoing_cps(option.time)),
     })
 }
+
 fn get_mass_stats(
     core_fleet_stats: &mut rc::stats::FleetStats,
     options: &[StatOptionMass],
