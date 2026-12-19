@@ -21,7 +21,7 @@ use crate::{
     util::LibConverter,
 };
 
-// Projected effects, considers only infinite parts of cycles
+/// Projected effects, considers only infinite parts of cycles.
 pub(in crate::svc::vast) fn aggr_proj_clip<BG, BX, I, IA>(
     ctx: &SvcCtx,
     calc: &mut Calc,

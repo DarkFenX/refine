@@ -2,7 +2,7 @@
 //! single-number stats.
 
 pub(in crate::svc::vast) use accum::{SeqAccum, SeqInstanceAccum, SeqInstanceAccumMax};
-pub(in crate::svc::vast) use aggr_by_time_options::{aggr_local_by_time_options, aggr_proj_by_time_options};
+pub(in crate::svc::vast) use by_time_options::{aggr_local_by_time_options, aggr_proj_by_time_options};
 pub(in crate::svc::vast) use local_clip::aggr_local_clip;
 pub(in crate::svc::vast) use local_iter::aggr_local_iter;
 pub(in crate::svc::vast) use proj_burst::aggr_proj_burst;
@@ -14,7 +14,7 @@ pub(in crate::svc::vast) use shared::{AggrHardDtSimple, AggrPartData};
 pub(in crate::svc::vast) use shared_iter::{AggrIter, AggrIterData, AggrPartDataSpoolIter};
 
 mod accum;
-mod aggr_by_time_options;
+mod by_time_options;
 mod local_burst;
 mod local_clip;
 mod local_iter;

@@ -26,7 +26,7 @@ use crate::{
     util::LibConverter,
 };
 
-// Projected effects, considers only infinite parts of cycles
+/// Projected effects, considers only infinite parts of cycles.
 pub(in crate::svc::vast) fn aggr_proj_looped<BG, BX, I, IA>(
     ctx: &SvcCtx,
     calc: &mut Calc,
@@ -62,7 +62,7 @@ where
 }
 
 /// Projected effects, puts data for non-looped part into one accumulator, and for looped part into
-/// another
+/// another.
 pub(in crate::svc::vast) fn aggr_proj_split<BG, BX, I, IAO, IAL>(
     ctx: &SvcCtx,
     calc: &mut Calc,
