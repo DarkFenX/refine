@@ -560,15 +560,7 @@ def test_cycle_time_zero(client, consts):
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(mps=True))
     assert api_fit_stats.mps.one().ore == [0, 0]
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(mps=True))
-    assert api_module_stats.mps.one() is None
-    # Action
-    api_module.change_module(state=consts.ApiModuleState.online)
-    # Verification
-    api_module_stats = api_module.get_stats(options=ItemStatsOptions(
-        mps=[StatsOptionItemMining(), StatsOptionItemMining(state=consts.ApiStatItemState.switch)]))
-    api_module_mps_normal, api_module_mps_ignored = api_module_stats.mps
-    assert api_module_mps_normal.ore == [0, 0]
-    assert api_module_mps_ignored is None
+    assert api_module_stats.mps.one().ore == [0, 0]
 
 
 def test_cycle_time_absent(client, consts):

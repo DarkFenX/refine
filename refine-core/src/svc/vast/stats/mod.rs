@@ -4,7 +4,6 @@ pub use cap::{StatCapDeltaNosfs, StatCapDeltaRegen, StatCapDeltaSrcKinds, StatCa
 pub(crate) use cap::{StatCapDeltaSrcKindsInt, StatCapSimStaggerInt};
 pub use charge_options::StatItemChargeOptions;
 pub use crit_options::StatCritOptions;
-pub use cycle_error::{StatCycleError, StatCycleErrorReason};
 pub use dmg::{StatDmg, StatDmgApplied, StatDmgEntry, StatDmgEntryApplied, StatDmgEntryBreacher, StatDmgItemKinds};
 pub use in_jam::StatInJam;
 pub use jump::{
@@ -27,7 +26,6 @@ pub use time_options::{StatTimeOptions, StatTimeOptionsBurst, StatTimeOptionsSim
 mod cap;
 mod charge_options;
 mod crit_options;
-mod cycle_error;
 mod dmg;
 mod err_trait;
 mod in_jam;

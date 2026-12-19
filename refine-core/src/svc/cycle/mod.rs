@@ -6,7 +6,7 @@ pub(in crate::svc) use item_getters::{
     CseqMap, CycleFailureReason, CycleOptionsSim, CyclingOptions, get_item_cseq_map,
 };
 pub(in crate::svc) use iter_cycle::CycleIter;
-pub(in crate::svc) use select::{CycleFailure, SelectedCseq, select_item_cseqs};
+pub(in crate::svc) use select::select_item_cseqs;
 pub(in crate::svc) use seq::{CseqFull, CycleSeq};
 pub(in crate::svc) use seq_hard_dt::CycleSeqHardDt;
 pub(in crate::svc) use seq_limited::CycleSeqLimited;

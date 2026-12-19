@@ -1,5 +1,5 @@
 use crate::{
-    stats::{StatMining, StatMiningItemKinds, StatMiningResourceKind, StatTimeOptions, err::StatCycleError},
+    stats::{StatMining, StatMiningItemKinds, StatMiningResourceKind, StatTimeOptions},
     svc::{Svc, SvcCtx, Vast, cycle::CseqCache, err::IntStatItemError},
     ud::{UData, UFitId, UItemId},
 };
@@ -50,7 +50,7 @@ impl Svc {
         item_uid: UItemId,
         time_options: StatTimeOptions,
         resource_kind: StatMiningResourceKind,
-    ) -> Result<StatMining, IntStatItemError<StatCycleError>> {
+    ) -> Result<StatMining, IntStatItemError<!>> {
         Vast::get_stat_item_mps(
             cseq_cache,
             &SvcCtx::new(u_data, &self.eff_projs),

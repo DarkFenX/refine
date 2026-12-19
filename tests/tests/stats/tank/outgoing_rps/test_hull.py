@@ -229,9 +229,9 @@ def test_zero_cycle_time(client, consts):
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(outgoing_rps=True))
     assert api_fit_stats.outgoing_rps.one().hull == 0
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(outgoing_rps=True))
-    assert api_module_stats.outgoing_rps.one() is None
+    assert api_module_stats.outgoing_rps.one().hull == 0
     api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(outgoing_rps=True))
-    assert api_drone_stats.outgoing_rps.one() is None
+    assert api_drone_stats.outgoing_rps.one().hull == 0
 
 
 def test_no_cycle_time(client, consts):

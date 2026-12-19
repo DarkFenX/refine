@@ -5,7 +5,7 @@ use crate::{
     stats::{
         ItemStats, StatCritOptions, StatDmg, StatDmgApplied, StatItemChargeOptions, StatMining, StatMiningResourceKind,
         StatOutReps, StatTimeOptions, SwitchedItemStats,
-        err::{StatCycleError, StatItemAppliedError, StatItemError},
+        err::{StatItemAppliedError, StatItemError},
     },
     ud::{UItemId, UUnifiedItemKey},
 };
@@ -24,7 +24,7 @@ pub trait ItemStatsCommon: ItemStatsSealed {
         time_options: StatTimeOptions,
         crit_options: StatCritOptions,
         charge_options: StatItemChargeOptions,
-    ) -> Result<StatDmg, StatItemError<StatCycleError>> {
+    ) -> Result<StatDmg, StatItemError<!>> {
         let item_uid = self.get_uid()?;
         let switched = self.is_switched();
         let sol = self.get_sol_mut();
@@ -49,7 +49,7 @@ pub trait ItemStatsCommon: ItemStatsSealed {
         crit_options: StatCritOptions,
         charge_options: StatItemChargeOptions,
         projectee_item_id: &ItemId,
-    ) -> Result<StatDmgApplied, StatItemAppliedError<StatCycleError>> {
+    ) -> Result<StatDmgApplied, StatItemAppliedError<!>> {
         let item_uid = self.get_uid()?;
         let switched = self.is_switched();
         let sol = self.get_sol_mut();
@@ -74,7 +74,7 @@ pub trait ItemStatsCommon: ItemStatsSealed {
         &mut self,
         time_options: StatTimeOptions,
         resource_kind: StatMiningResourceKind,
-    ) -> Result<StatMining, StatItemError<StatCycleError>> {
+    ) -> Result<StatMining, StatItemError<!>> {
         let item_uid = self.get_uid()?;
         let switched = self.is_switched();
         let sol = self.get_sol_mut();
@@ -90,7 +90,7 @@ pub trait ItemStatsCommon: ItemStatsSealed {
         &mut self,
         time_options: StatTimeOptions,
         charge_options: StatItemChargeOptions,
-    ) -> Result<PValue, StatItemError<StatCycleError>> {
+    ) -> Result<PValue, StatItemError<!>> {
         let item_uid = self.get_uid()?;
         let switched = self.is_switched();
         let sol = self.get_sol_mut();
@@ -107,7 +107,7 @@ pub trait ItemStatsCommon: ItemStatsSealed {
         time_options: StatTimeOptions,
         charge_options: StatItemChargeOptions,
         projectee_item_id: &ItemId,
-    ) -> Result<PValue, StatItemAppliedError<StatCycleError>> {
+    ) -> Result<PValue, StatItemAppliedError<!>> {
         let item_uid = self.get_uid()?;
         let switched = self.is_switched();
         let sol = self.get_sol_mut();
@@ -127,10 +127,7 @@ pub trait ItemStatsCommon: ItemStatsSealed {
             )
             .map_err(|e| StatItemAppliedError::from_svc_err(e, &sol.u_data.items))
     }
-    fn get_stat_outgoing_rps(
-        &mut self,
-        time_options: StatTimeOptions,
-    ) -> Result<StatOutReps, StatItemError<StatCycleError>> {
+    fn get_stat_outgoing_rps(&mut self, time_options: StatTimeOptions) -> Result<StatOutReps, StatItemError<!>> {
         let item_uid = self.get_uid()?;
         let switched = self.is_switched();
         let sol = self.get_sol_mut();
@@ -146,7 +143,7 @@ pub trait ItemStatsCommon: ItemStatsSealed {
         &mut self,
         time_options: StatTimeOptions,
         projectee_item_id: &ItemId,
-    ) -> Result<StatOutReps, StatItemAppliedError<StatCycleError>> {
+    ) -> Result<StatOutReps, StatItemAppliedError<!>> {
         let item_uid = self.get_uid()?;
         let switched = self.is_switched();
         let sol = self.get_sol_mut();
@@ -159,10 +156,7 @@ pub trait ItemStatsCommon: ItemStatsSealed {
             .get_stat_item_outgoing_rps(cseq_cache, &sol.u_data, item_uid, time_options, Some(projectee_uid))
             .map_err(|e| StatItemAppliedError::from_svc_err(e, &sol.u_data.items))
     }
-    fn get_stat_outgoing_cps(
-        &mut self,
-        time_options: StatTimeOptions,
-    ) -> Result<PValue, StatItemError<StatCycleError>> {
+    fn get_stat_outgoing_cps(&mut self, time_options: StatTimeOptions) -> Result<PValue, StatItemError<!>> {
         let item_uid = self.get_uid()?;
         let switched = self.is_switched();
         let sol = self.get_sol_mut();
@@ -178,7 +172,7 @@ pub trait ItemStatsCommon: ItemStatsSealed {
         &mut self,
         time_options: StatTimeOptions,
         projectee_item_id: &ItemId,
-    ) -> Result<PValue, StatItemAppliedError<StatCycleError>> {
+    ) -> Result<PValue, StatItemAppliedError<!>> {
         let item_uid = self.get_uid()?;
         let switched = self.is_switched();
         let sol = self.get_sol_mut();

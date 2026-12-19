@@ -4,8 +4,8 @@ use crate::{
         StatBrFallibleError, StatCapSim, StatDmg, StatEhp, StatErps, StatHp, StatInJam, StatJump, StatMining,
         StatOutReps, StatResists, StatResult, StatRps, StatSensors,
         err::core::{
-            StatAgilityError, StatCycleError, StatItemAppliedError, StatItemError, StatJumpError,
-            StatMaxWarpRangeError, StatProbingSizeError, StatWarpSpeedError,
+            StatAgilityError, StatItemAppliedError, StatItemError, StatJumpError, StatMaxWarpRangeError,
+            StatProbingSizeError, StatWarpSpeedError,
         },
     },
 };
@@ -15,17 +15,17 @@ use crate::{
 pub struct ItemStats {
     // Output
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub dmg: StatResult<StatDmg, StatItemAppliedError<StatCycleError>, StatBrFallibleError<StatItemAppliedError<StatCycleError>>> =
+    pub dmg: StatResult<StatDmg, StatItemAppliedError<!>, StatBrFallibleError<StatItemAppliedError<!>>> =
         StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub mps: StatResult<StatMining, StatItemError<StatCycleError>, StatItemError<StatCycleError>> =
+    pub mps: StatResult<StatMining, StatItemError<!>, StatItemError<!>> =
         StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub outgoing_nps: StatResult<PValue, StatItemAppliedError<StatCycleError>, StatBrFallibleError<StatItemAppliedError<StatCycleError>>> = StatResult::NotRequested,
+    pub outgoing_nps: StatResult<PValue, StatItemAppliedError<!>, StatBrFallibleError<StatItemAppliedError<!>>> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub outgoing_rps: StatResult<StatOutReps, StatItemAppliedError<StatCycleError>, StatBrFallibleError<StatItemAppliedError<StatCycleError>>> = StatResult::NotRequested,
+    pub outgoing_rps: StatResult<StatOutReps, StatItemAppliedError<!>, StatBrFallibleError<StatItemAppliedError<!>>> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub outgoing_cps: StatResult<PValue, StatItemAppliedError<StatCycleError>, StatBrFallibleError<StatItemAppliedError<StatCycleError>>> = StatResult::NotRequested,
+    pub outgoing_cps: StatResult<PValue, StatItemAppliedError<!>, StatBrFallibleError<StatItemAppliedError<!>>> = StatResult::NotRequested,
     // Resources
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub cpu_use: StatResult<Value, StatItemError<!>, !> = StatResult::NotRequested,

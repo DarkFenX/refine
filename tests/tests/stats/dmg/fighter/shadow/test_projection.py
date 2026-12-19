@@ -406,7 +406,6 @@ def test_ftr_sec_attr_range_absent(client, consts):
     eve_basic_info = setup_dmg_basics(client=client, consts=consts)
     eve_fighter_id = make_eve_fighter_shadow(
         client=client, basic_info=eve_basic_info,
-        prm_cycle_time=3500,
         sec_dmgs=(50000, 50000, 50000, 50000), sec_cycle_time=10000, sec_sig_radius=5000,
         sq_size=6, radius=35)
     eve_tgt_ship_id = make_eve_ship(client=client, basic_info=eve_basic_info, radius=1700, speed=700, sig_radius=10000)
@@ -451,17 +450,14 @@ def test_ftr_sec_attr_sig_radius(client, consts):
     eve_basic_info = setup_dmg_basics(client=client, consts=consts)
     eve_fighter_absent_id = make_eve_fighter_shadow(
         client=client, basic_info=eve_basic_info,
-        prm_cycle_time=3500,
         sec_dmgs=(50000, 50000, 50000, 50000), sec_cycle_time=10000,
         sq_size=6)
     eve_fighter_zero_id = make_eve_fighter_shadow(
         client=client, basic_info=eve_basic_info,
-        prm_cycle_time=3500,
         sec_dmgs=(50000, 50000, 50000, 50000), sec_cycle_time=10000, sec_sig_radius=0,
         sq_size=6)
     eve_fighter_negative_id = make_eve_fighter_shadow(
         client=client, basic_info=eve_basic_info,
-        prm_cycle_time=3500,
         sec_dmgs=(50000, 50000, 50000, 50000), sec_cycle_time=10000, sec_sig_radius=-5000,
         sq_size=6)
     eve_tgt_ship_id = make_eve_ship(client=client, basic_info=eve_basic_info, radius=1700, speed=700, sig_radius=10000)

@@ -10,11 +10,9 @@ use crate::{
     },
     svc::{
         Calc, SvcCtx, Vast,
-        cycle::{CseqCache, CyclingOptions, get_item_cseq_map},
+        cycle::{CseqCache, CyclingOptions, get_item_cseq_map, select_item_cseqs},
         err::IntStatItemError,
-        vast::stats::{
-            StatCycleError, cycle_error::select_stat_cseqs, item_checks::check_autocharge_charge_drone_fighter_module,
-        },
+        vast::stats::item_checks::check_autocharge_charge_drone_fighter_module,
     },
     ud::UItemId,
     util::DmgKinds,
@@ -29,7 +27,7 @@ impl Vast {
         time_options: StatTimeOptions,
         crit_options: StatCritOptions,
         charge_options: StatItemChargeOptions,
-    ) -> Result<StatDmg, IntStatItemError<StatCycleError>> {
+    ) -> Result<StatDmg, IntStatItemError<!>> {
         let mut dps_normal = DmgKinds::default();
         let mut volley_normal = DmgKinds::default();
         let mut breacher_accum = RegularBreacherAccum::new();
@@ -61,7 +59,7 @@ impl Vast {
         crit_options: StatCritOptions,
         charge_options: StatItemChargeOptions,
         projectee_uid: UItemId,
-    ) -> Result<StatDmgApplied, IntStatItemError<StatCycleError>> {
+    ) -> Result<StatDmgApplied, IntStatItemError<!>> {
         let mut dps_normal = DmgKinds::default();
         let mut volley_normal = DmgKinds::default();
         let mut breacher_accum = AppliedBreacherAccum::new(crit_options, projectee_uid);
@@ -96,19 +94,19 @@ impl Vast {
         crit_options: StatCritOptions,
         charge_options: StatItemChargeOptions,
         projectee_uid: Option<UItemId>,
-    ) -> Result<(), IntStatItemError<StatCycleError>>
+    ) -> Result<(), IntStatItemError<!>>
     where
         B: BreacherAccum,
     {
         check_autocharge_charge_drone_fighter_module(ctx.u_data, item_uid)?;
         let cycling_options = CyclingOptions::from_time_options(time_options);
         let cseq_map = get_item_cseq_map(cseq_cache, ctx, calc, item_uid, cycling_options);
-        let selected_cseqs = select_stat_cseqs(ctx, item_uid, cseq_map, |effect| {
+        let selected_cseqs = select_item_cseqs(ctx, cseq_map, |effect| {
             match (&effect.normal_dmg, &effect.breacher_dmg) {
                 (None, None) => None,
                 (normal_ospec, breacher_ospec) => Some((normal_ospec.as_ref(), breacher_ospec.as_ref())),
             }
-        })?;
+        });
         for selected_cseq in selected_cseqs {
             let (normal_ospec, breacher_ospec) = selected_cseq.selected;
             if let Some(ospec) = normal_ospec {

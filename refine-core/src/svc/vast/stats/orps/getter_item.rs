@@ -5,11 +5,11 @@ use crate::{
     stats::{StatCritOptions, StatOutReps, StatTimeOptions},
     svc::{
         Calc, SvcCtx, Vast,
-        cycle::{CseqCache, CseqFull, CyclingOptions, get_item_cseq_map},
+        cycle::{CseqCache, CseqFull, CyclingOptions, get_item_cseq_map, select_item_cseqs},
         err::IntStatItemError,
         vast::{
             aggr::{SeqAccum, aggr_proj_burst, aggr_proj_looped, aggr_proj_time},
-            stats::{StatCycleError, cycle_error::select_stat_cseqs, item_checks::check_drone_fighter_module},
+            stats::item_checks::check_drone_fighter_module,
         },
     },
     ud::UItemId,
@@ -23,11 +23,11 @@ impl Vast {
         item_uid: UItemId,
         time_options: StatTimeOptions,
         projectee_uid: Option<UItemId>,
-    ) -> Result<StatOutReps, IntStatItemError<StatCycleError>> {
+    ) -> Result<StatOutReps, IntStatItemError<!>> {
         check_drone_fighter_module(ctx.u_data, item_uid)?;
         let cycling_options = CyclingOptions::from_time_options(time_options);
         let cseq_map = get_item_cseq_map(cseq_cache, ctx, calc, item_uid, cycling_options);
-        let selected_cseqs = select_stat_cseqs(ctx, item_uid, cseq_map, |effect| {
+        let selected_cseqs = select_item_cseqs(ctx, cseq_map, |effect| {
             match (
                 effect.outgoing_shield_rep,
                 effect.outgoing_armor_rep,
@@ -36,7 +36,7 @@ impl Vast {
                 (None, None, None) => None,
                 ospecs => Some(ospecs),
             }
-        })?;
+        });
         let mut orps = StatOutReps {
             shield: PValue::ZERO,
             armor: PValue::ZERO,

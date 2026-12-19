@@ -3,11 +3,11 @@ use crate::{
     stats::{StatCritOptions, StatItemChargeOptions, StatTimeOptions},
     svc::{
         Calc, SvcCtx, Vast,
-        cycle::{CseqCache, CyclingOptions, get_item_cseq_map},
+        cycle::{CseqCache, CyclingOptions, get_item_cseq_map, select_item_cseqs},
         err::IntStatItemError,
         vast::{
             aggr::{SeqAccum, aggr_proj_burst, aggr_proj_looped, aggr_proj_time},
-            stats::{StatCycleError, cycle_error::select_stat_cseqs, item_checks::check_charge_drone_fighter_module},
+            stats::item_checks::check_charge_drone_fighter_module,
         },
     },
     ud::UItemId,
@@ -22,16 +22,16 @@ impl Vast {
         time_options: StatTimeOptions,
         charge_options: StatItemChargeOptions,
         projectee_uid: Option<UItemId>,
-    ) -> Result<PValue, IntStatItemError<StatCycleError>> {
+    ) -> Result<PValue, IntStatItemError<!>> {
         check_charge_drone_fighter_module(ctx.u_data, item_uid)?;
         let mut nps = PValue::ZERO;
         let cycling_options = CyclingOptions::from_time_options(time_options);
         let u_item = ctx.u_data.items.get(item_uid);
         let cseq_map = get_item_cseq_map(cseq_cache, ctx, calc, item_uid, cycling_options);
-        let selected_cseqs = select_stat_cseqs(ctx, item_uid, cseq_map, |effect| match &effect.neut {
+        let selected_cseqs = select_item_cseqs(ctx, cseq_map, |effect| match &effect.neut {
             Some(neut) if neut.check(u_item, ctx.ac()) => Some(neut.ospec),
             _ => None,
-        })?;
+        });
         for selected_cseq in selected_cseqs {
             if let Some(accum) = match time_options {
                 StatTimeOptions::Burst(burst_opts) => aggr_proj_burst(

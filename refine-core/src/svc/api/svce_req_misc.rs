@@ -41,11 +41,7 @@ impl Svc {
         };
         let ctx = &SvcCtx::new(u_data, &self.eff_projs);
         let cseq_map = get_item_cseq_map(cseq_cache, ctx, &mut self.calc, item_uid, CYCLE_COUNT_OPTIONS);
-        let Ok(mut selected_cseqs) = select_item_cseqs(ctx, item_uid, cseq_map, |effect| {
-            (effect.rid == defeff_rid).then_some(())
-        }) else {
-            return Err(make_defeff_error(u_item));
-        };
+        let mut selected_cseqs = select_item_cseqs(ctx, cseq_map, |effect| (effect.rid == defeff_rid).then_some(()));
         let Some(selected_cseq) = selected_cseqs.next() else {
             return Err(make_defeff_error(u_item));
         };

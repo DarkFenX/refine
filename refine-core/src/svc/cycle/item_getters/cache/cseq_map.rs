@@ -25,9 +25,6 @@ impl CseqMap {
         &self.cseqs
     }
     // Failures
-    pub(in crate::svc) fn failure_iter(&self) -> impl ExactSizeIterator<Item = (REffectId, CycleFailureReason)> {
-        self.failures.iter().copied()
-    }
     pub(in crate::svc::cycle::item_getters) fn failure_get(&self, effect_rid: REffectId) -> Option<CycleFailureReason> {
         self.failures
             .iter()

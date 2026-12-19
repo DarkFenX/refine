@@ -5,11 +5,11 @@ use crate::{
     stats::{StatCritOptions, StatMining, StatMiningEntry, StatMiningResourceKind, StatTimeOptions},
     svc::{
         Calc, SvcCtx, Vast,
-        cycle::{CseqCache, CseqFull, CyclingOptions, get_item_cseq_map},
+        cycle::{CseqCache, CseqFull, CyclingOptions, get_item_cseq_map, select_item_cseqs},
         err::IntStatItemError,
         vast::{
             aggr::{SeqAccum, aggr_proj_burst, aggr_proj_looped, aggr_proj_time},
-            stats::{StatCycleError, cycle_error::select_stat_cseqs, item_checks::check_drone_module},
+            stats::item_checks::check_drone_module,
         },
     },
     ud::UItemId,
@@ -23,13 +23,13 @@ impl Vast {
         item_uid: UItemId,
         time_options: StatTimeOptions,
         resource_kind: StatMiningResourceKind,
-    ) -> Result<StatMining, IntStatItemError<StatCycleError>> {
+    ) -> Result<StatMining, IntStatItemError<!>> {
         check_drone_module(ctx.u_data, item_uid)?;
         let cycling_options = CyclingOptions::from_time_options(time_options);
         let cseq_map = get_item_cseq_map(cseq_cache, ctx, calc, item_uid, cycling_options);
         let base_xargs = NEffectMiningXargs { resource_kind };
         let item = ctx.u_data.items.get(item_uid);
-        let selected_cseqs = select_stat_cseqs(ctx, item_uid, cseq_map, |effect| {
+        let selected_cseqs = select_item_cseqs(ctx, cseq_map, |effect| {
             match (
                 effect
                     .mining_ore
@@ -47,7 +47,7 @@ impl Vast {
                 (None, None, None) => None,
                 effect_minings => Some(effect_minings),
             }
-        })?;
+        });
         let mut ore = NEffectMiningAmount::new();
         let mut ice = NEffectMiningAmount::new();
         let mut gas = NEffectMiningAmount::new();
