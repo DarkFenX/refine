@@ -52,8 +52,8 @@ In no particular order:
 - fleet, fit and item stats. Some stats support various options, e.g.:
   - it is possible to get raw DPS output of a fit, or only vorton DPS of a fit applied to a specific item
   - some options allow temporary item changes, e.g. you can get combined mass of a fleet with prop modules shut down, or can get dps of a fighter which is not active
-- reactive armor hardener support
-  - it is possible to fit multiple RAHs with different attributes (validation fails, but they are properly simulated nevertheless)
+- reactive hardener support
+  - it is possible to fit multiple RAHs/RSHs with different attributes (validation fails, but they are properly simulated nevertheless)
 - modifications applied via space component EVE system: things like insurgency tackle range, skyhook silo link, nexus event buff "mines", Pochven subpylons, Odysseus-specific buffs are defined via it
 - ability to disable most items (or special "disabled" state for modules, which can be needed for modules like cargo expanders applying their penalties even when offline) to completely disable modifications applied by them, with ability to check their attributes with all the received modifications
 - modification resistance support
