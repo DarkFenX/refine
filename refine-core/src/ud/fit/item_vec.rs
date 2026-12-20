@@ -24,6 +24,9 @@ impl UItemVec {
     pub(crate) fn item_count(&self) -> usize {
         self.data.len()
     }
+    pub(crate) fn item_count_before(&self, pos: OrderedPos) -> usize {
+        self.data.range(..pos).count()
+    }
     pub(crate) fn slot_count(&self) -> usize {
         match self.data.last_key_value() {
             Some((pos, _)) => pos.into_usize() + 1,

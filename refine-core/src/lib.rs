@@ -87,9 +87,10 @@
 pub use api::{
     Ability, AbilityIter, Autocharge, Booster, Character, Charge, Coordinates, Direction, DormantMutation, Drone,
     EffectiveMutation, EntityIter, Fighter, Fit, FitTx, Fleet, FleetTx, FullMAttr, FullMAttrIter, FwEffect, Implant,
-    Item, ItemAttrValues, ItemCommon, ItemEffectInfo, Module, Movement, Mutation, Proj, ProjEffect, ProjIter,
-    ProjRange, RangedProj, RangedProjIter, RawMAttr, RawMAttrIter, Rig, Service, Ship, SideEffect, SideEffectIter,
-    SideEffectStr, Skill, SolTx, Stance, Subsystem, SwEffect, TryItemAddStates, TryItemInfo,
+    Item, ItemAttrValues, ItemCommon, ItemEffectInfo, Module, Movement, Mutation, OptDmgCandidate, OptDmgOptions,
+    OptDmgPlan, OptDmgResult, Proj, ProjEffect, ProjIter, ProjRange, RangedProj, RangedProjIter, RawMAttr,
+    RawMAttrIter, Rig, Service, Ship, SideEffect, SideEffectIter, SideEffectStr, Skill, SolTx, Stance, Subsystem,
+    SwEffect, TryItemAddStates, TryItemInfo,
 };
 pub use def::VERSION;
 pub use id::{

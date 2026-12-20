@@ -1,6 +1,7 @@
 pub use fit::{
-    Fit, FitFleetSetError, FitGetError, FitStats, FitTx, StatFitAppliedError, StatFitCharacterError,
-    StatFitShipAppliedError, StatFitShipError, TryItemAddStates, TryItemInfo,
+    Fit, FitFleetSetError, FitGetError, FitStats, FitTx, OptDmgCandidate, OptDmgOptions, OptDmgPlan, OptDmgPlanError,
+    OptDmgResult, OptDmgRunError, StatFitAppliedError, StatFitCharacterError, StatFitShipAppliedError,
+    StatFitShipError, TryItemAddStates, TryItemInfo,
 };
 pub use fleet::{
     Fleet, FleetFitAddError, FleetFitGetError, FleetFitRemoveError, FleetGetError, FleetStats, FleetTx,
