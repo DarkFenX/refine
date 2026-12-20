@@ -1,11 +1,11 @@
 use super::{
     candidate::OptDmgCandidate,
-    options::OptDmgOptions,
     plan::OptDmgPlan,
+    stat_options::OptDmgStatOptions,
     support::{OptDmgPlanCandidate, SlotCombination},
 };
 use crate::{
-    AddMode, DetectedItemKind, Fit, ModuleRack, ModuleState, OrderedPos, RemoveMode,
+    AddMode, Count, DetectedItemKind, Fit, ModuleRack, ModuleState, OrderedPos, PValue, RemoveMode,
     err::basic::{ItemFoundError, ItemReceiveProjError},
     sol::SolCore,
     svc::vast::ValOptionsInt,
@@ -21,12 +21,14 @@ impl<'sol> Fit<'sol> {
     pub fn plan_opt_dmg(
         &mut self,
         candidates: &[OptDmgCandidate],
-        options: &OptDmgOptions,
+        budget: PValue,
+        slot_limit: Option<Count>,
+        stat_options: &OptDmgStatOptions,
         val_options: &ValOptions,
     ) -> Result<OptDmgPlan, OptDmgPlanError> {
         let int_val_options = ValOptionsInt::from_pub(val_options, self.sol);
         self.sol
-            .internal_plan_opt_dmg(self.uid, candidates, options, int_val_options)
+            .internal_plan_opt_dmg(self.uid, candidates, budget, slot_limit, stat_options, int_val_options)
     }
 }
 
@@ -50,11 +52,13 @@ impl SolCore {
         &mut self,
         fit_uid: UFitId,
         candidates: &[OptDmgCandidate],
-        options: &OptDmgOptions,
+        budget: PValue,
+        slot_limit: Option<Count>,
+        stat_options: &OptDmgStatOptions,
         val_options: ValOptionsInt,
     ) -> Result<OptDmgPlan, OptDmgPlanError> {
         let projectee_uid =
-            match options.projectee_item_id {
+            match stat_options.projectee_item_id {
                 Some(projectee_item_id) => Some(self.u_data.get_projectee_uid(projectee_item_id).map_err(
                     |uid_err| match uid_err {
                         ProjecteeUidError::ProjecteeNotFound(e) => OptDmgPlanError::from(e),
@@ -64,11 +68,11 @@ impl SolCore {
                 None => None,
             };
         let mut plan = OptDmgPlan {
-            slot_count: self.get_opt_dmg_slot_count(fit_uid, options),
-            budget: options.budget,
-            item_kinds: options.item_kinds,
-            time_options: options.time_options,
-            crit_options: options.crit_options,
+            slot_count: self.get_opt_dmg_slot_count(fit_uid, slot_limit),
+            budget,
+            item_kinds: stat_options.item_kinds,
+            time_options: stat_options.time_options,
+            crit_options: stat_options.crit_options,
             projectee_uid,
             val_options,
             candidates: Vec::new(),
@@ -126,7 +130,7 @@ impl SolCore {
         Ok(plan)
     }
     // Free low slots of the fit, no more than the limit if the caller set it
-    fn get_opt_dmg_slot_count(&mut self, fit_uid: UFitId, options: &OptDmgOptions) -> usize {
+    fn get_opt_dmg_slot_count(&mut self, fit_uid: UFitId, slot_limit: Option<Count>) -> usize {
         let fit = self.u_data.fits.get(fit_uid);
         let total = self.svc.get_stat_fit_low_slots(&self.u_data, fit_uid, fit).total;
         // Modules are added to first free positions, so gaps between fitted modules count as free,
@@ -142,7 +146,7 @@ impl SolCore {
             }
             None => 0,
         };
-        match options.slot_limit {
+        match slot_limit {
             Some(slot_limit) => free.min(slot_limit.into_u32()) as usize,
             None => free as usize,
         }

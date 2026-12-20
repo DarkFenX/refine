@@ -2,7 +2,7 @@ pub use fit::Fit;
 pub use fit_try_items::{TryItemAddStates, TryItemInfo};
 pub use fit_tx::FitTx;
 pub use fleet::FitFleetSetError;
-pub use opt_dmg::{OptDmgCandidate, OptDmgOptions, OptDmgPlan, OptDmgPlanError, OptDmgResult, OptDmgRunError};
+pub use opt_dmg::{OptDmgCandidate, OptDmgPlan, OptDmgPlanError, OptDmgResult, OptDmgRunError, OptDmgStatOptions};
 pub use sol_get_fit::FitGetError;
 pub use stats::{FitStats, StatFitAppliedError, StatFitCharacterError, StatFitShipAppliedError, StatFitShipError};
 

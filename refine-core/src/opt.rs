@@ -1,2 +1,2 @@
 //! Optimizer-related exports
-pub use crate::api::{OptDmgCandidate, OptDmgOptions, OptDmgPlan, OptDmgResult};
+pub use crate::api::{OptDmgCandidate, OptDmgPlan, OptDmgResult, OptDmgStatOptions};

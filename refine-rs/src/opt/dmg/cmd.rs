@@ -51,7 +51,7 @@ impl FitOptDmgCmd {
         self.candidates.extend(candidates);
         self
     }
-    /// By default, all free low slots are filled.
+    /// By default, all spare low slots are used.
     pub const fn with_slot_limit(mut self, slot_limit: Count) -> Self {
         self.slot_limit = Some(slot_limit);
         self
@@ -84,25 +84,24 @@ impl FitOptDmgCmd {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FitOptDmgCmd {
     pub(crate) fn execute(self, core_sol: &mut rc::SolOwned, fit_id: FitId) -> Result<FitOptDmgResp, OptDmgPlanError> {
-        let mut core_options = rc::opt::OptDmgOptions::new()
-            .with_budget(self.budget)
+        let core_stat_options = rc::opt::OptDmgStatOptions::new()
             .with_item_kinds(self.stat_item_kinds)
             .with_time_options(self.stat_time)
             .with_crit_options(self.stat_crits)
             .with_projectee_item_id(self.stat_projectee_item_id);
-        if let Some(slot_limit) = self.slot_limit {
-            core_options = core_options.with_slot_limit(slot_limit);
-        }
         let candidates: Vec<_> = self
             .candidates
             .iter()
             .map(|&(type_id, price)| rc::opt::OptDmgCandidate { type_id, price })
             .collect();
         // Holding mutex on sol - nothing can remove the fit before we get it here
-        let plan = core_sol
-            .get_fit(&fit_id)
-            .unwrap()
-            .plan_opt_dmg(&candidates, &core_options, &self.val_options)?;
+        let plan = core_sol.get_fit(&fit_id).unwrap().plan_opt_dmg(
+            &candidates,
+            self.budget,
+            self.slot_limit,
+            &core_stat_options,
+            &self.val_options,
+        )?;
         let count = plan.get_combination_count();
         // 8 chunks per worker thread
         let chunk_size = count.div_ceil(rayon::current_num_threads() as u64 * 8).max(1000);
