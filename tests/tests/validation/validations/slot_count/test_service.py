@@ -276,6 +276,25 @@ def test_fractional_max(client, consts):
         api_val.details  # ruff:ignore[useless-expression]
 
 
+def test_position_limit_max(client, consts):
+    # Ships can't have more slots than there are positions
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.service_slots)
+    eve_service_id = client.mk_eve_item()
+    eve_ship_id = client.mk_eve_struct(attrs={eve_max_attr_id: 1500})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_fit.add_service(type_id=eve_service_id, add_mode=AddMode.replace(pos=999))
+    # Verification
+    api_stats = api_fit.get_stats(options=FitStatsOptions(service_slots=True))
+    assert api_stats.service_slots.one() == (1, 1000, 1000)
+    api_val = api_fit.validate(options=ValOptions(service_slot_count=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+
+
 def test_no_ship(client, consts):
     client.mk_eve_attr(id_=consts.EveAttr.service_slots)
     eve_service_id = client.mk_eve_item()
