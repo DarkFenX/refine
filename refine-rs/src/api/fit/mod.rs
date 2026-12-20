@@ -7,6 +7,7 @@ mod fit_batch_hybrid;
 mod fit_change;
 mod fit_get_info;
 mod fit_get_stats;
+mod fit_opt_dmg;
 mod fit_remove;
 mod fit_try_items;
 mod fit_validate;

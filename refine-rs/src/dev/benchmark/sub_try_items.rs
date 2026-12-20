@@ -1,11 +1,6 @@
 use rayon::prelude::*;
 
-use crate::{
-    FitId, ItemTypeId,
-    dev::{DevBenchmarkCmd, SolCloner},
-    trial::TryMaxCount,
-    val::ValOptions,
-};
+use crate::{FitId, ItemTypeId, dev::DevBenchmarkCmd, trial::TryMaxCount, util::SolCloner, val::ValOptions};
 
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 pub struct DevBenchmarkTryItemsCmd {

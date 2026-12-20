@@ -58,7 +58,6 @@ impl<'refine> Sol<'refine> {
         self.put_inner(inner);
         result
     }
-    #[cfg(feature = "dev")]
     pub(crate) async fn exec_heavy_infallible<F, R>(&mut self, func: F) -> R
     where
         F: FnOnce(&mut rc::SolOwned) -> R + Send + 'static,

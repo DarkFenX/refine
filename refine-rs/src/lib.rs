@@ -26,6 +26,7 @@ pub mod err;
 pub mod hyb;
 pub mod info;
 mod misc;
+pub mod opt;
 pub mod src;
 pub mod stats;
 mod svc;
