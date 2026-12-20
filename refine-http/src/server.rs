@@ -80,6 +80,7 @@ pub(crate) async fn setup_server() {
         .route("/sol/{sol_id}/fit/{fit_id}/stats", post(handlers::get_fit_stats))
         .route("/sol/{sol_id}/fit/{fit_id}/validate", post(handlers::validate_fit))
         .route("/sol/{sol_id}/fit/{fit_id}/try-items", post(handlers::try_fit_items))
+        .route("/sol/{sol_id}/fit/{fit_id}/opt-dmg", post(handlers::opt_fit_dmg))
         .route("/sol/{sol_id}/fit/{fit_id}/batch", post(handlers::batch_fit))
         // Item handlers
         .route("/sol/{sol_id}/item", post(handlers::add_item))

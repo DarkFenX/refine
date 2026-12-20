@@ -122,6 +122,12 @@ impl ApiError {
                     fit_item_get(err_l3)
                 }
             },
+            Self::FitOptDmg(err) => match err {
+                rs::err::core::OptDmgPlanError::ProjecteeNotFound(..) => (StatusCode::BAD_REQUEST, "OPT-001"),
+                rs::err::core::OptDmgPlanError::ProjecteeCantTakeProjs(..) => (StatusCode::BAD_REQUEST, "OPT-002"),
+                rs::err::core::OptDmgPlanError::TooManyCombinations => (StatusCode::UNPROCESSABLE_ENTITY, "OPT-003"),
+                rs::err::core::OptDmgPlanError::FitFailsValidation => (StatusCode::UNPROCESSABLE_ENTITY, "OPT-004"),
+            },
             ////////////////////////////////////////////////////////////////////////////////////////
             // Item-related
             ////////////////////////////////////////////////////////////////////////////////////////
