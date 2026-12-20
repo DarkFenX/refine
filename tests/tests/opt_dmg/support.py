@@ -1,0 +1,95 @@
+import typing
+from dataclasses import dataclass
+
+from fw import Absent
+from fw.util import conditional_insert
+from tests.stats.dmg import make_eve_charge_normal, make_eve_turret_proj, setup_dmg_basics
+
+if typing.TYPE_CHECKING:
+    from fw.api.types.fit import Fit
+    from fw.api.types.item import Item
+    from fw.client import TestClient
+    from fw.consts import Rack
+    from tests.stats.dmg.support import DmgBasicInfo
+
+
+@dataclass(kw_only=True)
+class OptDmgBasicInfo:
+    dmg_basic_info: DmgBasicInfo
+    low_slots_attr_id: int
+    cpu_attr_id: int
+    cpu_output_attr_id: int
+    bonus_attr_id: int
+    # Turret with 100 EM DPS in burst mode without crits, 101.505 with them
+    turret_id: int
+    charge_id: int
+
+    def add_turret(
+            self, *,
+            api_fit: Fit,
+            consts,  # ruff:ignore[missing-type-function-argument]
+    ) -> Item:
+        return api_fit.add_module(
+            type_id=self.turret_id,
+            state=consts.ApiModuleState.active,
+            charge_type_id=self.charge_id)
+
+
+def setup_opt_dmg_basics(
+        *,
+        client: TestClient,
+        consts,  # ruff:ignore[missing-type-function-argument]
+) -> OptDmgBasicInfo:
+    dmg_basic_info = setup_dmg_basics(client=client, consts=consts)
+    low_slots_attr_id = client.mk_eve_attr(id_=consts.EveAttr.low_slots)
+    cpu_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu)
+    cpu_output_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu_output)
+    bonus_attr_id = client.mk_eve_attr()
+    turret_id = make_eve_turret_proj(
+        client=client, basic_info=dmg_basic_info, dmg_mult=1, cycle_time=1000, capacity=1, reload_time=10000)
+    charge_id = make_eve_charge_normal(
+        client=client, basic_info=dmg_basic_info, dmgs=(100, 0, 0, 0), volume=0.01)
+    return OptDmgBasicInfo(
+        dmg_basic_info=dmg_basic_info,
+        low_slots_attr_id=low_slots_attr_id,
+        cpu_attr_id=cpu_attr_id,
+        cpu_output_attr_id=cpu_output_attr_id,
+        bonus_attr_id=bonus_attr_id,
+        turret_id=turret_id,
+        charge_id=charge_id)
+
+
+def make_eve_dmg_mod(
+        *,
+        client: TestClient,
+        basic_info: OptDmgBasicInfo,
+        consts,  # ruff:ignore[missing-type-function-argument]
+        bonus: float,
+        cpu: float | type[Absent] = Absent,
+        rack: Rack | type[Absent] = Absent,
+) -> int:
+    eve_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc,
+        loc=consts.EveModLoc.ship,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=basic_info.bonus_attr_id,
+        affectee_attr_id=basic_info.dmg_basic_info.dmg_mult_attr_id)
+    eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
+    attrs = {basic_info.bonus_attr_id: bonus}
+    conditional_insert(container=attrs, path=[basic_info.cpu_attr_id], value=cpu)
+    return client.mk_eve_module(
+        attrs=attrs,
+        eff_ids=[eve_effect_id],
+        rack=consts.Rack.low if rack is Absent else rack)
+
+
+def make_eve_ship(
+        *,
+        client: TestClient,
+        basic_info: OptDmgBasicInfo,
+        low_slots: float,
+        cpu_output: float | type[Absent] = Absent,
+) -> int:
+    attrs = {basic_info.low_slots_attr_id: low_slots}
+    conditional_insert(container=attrs, path=[basic_info.cpu_output_attr_id], value=cpu_output)
+    return client.mk_eve_ship(attrs=attrs)

@@ -24,6 +24,7 @@ from fw.api.types.batches.fit import FitCmdBatchCtx
 from fw.api.types.dps_profile import DpsProfile
 from fw.api.types.helpers import try_items_http_to_fw
 from fw.api.types.item import AddMode, Item
+from fw.api.types.opt import FitOptDmgResult
 from fw.api.types.stats import FitStats
 from fw.api.types.validation import FitValResult, SolValResult
 from fw.consts import (
@@ -42,9 +43,9 @@ if typing.TYPE_CHECKING:
     from fw.aliases import JsonPredicate, ReqHook
     from fw.api import ApiClient
     from fw.api.aliases import DpsProfileAlias, MutaAdd
-    from fw.api.types.stats import FitStatsOptions
+    from fw.api.types.stats import FitStatsOptions, StatDmgItemKinds, StatTime
     from fw.api.types.validation import ValOptions
-    from fw.consts import ApiEffMode, ApiNpcProp, ApiOptionalReload, ApiRearmMinion
+    from fw.consts import ApiEffMode, ApiNpcProp, ApiOptionalReload, ApiRearmMinion, ApiStatCrits
     from fw.response import Response
 
 
@@ -279,6 +280,36 @@ class Fit(AttrDict):
             ignore_current_fails=ignore_current_fails)
         # Without max count, each passing type is tried once
         assert returned == dict.fromkeys(passing, 1)
+
+    def opt_fit_dmg(
+            self, *,
+            candidates: dict[int, float],
+            budget: float,
+            slot_limit: int | type[Absent] = Absent,
+            stat_item_kinds: StatDmgItemKinds | type[Absent] = Absent,
+            stat_time: StatTime | type[Absent] = Absent,
+            stat_crits: ApiStatCrits | type[Absent] = Absent,
+            stat_projectee_item_id: str | type[Absent] = Absent,
+            val_options: ValOptions | type[Absent] = Absent,
+            status_code: int = 200,
+            json_predicate: JsonPredicate = None,
+    ) -> FitOptDmgResult | None:
+        resp = self._client.opt_fit_dmg_request(
+            sol_id=self._sol_id,
+            fit_id=self.id,
+            candidates=candidates,
+            budget=budget,
+            slot_limit=slot_limit,
+            stat_item_kinds=stat_item_kinds,
+            stat_time=stat_time,
+            stat_crits=stat_crits,
+            stat_projectee_item_id=stat_projectee_item_id,
+            val_options=val_options).send()
+        self._client.check_sol(sol_id=self._sol_id)
+        resp.check(status_code=status_code, json_predicate=json_predicate)
+        if resp.status_code == 200:
+            return FitOptDmgResult(data=resp.json())
+        return None
 
     def change(
             self, *,

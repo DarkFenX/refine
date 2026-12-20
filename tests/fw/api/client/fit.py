@@ -3,14 +3,21 @@ import typing
 from fw.api.commands import FitCtlFitAddCmd
 from fw.api.types import ValOptions
 from fw.request import Request
-from fw.util import Absent, conditional_insert
+from fw.util import Absent, conditional_insert, dc_to_dict
 from .base import ApiClientBase
 
 if typing.TYPE_CHECKING:
     from fw.api.aliases import DpsProfileAlias
     from fw.api.commands import BaseCommand
-    from fw.api.types import FitStatsOptions
-    from fw.consts import ApiFitInfoMode, ApiItemInfoMode, ApiMinionState, ApiModuleState, ApiValResultMode
+    from fw.api.types import FitStatsOptions, StatDmgItemKinds, StatTime
+    from fw.consts import (
+        ApiFitInfoMode,
+        ApiItemInfoMode,
+        ApiMinionState,
+        ApiModuleState,
+        ApiStatCrits,
+        ApiValResultMode,
+    )
 
 
 class ApiClientFit(ApiClientBase):
@@ -95,6 +102,35 @@ class ApiClientFit(ApiClientBase):
             client=self,
             method='POST',
             url=f'{self._base_url}/sol/{sol_id}/fit/{fit_id}/try-items',
+            json=body)
+
+    def opt_fit_dmg_request(
+            self, *,
+            sol_id: str,
+            fit_id: str,
+            candidates: dict[int, float],
+            budget: float,
+            slot_limit: int | type[Absent],
+            stat_item_kinds: StatDmgItemKinds | type[Absent],
+            stat_time: StatTime | type[Absent],
+            stat_crits: ApiStatCrits | type[Absent],
+            stat_projectee_item_id: str | type[Absent],
+            val_options: ValOptions | type[Absent],
+    ) -> Request:
+        body = {'candidates': candidates, 'budget': budget}
+        conditional_insert(container=body, path=['slot_limit'], value=slot_limit)
+        if stat_item_kinds is not Absent:
+            body['stat_item_kinds'] = dc_to_dict(stat_item_kinds)
+        if stat_time is not Absent:
+            body['stat_time'] = dc_to_dict(stat_time)
+        conditional_insert(container=body, path=['stat_crits'], value=stat_crits)
+        conditional_insert(container=body, path=['stat_projectee_item_id'], value=stat_projectee_item_id)
+        if val_options is not Absent:
+            body['val_options'] = val_options.to_dict()
+        return Request(
+            client=self,
+            method='POST',
+            url=f'{self._base_url}/sol/{sol_id}/fit/{fit_id}/opt-dmg',
             json=body)
 
     def create_fit_request(
