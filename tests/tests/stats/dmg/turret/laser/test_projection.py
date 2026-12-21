@@ -350,3 +350,44 @@ def test_crit(client, consts):
     assert api_module_stats_excluded.volley == [approx(0.7129415), approx(0.4277649), 0, 0]
     assert api_module_stats_included.dps == [approx(0.6637573), approx(0.3982544), 0, 0]
     assert api_module_stats_included.volley == [approx(4.248047), approx(2.548828), 0, 0]
+
+
+def test_application_switch_src_ship(client, consts):
+    # Position and movement of new ship should be used after old one is replaced
+    eve_basic_info = setup_dmg_basics(client=client, consts=consts)
+    eve_module_id = make_eve_turret_laser(
+        client=client, basic_info=eve_basic_info, dmg_mult=36.25, capacity=1, cycle_time=6400, reload_time=0.01,
+        range_optimal=220000, range_falloff=42200, tracking=0.6, sig_resolution=40000)
+    eve_charge_id = make_eve_charge_crystal(
+        client=client, basic_info=eve_basic_info, dmgs=(20, 12, 0, 0), volume=1,
+        get_damaged=1, hp=1, vol_dmg=0.01, vol_chance=0.1)
+    eve_src_ship_id = make_eve_ship(client=client, basic_info=eve_basic_info, radius=500, speed=1600)
+    eve_tgt_ship_id = make_eve_ship(client=client, basic_info=eve_basic_info, radius=215, speed=1600, sig_radius=1880)
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_src_fit = api_sol.create_fit()
+    api_src_fit.set_ship(type_id=eve_src_ship_id, coordinates=(0, 0, 0), movement=(0, 0, 0))
+    api_src_module = api_src_fit.add_module(
+        type_id=eve_module_id, state=consts.ApiModuleState.active, charge_type_id=eve_charge_id)
+    api_tgt_fit = api_sol.create_fit()
+    api_tgt_ship = api_tgt_fit.set_ship(type_id=eve_tgt_ship_id, coordinates=(0, 10715, 0), movement=(0, 0, 0))
+    api_src_module.change_module(add_proj_item_ids=[api_tgt_ship.id])
+    # Verification
+    api_src_module_dmg_stats = api_src_module.get_stats(options=ItemStatsOptions(
+        dmg=[StatsOptionItemDmg(projectee_item_id=api_tgt_ship.id)])).dmg.one()
+    assert api_src_module_dmg_stats.dps == [approx(114.986133), approx(68.99168), 0, 0]
+    assert api_src_module_dmg_stats.volley == [approx(735.91125), approx(441.54675), 0, 0]
+    # Action
+    api_src_fit.set_ship(type_id=eve_src_ship_id, coordinates=(0, 0, 0), movement=(0, 0, 0.2))
+    # Verification - the same as if the target was moving
+    api_src_module_dmg_stats = api_src_module.get_stats(options=ItemStatsOptions(
+        dmg=[StatsOptionItemDmg(projectee_item_id=api_tgt_ship.id)])).dmg.one()
+    assert api_src_module_dmg_stats.dps == [approx(40.313494), approx(24.188096), 0, 0]
+    assert api_src_module_dmg_stats.volley == [approx(258.006362), approx(154.803817), 0, 0]
+    # Action
+    api_src_fit.set_ship(type_id=eve_src_ship_id, coordinates=(0, -50000, 0), movement=(0, 0, 0.2))
+    # Verification
+    api_src_module_dmg_stats = api_src_module.get_stats(options=ItemStatsOptions(
+        dmg=[StatsOptionItemDmg(projectee_item_id=api_tgt_ship.id)])).dmg.one()
+    assert api_src_module_dmg_stats.dps == [approx(110.980859), approx(66.588516), 0, 0]
+    assert api_src_module_dmg_stats.volley == [approx(710.277499), approx(426.166499), 0, 0]

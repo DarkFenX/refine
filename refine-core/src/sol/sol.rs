@@ -2,7 +2,7 @@ use std::ops::{Deref, DerefMut};
 
 use crate::{
     Src,
-    sol::{SolReuse, UndoLog, rev_projs::RevProjs},
+    sol::{SolReuse, UndoLog},
     svc::Svc,
     ud::UData,
 };
@@ -75,7 +75,6 @@ impl Sol {
 pub struct SolCore {
     pub(crate) u_data: UData,
     pub(crate) svc: Svc,
-    pub(crate) rev_projs: RevProjs,
     pub(crate) reuse: SolReuse,
     pub(crate) undo: UndoLog,
 }
@@ -84,7 +83,6 @@ impl SolCore {
         Self {
             u_data: UData::new(src.clone()),
             svc: Svc::new(),
-            rev_projs: RevProjs::new(),
             reuse: SolReuse::new(),
             undo: UndoLog::new(),
         }
@@ -106,7 +104,6 @@ mod debug {
             // Check services
             self.svc.consistency_check(&self.u_data)?;
             // Check solar system helper data containers
-            self.rev_projs.consistency_check(&self.u_data)?;
             self.undo.consistency_check()?;
             Ok(())
         }

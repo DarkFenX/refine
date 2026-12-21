@@ -59,9 +59,7 @@ impl SolCore {
             projectee_u_item.get_r_item_base(),
         ));
         // Update user data
-        let u_drone = self.u_data.items.get_mut(drone_uid).dc_drone_mut().unwrap();
-        u_drone.get_projs_mut().add(projectee_uid, u_proj_data);
-        self.rev_projs.reg_projectee(drone_uid, projectee_uid);
+        self.u_data.items.add_proj(drone_uid, projectee_uid, u_proj_data);
         // Update services
         SolCore::util_add_item_projection(&self.u_data, &mut self.svc, drone_uid, projectee_uid, u_proj_data);
         if self.undo.is_recording() {

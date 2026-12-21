@@ -37,6 +37,6 @@ impl SolCore {
         }
         fighter_u_physics.direction = direction;
         fighter_u_physics.speed = speed;
-        SolCore::util_update_fighter_physics(&mut self.u_data, &self.rev_projs, &mut self.svc, fighter_uid);
+        SolCore::util_update_fighter_physics(&mut self.u_data, &mut self.svc, fighter_uid);
     }
 }

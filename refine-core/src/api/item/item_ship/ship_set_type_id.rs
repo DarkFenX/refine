@@ -1,3 +1,5 @@
+use itertools::Itertools;
+
 use crate::{
     ItemTypeId, Ship,
     ad::AItemId,
@@ -37,10 +39,10 @@ impl SolCore {
         let u_fit = self.u_data.fits.get_mut(fit_uid);
         u_fit.ship_kind = ship_kind;
         // Update outgoing projections for all on-ship items
-        let ship_radius = self.u_data.get_fit_ship_radius(fit_uid);
-        SolCore::util_update_ship_radius_for_outgoing_projs(&mut self.u_data, &mut self.svc, fit_uid, ship_radius);
+        SolCore::util_update_ship_outgoing_projs(&mut self.u_data, &mut self.svc, fit_uid);
         // Update incoming projections
-        for projector_uid in self.rev_projs.iter_projectors(ship_uid) {
+        let ship_radius = self.u_data.get_fit_ship_radius(fit_uid);
+        for projector_uid in self.u_data.items.get(ship_uid).iter_in_projs().unwrap().collect_vec() {
             let projector_u_item = self.u_data.items.get_mut(projector_uid);
             if let Some(u_proj_data) = projector_u_item.get_projs_mut().unwrap().get_proj_data_mut(ship_uid)
                 && u_proj_data.update_tgt_radius(ship_radius)

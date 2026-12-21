@@ -62,16 +62,12 @@ impl SolCore {
         ));
         let autocharge_uids = u_fighter.get_autocharges().values().collect_vec();
         // Update user data for fighter
-        let u_fighter = self.u_data.items.get_mut(fighter_uid).dc_fighter_mut().unwrap();
-        u_fighter.get_projs_mut().add(projectee_uid, u_proj_data);
-        self.rev_projs.reg_projectee(fighter_uid, projectee_uid);
+        self.u_data.items.add_proj(fighter_uid, projectee_uid, u_proj_data);
         // Update services for fighte
         SolCore::util_add_item_projection(&self.u_data, &mut self.svc, fighter_uid, projectee_uid, u_proj_data);
         for autocharge_uid in autocharge_uids {
             // Update user data for autocharge
-            let u_autocharge = self.u_data.items.get_mut(autocharge_uid).dc_autocharge_mut().unwrap();
-            u_autocharge.get_projs_mut().add(projectee_uid, u_proj_data);
-            self.rev_projs.reg_projectee(autocharge_uid, projectee_uid);
+            self.u_data.items.add_proj(autocharge_uid, projectee_uid, u_proj_data);
             // Update services for autocharge
             SolCore::util_add_item_projection(&self.u_data, &mut self.svc, autocharge_uid, projectee_uid, u_proj_data);
         }

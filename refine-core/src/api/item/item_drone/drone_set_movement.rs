@@ -32,6 +32,6 @@ impl SolCore {
         }
         drone_u_physics.direction = direction;
         drone_u_physics.speed = speed;
-        SolCore::util_update_drone_physics(&mut self.u_data, &self.rev_projs, &mut self.svc, drone_uid);
+        SolCore::util_update_drone_physics(&mut self.u_data, &mut self.svc, drone_uid);
     }
 }

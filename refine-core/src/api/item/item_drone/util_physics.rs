@@ -1,5 +1,5 @@
 use crate::{
-    sol::{RevProjs, SolCore},
+    sol::SolCore,
     svc::Svc,
     ud::{UData, UItemId, UPhysics},
 };
@@ -8,14 +8,9 @@ impl SolCore {
     pub(in crate::api) fn internal_restore_drone_physics(&mut self, drone_uid: UItemId, physics: UPhysics) {
         let u_drone = self.u_data.items.get_mut(drone_uid).dc_drone_mut().unwrap();
         *u_drone.get_physics_mut() = physics;
-        SolCore::util_update_drone_physics(&mut self.u_data, &self.rev_projs, &mut self.svc, drone_uid);
+        SolCore::util_update_drone_physics(&mut self.u_data, &mut self.svc, drone_uid);
     }
-    pub(super) fn util_update_drone_physics(
-        u_data: &mut UData,
-        rev_projs: &RevProjs,
-        svc: &mut Svc,
-        drone_uid: UItemId,
-    ) {
+    pub(super) fn util_update_drone_physics(u_data: &mut UData, svc: &mut Svc, drone_uid: UItemId) {
         let u_drone = u_data.items.get_mut(drone_uid).dc_drone_mut().unwrap();
         let u_physics = *u_drone.get_physics();
         // Handle outgoing projections
@@ -29,6 +24,6 @@ impl SolCore {
             }
         }
         // Handle incoming projections
-        SolCore::util_update_physics_for_incoming(u_data, rev_projs, svc, drone_uid, u_physics);
+        SolCore::util_update_physics_for_incoming(u_data, svc, drone_uid, u_physics);
     }
 }

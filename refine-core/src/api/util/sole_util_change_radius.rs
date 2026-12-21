@@ -1,17 +1,14 @@
+use itertools::Itertools;
+
 use crate::{
     PValue,
-    sol::{RevProjs, SolCore},
+    sol::SolCore,
     svc::Svc,
     ud::{UData, UItemId},
 };
 
 impl SolCore {
-    pub(in crate::api) fn util_update_item_radius_in_projs(
-        u_data: &mut UData,
-        rev_projs: &RevProjs,
-        svc: &mut Svc,
-        item_uid: UItemId,
-    ) {
+    pub(in crate::api) fn util_update_item_radius_in_projs(u_data: &mut UData, svc: &mut Svc, item_uid: UItemId) {
         let u_item = u_data.items.get_mut(item_uid);
         // Outgoing projections - service change should be handled in calling method
         let item_radius = u_item.get_r_item_base().map(|v| v.radius).unwrap_or(PValue::ZERO);
@@ -19,7 +16,7 @@ impl SolCore {
             u_proj_data.update_src_radius(item_radius);
         }
         // Incoming projections
-        for projector_uid in rev_projs.iter_projectors(item_uid) {
+        for projector_uid in u_data.items.get(item_uid).iter_in_projs().unwrap().collect_vec() {
             let projector_u_item = u_data.items.get_mut(projector_uid);
             if let Some(u_proj_data) = projector_u_item.get_projs_mut().unwrap().get_proj_data_mut(item_uid)
                 && u_proj_data.update_tgt_radius(item_radius)

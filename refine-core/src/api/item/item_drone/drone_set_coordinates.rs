@@ -30,6 +30,6 @@ impl SolCore {
                 .record_physics(UndoStep::DronePhysics(drone_uid), *u_drone.get_physics());
         }
         u_drone.get_physics_mut().coordinates = coordinates;
-        SolCore::util_update_drone_physics(&mut self.u_data, &self.rev_projs, &mut self.svc, drone_uid);
+        SolCore::util_update_drone_physics(&mut self.u_data, &mut self.svc, drone_uid);
     }
 }

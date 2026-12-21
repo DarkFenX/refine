@@ -18,11 +18,6 @@ impl<'sol> ProjEffect<'sol> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl SolCore {
     pub(in crate::api) fn internal_remove_proj_effect(&mut self, proj_effect_uid: UItemId) {
-        // Remove outgoing projections; effect keeps them, in case it gets reattached
-        let u_proj_effect = self.u_data.items.get(proj_effect_uid).dc_proj_effect().unwrap();
-        if !u_proj_effect.get_projs().is_empty() {
-            SolCore::util_unreg_item_projs(&self.u_data, &mut self.svc, &mut self.rev_projs, proj_effect_uid);
-        }
         // Remove effect from services
         SolCore::util_remove_proj_effect(
             &mut self.u_data,

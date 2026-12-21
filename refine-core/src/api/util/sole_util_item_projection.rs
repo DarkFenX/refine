@@ -1,39 +1,15 @@
 use super::is_effect_projectable;
 use crate::{
-    sol::{RevProjs, SolCore},
+    sol::SolCore,
     svc::Svc,
     ud::{UData, UItemId, UProjData},
 };
 
 impl SolCore {
-    /// Register projections stored on the item.
-    pub(in crate::api) fn util_reg_item_projs(
-        u_data: &UData,
-        svc: &mut Svc,
-        rev_projs: &mut RevProjs,
-        item_uid: UItemId,
-    ) {
-        if let Some(projs) = u_data.items.get(item_uid).get_projs() {
-            for (projectee_uid, proj_data) in projs.iter() {
-                rev_projs.reg_projectee(item_uid, projectee_uid);
-                SolCore::util_add_item_projection(u_data, svc, item_uid, projectee_uid, proj_data);
-            }
-        }
-    }
-    /// Unregister projections stored on the item, but do not remove them from the item itself.
-    pub(in crate::api) fn util_unreg_item_projs(
-        u_data: &UData,
-        svc: &mut Svc,
-        rev_projs: &mut RevProjs,
-        item_uid: UItemId,
-    ) {
-        if let Some(projs) = u_data.items.get(item_uid).get_projs() {
-            for projectee_uid in projs.iter_projectees() {
-                SolCore::util_remove_item_projection(u_data, svc, item_uid, projectee_uid);
-                rev_projs.unreg_projectee(item_uid, projectee_uid);
-            }
-        }
-    }
+    /// Updates services when a projection is added to an item which is already there.
+    ///
+    /// When items with projections are added or removed, there is no need to call this and removal
+    /// method: their effects start or stop, which handles projections as well.
     pub(in crate::api) fn util_add_item_projection(
         u_data: &UData,
         svc: &mut Svc,
@@ -60,6 +36,7 @@ impl SolCore {
             }
         }
     }
+    /// Updates services when a projection is removed from an item which stays there.
     pub(in crate::api) fn util_remove_item_projection(
         u_data: &UData,
         svc: &mut Svc,

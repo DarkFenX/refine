@@ -62,14 +62,10 @@ impl SolCore {
         ));
         let charge_uid = u_module.get_charge_uid();
         // Update user data for module
-        let u_module = self.u_data.items.get_mut(module_uid).dc_module_mut().unwrap();
-        u_module.get_projs_mut().add(projectee_uid, u_proj_data);
-        self.rev_projs.reg_projectee(module_uid, projectee_uid);
+        self.u_data.items.add_proj(module_uid, projectee_uid, u_proj_data);
         // Update user data for charge
         if let Some(charge_uid) = charge_uid {
-            let u_charge = self.u_data.items.get_mut(charge_uid).dc_charge_mut().unwrap();
-            u_charge.get_projs_mut().add(projectee_uid, u_proj_data);
-            self.rev_projs.reg_projectee(charge_uid, projectee_uid);
+            self.u_data.items.add_proj(charge_uid, projectee_uid, u_proj_data);
         }
         // Update services for module
         SolCore::util_add_item_projection(&self.u_data, &mut self.svc, module_uid, projectee_uid, u_proj_data);

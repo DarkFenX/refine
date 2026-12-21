@@ -4,12 +4,13 @@ use crate::{
     err::basic::ItemNotMutatedError,
     rd::{RAttrId, RData, REffectId, RItemBase, RItemEffectOptions, RItemFlexData, RState},
     ud::{
-        UAttrMutationRequest, UFitId, UItemMutationRequest,
+        UAttrMutationRequest, UFitId, UItemId, UItemMutationRequest,
         err::{ItemMutatedError, MutatorInplaceError},
         item::normal::{
             ItemMutationData, REffs, UEffectModeOverrideIter, UEffectUpdates, UItemBaseMutable, UPhysics, UProjs,
         },
     },
+    util::RSet,
 };
 
 #[derive(Clone)]
@@ -19,6 +20,7 @@ pub(crate) struct UDrone {
     physics: UPhysics,
     npc_prop_override: Option<NpcProp>,
     projs: UProjs,
+    in_projs: RSet<UItemId>,
 }
 impl UDrone {
     pub(crate) fn new(
@@ -36,6 +38,7 @@ impl UDrone {
             physics,
             npc_prop_override: None,
             projs: UProjs::new(),
+            in_projs: RSet::new(),
         }
     }
     pub(in crate::ud::item::normal) fn get_item_kind() -> ItemKind {
@@ -212,6 +215,12 @@ impl UDrone {
     pub(crate) fn get_projs_mut(&mut self) -> &mut UProjs {
         &mut self.projs
     }
+    pub(in crate::ud::item::normal) fn get_in_projs(&self) -> &RSet<UItemId> {
+        &self.in_projs
+    }
+    pub(in crate::ud::item::normal) fn get_in_projs_mut(&mut self) -> &mut RSet<UItemId> {
+        &mut self.in_projs
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -228,6 +237,8 @@ mod debug {
                 base,
                 fit_uid,
                 projs,
+                // Checked by the container
+                in_projs: _,
                 // Not checked
                 physics: _,
                 npc_prop_override: _,
@@ -235,20 +246,7 @@ mod debug {
             base.consistency_check(u_data, RItemEffectOptions::FORCE_ACTIVE_NONDEFEFF)?;
             fit_uid.consistency_check(u_data)?;
             projs.consistency_check(u_data)?;
-            // Radius of projector should match radius of drone, radius of projectee should match
-            // projectee items
-            let drone_radius = self.get_radius();
-            for (projectee_uid, proj_data) in projs.iter() {
-                let Some(proj_data) = proj_data else {
-                    return Err(Default::default());
-                };
-                if proj_data.get_src_radius() != drone_radius {
-                    return Err(Default::default());
-                }
-                if proj_data.get_tgt_radius() != u_data.items.get(projectee_uid).get_direct_radius() {
-                    return Err(Default::default());
-                }
-            }
+            projs.consistency_check_ranged(u_data, self.physics, self.get_radius())?;
             Ok(())
         }
     }

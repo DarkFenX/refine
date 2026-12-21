@@ -25,6 +25,7 @@ impl UAutocharge {
         fit_uid: UFitId,
         cont_item_uid: UItemId,
         cont_effect_rid: REffectId,
+        projs: UProjs,
         activated: bool,
         force_disabled: bool,
         r_data: &RData,
@@ -34,7 +35,7 @@ impl UAutocharge {
             fit_uid,
             cont_item_uid,
             cont_effect_rid,
-            projs: UProjs::new(),
+            projs,
             activated,
             force_disabled,
         }

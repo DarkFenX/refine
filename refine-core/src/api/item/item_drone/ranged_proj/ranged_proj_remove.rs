@@ -21,9 +21,7 @@ impl SolCore {
         // Update services
         SolCore::util_remove_item_projection(&self.u_data, &mut self.svc, drone_uid, projectee_uid);
         // Update user data
-        self.rev_projs.unreg_projectee(drone_uid, projectee_uid);
-        let u_drone = self.u_data.items.get_mut(drone_uid).dc_drone_mut().unwrap();
-        u_drone.get_projs_mut().remove(projectee_uid);
+        self.u_data.items.remove_proj(drone_uid, projectee_uid);
         if self.undo.is_recording() {
             self.undo.record(UndoStep::ProjRemoved(drone_uid, projectee_uid));
         }

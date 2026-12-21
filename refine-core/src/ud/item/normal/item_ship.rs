@@ -3,11 +3,12 @@ use crate::{
     ad::{AEffectId, AItemCatId, AItemId},
     rd::{RData, REffectId, RItemBase, RItemEffectOptions, RItemFlexData, RState},
     ud::{
-        UFitId,
+        UFitId, UItemId,
         item::normal::{
             REffs, UEffectModeOverrideIter, UEffectUpdates, UItemBase, UPhysics, bool_to_state_offline, state_to_bool,
         },
     },
+    util::RSet,
 };
 
 #[derive(Clone)]
@@ -16,6 +17,7 @@ pub(crate) struct UShip {
     fit_uid: UFitId,
     kind: UShipKind,
     physics: UPhysics,
+    in_projs: RSet<UItemId>,
 }
 impl UShip {
     pub(crate) fn new(
@@ -31,6 +33,7 @@ impl UShip {
             fit_uid,
             kind: UShipKind::Unknown,
             physics,
+            in_projs: RSet::new(),
         };
         ship.update_ship_kind();
         ship
@@ -136,6 +139,12 @@ impl UShip {
     pub(crate) fn get_physics_mut(&mut self) -> &mut UPhysics {
         &mut self.physics
     }
+    pub(in crate::ud::item::normal) fn get_in_projs(&self) -> &RSet<UItemId> {
+        &self.in_projs
+    }
+    pub(in crate::ud::item::normal) fn get_in_projs_mut(&mut self) -> &mut RSet<UItemId> {
+        &mut self.in_projs
+    }
     fn update_ship_kind(&mut self) {
         self.kind = match self.get_r_item_base().map(|v| v.cat_id) {
             Some(AItemCatId::SHIP) => UShipKind::Ship,
@@ -168,6 +177,8 @@ mod debug {
             let Self {
                 base,
                 fit_uid,
+                // Checked by the container
+                in_projs: _,
                 // Not checked
                 kind: _,
                 physics: _,

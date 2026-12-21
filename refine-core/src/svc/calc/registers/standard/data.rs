@@ -3,7 +3,7 @@ use crate::{
     rd::{RAttrId, RItemListId},
     svc::{
         AttrSpec, EffectSpec,
-        calc::{CtxModKey, LocationKind, RawModId},
+        calc::{CtxModKey, LocationKind, RawModId, registers::RegOp},
     },
     ud::{UFitId, UItemId},
     util::{RMap, RMapRSet, RSet},
@@ -139,6 +139,25 @@ impl StandardRegisterRawProjStatus {
             active: RMapRSet::new(),
             inactive: RMapRSet::new(),
         }
+    }
+    pub(super) fn process_active<const OP: RegOp>(&mut self, projectee_uid: UItemId, rmod_id: RawModId) {
+        match OP {
+            RegOp::Reg => self.active.add_entry(projectee_uid, rmod_id),
+            RegOp::Unreg => self.unreg(projectee_uid, rmod_id),
+        }
+    }
+    pub(super) fn process_inactive<const OP: RegOp>(&mut self, projectee_uid: UItemId, rmod_id: RawModId) {
+        match OP {
+            RegOp::Reg => self.inactive.add_entry(projectee_uid, rmod_id),
+            RegOp::Unreg => self.unreg(projectee_uid, rmod_id),
+        }
+    }
+    fn unreg(&mut self, projectee_uid: UItemId, rmod_id: RawModId) {
+        // A projectee can be unloaded from services before its projector (when source is switched),
+        // which makes the modifier inactive, while user data still has the projectee as loaded.
+        // Thus, it is not possible to tell current status by the projectee
+        self.active.remove_entry(projectee_uid, &rmod_id);
+        self.inactive.remove_entry(projectee_uid, &rmod_id);
     }
 }
 

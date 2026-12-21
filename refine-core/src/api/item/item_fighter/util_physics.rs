@@ -1,7 +1,7 @@
 use itertools::Itertools;
 
 use crate::{
-    sol::{RevProjs, SolCore},
+    sol::SolCore,
     svc::Svc,
     ud::{UData, UItemId, UPhysics},
 };
@@ -10,14 +10,9 @@ impl SolCore {
     pub(in crate::api) fn internal_restore_fighter_physics(&mut self, fighter_uid: UItemId, physics: UPhysics) {
         let u_fighter = self.u_data.items.get_mut(fighter_uid).dc_fighter_mut().unwrap();
         *u_fighter.get_physics_mut() = physics;
-        SolCore::util_update_fighter_physics(&mut self.u_data, &self.rev_projs, &mut self.svc, fighter_uid);
+        SolCore::util_update_fighter_physics(&mut self.u_data, &mut self.svc, fighter_uid);
     }
-    pub(super) fn util_update_fighter_physics(
-        u_data: &mut UData,
-        rev_projs: &RevProjs,
-        svc: &mut Svc,
-        fighter_uid: UItemId,
-    ) {
+    pub(super) fn util_update_fighter_physics(u_data: &mut UData, svc: &mut Svc, fighter_uid: UItemId) {
         let u_fighter = u_data.items.get_mut(fighter_uid).dc_fighter_mut().unwrap();
         let u_physics = *u_fighter.get_physics();
         if !u_fighter.get_projs_mut().is_empty() {
@@ -43,6 +38,6 @@ impl SolCore {
             }
         }
         // Handle incoming projections
-        SolCore::util_update_physics_for_incoming(u_data, rev_projs, svc, fighter_uid, u_physics);
+        SolCore::util_update_physics_for_incoming(u_data, svc, fighter_uid, u_physics);
     }
 }

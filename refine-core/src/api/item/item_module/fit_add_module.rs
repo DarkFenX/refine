@@ -5,7 +5,7 @@ use crate::{
     api::item::shared::{add_to_ordered, get_ordered_add_pos, get_ordered_add_undo_mode, return_to_ordered},
     err::basic::ModulePosLimitError,
     sol::{SolCore, UndoStep},
-    ud::{UCharge, UFitId, UItem, UItemId, UItemMutationRequest, UModule},
+    ud::{UCharge, UFitId, UItem, UItemId, UItemMutationRequest, UModule, UProjs},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -89,6 +89,7 @@ impl SolCore {
                     charge_type_aid,
                     fit_uid,
                     module_uid,
+                    UProjs::new(),
                     false,
                     false,
                     self.u_data.get_rd(),
@@ -116,7 +117,6 @@ impl SolCore {
         let rack = u_module.get_rack();
         let pos = u_module.get_pos();
         let charge_uid = u_module.get_charge_uid();
-        let has_projs = !u_module.get_projs().is_empty();
         if let Some(charge_uid) = charge_uid {
             self.u_data.items.reattach(charge_uid);
         }
@@ -124,14 +124,6 @@ impl SolCore {
         let u_fit_rack = get_fit_rack_mut(&mut self.u_data.fits, fit_uid, rack);
         return_to_ordered(u_fit_rack, &mut self.u_data.items, module_uid, pos, pos_mode);
         self.attach_module(module_uid, charge_uid);
-        // Only reattached modules and charges can have projections. Charge projects whatever its
-        // module projects
-        if has_projs {
-            SolCore::util_reg_item_projs(&self.u_data, &mut self.svc, &mut self.rev_projs, module_uid);
-            if let Some(charge_uid) = charge_uid {
-                SolCore::util_reg_item_projs(&self.u_data, &mut self.svc, &mut self.rev_projs, charge_uid);
-            }
-        }
     }
     fn attach_module(&mut self, module_uid: UItemId, charge_uid: Option<UItemId>) {
         // Add module to services. While adding module, effect updates structure records if charge

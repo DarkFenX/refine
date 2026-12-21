@@ -73,6 +73,15 @@ impl UProjData {
     pub(crate) fn get_tgt_speed(&self) -> PValue {
         self.tgt_physics.speed
     }
+    /// Returns true if anything has changed.
+    pub(crate) fn update_src(&mut self, src_physics: UPhysics, src_radius: PValue) -> bool {
+        if self.src_physics == src_physics && self.src_radius == src_radius {
+            return false;
+        }
+        self.src_radius = src_radius;
+        self.update_src_physics(src_physics);
+        true
+    }
     pub(crate) fn update_src_physics(&mut self, src_physics: UPhysics) {
         self.src_physics = src_physics;
         self.range_c2c = calc_range_c2c(self.src_physics.coordinates, self.tgt_physics.coordinates);
@@ -137,8 +146,14 @@ mod debug {
     use crate::dbg::DebugResult;
 
     impl UProjData {
-        pub(crate) fn get_src_radius(&self) -> PValue {
-            self.src_radius
+        pub(in crate::ud::item::normal::misc) fn is_up_to_date(
+            &self,
+            src_physics: UPhysics,
+            tgt_physics: UPhysics,
+            src_radius: PValue,
+            tgt_radius: PValue,
+        ) -> bool {
+            *self == Self::from_physics_with_radii(src_physics, tgt_physics, Some(src_radius), Some(tgt_radius))
         }
         pub(crate) fn consistency_check(&self) -> DebugResult {
             let Self {

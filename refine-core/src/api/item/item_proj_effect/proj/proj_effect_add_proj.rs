@@ -53,9 +53,7 @@ impl SolCore {
             .into());
         }
         // Update user data
-        let u_proj_effect = self.u_data.items.get_mut(proj_effect_uid).dc_proj_effect_mut().unwrap();
-        u_proj_effect.get_projs_mut().add(projectee_uid, None);
-        self.rev_projs.reg_projectee(proj_effect_uid, projectee_uid);
+        self.u_data.items.add_proj(proj_effect_uid, projectee_uid, None);
         // Update services
         SolCore::util_add_item_projection(&self.u_data, &mut self.svc, proj_effect_uid, projectee_uid, None);
         if self.undo.is_recording() {

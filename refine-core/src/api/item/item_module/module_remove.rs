@@ -25,14 +25,6 @@ impl SolCore {
         let rack = u_module.get_rack();
         let pos = u_module.get_pos();
         let charge_uid = u_module.get_charge_uid();
-        // Remove outgoing projections for both module and charge; they keep them, in case they get
-        // reattached. Charge projects whatever its module projects
-        if !u_module.get_projs().is_empty() {
-            SolCore::util_unreg_item_projs(&self.u_data, &mut self.svc, &mut self.rev_projs, module_uid);
-            if let Some(charge_uid) = charge_uid {
-                SolCore::util_unreg_item_projs(&self.u_data, &mut self.svc, &mut self.rev_projs, charge_uid);
-            }
-        }
         // Remove charge from services
         if let Some(charge_uid) = charge_uid {
             SolCore::util_remove_charge(&mut self.u_data, &mut self.svc, charge_uid, &mut self.reuse.eupdates);

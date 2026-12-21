@@ -7,7 +7,7 @@ use crate::{
         UModule, UPhysics, UProjEffect, URig, UService, UShip, UStance, USubsystem, USwEffect,
         item::{ItemMutationData, REffs, UAutocharges, UEffectUpdates, UProjData, UProjs},
     },
-    util::{LibGetId, LibNamed, RMap},
+    util::{LibGetId, LibNamed, RMap, RSet},
 };
 
 #[derive(Clone)]
@@ -494,6 +494,9 @@ impl UItem {
             _ => None,
         }
     }
+    pub(in crate::ud::item) fn has_projs(&self) -> bool {
+        self.get_projs().is_some_and(|projs| !projs.is_empty())
+    }
     pub(crate) fn get_projs_mut(&mut self) -> Option<&mut UProjs> {
         match self {
             Self::Autocharge(autocharge) => Some(autocharge.get_projs_mut()),
@@ -502,6 +505,24 @@ impl UItem {
             Self::Fighter(fighter) => Some(fighter.get_projs_mut()),
             Self::Module(module) => Some(module.get_projs_mut()),
             Self::ProjEffect(proj_effect) => Some(proj_effect.get_projs_mut()),
+            _ => None,
+        }
+    }
+    /// Items which project something onto this one, including charges and autocharges.
+    pub(crate) fn iter_in_projs(&self) -> Option<impl ExactSizeIterator<Item = UItemId>> {
+        match self {
+            Self::Drone(drone) => Some(drone.get_in_projs()),
+            Self::Fighter(fighter) => Some(fighter.get_in_projs()),
+            Self::Ship(ship) => Some(ship.get_in_projs()),
+            _ => None,
+        }
+        .map(|in_projs| in_projs.iter().copied())
+    }
+    pub(in crate::ud::item) fn get_in_projs_mut(&mut self) -> Option<&mut RSet<UItemId>> {
+        match self {
+            Self::Drone(drone) => Some(drone.get_in_projs_mut()),
+            Self::Fighter(fighter) => Some(fighter.get_in_projs_mut()),
+            Self::Ship(ship) => Some(ship.get_in_projs_mut()),
             _ => None,
         }
     }

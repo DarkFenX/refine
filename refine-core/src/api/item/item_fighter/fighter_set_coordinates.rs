@@ -30,6 +30,6 @@ impl SolCore {
                 .record_physics(UndoStep::FighterPhysics(fighter_uid), *u_fighter.get_physics());
         }
         u_fighter.get_physics_mut().coordinates = coordinates;
-        SolCore::util_update_fighter_physics(&mut self.u_data, &self.rev_projs, &mut self.svc, fighter_uid);
+        SolCore::util_update_fighter_physics(&mut self.u_data, &mut self.svc, fighter_uid);
     }
 }

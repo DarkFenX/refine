@@ -1,7 +1,9 @@
+use itertools::Itertools;
+
 use crate::{
     ItemId, ItemKind,
     err::basic::{ItemFoundError, ItemKindMatchError, ItemReceiveProjError},
-    ud::{UItem, UItemId, USkillKey, UUnifiedItemKey},
+    ud::{UItem, UItemId, UProjData, USkillKey, UUnifiedItemKey},
     util::{LibDefault, LibIncrement, PDenseRm, RMap},
 };
 
@@ -83,8 +85,12 @@ impl UItems {
     // Items
     pub(crate) fn add(&mut self, item: UItem) -> UItemId {
         let item_id = item.get_item_id();
+        let has_projs = item.has_projs();
         let item_uid = self.data.insert(item);
         self.ids.insert(item_id, UUnifiedItemKey::Item(item_uid));
+        if has_projs {
+            self.projectee_reg(item_uid);
+        }
         item_uid
     }
     #[inline(always)]
@@ -97,6 +103,9 @@ impl UItems {
         self.data.get_mut(item_uid).unwrap()
     }
     pub(crate) fn remove(&mut self, item_uid: UItemId) -> UItem {
+        if self.get(item_uid).has_projs() {
+            self.projectee_unreg(item_uid);
+        }
         let item = self.data.remove(item_uid);
         self.ids.remove(&item.get_item_id());
         item
@@ -117,6 +126,19 @@ impl UItems {
     pub(crate) fn values_mut(&mut self) -> impl ExactSizeIterator<Item = &mut UItem> {
         self.data.iter_mut().map(|(_, item)| item)
     }
+    // Projections
+    /// Projector and projectee have to be of kinds which support it.
+    pub(crate) fn add_proj(&mut self, projector_uid: UItemId, projectee_uid: UItemId, proj_data: Option<UProjData>) {
+        let projs = self.get_mut(projector_uid).get_projs_mut().unwrap();
+        projs.add(projectee_uid, proj_data);
+        self.projector_reg(projector_uid, projectee_uid);
+    }
+    /// Projector and projectee have to be of kinds which support it.
+    pub(crate) fn remove_proj(&mut self, projector_uid: UItemId, projectee_uid: UItemId) {
+        let projs = self.get_mut(projector_uid).get_projs_mut().unwrap();
+        projs.remove(projectee_uid);
+        self.projector_unreg(projector_uid, projectee_uid);
+    }
     // Skills
     pub(crate) fn add_skill(&mut self, item_id: ItemId, skill_key: USkillKey) {
         self.ids.insert(item_id, UUnifiedItemKey::Skill(skill_key));
@@ -128,12 +150,20 @@ impl UItems {
     // Undo support
     ////////////////////////////////////////////////////////////////////////////////////////////////
     pub(crate) fn detach(&mut self, item_uid: UItemId) {
-        let item_id = self.get(item_uid).get_item_id();
+        let item = self.get(item_uid);
+        let item_id = item.get_item_id();
+        if item.has_projs() {
+            self.projectee_unreg(item_uid);
+        }
         self.ids.remove(&item_id);
         self.detached.push(item_uid);
     }
     pub(crate) fn reattach(&mut self, item_uid: UItemId) {
-        let item_id = self.get(item_uid).get_item_id();
+        let item = self.get(item_uid);
+        let item_id = item.get_item_id();
+        if item.has_projs() {
+            self.projectee_reg(item_uid);
+        }
         self.ids.insert(item_id, UUnifiedItemKey::Item(item_uid));
         // Rollback reattaches in reverse order of detaching, so the item is normally the last
         // one; only sub-items of one parent can come in a different order
@@ -155,6 +185,35 @@ impl UItems {
     }
     pub(crate) fn set_id_counter(&mut self, counter: ItemId) {
         self.counter = counter;
+    }
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    // Private methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    fn projector_reg(&mut self, projector_uid: UItemId, projectee_uid: UItemId) {
+        let in_projs = self.get_mut(projectee_uid).get_in_projs_mut().unwrap();
+        in_projs.insert(projector_uid);
+    }
+    fn projector_unreg(&mut self, projector_uid: UItemId, projectee_uid: UItemId) {
+        let in_projs = self.get_mut(projectee_uid).get_in_projs_mut().unwrap();
+        in_projs.remove(&projector_uid);
+    }
+    #[inline(never)]
+    fn projectee_reg(&mut self, projector_uid: UItemId) {
+        let Some(projs) = self.get(projector_uid).get_projs() else {
+            return;
+        };
+        for projectee_uid in projs.iter_projectees().collect_vec() {
+            self.projector_reg(projector_uid, projectee_uid);
+        }
+    }
+    #[inline(never)]
+    fn projectee_unreg(&mut self, projector_uid: UItemId) {
+        let Some(projs) = self.get(projector_uid).get_projs() else {
+            return;
+        };
+        for projectee_uid in projs.iter_projectees().collect_vec() {
+            self.projector_unreg(projector_uid, projectee_uid);
+        }
     }
 }
 
@@ -240,6 +299,27 @@ mod debug {
             let skill_count: usize = u_data.fits.values().map(|fit| fit.skills.len()).sum();
             if skill_count != ids.len() - item_id_count {
                 return Err(Default::default());
+            }
+            // Projections are tracked on both projectors and projectees
+            for (item_uid, item) in data.iter() {
+                if let Some(mut projectee_uids) = item.iter_projectees()
+                    && !projectee_uids.all(|projectee_uid| {
+                        data.get(projectee_uid)
+                            .and_then(|projectee_item| projectee_item.iter_in_projs())
+                            .is_some_and(|mut projector_uids| projector_uids.contains(&item_uid))
+                    })
+                {
+                    return Err(Default::default());
+                }
+                if let Some(mut projector_uids) = item.iter_in_projs()
+                    && !projector_uids.all(|projector_uid| {
+                        data.get(projector_uid)
+                            .and_then(|projector_item| projector_item.get_projs())
+                            .is_some_and(|projs| projs.contains(item_uid))
+                    })
+                {
+                    return Err(Default::default());
+                }
             }
             Ok(())
         }

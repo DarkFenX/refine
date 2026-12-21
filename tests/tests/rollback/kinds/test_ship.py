@@ -70,6 +70,36 @@ def test_unset(client, consts):
     assert api_ship.update().attrs[eve_basic_info.affectee_attr_id].modified == approx(198)
 
 
+def test_set_unset_proj_range(client, consts):
+    # Projections which come from the fit use position of its ship
+    eve_basic_info = setup_mod_basics(client=client, consts=consts)
+    eve_effect_id = client.mk_eve_effect(cat_id=consts.EveEffCat.target, mod_info=[eve_basic_info.tgt_mod])
+    eve_module_id = client.mk_eve_item(eff_ids=[eve_effect_id], defeff_id=eve_effect_id)
+    eve_ship_id = client.mk_eve_ship()
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_ship = api_fit.set_ship(type_id=eve_ship_id, coordinates=(0, 1000, 0))
+    api_other_fit = api_sol.create_fit()
+    api_other_ship = api_other_fit.set_ship(type_id=eve_ship_id)
+    api_module = api_fit.add_module(
+        type_id=eve_module_id,
+        state=consts.ApiModuleState.active,
+        proj_item_ids=[api_other_ship.id])
+    # Verification
+    assert api_module.update().projs[api_other_ship.id] == (approx(1000), approx(1000))
+    # Action & verification
+    with rollback_batch(api_sol=api_sol) as api_sol_batch:
+        api_sol_batch.set_ship(fit_id=api_fit.id, type_id=eve_ship_id, coordinates=(0, 5000, 0))
+    assert api_fit.update().ship.id == api_ship.id
+    assert api_module.update().projs[api_other_ship.id] == (approx(1000), approx(1000))
+    # Action & verification
+    with rollback_batch(api_sol=api_sol) as api_sol_batch:
+        api_sol_batch.unset_ship(fit_id=api_fit.id)
+    assert api_fit.update().ship.id == api_ship.id
+    assert api_module.update().projs[api_other_ship.id] == (approx(1000), approx(1000))
+
+
 def test_change(client, consts):
     eve_basic_info = setup_mod_basics(client=client, consts=consts)
     eve_ship_effect_id = client.mk_eve_effect(mod_info=[eve_basic_info.ship_mod])

@@ -2,7 +2,7 @@ use crate::{
     svc::calc::{
         AffecteeFilter, CtxItemModifier, Location, RawItemModifier, RawModId,
         registers::{
-            RegOp, process_entry,
+            RegOp,
             standard::{
                 data::{StandardRegisterCtxMods, StandardRegisterRawProjStatus},
                 modifier::func::process_cmod,
@@ -34,11 +34,11 @@ pub(super) fn process_target_mod_projection<const OP: RegOp>(
                     let cmod = CtxItemModifier::with_fit_item(rmod, fit_uid, projectee_uid);
                     let key = (fit_uid, loc_kind, cmod.rmod.body.affectee_attr_rid);
                     process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.loc, &mut reg_cmods.by_aspec);
-                    process_entry::<OP, _, _>(&mut reg_proj_status.active, projectee_uid, rmod_id);
+                    reg_proj_status.process_active::<OP>(projectee_uid, rmod_id);
                     Some(cmod)
                 }
                 _ => {
-                    process_entry::<OP, _, _>(&mut reg_proj_status.inactive, projectee_uid, rmod_id);
+                    reg_proj_status.process_inactive::<OP>(projectee_uid, rmod_id);
                     None
                 }
             }
@@ -50,11 +50,11 @@ pub(super) fn process_target_mod_projection<const OP: RegOp>(
                     let cmod = CtxItemModifier::with_fit_item(rmod, fit_uid, projectee_uid);
                     let key = (fit_uid, loc_kind, item_grp_id, cmod.rmod.body.affectee_attr_rid);
                     process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.loc_grp, &mut reg_cmods.by_aspec);
-                    process_entry::<OP, _, _>(&mut reg_proj_status.active, projectee_uid, rmod_id);
+                    reg_proj_status.process_active::<OP>(projectee_uid, rmod_id);
                     Some(cmod)
                 }
                 _ => {
-                    process_entry::<OP, _, _>(&mut reg_proj_status.inactive, projectee_uid, rmod_id);
+                    reg_proj_status.process_inactive::<OP>(projectee_uid, rmod_id);
                     None
                 }
             }
@@ -66,11 +66,11 @@ pub(super) fn process_target_mod_projection<const OP: RegOp>(
                     let cmod = CtxItemModifier::with_fit_item(rmod, fit_uid, projectee_uid);
                     let key = (fit_uid, loc_kind, srq_type_aid, cmod.rmod.body.affectee_attr_rid);
                     process_cmod::<OP, _>(key, rmod_id, &cmod, &mut reg_cmods.loc_srq, &mut reg_cmods.by_aspec);
-                    process_entry::<OP, _, _>(&mut reg_proj_status.active, projectee_uid, rmod_id);
+                    reg_proj_status.process_active::<OP>(projectee_uid, rmod_id);
                     Some(cmod)
                 }
                 _ => {
-                    process_entry::<OP, _, _>(&mut reg_proj_status.inactive, projectee_uid, rmod_id);
+                    reg_proj_status.process_inactive::<OP>(projectee_uid, rmod_id);
                     None
                 }
             }

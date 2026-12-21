@@ -3,9 +3,10 @@ use crate::{
     ad::{AEffectId, AItemId},
     rd::{RData, REffectId, RItemBase, RItemEffectOptions, RItemFlexData, RState},
     ud::{
-        UEffectUpdates, UFitId, UPhysics, UProjs,
+        UEffectUpdates, UFitId, UItemId, UPhysics, UProjs,
         item::normal::{REffs, UAutocharges, UEffectModeOverrideIter, UItemBase},
     },
+    util::RSet,
 };
 
 #[derive(Clone)]
@@ -16,6 +17,7 @@ pub(crate) struct UFighter {
     autocharges: UAutocharges,
     physics: UPhysics,
     projs: UProjs,
+    in_projs: RSet<UItemId>,
     // Optional settings related to cycling
     rearm_minion_override: Option<RearmMinion>,
 }
@@ -35,6 +37,7 @@ impl UFighter {
             autocharges: UAutocharges::new(),
             physics,
             projs: UProjs::new(),
+            in_projs: RSet::new(),
             rearm_minion_override: None,
         }
     }
@@ -180,6 +183,12 @@ impl UFighter {
     pub(crate) fn get_projs_mut(&mut self) -> &mut UProjs {
         &mut self.projs
     }
+    pub(in crate::ud::item::normal) fn get_in_projs(&self) -> &RSet<UItemId> {
+        &self.in_projs
+    }
+    pub(in crate::ud::item::normal) fn get_in_projs_mut(&mut self) -> &mut RSet<UItemId> {
+        &mut self.in_projs
+    }
     pub(crate) fn get_rearm_minion_override(&self) -> Option<RearmMinion> {
         self.rearm_minion_override
     }
@@ -205,6 +214,8 @@ mod debug {
                 fit_uid,
                 autocharges,
                 projs,
+                // Checked by the container
+                in_projs: _,
                 // Not checked
                 count_override: _,
                 physics: _,
@@ -214,20 +225,7 @@ mod debug {
             fit_uid.consistency_check(u_data)?;
             autocharges.consistency_check(u_data)?;
             projs.consistency_check(u_data)?;
-            // Radius of projector should match radius of drone, radius of projectee should match
-            // projectee items
-            let fighter_radius = self.get_radius();
-            for (projectee_uid, proj_data) in projs.iter() {
-                let Some(proj_data) = proj_data else {
-                    return Err(Default::default());
-                };
-                if proj_data.get_src_radius() != fighter_radius {
-                    return Err(Default::default());
-                }
-                if proj_data.get_tgt_radius() != u_data.items.get(projectee_uid).get_direct_radius() {
-                    return Err(Default::default());
-                }
-            }
+            projs.consistency_check_ranged(u_data, self.physics, self.get_radius())?;
             // If fighter has autocharges, make sure projections on them match
             if !autocharges.is_empty() {
                 let fighter_projs = projs.iter().sorted().collect_vec();

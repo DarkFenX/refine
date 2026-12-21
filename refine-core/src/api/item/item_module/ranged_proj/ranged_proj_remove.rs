@@ -27,14 +27,10 @@ impl SolCore {
         SolCore::util_remove_item_projection(&self.u_data, &mut self.svc, module_uid, projectee_uid);
         // Update user data for charge
         if let Some(charge_uid) = charge_uid {
-            self.rev_projs.unreg_projectee(charge_uid, projectee_uid);
-            let u_charge = self.u_data.items.get_mut(charge_uid).dc_charge_mut().unwrap();
-            u_charge.get_projs_mut().remove(projectee_uid);
+            self.u_data.items.remove_proj(charge_uid, projectee_uid);
         }
         // Update user data for module
-        self.rev_projs.unreg_projectee(module_uid, projectee_uid);
-        let u_module = self.u_data.items.get_mut(module_uid).dc_module_mut().unwrap();
-        u_module.get_projs_mut().remove(projectee_uid);
+        self.u_data.items.remove_proj(module_uid, projectee_uid);
         if self.undo.is_recording() {
             self.undo.record(UndoStep::ProjRemoved(module_uid, projectee_uid));
         }

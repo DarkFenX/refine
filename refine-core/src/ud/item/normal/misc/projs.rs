@@ -8,14 +8,14 @@ pub(crate) struct UProjs {
     data: RMap<UItemId, Option<UProjData>>,
 }
 impl UProjs {
-    pub(in crate::ud::item::normal) fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self { data: RMap::new() }
     }
-    pub(crate) fn add(&mut self, item_uid: UItemId, proj_data: Option<UProjData>) {
+    pub(in crate::ud) fn add(&mut self, item_uid: UItemId, proj_data: Option<UProjData>) {
         self.data.insert(item_uid, proj_data);
     }
-    pub(crate) fn remove(&mut self, item_uid: UItemId) -> Option<Option<UProjData>> {
-        self.data.remove(&item_uid)
+    pub(in crate::ud) fn remove(&mut self, item_uid: UItemId) {
+        self.data.remove(&item_uid);
     }
     pub(crate) fn contains(&self, item_uid: UItemId) -> bool {
         self.data.contains_key(&item_uid)
@@ -59,7 +59,11 @@ impl UProjs {
 #[cfg(feature = "dev")]
 mod debug {
     use super::*;
-    use crate::{dbg::DebugResult, ud::UData};
+    use crate::{
+        PValue,
+        dbg::DebugResult,
+        ud::{UData, UPhysics},
+    };
 
     impl UProjs {
         pub(in crate::ud::item::normal) fn consistency_check(&self, u_data: &UData) -> DebugResult {
@@ -68,6 +72,24 @@ mod debug {
                 projectee_uid.consistency_check(u_data, false)?;
                 if let Some(proj_data) = proj_data {
                     proj_data.consistency_check()?;
+                }
+            }
+            Ok(())
+        }
+        /// Checks projections which depend on position of projector and projectee.
+        pub(in crate::ud::item::normal) fn consistency_check_ranged(
+            &self,
+            u_data: &UData,
+            src_physics: UPhysics,
+            src_radius: PValue,
+        ) -> DebugResult {
+            for (&projectee_uid, proj_data) in self.data.iter() {
+                let projectee_item = u_data.items.get(projectee_uid);
+                let (Some(proj_data), Some(&tgt_physics)) = (proj_data, projectee_item.get_direct_physics()) else {
+                    return Err(Default::default());
+                };
+                if !proj_data.is_up_to_date(src_physics, tgt_physics, src_radius, projectee_item.get_direct_radius()) {
+                    return Err(Default::default());
                 }
             }
             Ok(())

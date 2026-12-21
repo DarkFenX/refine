@@ -288,20 +288,11 @@ mod debug {
                 charge_uid.consistency_check(u_data, false)?;
             }
             projs.consistency_check(u_data)?;
-            // Radius of projector should match radius of ship, radius of projectee should match
-            // projectee items
-            let ship_radius = u_data.get_fit_ship_radius(*fit_uid);
-            for (projectee_uid, proj_data) in projs.iter() {
-                let Some(proj_data) = proj_data else {
-                    return Err(Default::default());
-                };
-                if proj_data.get_src_radius() != ship_radius {
-                    return Err(Default::default());
-                }
-                if proj_data.get_tgt_radius() != u_data.items.get(projectee_uid).get_direct_radius() {
-                    return Err(Default::default());
-                }
-            }
+            projs.consistency_check_ranged(
+                u_data,
+                u_data.get_fit_ship_physics(*fit_uid),
+                u_data.get_fit_ship_radius(*fit_uid),
+            )?;
             // If module has a charge, make sure projections on them match
             if let Some(charge_uid) = *charge_uid {
                 let module_projs = projs.iter().sorted().collect_vec();

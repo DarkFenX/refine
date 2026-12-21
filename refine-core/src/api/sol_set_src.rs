@@ -140,7 +140,6 @@ impl SolCore {
             SolCore::util_remove_fighter_with_acs(
                 &mut self.u_data,
                 &mut self.svc,
-                &mut self.rev_projs,
                 fighter_uid,
                 &mut self.reuse.eupdates,
             );
@@ -217,13 +216,7 @@ impl SolCore {
             SolCore::util_add_drone(&mut self.u_data, &mut self.svc, drone_uid, &mut self.reuse.eupdates);
         }
         for &fighter_uid in fighters.iter() {
-            SolCore::util_add_fighter_with_acs(
-                &mut self.u_data,
-                &mut self.svc,
-                &mut self.rev_projs,
-                fighter_uid,
-                &mut self.reuse.eupdates,
-            );
+            SolCore::util_add_fighter_with_acs(&mut self.u_data, &mut self.svc, fighter_uid, &mut self.reuse.eupdates);
         }
         for &fw_effect_uid in fw_effects.iter() {
             SolCore::util_add_fw_effect(&mut self.u_data, &mut self.svc, fw_effect_uid, &mut self.reuse.eupdates);

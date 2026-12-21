@@ -19,8 +19,11 @@ impl SolCore {
         // Charges and autocharges are skipped, since their projections are removed along with
         // projections of their parent items
         let projector_uids = self
-            .rev_projs
-            .iter_projectors(projectee_uid)
+            .u_data
+            .items
+            .get(projectee_uid)
+            .iter_in_projs()
+            .unwrap()
             .filter(|&projector_uid| {
                 !matches!(
                     self.u_data.items.get(projector_uid),

@@ -52,7 +52,7 @@ impl SolCore {
         if self.undo.is_recording() {
             self.undo.record(UndoStep::DroneType(drone_uid, old_type_aid));
         }
-        SolCore::util_update_item_radius_in_projs(&mut self.u_data, &self.rev_projs, &mut self.svc, drone_uid);
+        SolCore::util_update_item_radius_in_projs(&mut self.u_data, &mut self.svc, drone_uid);
         SolCore::util_add_drone(&mut self.u_data, &mut self.svc, drone_uid, &mut self.reuse.eupdates);
     }
 }

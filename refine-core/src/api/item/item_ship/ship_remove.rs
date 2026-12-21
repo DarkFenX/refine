@@ -1,5 +1,5 @@
 use crate::{
-    PValue, Ship,
+    Ship,
     sol::{SolCore, UndoStep},
     ud::{UItemId, UShipKind},
 };
@@ -30,6 +30,6 @@ impl SolCore {
         u_fit.ship_kind = UShipKind::Unknown;
         self.internal_discard_item(ship_uid, UndoStep::ShipRemoved);
         // Update projections outgoing from on-ship items
-        SolCore::util_update_ship_radius_for_outgoing_projs(&mut self.u_data, &mut self.svc, fit_uid, PValue::ZERO);
+        SolCore::util_update_ship_outgoing_projs(&mut self.u_data, &mut self.svc, fit_uid);
     }
 }

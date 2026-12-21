@@ -24,15 +24,9 @@ impl SolCore {
         let autocharge_uids = SolCore::util_detach_item_autocharges(
             &mut self.u_data,
             &mut self.svc,
-            &mut self.rev_projs,
             fighter_uid,
             &mut self.reuse.eupdates,
         );
-        // Remove outgoing projections; fighter keeps them, in case it gets reattached
-        let u_fighter = self.u_data.items.get(fighter_uid).dc_fighter().unwrap();
-        if !u_fighter.get_projs().is_empty() {
-            SolCore::util_unreg_item_projs(&self.u_data, &mut self.svc, &mut self.rev_projs, fighter_uid);
-        }
         // Update services
         SolCore::util_remove_fighter(&mut self.u_data, &mut self.svc, fighter_uid, &mut self.reuse.eupdates);
         // Update user data

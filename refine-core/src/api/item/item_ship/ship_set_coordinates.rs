@@ -29,6 +29,6 @@ impl SolCore {
                 .record_physics(UndoStep::ShipPhysics(ship_uid), *u_ship.get_physics());
         }
         u_ship.get_physics_mut().coordinates = coordinates;
-        SolCore::util_update_ship_physics(&mut self.u_data, &self.rev_projs, &mut self.svc, ship_uid);
+        SolCore::util_update_ship_physics(&mut self.u_data, &mut self.svc, ship_uid);
     }
 }

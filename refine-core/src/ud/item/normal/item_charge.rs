@@ -23,6 +23,7 @@ impl UCharge {
         type_aid: AItemId,
         fit_uid: UFitId,
         cont_item_uid: UItemId,
+        projs: UProjs,
         activated: bool,
         force_disabled: bool,
         r_data: &RData,
@@ -31,7 +32,7 @@ impl UCharge {
             base: UItemBase::new(item_id, type_aid, get_state(activated, force_disabled), r_data),
             fit_uid,
             cont_item_uid,
-            projs: UProjs::new(),
+            projs,
             activated,
             force_disabled,
         }

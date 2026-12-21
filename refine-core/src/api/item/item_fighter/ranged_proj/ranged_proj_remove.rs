@@ -29,14 +29,10 @@ impl SolCore {
         SolCore::util_remove_item_projection(&self.u_data, &mut self.svc, fighter_uid, projectee_uid);
         // Update user data for autocharges
         for autocharge_uid in autocharge_uids.into_iter() {
-            self.rev_projs.unreg_projectee(autocharge_uid, projectee_uid);
-            let u_autocharge = self.u_data.items.get_mut(autocharge_uid).dc_autocharge_mut().unwrap();
-            u_autocharge.get_projs_mut().remove(projectee_uid);
+            self.u_data.items.remove_proj(autocharge_uid, projectee_uid);
         }
         // Update user data for fighter
-        self.rev_projs.unreg_projectee(fighter_uid, projectee_uid);
-        let u_fighter = self.u_data.items.get_mut(fighter_uid).dc_fighter_mut().unwrap();
-        u_fighter.get_projs_mut().remove(projectee_uid);
+        self.u_data.items.remove_proj(fighter_uid, projectee_uid);
         if self.undo.is_recording() {
             self.undo.record(UndoStep::ProjRemoved(fighter_uid, projectee_uid));
         }
