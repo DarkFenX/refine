@@ -375,7 +375,7 @@ def test_benchmark_try_fit_items(client, consts):
 
 
 # ruff:ignore[missing-type-function-argument, missing-return-type-undocumented-public-function]
-def test_benchmark_opt_dmg(client, consts):
+def test_benchmark_opt_dmg_crusader(client, consts):
     # ruff:ignore[private-member-access]
     setup_eve_data(client=client, data=client._get_default_eve_data())
     api_sol = client.create_sol(sec_zone=consts.ApiSecZone.hisec)
@@ -446,9 +446,8 @@ def test_benchmark_opt_dmg(client, consts):
         88265: 5_800_000_000,  # Strategos' Modified Heat Sink
         14808: 6_000_000_000,  # Vizan's Modified Heat Sink
         14812: 11_800_000_000,  # Chelm's Modified Heat Sink
-        14814: 11_800_000_000,  # Draclira's Modified Heat Sink
-    }
-    candidates_mutated = get_muta_heat_sinks()
+        14814: 11_800_000_000}  # Draclira's Modified Heat Sink
+    candidates_mutated = get_muta_candidates(file_name='muta_heat_sinks.txt')
     budget = 2_000_000_000
     iterations = 1
     print()  # ruff:ignore[print]
@@ -462,6 +461,142 @@ def test_benchmark_opt_dmg(client, consts):
             candidates_unlimited=candidates_unlimited,
             candidates_mutated=candidates_mutated,
             budget=budget,
+            val_options=val_options)
+    after = time()
+    print('done with damage module optimizer benchmark')  # ruff:ignore[print]
+    delta = after - before
+    # ruff:ignore[print]
+    print(f'{iterations} iterations done in {delta:.3f} seconds, {iterations / delta:.2f} iterations per second')
+    api_stats = api_fit.get_stats(options=FitStatsOptions(dmg=True))
+    api_dps = api_stats.dmg.one().dps
+    # ruff:ignore[print]
+    print(
+        f'dps {api_dps.em + api_dps.thermal + api_dps.kinetic + api_dps.explosive:.2f}'
+        f' -> {api_result.dps:.2f} for {api_result.price / 1000000:.1f}M ISK')
+    for type_id in api_result.type_ids:
+        print(f'  {type_id}: {candidates_unlimited[type_id] / 1000000:.1f}M')  # ruff:ignore[print]
+    for index in api_result.mutated_indexes:
+        candidate = candidates_mutated[index]
+        # ruff:ignore[print]
+        print(
+            f'  {candidate.base_type_id} + {candidate.mutator_type_id}: {candidate.attrs},'
+            f' {candidate.price / 1000000:.1f}M')
+
+
+# ruff:ignore[missing-type-function-argument, missing-return-type-undocumented-public-function]
+def test_benchmark_opt_dmg_leshak(client, consts):
+    # ruff:ignore[private-member-access]
+    setup_eve_data(client=client, data=client._get_default_eve_data())
+    api_sol = client.create_sol(sec_zone=consts.ApiSecZone.hisec)
+    api_fit = api_sol.create_fit()
+    with api_fit.batch() as api_fit_batch:
+        api_fit_batch.set_character(type_id=1373)
+        for eve_skill_id in get_skill_type_ids():
+            api_fit_batch.add_skill(type_id=eve_skill_id, level=5)
+        # High-grade mimesis set, EM-705, Zor's hyperlink, RF-906, WU-1005
+        for eve_implant_id in (52917, 52918, 52921, 52919, 52920, 52922, 16004, 24663, 3214, 16249):
+            api_fit_batch.add_implant(type_id=eve_implant_id)
+        api_fit_batch.add_booster(type_id=28680)  # Synth mindflood
+        api_fit_batch.add_booster(type_id=48115)  # Pyrolancea 4
+        api_fit_batch.set_ship(type_id=47271)  # Leshak
+        # Officer gun
+        api_fit_batch.add_module(
+            type_id=52240,
+            rack=consts.Rack.high,
+            state=consts.ApiModuleState.active,
+            charge_type_id=47934)
+        # Smartbomb
+        api_fit_batch.add_module(type_id=9678, rack=consts.Rack.high, state=consts.ApiModuleState.online)
+        # Nosf
+        api_fit_batch.add_module(
+            type_id=14154,
+            rack=consts.Rack.high,
+            state=consts.ApiModuleState.active,
+            mutation=(48425, {50: 46.19, 54: 26256.0, 30: 1791.8, 90: 129.78}))
+        # Neut
+        api_fit_batch.add_module(
+            type_id=23819,
+            rack=consts.Rack.high,
+            state=consts.ApiModuleState.active,
+            mutation=(47830, {6: 338.0, 50: 33.888, 97: 697.92, 54: 23536.0, 30: 2236.32}))
+        # Cloak
+        api_fit_batch.add_module(type_id=20565, rack=consts.Rack.high, state=consts.ApiModuleState.online)
+        # MWD
+        api_fit_batch.add_module(
+            type_id=19359,
+            rack=consts.Rack.mid,
+            state=consts.ApiModuleState.active,
+            mutation=(47743, {6: 380.672, 50: 66.72, 30: 2273.7, 554: 316.19, 20: 544.336}))
+        # LSEs
+        for lse_attrs in (
+                {72: 3348.95, 50: 29.9845, 30: 146.985, 983: 30.14},
+                {72: 3292.85, 50: 30.7195, 30: 148.98, 983: 36.46}):
+            api_fit_batch.add_module(
+                type_id=31930,
+                rack=consts.Rack.mid,
+                state=consts.ApiModuleState.online,
+                mutation=(47806, lse_attrs))
+        # A-type multispec
+        api_fit_batch.add_module(type_id=4347, rack=consts.Rack.mid, state=consts.ApiModuleState.active)
+        # Faction DC
+        api_fit_batch.add_module(
+            type_id=41200,
+            rack=consts.Rack.low,
+            state=consts.ApiModuleState.active,
+            mutation=(52225, {50: 17.9244, 974: 0.4815625, 975: 0.59662, 976: 0.4705225, 977: 0.4722475}))
+        # Domi nanos
+        for pos in (6, 7):
+            api_fit_batch.add_module(
+                type_id=14127,
+                rack=consts.Rack.low,
+                add_mode=AddMode.replace(pos=pos),
+                state=consts.ApiModuleState.online)
+        api_fit_batch.add_rig(type_id=26442)  # T2 therm rig
+        api_fit_batch.add_rig(type_id=26436)  # T2 EM rig
+        api_fit_batch.add_rig(type_id=26322)  # T2 hyper
+        # Mutated federation navy gardes
+        for garde_attrs in (
+                {265: 1572.96, 64: 1.95525, 158: 24240.0, 9: 1110.384, 54: 20562.3, 37: 1.0285e-05, 263: 1267.2,
+                 160: 0.03253874},
+                {265: 1723.296, 64: 1.9734, 158: 32583.0, 9: 1233.504, 54: 18901.8, 37: 8.4175e-06, 263: 1209.528,
+                 160: 0.02531516},
+                {265: 2080.992, 64: 1.93842, 158: 25347.0, 9: 1177.776, 54: 19314.9, 37: 1.12615e-05, 263: 1249.056,
+                 160: 0.0358727},
+                {265: 1811.424, 64: 1.97769, 158: 29775.0, 9: 1173.888, 54: 15629.4, 37: 7.9045e-06, 263: 1326.816,
+                 160: 0.02749018}):
+            api_fit_batch.add_drone(
+                type_id=31886,
+                state=consts.ApiMinionState.in_bay,
+                mutation=(60468, garde_attrs))
+        # Caldari navy hornets, imperial navy acolytes, vespas in bay
+        for eve_drone_id, count in ((31872, 5), (31864, 5), (23705, 10)):
+            for _ in range(count):
+                api_fit_batch.add_drone(type_id=eve_drone_id, state=consts.ApiMinionState.in_bay)
+    val_options = ValOptions(cpu=True)
+    api_val = api_fit.validate(options=val_options)
+    assert api_val.passed is True
+    # Non-mutated radiation sinks with prices from the market
+    candidates_unlimited = {
+        47908: 1_010_000,  # Entropic Radiation Sink I
+        47909: 67_600,  # Compact Entropic Radiation Sink
+        47911: 2_110_000,  # Entropic Radiation Sink II
+        52244: 378_000_000,  # Veles Entropic Radiation Sink
+        52242: 1_700_000_000}  # Zorya's Entropic Radiation Sink
+    candidates_mutated = get_muta_candidates(file_name='muta_radiation_sinks.txt')
+    budget = 10_000_000_000
+    iterations = 1
+    print()  # ruff:ignore[print]
+    # ruff:ignore[print]
+    print(
+        f'starting damage module optimizer benchmark, {len(candidates_unlimited)} non-mutated and'
+        f' {len(candidates_mutated)} mutated radiation sinks')
+    before = time()
+    for _ in range(iterations):
+        api_result = api_fit.opt_fit_dmg(
+            candidates_unlimited=candidates_unlimited,
+            candidates_mutated=candidates_mutated,
+            budget=budget,
+            slot_limit=4,
             val_options=val_options)
     after = time()
     print('done with damage module optimizer benchmark')  # ruff:ignore[print]
@@ -791,11 +926,9 @@ def get_try_fit_type_ids() -> list[int]:
         return [int(line) for line in f.readlines() if line]
 
 
-def get_muta_heat_sinks() -> list[OptDmgCandidateMutated]:
-    # Lines are mutamarket item ID, base type ID, mutaplasmid type ID, price, then absolute values of
-    # mutated attributes as attribute ID:value
+def get_muta_candidates(*, file_name: str) -> list[OptDmgCandidateMutated]:
     candidates = []
-    with (SCRIPT_DIR_PATH / 'muta_heat_sinks.txt').open() as f:
+    with (SCRIPT_DIR_PATH / file_name).open() as f:
         for line in f.readlines():
             line = line.strip()  # ruff:ignore[redefined-loop-name]
             if not line or line.startswith('#'):
