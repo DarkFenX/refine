@@ -23,13 +23,18 @@ impl SolCore {
         // Item type normally stays the same (mutators share mutated item type, or mutation stays
         // dormant), in which case only attribute values can change
         let u_module = self.u_data.items.get_mut(module_uid).dc_module_mut().unwrap();
-        match u_module.try_set_mutator_type_aid_inplace(mutator_type_aid, self.u_data.src.get_rd()) {
-            Ok(changed_attr_rids) => {
+        self.reuse.changed_attr_rids.clear();
+        match u_module.try_set_mutator_type_aid_inplace(
+            mutator_type_aid,
+            self.u_data.src.get_rd(),
+            &mut self.reuse.changed_attr_rids,
+        ) {
+            Ok(()) => {
                 if self.undo.is_recording() {
                     self.undo
                         .record(UndoStep::ModuleMutator(module_uid, old_mutator_type_aid));
                 }
-                for attr_rid in changed_attr_rids.into_iter() {
+                for &attr_rid in self.reuse.changed_attr_rids.iter() {
                     self.svc
                         .notify_base_attr_value_changed(&self.u_data, module_uid, attr_rid);
                 }

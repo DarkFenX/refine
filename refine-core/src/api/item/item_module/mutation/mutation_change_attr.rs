@@ -29,14 +29,19 @@ impl SolCore {
         mut attr_mutations: Vec<UAttrMutationRequest>,
     ) -> Result<(), ItemMutatedError> {
         let u_module = self.u_data.items.get_mut(module_uid).dc_module_mut().unwrap();
-        let changed_attr_rids = u_module.change_mutation_attrs(self.u_data.src.get_rd(), &mut attr_mutations)?;
+        self.reuse.changed_attr_rids.clear();
+        u_module.change_mutation_attrs(
+            self.u_data.src.get_rd(),
+            &mut attr_mutations,
+            &mut self.reuse.changed_attr_rids,
+        )?;
         if self.undo.is_recording() {
             // Reversed just to handle multiple requests for the same attribute correctly
             attr_mutations.reverse();
             self.undo
                 .record_mutation_attr_batch(UndoStep::ModuleMutationAttrBatch(module_uid), attr_mutations);
         }
-        for attr_rid in changed_attr_rids.into_iter() {
+        for &attr_rid in self.reuse.changed_attr_rids.iter() {
             self.svc
                 .notify_base_attr_value_changed(&self.u_data, module_uid, attr_rid);
         }

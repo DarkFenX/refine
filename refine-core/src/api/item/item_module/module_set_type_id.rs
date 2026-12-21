@@ -29,13 +29,18 @@ impl SolCore {
         // All base types a mutator applies to share mutated item type, in which case only attribute
         // values can change. Effective mutation is checked here, so that type changes of unmutated
         // items, the most common ones, do not pay for the call
+        self.reuse.changed_attr_rids.clear();
         if u_module.get_mutation_data().is_some_and(|v| v.is_effective())
-            && let Some(changed_attr_rids) = u_module.try_set_base_type_aid_inplace(type_aid, self.u_data.src.get_rd())
+            && u_module.try_set_base_type_aid_inplace(
+                type_aid,
+                self.u_data.src.get_rd(),
+                &mut self.reuse.changed_attr_rids,
+            )
         {
             if self.undo.is_recording() {
                 self.undo.record(UndoStep::ModuleType(module_uid, old_type_aid));
             }
-            for attr_rid in changed_attr_rids.into_iter() {
+            for &attr_rid in self.reuse.changed_attr_rids.iter() {
                 self.svc
                     .notify_base_attr_value_changed(&self.u_data, module_uid, attr_rid);
             }
