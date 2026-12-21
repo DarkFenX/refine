@@ -398,56 +398,43 @@ impl UItemBaseMutable {
         let Some(item_mutation) = &mut self.mutation else {
             return Err(ItemMutatedError);
         };
-        let Some(mutation_cache) = &mut item_mutation.cache else {
-            // If there is no cache - mutations are not effective. In this case we update user data
-            // and return empty list, since effectively none of item attributes can change
-            for attr_mutation_request in attr_mutation_requests.iter_mut() {
-                self.change_mutation_attr(r_data, attr_mutation_request)?;
-            }
-            return Ok(Vec::new());
-        };
-        // Pregenerated attributes ID is valid for the source the cache was generated with, and this
-        // method is supposed to be called with the same source
-        let unmutated_attrs = r_data
-            .get_muta_pregen()
-            .get_merged_attrs(mutation_cache.pregen_attrs_rid);
-        // Process mutation requests, recording attributes whose values were changed for the item;
-        // presized, since growing it costs more than unused capacity
+        // Presized, since growing it costs more than unused capacity
         let mut changed_attr_rids = Vec::with_capacity(attr_mutation_requests.len());
         for attr_mutation_request in attr_mutation_requests.iter_mut() {
-            let new_roll = attr_mutation_request.roll;
-            // Update user-defined data, putting replaced roll into the request
-            attr_mutation_request.roll = match new_roll {
-                Some(attr_roll) => item_mutation
-                    .attr_rolls
-                    .insert(attr_mutation_request.attr_aid, attr_roll),
-                None => item_mutation.attr_rolls.remove(&attr_mutation_request.attr_aid),
-            };
-            // No unmutated value now means there couldn't be any mutated value with any mutation
-            // earlier as well, thus attribute value cannot change. We already updated user data,
-            // so just go to next attribute
-            let Some(attr_rid) = r_data.get_attr_rid_by_aid(&attr_mutation_request.attr_aid) else {
-                continue;
-            };
-            let Some(&unmutated_value) = unmutated_attrs.get(&attr_rid) else {
-                continue;
-            };
-            let Some(mutation_range) = mutation_cache.mutator.attr_mods.get(&attr_rid) else {
-                // No mutation range now means there couldn't be any mutated value earlier as well,
-                // regardless of user-defined roll data, thus attribute value cannot change. We
-                // already updated user data, so just go to next attribute
-                continue;
-            };
-            let new_value = mutate_attr_value(unmutated_value, mutation_range, new_roll);
-            // Since unmutated value of the attribute is available by now, we can safely assume that
-            // merged attributes have some value too (those are supposed to be built using the same
-            // logic as unmutated value)
-            let old_value = mutation_cache.flex_data.attrs.insert(attr_rid, new_value).unwrap();
-            if old_value != new_value {
-                changed_attr_rids.push(attr_rid);
-            }
+            let (replaced_roll, changed_attr_rid) = apply_attr_mutation(
+                r_data,
+                &mut item_mutation.attr_rolls,
+                item_mutation.cache.as_mut(),
+                *attr_mutation_request,
+            );
+            attr_mutation_request.roll = replaced_roll;
+            changed_attr_rids.extend(changed_attr_rid);
         }
         Ok(changed_attr_rids)
+    }
+    /// Applies attribute mutation requests, adding IDs of attributes whose values changed to the
+    /// container.
+    ///
+    /// Unlike the regular batch method, replaced values are not kept, and nothing is allocated.
+    pub(in crate::ud::item::normal) fn change_mutation_attrs_unrecorded(
+        &mut self,
+        r_data: &RData,
+        attr_mutation_requests: &[UAttrMutationRequest],
+        changed_attr_rids: &mut Vec<RAttrId>,
+    ) -> Result<(), ItemMutatedError> {
+        let Some(item_mutation) = &mut self.mutation else {
+            return Err(ItemMutatedError);
+        };
+        for &attr_mutation_request in attr_mutation_requests.iter() {
+            let (_, changed_attr_rid) = apply_attr_mutation(
+                r_data,
+                &mut item_mutation.attr_rolls,
+                item_mutation.cache.as_mut(),
+                attr_mutation_request,
+            );
+            changed_attr_rids.extend(changed_attr_rid);
+        }
+        Ok(())
     }
     /// Sets mutator, regenerating mutated item data from scratch.
     pub(in crate::ud::item::normal) fn set_mutator_type_aid_replace(
@@ -679,6 +666,53 @@ fn apply_attr_mutations(
         let attr_id = r_data.get_attr_by_rid(attr_rid).aid;
         let mutated_val = mutate_attr_value(unmutated_value, attr_mutation_range, attr_rolls.get(&attr_id).copied());
         item_flex_data.attrs.insert(attr_rid, mutated_val);
+    }
+}
+
+// Applies one attribute mutation request, returning roll which was replaced, and attribute ID if
+// its value changed
+fn apply_attr_mutation(
+    r_data: &RData,
+    attr_rolls: &mut RMap<AAttrId, UnitInterval>,
+    mutation_cache: Option<&mut ItemMutationDataCache>,
+    attr_mutation_request: UAttrMutationRequest,
+) -> (Option<UnitInterval>, Option<RAttrId>) {
+    // Update user-defined data
+    let replaced_roll = match attr_mutation_request.roll {
+        Some(roll) => attr_rolls.insert(attr_mutation_request.attr_aid, roll),
+        None => attr_rolls.remove(&attr_mutation_request.attr_aid),
+    };
+    // If there is no cache - mutations are not effective, and none of item attributes can change
+    let Some(mutation_cache) = mutation_cache else {
+        return (replaced_roll, None);
+    };
+    // No unmutated value now means there couldn't be any mutated value with any mutation earlier
+    // as well, thus attribute value cannot change. Pregenerated attributes ID is valid for the
+    // source the cache was generated with, and this function is supposed to be called with the same
+    // source
+    let Some(attr_rid) = r_data.get_attr_rid_by_aid(&attr_mutation_request.attr_aid) else {
+        return (replaced_roll, None);
+    };
+    let Some(&unmutated_value) = r_data
+        .get_muta_pregen()
+        .get_merged_attrs(mutation_cache.pregen_attrs_rid)
+        .get(&attr_rid)
+    else {
+        return (replaced_roll, None);
+    };
+    // No mutation range now means there couldn't be any mutated value earlier as well, regardless
+    // of user-defined roll data, thus attribute value cannot change
+    let Some(mutation_range) = mutation_cache.mutator.attr_mods.get(&attr_rid) else {
+        return (replaced_roll, None);
+    };
+    let new_value = mutate_attr_value(unmutated_value, mutation_range, attr_mutation_request.roll);
+    // Since unmutated value of the attribute is available by now, we can safely assume that merged
+    // attributes have some value too (those are supposed to be built using the same logic as
+    // unmutated value)
+    let old_value = mutation_cache.flex_data.attrs.insert(attr_rid, new_value).unwrap();
+    match old_value != new_value {
+        true => (replaced_roll, Some(attr_rid)),
+        false => (replaced_roll, None),
     }
 }
 

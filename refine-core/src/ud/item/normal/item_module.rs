@@ -149,6 +149,15 @@ impl UModule {
     ) -> Result<Vec<RAttrId>, ItemMutatedError> {
         self.base.change_mutation_attrs(r_data, attr_mutations)
     }
+    pub(crate) fn change_mutation_attrs_unrecorded(
+        &mut self,
+        r_data: &RData,
+        attr_mutations: &[UAttrMutationRequest],
+        changed_attr_rids: &mut Vec<RAttrId>,
+    ) -> Result<(), ItemMutatedError> {
+        self.base
+            .change_mutation_attrs_unrecorded(r_data, attr_mutations, changed_attr_rids)
+    }
     pub(crate) fn set_mutator_type_aid_replace(
         &mut self,
         mutator_type_aid: AItemId,

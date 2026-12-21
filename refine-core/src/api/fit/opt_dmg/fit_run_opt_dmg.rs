@@ -142,7 +142,7 @@ impl SolCore {
                                 return false;
                             }
                             if self
-                                .internal_change_item_mutation_attrs(module_uid, new_mutation.attrs.clone())
+                                .internal_change_module_mutation_attrs_unrecorded(module_uid, &new_mutation.attrs)
                                 .is_err()
                             {
                                 return false;

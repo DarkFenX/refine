@@ -1,4 +1,4 @@
-use crate::{svc::cycle::CseqCache, ud::UEffectUpdates};
+use crate::{rd::RAttrId, svc::cycle::CseqCache, ud::UEffectUpdates};
 
 /// Containers reused across operations on a solar system, to avoid reallocating them.
 pub(crate) struct SolReuse {
@@ -16,6 +16,8 @@ pub(crate) struct SolReuse {
     pub(crate) cseq_cache: CseqCache,
     /// Cycle sequences of stats which switch item states, valid only while they are switched.
     pub(crate) cseq_cache_switched: CseqCache,
+    /// Attributes changed by an operation, read right after it.
+    pub(crate) changed_attr_rids: Vec<RAttrId>,
 }
 impl SolReuse {
     pub(crate) fn new() -> Self {
@@ -24,6 +26,7 @@ impl SolReuse {
             eupdates_secondary: UEffectUpdates::new(),
             cseq_cache: CseqCache::new(),
             cseq_cache_switched: CseqCache::new(),
+            changed_attr_rids: Vec::new(),
         }
     }
 }

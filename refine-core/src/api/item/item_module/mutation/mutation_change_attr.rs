@@ -42,4 +42,23 @@ impl SolCore {
         }
         Ok(())
     }
+    /// Should be used only for callers which paused recording.
+    pub(in crate::api) fn internal_change_module_mutation_attrs_unrecorded(
+        &mut self,
+        module_uid: UItemId,
+        attr_mutations: &[UAttrMutationRequest],
+    ) -> Result<(), ItemMutatedError> {
+        let u_module = self.u_data.items.get_mut(module_uid).dc_module_mut().unwrap();
+        self.reuse.changed_attr_rids.clear();
+        u_module.change_mutation_attrs_unrecorded(
+            self.u_data.src.get_rd(),
+            attr_mutations,
+            &mut self.reuse.changed_attr_rids,
+        )?;
+        for &attr_rid in self.reuse.changed_attr_rids.iter() {
+            self.svc
+                .notify_base_attr_value_changed(&self.u_data, module_uid, attr_rid);
+        }
+        Ok(())
+    }
 }
