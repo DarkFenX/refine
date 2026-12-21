@@ -142,28 +142,35 @@ impl UItemBaseMutable {
         self.update_r_data(r_data);
     }
     /// Attempt to set base type, with the condition that rendered item type and data derived from
-    /// attributes do not change. Returns vector with IDs of attributes whose values changed if base
-    /// type was updated.
+    /// attributes do not change. Returns if base type was updated, adding IDs of attributes whose
+    /// values changed to the container.
     pub(in crate::ud::item::normal) fn try_set_base_type_aid_inplace(
         &mut self,
         type_aid: AItemId,
         r_data: &RData,
-    ) -> Option<Vec<RAttrId>> {
+        changed_attr_rids: &mut Vec<RAttrId>,
+    ) -> bool {
         // Only effective mutation can keep rendered item type when base type changes
-        let item_mutation = self.mutation.as_mut()?;
-        let mutation_cache = item_mutation.cache.as_mut()?;
+        let Some(item_mutation) = self.mutation.as_mut() else {
+            return false;
+        };
+        let Some(mutation_cache) = item_mutation.cache.as_mut() else {
+            return false;
+        };
         let muta_pregen = r_data.get_muta_pregen();
-        let new_pregen_entry = muta_pregen.get_entry(type_aid, item_mutation.mutator_type_aid)?;
+        let Some(new_pregen_entry) = muta_pregen.get_entry(type_aid, item_mutation.mutator_type_aid) else {
+            return false;
+        };
         // With mutation cache set, item base stores mutated item
         let mutated_r_item = self.base.base_get_r_item().unwrap();
         if new_pregen_entry.mutated_item.base.aid != mutated_r_item.base.aid {
-            return None;
+            return false;
         }
         // Same unmutated attributes mean the same data derived from them, and the same attribute
         // values
         if new_pregen_entry.merged_attrs_rid == mutation_cache.pregen_attrs_rid {
             mutation_cache.base_type_aid = type_aid;
-            return Some(Vec::new());
+            return true;
         }
         // Services keep data derived from attributes, so with it changed, item has to be re-added.
         // Mutation cache is set only when pregenerated data exists
@@ -171,7 +178,7 @@ impl UItemBaseMutable {
             .get_entry(mutation_cache.base_type_aid, item_mutation.mutator_type_aid)
             .unwrap();
         if !muta_pregen.is_same_flex_data(old_pregen_entry, new_pregen_entry) {
-            return None;
+            return false;
         }
         let new_attrs = muta_pregen.get_merged_attrs(new_pregen_entry.merged_attrs_rid).clone();
         let old_attrs = std::mem::replace(&mut mutation_cache.flex_data.attrs, new_attrs);
@@ -182,8 +189,6 @@ impl UItemBaseMutable {
             r_data,
         );
         let new_attrs = &mutation_cache.flex_data.attrs;
-        // Presized, since growing it costs more than unused capacity
-        let mut changed_attr_rids = Vec::with_capacity(new_attrs.len());
         let mut old_found = 0;
         for (&attr_rid, new_value) in new_attrs.iter() {
             match old_attrs.get(&attr_rid) {
@@ -206,7 +211,7 @@ impl UItemBaseMutable {
         }
         mutation_cache.base_type_aid = type_aid;
         mutation_cache.pregen_attrs_rid = new_pregen_entry.merged_attrs_rid;
-        Some(changed_attr_rids)
+        true
     }
     pub(in crate::ud::item::normal) fn get_rendered_type_aid(&self) -> AItemId {
         self.base.get_type_aid()
@@ -386,20 +391,19 @@ impl UItemBaseMutable {
             false => Ok(None),
         }
     }
-    /// Applies attribute mutation requests, returning IDs of attributes whose values changed. A
-    /// batch version of single-request method.
+    /// Applies attribute mutation requests, adding IDs of attributes whose values changed to the
+    /// container. A batch version of single-request method.
     ///
     /// Requests are replaced with the values item had, which later can be used to undo them.
     pub(in crate::ud::item::normal) fn change_mutation_attrs(
         &mut self,
         r_data: &RData,
         attr_mutation_requests: &mut [UAttrMutationRequest],
-    ) -> Result<Vec<RAttrId>, ItemMutatedError> {
+        changed_attr_rids: &mut Vec<RAttrId>,
+    ) -> Result<(), ItemMutatedError> {
         let Some(item_mutation) = &mut self.mutation else {
             return Err(ItemMutatedError);
         };
-        // Presized, since growing it costs more than unused capacity
-        let mut changed_attr_rids = Vec::with_capacity(attr_mutation_requests.len());
         for attr_mutation_request in attr_mutation_requests.iter_mut() {
             let (replaced_roll, changed_attr_rid) = apply_attr_mutation(
                 r_data,
@@ -410,7 +414,7 @@ impl UItemBaseMutable {
             attr_mutation_request.roll = replaced_roll;
             changed_attr_rids.extend(changed_attr_rid);
         }
-        Ok(changed_attr_rids)
+        Ok(())
     }
     /// Applies attribute mutation requests, adding IDs of attributes whose values changed to the
     /// container.
@@ -449,13 +453,14 @@ impl UItemBaseMutable {
         self.update_r_data(r_data);
         Ok(())
     }
-    /// Attempt to set mutator, with the condition that rendered item type does not change. Returns
-    /// vector with changed attribute values if mutator was updated.
+    /// Attempt to set mutator, with the condition that rendered item type does not change. Adds IDs
+    /// of attributes whose values changed to the container if mutator was updated.
     pub(in crate::ud::item::normal) fn try_set_mutator_type_aid_inplace(
         &mut self,
         mutator_type_aid: AItemId,
         r_data: &RData,
-    ) -> Result<Vec<RAttrId>, MutatorInplaceError> {
+        changed_attr_rids: &mut Vec<RAttrId>,
+    ) -> Result<(), MutatorInplaceError> {
         let item_mutation = self.mutation.as_mut().ok_or(ItemMutatedError)?;
         let Some(mutation_cache) = &mut item_mutation.cache else {
             // Mutation is not effective, and stays so if new mutator cannot mutate base item, in
@@ -465,7 +470,7 @@ impl UItemBaseMutable {
                 Some(..) => Err(MutatorInplaceError::MutatedTypeChange),
                 None => {
                     item_mutation.mutator_type_aid = mutator_type_aid;
-                    Ok(Vec::new())
+                    Ok(())
                 }
             };
         };
@@ -485,8 +490,6 @@ impl UItemBaseMutable {
         // Unmutated attributes depend only on base and mutated items, which do not change, so
         // pregenerated attributes ID stays the same as well
         let unmutated_attrs = muta_pregen.get_merged_attrs(mutation_cache.pregen_attrs_rid);
-        // Mutators which share mutated item normally mutate the same attributes
-        let mut changed_attr_rids = Vec::with_capacity(mutator.attr_mods.len());
         // Attributes not mutated by new mutator get their unmutated values back
         for &attr_rid in mutation_cache.mutator.attr_mods.keys() {
             if mutator.attr_mods.contains_key(&attr_rid) {
@@ -521,7 +524,7 @@ impl UItemBaseMutable {
         }
         item_mutation.mutator_type_aid = mutator_type_aid;
         mutation_cache.mutator = mutator.clone();
-        Ok(changed_attr_rids)
+        Ok(())
     }
     /// Removes mutation, returning it.
     pub(in crate::ud::item::normal) fn unmutate(

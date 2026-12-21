@@ -57,8 +57,14 @@ impl UDrone {
     pub(crate) fn set_base_type_aid(&mut self, type_aid: AItemId, r_data: &RData) {
         self.base.set_base_type_aid(type_aid, r_data);
     }
-    pub(crate) fn try_set_base_type_aid_inplace(&mut self, type_aid: AItemId, r_data: &RData) -> Option<Vec<RAttrId>> {
-        self.base.try_set_base_type_aid_inplace(type_aid, r_data)
+    pub(crate) fn try_set_base_type_aid_inplace(
+        &mut self,
+        type_aid: AItemId,
+        r_data: &RData,
+        changed_attr_rids: &mut Vec<RAttrId>,
+    ) -> bool {
+        self.base
+            .try_set_base_type_aid_inplace(type_aid, r_data, changed_attr_rids)
     }
     pub(crate) fn get_rendered_type_aid(&self) -> AItemId {
         self.base.get_rendered_type_aid()
@@ -140,8 +146,10 @@ impl UDrone {
         &mut self,
         r_data: &RData,
         attr_mutations: &mut [UAttrMutationRequest],
-    ) -> Result<Vec<RAttrId>, ItemMutatedError> {
-        self.base.change_mutation_attrs(r_data, attr_mutations)
+        changed_attr_rids: &mut Vec<RAttrId>,
+    ) -> Result<(), ItemMutatedError> {
+        self.base
+            .change_mutation_attrs(r_data, attr_mutations, changed_attr_rids)
     }
     pub(crate) fn set_mutator_type_aid_replace(
         &mut self,
@@ -154,8 +162,10 @@ impl UDrone {
         &mut self,
         mutator_type_aid: AItemId,
         r_data: &RData,
-    ) -> Result<Vec<RAttrId>, MutatorInplaceError> {
-        self.base.try_set_mutator_type_aid_inplace(mutator_type_aid, r_data)
+        changed_attr_rids: &mut Vec<RAttrId>,
+    ) -> Result<(), MutatorInplaceError> {
+        self.base
+            .try_set_mutator_type_aid_inplace(mutator_type_aid, r_data, changed_attr_rids)
     }
     pub(crate) fn unmutate(&mut self, r_data: &RData) -> Result<ItemMutationData, ItemMutatedError> {
         self.base.unmutate(r_data)
