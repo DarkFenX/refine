@@ -9,7 +9,9 @@ from time import time
 
 from fw import approx
 from fw.api import (
+    AddMode,
     FitStatsOptions,
+    OptDmgCandidateMutated,
     StatCapSrcKinds,
     StatsOptionCapDelta,
     StatsOptionCapSim,
@@ -373,6 +375,116 @@ def test_benchmark_try_fit_items(client, consts):
 
 
 # ruff:ignore[missing-type-function-argument, missing-return-type-undocumented-public-function]
+def test_benchmark_opt_dmg(client, consts):
+    # ruff:ignore[private-member-access]
+    setup_eve_data(client=client, data=client._get_default_eve_data())
+    api_sol = client.create_sol(sec_zone=consts.ApiSecZone.hisec)
+    api_fit = api_sol.create_fit()
+    with api_fit.batch() as api_fit_batch:
+        api_fit_batch.set_character(type_id=1373)
+        for eve_skill_id in get_skill_type_ids():
+            api_fit_batch.add_skill(type_id=eve_skill_id, level=5)
+        # High-grade snake set, EM-705, Zor's hyperlink, SS-905
+        for eve_implant_id in (19540, 19551, 19553, 19554, 19555, 19556, 16004, 24663, 19687):
+            api_fit_batch.add_implant(type_id=eve_implant_id)
+        api_fit_batch.add_booster(type_id=15479)  # Standard exile
+        api_fit_batch.add_booster(type_id=46000)  # Pyrolancea 3
+        api_fit_batch.set_ship(type_id=11184)  # Crusader
+        # T2 small focused pulse lasers with scorch
+        for _ in range(4):
+            api_fit_batch.add_module(
+                type_id=3041,
+                rack=consts.Rack.high,
+                state=consts.ApiModuleState.active,
+                charge_type_id=12563)
+        # Coreli A-type 5MN MWD
+        api_fit_batch.add_module(type_id=19325, rack=consts.Rack.mid, state=consts.ApiModuleState.active)
+        # SS scram
+        api_fit_batch.add_module(
+            type_id=14260,
+            rack=consts.Rack.mid,
+            state=consts.ApiModuleState.active,
+            mutation=(47731, {6: 6.27, 50: 28.7105, 54: 11208.75}))
+        # SAAR with nanite repair paste
+        api_fit_batch.add_module(
+            type_id=33076,
+            rack=consts.Rack.low,
+            state=consts.ApiModuleState.active,
+            mutation=(47841, {84: 59.9872, 6: 24.0, 50: 4.042, 73: 7120.8, 30: 5.302, 1795: 51180.0}),
+            charge_type_id=28668)
+        # T2 DC
+        api_fit_batch.add_module(
+            type_id=2048,
+            rack=consts.Rack.low,
+            add_mode=AddMode.replace(pos=3),
+            state=consts.ApiModuleState.active,
+            mutation=(52225, {50: 29.037, 974: 0.49224, 975: 0.6159, 976: 0.5088, 977: 0.57954}))
+        api_fit_batch.add_rig(type_id=31460)  # T2 dmg rig
+        api_fit_batch.add_rig(type_id=31358)  # T1 ACR
+    val_options = ValOptions(cpu=True, powergrid=True, low_slot_count=True)
+    api_val = api_fit.validate(options=val_options)
+    assert api_val.passed is True
+    # Non-mutated heat sinks with prices from the market
+    candidates_unlimited = {
+        2363: 34_900,  # Heat Sink I
+        5849: 43_800,  # Extruded Compact Heat Sink
+        2364: 808_000,  # Heat Sink II
+        1893: 29_000_000,  # 'Basic' Heat Sink
+        23902: 51_700_000,  # 'Trebuchet' Heat Sink I
+        44111: 200_000_000,  # Tahron's Custom Heat Sink
+        15808: 128_000_000,  # Ammatar Navy Heat Sink
+        13941: 111_000_000,  # Dark Blood Heat Sink
+        94058: 9_500_000,  # Imperial Navy 'Neophyte' Heat Sink
+        15810: 67_300_000,  # Imperial Navy Heat Sink
+        13943: 85_500_000,  # True Sansha Heat Sink
+        14800: 2_600_000_000,  # Brokara's Modified Heat Sink
+        14802: 2_840_000_000,  # Tairei's Modified Heat Sink
+        94060: 94_500_000,  # Imperial Navy 'Disciple' Heat Sink
+        14806: 4_780_000_000,  # Raysere's Modified Heat Sink
+        14804: 4_090_000_000,  # Selynne's Modified Heat Sink
+        14810: 6_000_000_000,  # Ahremen's Modified Heat Sink
+        88265: 5_800_000_000,  # Strategos' Modified Heat Sink
+        14808: 6_000_000_000,  # Vizan's Modified Heat Sink
+        14812: 11_800_000_000,  # Chelm's Modified Heat Sink
+        14814: 11_800_000_000,  # Draclira's Modified Heat Sink
+    }
+    candidates_mutated = get_muta_heat_sinks()
+    budget = 2_000_000_000
+    iterations = 1
+    print()  # ruff:ignore[print]
+    # ruff:ignore[print]
+    print(
+        f'starting damage module optimizer benchmark, {len(candidates_unlimited)} non-mutated and'
+        f' {len(candidates_mutated)} mutated heat sinks')
+    before = time()
+    for _ in range(iterations):
+        api_result = api_fit.opt_fit_dmg(
+            candidates_unlimited=candidates_unlimited,
+            candidates_mutated=candidates_mutated,
+            budget=budget,
+            val_options=val_options)
+    after = time()
+    print('done with damage module optimizer benchmark')  # ruff:ignore[print]
+    delta = after - before
+    # ruff:ignore[print]
+    print(f'{iterations} iterations done in {delta:.3f} seconds, {iterations / delta:.2f} iterations per second')
+    api_stats = api_fit.get_stats(options=FitStatsOptions(dmg=True))
+    api_dps = api_stats.dmg.one().dps
+    # ruff:ignore[print]
+    print(
+        f'dps {api_dps.em + api_dps.thermal + api_dps.kinetic + api_dps.explosive:.2f}'
+        f' -> {api_result.dps:.2f} for {api_result.price / 1000000:.1f}M ISK')
+    for type_id in api_result.type_ids:
+        print(f'  {type_id}: {candidates_unlimited[type_id] / 1000000:.1f}M')  # ruff:ignore[print]
+    for index in api_result.mutated_indexes:
+        candidate = candidates_mutated[index]
+        # ruff:ignore[print]
+        print(
+            f'  {candidate.base_type_id} + {candidate.mutator_type_id}: {candidate.attrs},'
+            f' {candidate.price / 1000000:.1f}M')
+
+
+# ruff:ignore[missing-type-function-argument, missing-return-type-undocumented-public-function]
 def test_try_fit_items_nphoon(client, consts):
     # ruff:ignore[private-member-access]
     setup_eve_data(client=client, data=client._get_default_eve_data())
@@ -677,6 +789,24 @@ def get_skill_type_ids() -> list[int]:
 def get_try_fit_type_ids() -> list[int]:
     with (SCRIPT_DIR_PATH / 'try_fit_type_ids.txt').open() as f:
         return [int(line) for line in f.readlines() if line]
+
+
+def get_muta_heat_sinks() -> list[OptDmgCandidateMutated]:
+    # Lines are mutamarket item ID, base type ID, mutaplasmid type ID, price, then absolute values of
+    # mutated attributes as attribute ID:value
+    candidates = []
+    with (SCRIPT_DIR_PATH / 'muta_heat_sinks.txt').open() as f:
+        for line in f.readlines():
+            line = line.strip()  # ruff:ignore[redefined-loop-name]
+            if not line or line.startswith('#'):
+                continue
+            _, base_type_id, mutator_type_id, price, *attrs = line.split()
+            candidates.append(OptDmgCandidateMutated(
+                base_type_id=int(base_type_id),
+                mutator_type_id=int(mutator_type_id),
+                price=float(price),
+                attrs={int(attr_id): float(value) for attr_id, value in (attr.split(':') for attr in attrs)}))
+    return candidates
 
 
 def print_items(*, type_ids: list[int], print_types: bool = False) -> None:
