@@ -1,6 +1,3 @@
-import itertools
-import math
-
 from fw import approx, check_no_field
 from fw.api import AddMode, FitStatsOptions, StatDmgItemKinds, StatsOptionFitDmg, StatTime, ValOptions
 from tests.opt_dmg import make_eve_dmg_mod, make_eve_ship, setup_opt_dmg_basics
@@ -23,7 +20,7 @@ def test_best(client, consts):
     # Verification
     assert api_result.type_ids == [eve_mod2_id, eve_mod2_id]
     assert api_result.price == approx(6)
-    assert api_result.dps == approx(146.1672)
+    assert api_result.dps == approx(142.978806)
 
 
 def test_budget(client, consts):
@@ -41,7 +38,7 @@ def test_budget(client, consts):
     # Verification - 2 of the better module are over budget, the best within it is a mix
     assert sorted(api_result.type_ids) == sorted([eve_mod1_id, eve_mod2_id])
     assert api_result.price == approx(4)
-    assert api_result.dps == approx(133.9866)
+    assert api_result.dps == approx(132.392403)
     # Action
     api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod1_id: 1, eve_mod2_id: 3}, budget=0)
     # Verification - nothing fits into the budget
@@ -87,7 +84,7 @@ def test_slot_limit(client, consts):
     api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod_id: 1}, budget=10, slot_limit=5)
     # Verification - limit above free slot count does not add slots
     assert api_result.type_ids == [eve_mod_id, eve_mod_id, eve_mod_id]
-    assert api_result.dps == approx(175.40064)
+    assert api_result.dps == approx(159.295065)
     # Action
     api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod_id: 1}, budget=10, slot_limit=0)
     # Verification
@@ -112,7 +109,7 @@ def test_free_slots(client, consts):
     # Verification - module in the middle takes a slot, gaps around it are free, module past the
     # last slot takes none
     assert api_result.type_ids == [eve_mod_id, eve_mod_id]
-    assert api_result.dps == approx(146.1672)
+    assert api_result.dps == approx(142.978806)
     # Fit is left as it was
     api_fit.update()
     assert len(api_fit.modules.low) == 6
@@ -215,43 +212,32 @@ def test_crits(client, consts):
         candidates_unlimited={eve_mod_id: 1}, budget=10, stat_crits=consts.ApiStatCrits.exclude)
     # Verification
     assert api_result.type_ids == [eve_mod_id, eve_mod_id]
-    assert api_result.dps == approx(144)
+    assert api_result.dps == approx(140.85888)
 
 
 def test_parallel(client, consts):
-    # Enough combinations to be split into chunks; result is checked against brute force
+    # Enough combinations to be split into chunks; both budget and CPU decide the result
     eve_basic_info = setup_opt_dmg_basics(client=client, consts=consts)
     mod_specs = [(1.02, 1, 10), (1.05, 2, 15), (1.07, 3, 20), (1.1, 5, 25), (1.12, 6, 30),
                  (1.15, 8, 35), (1.17, 9, 40), (1.2, 12, 45), (1.25, 16, 50)]
     eve_mod_ids = [
         make_eve_dmg_mod(client=client, basic_info=eve_basic_info, consts=consts, bonus=bonus, cpu=cpu)
         for bonus, _, cpu in mod_specs]
-    eve_ship_id = make_eve_ship(client=client, basic_info=eve_basic_info, low_slots=7, cpu_output=200)
+    eve_ship_id = make_eve_ship(client=client, basic_info=eve_basic_info, low_slots=7, cpu_output=110)
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
-    budget = 40
-    best = (101.505, 0, ())
-    for slot_count in range(8):
-        for combo in itertools.combinations_with_replacement(range(len(mod_specs)), slot_count):
-            price = sum(mod_specs[i][1] for i in combo)
-            cpu = sum(mod_specs[i][2] for i in combo)
-            if price > budget or cpu > 200:
-                continue
-            dps = 101.505 * math.prod(mod_specs[i][0] for i in combo)
-            if dps > best[0] or (dps == best[0] and price < best[1]):
-                best = (dps, price, combo)
     # Action
     api_result = api_fit.opt_fit_dmg(
         candidates_unlimited={eve_mod_id: spec[1] for eve_mod_id, spec in zip(eve_mod_ids, mod_specs, strict=True)},
-        budget=budget,
+        budget=30,
         val_options=ValOptions(cpu=True))
     # Verification
-    assert sorted(api_result.type_ids) == sorted(eve_mod_ids[i] for i in best[2])
-    assert api_result.price == approx(best[1])
-    assert api_result.dps == approx(best[0])
+    assert sorted(api_result.type_ids) == sorted([eve_mod_ids[1], eve_mod_ids[7], eve_mod_ids[8]])
+    assert api_result.price == approx(30)
+    assert api_result.dps == approx(153.185282)
     # Fit is left as it was
     api_fit.update()
     with check_no_field():
@@ -312,9 +298,9 @@ def test_validation(client, consts):
         val_options=ValOptions(cpu=True))
     # Verification - third module fails alone, any pair with the second one fails too
     assert api_result.type_ids == [eve_mod1_id, eve_mod1_id]
-    assert api_result.dps == approx(146.1672)
+    assert api_result.dps == approx(142.978806)
     # Action
     api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod1_id: 1, eve_mod2_id: 1, eve_mod3_id: 1}, budget=10)
     # Verification - validation is not enabled
     assert api_result.type_ids == [eve_mod3_id, eve_mod3_id]
-    assert api_result.dps == approx(406.02)
+    assert api_result.dps == approx(379.450047)

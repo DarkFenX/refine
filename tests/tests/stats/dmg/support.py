@@ -148,7 +148,7 @@ def setup_dmg_basics(
     dmg_therm_attr_id = client.mk_eve_attr(id_=consts.EveAttr.therm_dmg)
     dmg_kin_attr_id = client.mk_eve_attr(id_=consts.EveAttr.kin_dmg)
     dmg_expl_attr_id = client.mk_eve_attr(id_=consts.EveAttr.expl_dmg)
-    dmg_mult_attr_id = client.mk_eve_attr(id_=consts.EveAttr.dmg_mult)
+    dmg_mult_attr_id = client.mk_eve_attr(id_=consts.EveAttr.dmg_mult, stackable=False)
     dmg_mult_spool_step_attr_id = client.mk_eve_attr(id_=consts.EveAttr.dmg_mult_bonus_per_cycle)
     dmg_mult_spool_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.dmg_mult_bonus_max)
     dmg_breach_abs_attr_id = client.mk_eve_attr(id_=consts.EveAttr.dot_max_dmg_per_tick)
