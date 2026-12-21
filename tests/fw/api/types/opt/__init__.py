@@ -1,1 +1,1 @@
-from .dmg import FitOptDmgResult
+from .dmg import FitOptDmgResult, OptDmgCandidateMutated

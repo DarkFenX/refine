@@ -19,7 +19,7 @@ def test_best(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
     # Action
-    api_result = api_fit.opt_fit_dmg(candidates={eve_mod1_id: 1, eve_mod2_id: 3}, budget=10)
+    api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod1_id: 1, eve_mod2_id: 3}, budget=10)
     # Verification
     assert api_result.type_ids == [eve_mod2_id, eve_mod2_id]
     assert api_result.price == approx(6)
@@ -37,13 +37,13 @@ def test_budget(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
     # Action
-    api_result = api_fit.opt_fit_dmg(candidates={eve_mod1_id: 1, eve_mod2_id: 3}, budget=4)
+    api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod1_id: 1, eve_mod2_id: 3}, budget=4)
     # Verification - 2 of the better module are over budget, the best within it is a mix
     assert sorted(api_result.type_ids) == sorted([eve_mod1_id, eve_mod2_id])
     assert api_result.price == approx(4)
     assert api_result.dps == approx(133.9866)
     # Action
-    api_result = api_fit.opt_fit_dmg(candidates={eve_mod1_id: 1, eve_mod2_id: 3}, budget=0)
+    api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod1_id: 1, eve_mod2_id: 3}, budget=0)
     # Verification - nothing fits into the budget
     assert api_result.type_ids == []
     assert api_result.price == approx(0)
@@ -62,7 +62,7 @@ def test_price_tiebreaker(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
     # Action
-    api_result = api_fit.opt_fit_dmg(candidates={eve_mod1_id: 5, eve_mod2_id: 2}, budget=10)
+    api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod1_id: 5, eve_mod2_id: 2}, budget=10)
     # Verification
     assert api_result.type_ids == [eve_mod2_id]
     assert api_result.price == approx(2)
@@ -79,17 +79,17 @@ def test_slot_limit(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
     # Action
-    api_result = api_fit.opt_fit_dmg(candidates={eve_mod_id: 1}, budget=10, slot_limit=1)
+    api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod_id: 1}, budget=10, slot_limit=1)
     # Verification
     assert api_result.type_ids == [eve_mod_id]
     assert api_result.dps == approx(121.806)
     # Action
-    api_result = api_fit.opt_fit_dmg(candidates={eve_mod_id: 1}, budget=10, slot_limit=5)
+    api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod_id: 1}, budget=10, slot_limit=5)
     # Verification - limit above free slot count does not add slots
     assert api_result.type_ids == [eve_mod_id, eve_mod_id, eve_mod_id]
     assert api_result.dps == approx(175.40064)
     # Action
-    api_result = api_fit.opt_fit_dmg(candidates={eve_mod_id: 1}, budget=10, slot_limit=0)
+    api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod_id: 1}, budget=10, slot_limit=0)
     # Verification
     assert api_result.type_ids == []
     assert api_result.dps == approx(101.505)
@@ -108,7 +108,7 @@ def test_free_slots(client, consts):
     api_other1 = api_fit.add_module(type_id=eve_other_id, rack=consts.Rack.low, add_mode=AddMode.replace(pos=1))
     api_other2 = api_fit.add_module(type_id=eve_other_id, rack=consts.Rack.low, add_mode=AddMode.replace(pos=5))
     # Action
-    api_result = api_fit.opt_fit_dmg(candidates={eve_mod_id: 1}, budget=10)
+    api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod_id: 1}, budget=10)
     # Verification - module in the middle takes a slot, gaps around it are free, module past the
     # last slot takes none
     assert api_result.type_ids == [eve_mod_id, eve_mod_id]
@@ -127,7 +127,7 @@ def test_no_ship(client, consts):
     api_fit = api_sol.create_fit()
     eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
     # Action
-    api_result = api_fit.opt_fit_dmg(candidates={eve_mod_id: 1}, budget=10)
+    api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod_id: 1}, budget=10)
     # Verification - no ship, no low slots
     assert api_result.type_ids == []
     assert api_result.price == approx(0)
@@ -151,7 +151,7 @@ def test_prefilter(client, consts):
     eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
     # Action
     api_result = api_fit.opt_fit_dmg(
-        candidates={
+        candidates_unlimited={
             eve_mod_id: 1,
             eve_mod_mid_id: 1,
             eve_mod_expensive_id: 11,
@@ -177,7 +177,7 @@ def test_item_kinds(client, consts):
     eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
     # Action
     api_result = api_fit.opt_fit_dmg(
-        candidates={eve_mod_id: 1},
+        candidates_unlimited={eve_mod_id: 1},
         budget=10,
         stat_item_kinds=StatDmgItemKinds(default=False, missile=True))
     # Verification - turret damage is not counted, so the module adds nothing
@@ -195,7 +195,7 @@ def test_time(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
     # Action
-    api_result = api_fit.opt_fit_dmg(candidates={eve_mod_id: 1}, budget=10, stat_time=StatTime.sim())
+    api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod_id: 1}, budget=10, stat_time=StatTime.sim())
     # Verification - 100 shots in 100 seconds, then 10 seconds of reload
     assert api_result.type_ids == [eve_mod_id]
     assert api_result.dps == approx(110.732727)
@@ -211,7 +211,8 @@ def test_crits(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
     # Action
-    api_result = api_fit.opt_fit_dmg(candidates={eve_mod_id: 1}, budget=10, stat_crits=consts.ApiStatCrits.exclude)
+    api_result = api_fit.opt_fit_dmg(
+        candidates_unlimited={eve_mod_id: 1}, budget=10, stat_crits=consts.ApiStatCrits.exclude)
     # Verification
     assert api_result.type_ids == [eve_mod_id, eve_mod_id]
     assert api_result.dps == approx(144)
@@ -244,7 +245,7 @@ def test_parallel(client, consts):
                 best = (dps, price, combo)
     # Action
     api_result = api_fit.opt_fit_dmg(
-        candidates={eve_mod_id: spec[1] for eve_mod_id, spec in zip(eve_mod_ids, mod_specs, strict=True)},
+        candidates_unlimited={eve_mod_id: spec[1] for eve_mod_id, spec in zip(eve_mod_ids, mod_specs, strict=True)},
         budget=budget,
         val_options=ValOptions(cpu=True))
     # Verification
@@ -277,7 +278,8 @@ def test_projectee(client, consts):
     api_tgt_ship = api_tgt_fit.set_ship(type_id=eve_tgt_ship_id, coordinates=(0, 20000, 0), movement=(0, 0, 0))
     api_turret.change_module(add_proj_item_ids=[api_tgt_ship.id])
     # Action
-    api_result = api_fit.opt_fit_dmg(candidates={eve_mod_id: 1}, budget=10, stat_projectee_item_id=api_tgt_ship.id)
+    api_result = api_fit.opt_fit_dmg(
+        candidates_unlimited={eve_mod_id: 1}, budget=10, stat_projectee_item_id=api_tgt_ship.id)
     # Verification
     assert api_result.type_ids == [eve_mod_id]
     api_fit.add_module(type_id=eve_mod_id, rack=consts.Rack.low, state=consts.ApiModuleState.online)
@@ -305,14 +307,14 @@ def test_validation(client, consts):
     eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
     # Action
     api_result = api_fit.opt_fit_dmg(
-        candidates={eve_mod1_id: 1, eve_mod2_id: 1, eve_mod3_id: 1},
+        candidates_unlimited={eve_mod1_id: 1, eve_mod2_id: 1, eve_mod3_id: 1},
         budget=10,
         val_options=ValOptions(cpu=True))
     # Verification - third module fails alone, any pair with the second one fails too
     assert api_result.type_ids == [eve_mod1_id, eve_mod1_id]
     assert api_result.dps == approx(146.1672)
     # Action
-    api_result = api_fit.opt_fit_dmg(candidates={eve_mod1_id: 1, eve_mod2_id: 1, eve_mod3_id: 1}, budget=10)
+    api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod1_id: 1, eve_mod2_id: 1, eve_mod3_id: 1}, budget=10)
     # Verification - validation is not enabled
     assert api_result.type_ids == [eve_mod3_id, eve_mod3_id]
     assert api_result.dps == approx(406.02)

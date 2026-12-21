@@ -43,6 +43,7 @@ if typing.TYPE_CHECKING:
     from fw.aliases import JsonPredicate, ReqHook
     from fw.api import ApiClient
     from fw.api.aliases import DpsProfileAlias, MutaAdd
+    from fw.api.types.opt import OptDmgCandidateMutated
     from fw.api.types.stats import FitStatsOptions, StatDmgItemKinds, StatTime
     from fw.api.types.validation import ValOptions
     from fw.consts import ApiEffMode, ApiNpcProp, ApiOptionalReload, ApiRearmMinion, ApiStatCrits
@@ -283,8 +284,9 @@ class Fit(AttrDict):
 
     def opt_fit_dmg(
             self, *,
-            candidates: dict[int, float],
             budget: float,
+            candidates_unlimited: dict[int, float] | type[Absent] = Absent,
+            candidates_mutated: list[OptDmgCandidateMutated] | type[Absent] = Absent,
             slot_limit: int | type[Absent] = Absent,
             stat_item_kinds: StatDmgItemKinds | type[Absent] = Absent,
             stat_time: StatTime | type[Absent] = Absent,
@@ -297,7 +299,8 @@ class Fit(AttrDict):
         resp = self._client.opt_fit_dmg_request(
             sol_id=self._sol_id,
             fit_id=self.id,
-            candidates=candidates,
+            candidates_unlimited=candidates_unlimited,
+            candidates_mutated=candidates_mutated,
             budget=budget,
             slot_limit=slot_limit,
             stat_item_kinds=stat_item_kinds,

@@ -6,6 +6,7 @@ from .types import (
     FleetStatsOptions,
     ItemStatsOptions,
     MoveMode,
+    OptDmgCandidateMutated,
     StatCapNosfsOptions,
     StatCapRegenOptions,
     StatCapSim,

@@ -9,7 +9,7 @@ from .base import ApiClientBase
 if typing.TYPE_CHECKING:
     from fw.api.aliases import DpsProfileAlias
     from fw.api.commands import BaseCommand
-    from fw.api.types import FitStatsOptions, StatDmgItemKinds, StatTime
+    from fw.api.types import FitStatsOptions, OptDmgCandidateMutated, StatDmgItemKinds, StatTime
     from fw.consts import (
         ApiFitInfoMode,
         ApiItemInfoMode,
@@ -108,7 +108,8 @@ class ApiClientFit(ApiClientBase):
             self, *,
             sol_id: str,
             fit_id: str,
-            candidates: dict[int, float],
+            candidates_unlimited: dict[int, float] | type[Absent],
+            candidates_mutated: list[OptDmgCandidateMutated] | type[Absent],
             budget: float,
             slot_limit: int | type[Absent],
             stat_item_kinds: StatDmgItemKinds | type[Absent],
@@ -117,7 +118,10 @@ class ApiClientFit(ApiClientBase):
             stat_projectee_item_id: str | type[Absent],
             val_options: ValOptions | type[Absent],
     ) -> Request:
-        body = {'candidates': candidates, 'budget': budget}
+        body = {'budget': budget}
+        conditional_insert(container=body, path=['candidates_unlimited'], value=candidates_unlimited)
+        if candidates_mutated is not Absent:
+            body['candidates_mutated'] = [candidate.to_dict() for candidate in candidates_mutated]
         conditional_insert(container=body, path=['slot_limit'], value=slot_limit)
         if stat_item_kinds is not Absent:
             body['stat_item_kinds'] = dc_to_dict(stat_item_kinds)

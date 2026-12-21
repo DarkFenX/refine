@@ -15,7 +15,7 @@ def test_projectee_not_found(client, consts):
     api_tgt_ship.remove()
     # Verification
     api_fit.opt_fit_dmg(
-        candidates={eve_mod_id: 1},
+        candidates_unlimited={eve_mod_id: 1},
         budget=10,
         stat_projectee_item_id=api_tgt_ship.id,
         status_code=400,
@@ -35,7 +35,7 @@ def test_projectee_cant_take_projs(client, consts):
     api_tgt_implant = api_tgt_fit.add_implant(type_id=eve_implant_id)
     # Verification
     api_fit.opt_fit_dmg(
-        candidates={eve_mod_id: 1},
+        candidates_unlimited={eve_mod_id: 1},
         budget=10,
         stat_projectee_item_id=api_tgt_implant.id,
         status_code=400,
@@ -56,7 +56,7 @@ def test_too_many_combinations(client, consts):
     eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
     # Verification
     api_fit.opt_fit_dmg(
-        candidates=dict.fromkeys(eve_mod_ids, 1),
+        candidates_unlimited=dict.fromkeys(eve_mod_ids, 1),
         budget=10,
         status_code=422,
         json_predicate={'code': 'OPT-003', 'message': 'too many combinations of candidates for the free slots'})
@@ -75,11 +75,11 @@ def test_fit_fails_validation(client, consts):
     api_fit.add_module(type_id=eve_other_id, state=consts.ApiModuleState.online)
     # Verification
     api_fit.opt_fit_dmg(
-        candidates={eve_mod_id: 1},
+        candidates_unlimited={eve_mod_id: 1},
         budget=10,
         val_options=ValOptions(cpu=True),
         status_code=422,
         json_predicate={'code': 'OPT-004', 'message': 'fit fails validation with the free slots empty'})
     # Verification - without the failing validation, the request succeeds
-    api_result = api_fit.opt_fit_dmg(candidates={eve_mod_id: 1}, budget=10)
+    api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod_id: 1}, budget=10)
     assert api_result.type_ids == [eve_mod_id]

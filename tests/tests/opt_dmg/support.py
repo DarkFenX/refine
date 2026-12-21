@@ -83,6 +83,40 @@ def make_eve_dmg_mod(
         rack=consts.Rack.low if rack is Absent else rack)
 
 
+def make_eve_dmg_mod_mutable(
+        *,
+        client: TestClient,
+        basic_info: OptDmgBasicInfo,
+        consts,  # ruff:ignore[missing-type-function-argument]
+        bonus: float,
+        bonus_range: tuple[float, float],
+        cpu: float | type[Absent] = Absent,
+        cpu_range: tuple[float, float] | type[Absent] = Absent,
+        base_count: int = 1,
+        mutator_count: int = 1,
+) -> tuple[list[int], list[int]]:
+    # Base types, and mutators which turn any of them into one mutated type
+    eve_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc,
+        loc=consts.EveModLoc.ship,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=basic_info.bonus_attr_id,
+        affectee_attr_id=basic_info.dmg_basic_info.dmg_mult_attr_id)
+    eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
+    attrs = {basic_info.bonus_attr_id: bonus}
+    conditional_insert(container=attrs, path=[basic_info.cpu_attr_id], value=cpu)
+    eve_base_ids = [
+        client.mk_eve_module(attrs=attrs, eff_ids=[eve_effect_id], rack=consts.Rack.low)
+        for _ in range(base_count)]
+    eve_mutated_id = client.mk_eve_module(is_dynamic=True, eff_ids=[eve_effect_id], rack=consts.Rack.low)
+    mutator_attrs = {basic_info.bonus_attr_id: bonus_range}
+    conditional_insert(container=mutator_attrs, path=[basic_info.cpu_attr_id], value=cpu_range)
+    eve_mutator_ids = [
+        client.mk_eve_mutator(items=[(eve_base_ids, eve_mutated_id)], attrs=mutator_attrs)
+        for _ in range(mutator_count)]
+    return eve_base_ids, eve_mutator_ids
+
+
 def make_eve_ship(
         *,
         client: TestClient,
