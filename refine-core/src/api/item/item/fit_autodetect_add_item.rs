@@ -44,7 +44,7 @@ impl SolCore {
         fit_uid: UFitId,
         type_aid: AItemId,
     ) -> Result<UItemId, FitItemAutodetectAddError> {
-        let Some(r_item) = self.u_data.r_data.get_item_by_aid(&type_aid) else {
+        let Some(r_item) = self.u_data.get_rd().get_item_by_aid(&type_aid) else {
             return Err(FitItemAutodetectAddError::TypeId(ItemTypeId::from_aid(type_aid)));
         };
         let Some(item_kind) = r_item.base.detected_kind else {

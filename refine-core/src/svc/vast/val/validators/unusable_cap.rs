@@ -133,7 +133,7 @@ fn get_cap_consumption_instance(
     u_item: &UItem,
     cap_consumer: &RItemCapConsumer,
 ) -> Option<PValue> {
-    let r_effect = ctx.u_data.r_data.get_effect_by_rid(cap_consumer.effect_rid);
+    let r_effect = ctx.u_data.get_rd().get_effect_by_rid(cap_consumer.effect_rid);
     let mut cap_consumed =
         match cap_consumer.opc_spec.base {
             // Same value the getter returns as output instance, without building whole output

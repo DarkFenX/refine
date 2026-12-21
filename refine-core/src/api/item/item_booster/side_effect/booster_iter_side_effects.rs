@@ -46,8 +46,8 @@ impl<'sol> Booster<'sol> {
             .into_iter()
             .flat_map(|rib| {
                 rib.effect_rids.iter().filter_map(|&effect_rid| {
-                    let effect_id = self.sol.u_data.r_data.get_effect_by_rid(effect_rid).aid;
-                    get_se_chance_attr_aid_by_effect_rid(&self.sol.u_data.r_data, effect_rid)
+                    let effect_id = self.sol.u_data.get_rd().get_effect_by_rid(effect_rid).aid;
+                    get_se_chance_attr_aid_by_effect_rid(self.sol.u_data.get_rd(), effect_rid)
                         .map(|chance_attr_id| (effect_id, chance_attr_id))
                 })
             })

@@ -17,7 +17,7 @@ pub(crate) use data::{
     RItemBaseEffectData, RItemCapConsumer, RItemChargeLimit, RItemEffectListId, RItemEffectOptions,
     RItemEffectsPregenEntry, RItemEffectsPregenId, RItemEffectsResolver, RItemFlexData, RItemList, RItemListId,
     RItemShipLimit, RMuta, RMutaAttrRange, RMutasPregen, RMutasPregenMergedAttrsId, RShipDroneLimit, RShipKind, RSkill,
-    RSkillEffect, RSkillSelfMod, RState, RcData, RcItem, RcMuta,
+    RSkillEffect, RSkillSelfMod, RState, RcItem, RcMuta,
 };
 
 mod data;

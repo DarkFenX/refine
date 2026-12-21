@@ -28,7 +28,7 @@ impl SolCore {
         SolCore::util_remove_ship(&mut self.u_data, &mut self.svc, ship_uid, &mut self.reuse.eupdates);
         let u_ship = self.u_data.items.get_mut(ship_uid).dc_ship_mut().unwrap();
         let fit_uid = u_ship.get_fit_uid();
-        u_ship.set_type_aid(type_aid, &self.u_data.r_data);
+        u_ship.set_type_aid(type_aid, self.u_data.src.get_rd());
         if self.undo.is_recording() {
             self.undo.record(UndoStep::ShipType(ship_uid, old_type_aid));
         }

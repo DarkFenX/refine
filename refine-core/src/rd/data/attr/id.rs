@@ -26,7 +26,7 @@ mod debug {
     impl RAttrId {
         pub(crate) fn consistency_check(&self, u_data: &UData) -> DebugResult {
             // Will crash if attr ID is not valid
-            u_data.r_data.get_attr_by_rid(*self);
+            u_data.get_rd().get_attr_by_rid(*self);
             Ok(())
         }
     }

@@ -42,7 +42,7 @@ impl SolCore {
         }
         SolCore::util_remove_fighter(&mut self.u_data, &mut self.svc, fighter_uid, &mut self.reuse.eupdates);
         let u_fighter = self.u_data.items.get_mut(fighter_uid).dc_fighter_mut().unwrap();
-        u_fighter.set_type_aid(type_aid, &self.u_data.r_data);
+        u_fighter.set_type_aid(type_aid, self.u_data.src.get_rd());
         if self.undo.is_recording() {
             self.undo
                 .record_autocharges(UndoStep::FighterType(fighter_uid, old_type_aid), old_autocharges);
@@ -75,7 +75,7 @@ impl SolCore {
             self.u_data.items.reattach(autocharge_uid);
         }
         let u_fighter = self.u_data.items.get_mut(fighter_uid).dc_fighter_mut().unwrap();
-        u_fighter.set_type_aid(type_aid, &self.u_data.r_data);
+        u_fighter.set_type_aid(type_aid, self.u_data.src.get_rd());
         u_fighter.set_autocharges(autocharges);
         SolCore::util_update_item_radius_in_projs(&mut self.u_data, &self.rev_projs, &mut self.svc, fighter_uid);
         SolCore::util_add_fighter(&mut self.u_data, &mut self.svc, fighter_uid, &mut self.reuse.eupdates);

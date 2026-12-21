@@ -27,7 +27,7 @@ impl SolCore {
         }
         SolCore::util_remove_stance(&mut self.u_data, &mut self.svc, stance_uid, &mut self.reuse.eupdates);
         let u_stance = self.u_data.items.get_mut(stance_uid).dc_stance_mut().unwrap();
-        u_stance.set_type_aid(type_aid, &self.u_data.r_data);
+        u_stance.set_type_aid(type_aid, self.u_data.src.get_rd());
         if self.undo.is_recording() {
             self.undo.record(UndoStep::StanceType(stance_uid, old_type_aid));
         }

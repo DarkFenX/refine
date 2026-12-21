@@ -28,7 +28,7 @@ mod debug {
     impl REffectId {
         pub(crate) fn consistency_check(&self, u_data: &UData) -> DebugResult {
             // Will crash if effect ID is not valid
-            u_data.r_data.get_effect_by_rid(*self);
+            u_data.get_rd().get_effect_by_rid(*self);
             Ok(())
         }
     }

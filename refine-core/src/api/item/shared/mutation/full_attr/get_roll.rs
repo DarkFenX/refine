@@ -16,7 +16,7 @@ impl<'sol> FullMAttr<'sol> {
             return Some(roll);
         }
         // If roll data was not available, calculate it using unmutated attribute value
-        let attr_rid = self.sol.u_data.r_data.get_attr_rid_by_aid(attr_aid).unwrap();
+        let attr_rid = self.sol.u_data.get_rd().get_attr_rid_by_aid(attr_aid).unwrap();
         let a_mutation_range = u_item
             .get_mutation_data()
             .unwrap()

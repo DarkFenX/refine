@@ -46,7 +46,7 @@ impl SolCore {
         }
         // Add new ship
         let item_id = self.u_data.items.alloc_id();
-        let u_ship = UShip::new(item_id, type_aid, fit_uid, true, physics, &self.u_data.r_data);
+        let u_ship = UShip::new(item_id, type_aid, fit_uid, true, physics, self.u_data.get_rd());
         let u_item = UItem::Ship(u_ship);
         let ship_uid = self.u_data.items.add(u_item);
         self.attach_ship(fit_uid, ship_uid);

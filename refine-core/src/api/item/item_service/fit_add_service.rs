@@ -50,7 +50,7 @@ impl SolCore {
             });
         };
         let item_id = self.u_data.items.alloc_id();
-        let u_service = UService::new(item_id, type_aid, fit_uid, state, pos, &self.u_data.r_data);
+        let u_service = UService::new(item_id, type_aid, fit_uid, state, pos, self.u_data.src.get_rd());
         let u_item = UItem::Service(u_service);
         let service_uid = self.u_data.items.add(u_item);
         // Check if there is a service on position we want to have service, and if yes, remove it

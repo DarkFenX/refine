@@ -23,7 +23,7 @@ impl<'sol> Autocharge<'sol> {
     }
     pub fn get_cont_effect_id(&self) -> EffectId {
         let cont_effect_rid = get_u_autocharge(self.sol, self.uid).get_cont_effect_rid();
-        let effect_aid = self.sol.u_data.r_data.get_effect_by_rid(cont_effect_rid).aid;
+        let effect_aid = self.sol.u_data.get_rd().get_effect_by_rid(cont_effect_rid).aid;
         EffectId::from_aid(effect_aid)
     }
     pub fn get_state(&self) -> bool {

@@ -4,7 +4,10 @@ use crate::{ItemTypeId, PValue};
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[derive(Clone)]
 pub struct FitOptDmgResp {
+    /// Types of unlimited modules.
     pub type_ids: Vec<ItemTypeId>,
+    /// Mutated modules, as indexes in the command's list of mutated candidates.
+    pub mutated_indexes: Vec<usize>,
     pub price: PValue,
     pub dps: PValue,
 }
@@ -13,9 +16,10 @@ pub struct FitOptDmgResp {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FitOptDmgResp {
-    pub(in crate::opt::dmg) fn from_core(core_result: rc::opt::OptDmgResult) -> Self {
+    pub(super) fn from_core(core_result: rc::opt::OptDmgResult) -> Self {
         Self {
-            type_ids: core_result.type_ids,
+            type_ids: core_result.unlimited_type_ids,
+            mutated_indexes: core_result.mutated_indexes,
             price: core_result.price,
             dps: core_result.dps,
         }

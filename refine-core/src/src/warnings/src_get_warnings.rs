@@ -5,6 +5,6 @@ use crate::{Src, src::SrcWarnings};
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl Src {
     pub fn get_warnings(&self) -> &SrcWarnings {
-        &self.warnings
+        &self.inner.warnings
     }
 }

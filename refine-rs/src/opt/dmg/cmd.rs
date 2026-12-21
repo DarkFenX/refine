@@ -2,8 +2,9 @@ use rayon::prelude::*;
 
 use crate::{
     Count, FitId, ItemId, ItemTypeId, PValue,
+    ctl::AttrMutation,
     err::core::OptDmgPlanError,
-    opt::FitOptDmgResp,
+    opt::{FitOptDmgCandidateMutated, FitOptDmgResp},
     stats::{StatCritOptions, StatDmgItemKinds, StatTimeOptions},
     util::SolCloner,
     val::ValOptions,
@@ -12,8 +13,10 @@ use crate::{
 #[cfg_attr(feature = "serde", cfg_eval, serde_with::serde_as, derive(serde::Deserialize))]
 #[derive(Clone)]
 pub struct FitOptDmgCmd {
-    #[cfg_attr(feature = "serde", serde_as(as = "serde_with::Map<_, _>"))]
-    candidates: Vec<(ItemTypeId, PValue)>,
+    #[cfg_attr(feature = "serde", serde(default), serde_as(as = "serde_with::Map<_, _>"))]
+    candidates_unlimited: Vec<(ItemTypeId, PValue)>,
+    #[cfg_attr(feature = "serde", serde(default))]
+    candidates_mutated: Vec<FitOptDmgCandidateMutated>,
     #[cfg_attr(feature = "serde", serde(default))]
     slot_limit: Option<Count>,
     budget: PValue,
@@ -35,7 +38,8 @@ pub struct FitOptDmgCmd {
 impl FitOptDmgCmd {
     pub const fn new(budget: PValue) -> Self {
         Self {
-            candidates: Vec::new(),
+            candidates_unlimited: Vec::new(),
+            candidates_mutated: Vec::new(),
             slot_limit: None,
             budget,
             stat_item_kinds: StatDmgItemKinds::default(),
@@ -47,8 +51,20 @@ impl FitOptDmgCmd {
     }
     /// Module types which can be put into the free low slots, any count of times, with their
     /// prices.
-    pub fn with_candidates(mut self, candidates: impl IntoIterator<Item = (ItemTypeId, PValue)>) -> Self {
-        self.candidates.extend(candidates);
+    pub fn with_candidates_unlimited(
+        mut self,
+        candidates_unlimited: impl IntoIterator<Item = (ItemTypeId, PValue)>,
+    ) -> Self {
+        self.candidates_unlimited.extend(candidates_unlimited);
+        self
+    }
+    /// Mutated modules which can be put into the free low slots once each. Picked ones are
+    /// returned as indexes in this list.
+    pub fn with_candidates_mutated(
+        mut self,
+        candidates_mutated: impl IntoIterator<Item = FitOptDmgCandidateMutated>,
+    ) -> Self {
+        self.candidates_mutated.extend(candidates_mutated);
         self
     }
     /// By default, all spare low slots are used.
@@ -89,14 +105,16 @@ impl FitOptDmgCmd {
             .with_time_options(self.stat_time)
             .with_crit_options(self.stat_crits)
             .with_projectee_item_id(self.stat_projectee_item_id);
-        let candidates: Vec<_> = self
-            .candidates
+        let candidates_unlimited: Vec<_> = self
+            .candidates_unlimited
             .iter()
-            .map(|&(type_id, price)| rc::opt::OptDmgCandidate { type_id, price })
+            .map(|&(type_id, price)| rc::opt::OptDmgCandidateUnlimited { type_id, price })
             .collect();
         // Holding mutex on sol - nothing can remove the fit before we get it here
+        let candidates_mutated = convert_candidates_mutated(&self.candidates_mutated, core_sol.get_src());
         let plan = core_sol.get_fit(&fit_id).unwrap().plan_opt_dmg(
-            &candidates,
+            &candidates_unlimited,
+            &candidates_mutated,
             self.budget,
             self.slot_limit,
             &core_stat_options,
@@ -137,4 +155,29 @@ impl FitOptDmgCmd {
         let best = best.ok_or(OptDmgPlanError::FitFailsValidation)?;
         Ok(FitOptDmgResp::from_core(best))
     }
+}
+
+// Absolute values are converted into rolls with the source the sol uses
+fn convert_candidates_mutated(
+    candidates_mutated: &[FitOptDmgCandidateMutated],
+    core_src: &rc::Src,
+) -> Vec<rc::opt::OptDmgCandidateMutated> {
+    candidates_mutated
+        .iter()
+        .map(|candidate| rc::opt::OptDmgCandidateMutated {
+            base_type_id: candidate.base_type_id,
+            mutator_type_id: candidate.mutator_type_id,
+            rolls: candidate
+                .attrs
+                .iter()
+                .filter_map(|&(attr_id, attr_mutation)| match attr_mutation {
+                    AttrMutation::Roll(roll) => Some((attr_id, roll)),
+                    AttrMutation::Absolute(value) => core_src
+                        .get_mutated_attr_roll(candidate.base_type_id, candidate.mutator_type_id, attr_id, value)
+                        .map(|roll| (attr_id, roll)),
+                })
+                .collect(),
+            price: candidate.price,
+        })
+        .collect()
 }

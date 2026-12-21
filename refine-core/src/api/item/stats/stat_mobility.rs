@@ -49,7 +49,7 @@ impl<'sol> ItemStats<'sol> {
         sol.internal_ctl_affectors_find(
             &mut new_states,
             item_uid,
-            sol.u_data.r_data.get_attr_consts().mass,
+            sol.u_data.get_rd().get_attr_consts().mass,
             increasers,
             AffectionDir::Increase,
         );
@@ -96,7 +96,7 @@ impl<'sol> ItemStats<'sol> {
             sol.internal_ctl_affectors_find(
                 &mut new_states,
                 passenger_ship_uid,
-                sol.u_data.r_data.get_attr_consts().mass,
+                sol.u_data.get_rd().get_attr_consts().mass,
                 passenger_mass_increasers,
                 AffectionDir::Increase,
             );

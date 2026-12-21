@@ -93,7 +93,7 @@ fn fill_consumers(
             let Some(cseq) = cseq_map.cseq_get(effect_rid) else {
                 continue;
             };
-            let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
+            let effect = ctx.u_data.get_rd().get_effect_by_rid(effect_rid);
             let Some(iter_data) = aggr_local_iter(ctx, calc, item_uid, effect, cseq, ospec, ()) else {
                 continue;
             };
@@ -126,7 +126,7 @@ fn fill_nosfs(
             let Some(cseq) = cseq_map.cseq_get(effect_rid) else {
                 continue;
             };
-            let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
+            let effect = ctx.u_data.get_rd().get_effect_by_rid(effect_rid);
             let Some(iter_data) = aggr_proj_iter(
                 ctx,
                 calc,
@@ -172,7 +172,7 @@ fn fill_incoming_neuts(
             let Some(cseq) = cseq_map.cseq_get(effect_rid) else {
                 continue;
             };
-            let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
+            let effect = ctx.u_data.get_rd().get_effect_by_rid(effect_rid);
             let Some(iter_data) = aggr_proj_iter(
                 ctx,
                 calc,
@@ -218,7 +218,7 @@ fn fill_incoming_transfers(
             let Some(cseq) = cseq_map.cseq_get(effect_rid) else {
                 continue;
             };
-            let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
+            let effect = ctx.u_data.get_rd().get_effect_by_rid(effect_rid);
             let Some(iter_data) = aggr_proj_iter(
                 ctx,
                 calc,
@@ -257,7 +257,7 @@ fn fill_injectors(
             let Some(cseq) = cseq_map.cseq_get(effect_rid) else {
                 continue;
             };
-            let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
+            let effect = ctx.u_data.get_rd().get_effect_by_rid(effect_rid);
             let Some(iter_data) = aggr_local_iter(ctx, calc, item_uid, effect, cseq, ospec, ()) else {
                 continue;
             };

@@ -8,7 +8,7 @@ use crate::SrcAlias;
 #[derive(Clone)]
 pub(crate) struct SrcInnerGuarded(Arc<SrcInner>);
 impl SrcInnerGuarded {
-    pub(crate) fn new(alias: SrcAlias, time_created: time::UtcDateTime, core_src: Arc<rc::Src>) -> Self {
+    pub(crate) fn new(alias: SrcAlias, time_created: time::UtcDateTime, core_src: rc::Src) -> Self {
         Self(Arc::new(SrcInner::new(alias, time_created, core_src)))
     }
     pub(crate) fn get_alias(&self) -> SrcAlias {
@@ -17,7 +17,7 @@ impl SrcInnerGuarded {
     pub(crate) fn get_time_created(&self) -> time::UtcDateTime {
         self.0.time_created
     }
-    pub(crate) fn get_core(&self) -> &Arc<rc::Src> {
+    pub(crate) fn get_core(&self) -> &rc::Src {
         &self.0.core_src
     }
     pub(crate) fn ptr_eq(&self, other: &Self) -> bool {
@@ -31,10 +31,10 @@ impl SrcInnerGuarded {
 struct SrcInner {
     alias: SrcAlias,
     time_created: time::UtcDateTime,
-    core_src: Arc<rc::Src>,
+    core_src: rc::Src,
 }
 impl SrcInner {
-    fn new(alias: SrcAlias, time_created: time::UtcDateTime, core_src: Arc<rc::Src>) -> Self {
+    fn new(alias: SrcAlias, time_created: time::UtcDateTime, core_src: rc::Src) -> Self {
         Self {
             alias,
             time_created,

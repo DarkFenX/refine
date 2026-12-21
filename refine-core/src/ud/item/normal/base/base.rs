@@ -282,11 +282,11 @@ mod debug {
                 for effect_rid in reffs.iter() {
                     effect_rid.consistency_check(u_data)?;
                 }
-                UItemEffectsResolver::effects_pregen_consistency_check(&u_data.r_data, r_item)?;
+                UItemEffectsResolver::effects_pregen_consistency_check(u_data.get_rd(), r_item)?;
                 // Running effects have to be exactly pregenerated effects up to the stored state
                 if let Some(reffs_pregen_up_to) = *reffs_pregen_up_to {
                     let pregen_entry = u_data
-                        .r_data
+                        .get_rd()
                         .get_item_effects_pregen_entry(r_item.base.get_effects_pregen_id(effect_options));
                     let pregen_rids = pregen_entry.get_above_up_to(RState::Ghost, reffs_pregen_up_to);
                     if pregen_rids.len() != reffs.len()

@@ -38,7 +38,7 @@ impl SolCore {
             // Otherwise calculate from scratch
             None => match u_module.get_r_item_base() {
                 Some(rib) if let Some(defeff_rid) = rib.defeff_rid => {
-                    self.u_data.r_data.get_effect_by_rid(defeff_rid).activates_charge()
+                    self.u_data.get_rd().get_effect_by_rid(defeff_rid).activates_charge()
                         && u_module.get_reffs().is_some_and(|v| v.contains(defeff_rid))
                 }
                 _ => false,
@@ -53,7 +53,7 @@ impl SolCore {
             module_uid,
             activated,
             false,
-            &self.u_data.r_data,
+            self.u_data.get_rd(),
         );
         // Charge projects whatever its module projects
         let u_module = self.u_data.items.get(module_uid).dc_module().unwrap();

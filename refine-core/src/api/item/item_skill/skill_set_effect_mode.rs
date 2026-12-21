@@ -28,7 +28,7 @@ impl SolCore {
         }
         self.svc.notify_skill_unregistered(&self.u_data, skill_key);
         let fit_skills = &mut self.u_data.fits.get_mut(fit_uid).skills;
-        fit_skills.set_effect_mode(type_aid, effect_aid, effect_mode, &self.u_data.r_data);
+        fit_skills.set_effect_mode(type_aid, effect_aid, effect_mode, self.u_data.src.get_rd());
         self.svc.notify_skill_registered(&self.u_data, skill_key);
     }
     pub(in crate::api) fn internal_set_skill_effect_id_modes(
@@ -54,7 +54,7 @@ impl SolCore {
                     .record(UndoStep::SkillEffectMode(skill_key, effect_aid, old_effect_mode));
             }
             let fit_skills = &mut self.u_data.fits.get_mut(fit_uid).skills;
-            fit_skills.set_effect_mode(type_aid, effect_aid, effect_mode, &self.u_data.r_data);
+            fit_skills.set_effect_mode(type_aid, effect_aid, effect_mode, self.u_data.src.get_rd());
         }
         if unregistered {
             self.svc.notify_skill_registered(&self.u_data, skill_key);

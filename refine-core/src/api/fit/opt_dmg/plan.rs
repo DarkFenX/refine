@@ -1,4 +1,4 @@
-use super::support::{OptDmgPlanCandidate, SlotCombination};
+use super::support::{OptDmgPlanCandidate, SlotCombination, SlotCombinationCounts};
 use crate::{
     ItemTypeId, PValue,
     stats::{StatCritOptions, StatDmgItemKinds, StatTimeOptions},
@@ -17,19 +17,28 @@ pub struct OptDmgPlan {
     pub(super) crit_options: StatCritOptions,
     pub(super) projectee_uid: Option<UItemId>,
     pub(super) val_options: ValOptionsInt,
+    // Unlimited candidates first, then mutated ones grouped by mutated type
     pub(super) candidates: Vec<OptDmgPlanCandidate>,
-    pub(super) combination_count: u64,
+    pub(super) combination_counts: SlotCombinationCounts,
 }
 impl OptDmgPlan {
     pub fn get_combination_count(&self) -> u64 {
-        self.combination_count
+        self.combination_counts.total()
     }
-    pub fn iter_candidate_type_ids(&self) -> impl ExactSizeIterator<Item = ItemTypeId> {
+    /// Types of unlimited candidates left after prefiltering.
+    pub fn iter_candidate_unlimited_type_ids(&self) -> impl Iterator<Item = ItemTypeId> {
         self.candidates
             .iter()
+            .filter(|candidate| candidate.mutation.is_none())
             .map(|candidate| ItemTypeId::from_aid(candidate.type_aid))
     }
+    /// Indexes of mutated candidates left after prefiltering, in the list passed by the caller.
+    pub fn iter_candidate_mutated_indexes(&self) -> impl Iterator<Item = usize> {
+        self.candidates
+            .iter()
+            .filter_map(|candidate| candidate.mutation.as_ref().map(|mutation| mutation.input_index))
+    }
     pub(super) fn first_combination(&self, index: u64) -> SlotCombination {
-        SlotCombination::from_index(self.candidates.len(), self.slot_count, index)
+        SlotCombination::from_index(&self.combination_counts, index)
     }
 }

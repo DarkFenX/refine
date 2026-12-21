@@ -15,7 +15,7 @@ impl SolCore {
         effect_mode: EffectMode,
     ) {
         let u_item = self.u_data.items.get_mut(item_uid);
-        let old_effect_mode = u_item.set_effect_mode(effect_aid, effect_mode, &self.u_data.r_data);
+        let old_effect_mode = u_item.set_effect_mode(effect_aid, effect_mode, self.u_data.src.get_rd());
         if old_effect_mode == effect_mode {
             return;
         }
@@ -23,7 +23,7 @@ impl SolCore {
             self.undo
                 .record(UndoStep::ItemEffectMode(item_uid, effect_aid, old_effect_mode));
         }
-        u_item.update_reffs(&mut self.reuse.eupdates, &self.u_data.r_data);
+        u_item.update_reffs(&mut self.reuse.eupdates, self.u_data.src.get_rd());
         self.effect_mode_update_postprocess(item_uid);
     }
     pub(in crate::api::item) fn internal_set_effect_id_modes(
@@ -36,7 +36,7 @@ impl SolCore {
             true => {
                 let mut changed = false;
                 for (effect_aid, effect_mode) in effect_modes {
-                    let old_effect_mode = u_item.set_effect_mode(effect_aid, effect_mode, &self.u_data.r_data);
+                    let old_effect_mode = u_item.set_effect_mode(effect_aid, effect_mode, self.u_data.src.get_rd());
                     if old_effect_mode != effect_mode {
                         changed = true;
                         self.undo
@@ -45,12 +45,12 @@ impl SolCore {
                 }
                 changed
             }
-            false => u_item.set_effect_modes(effect_modes, &self.u_data.r_data),
+            false => u_item.set_effect_modes(effect_modes, self.u_data.src.get_rd()),
         };
         if !changed {
             return;
         }
-        u_item.update_reffs(&mut self.reuse.eupdates, &self.u_data.r_data);
+        u_item.update_reffs(&mut self.reuse.eupdates, self.u_data.src.get_rd());
         self.effect_mode_update_postprocess(item_uid);
     }
     fn effect_mode_update_postprocess(&mut self, item_uid: UItemId) {

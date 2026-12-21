@@ -844,7 +844,7 @@ mod debug {
                 }
             }
             for type_aid in fit_skills.type_ids() {
-                let item = u_data.r_data.get_item_by_aid(&type_aid);
+                let item = u_data.get_rd().get_item_by_aid(&type_aid);
                 if not_loaded_skills.contains(&type_aid) != item.is_none() {
                     return Err(Default::default());
                 }

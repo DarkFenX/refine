@@ -24,7 +24,7 @@ mod debug {
 
     impl CtxModKey {
         pub(in crate::svc::calc) fn consistency_check(&self, u_data: &UData, rmods: &RawModStorage) -> DebugResult {
-            let templates = u_data.r_data.get_rmod_templates();
+            let templates = u_data.get_rd().get_rmod_templates();
             match *self {
                 Self::Item(rmod_id, ctx) => {
                     rmod_id.consistency_check(u_data, rmods)?;

@@ -20,7 +20,7 @@ impl SolCore {
             &mut self.reuse.eupdates,
         );
         let u_module = self.u_data.items.get_mut(module_uid).dc_module_mut().unwrap();
-        let item_mutation_data = u_module.unmutate(&self.u_data.r_data).unwrap();
+        let item_mutation_data = u_module.unmutate(self.u_data.src.get_rd()).unwrap();
         if self.undo.is_recording() {
             self.undo
                 .record_mutation(UndoStep::ModuleMutationRemoved(module_uid), item_mutation_data);
@@ -40,7 +40,7 @@ impl SolCore {
             &mut self.reuse.eupdates,
         );
         let u_module = self.u_data.items.get_mut(module_uid).dc_module_mut().unwrap();
-        u_module.restore_mutation(item_mutation_data, &self.u_data.r_data);
+        u_module.restore_mutation(item_mutation_data, self.u_data.src.get_rd());
         SolCore::util_add_module_with_charge_act(&mut self.u_data, &mut self.svc, module_uid, &mut self.reuse.eupdates);
     }
 }

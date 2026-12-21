@@ -21,7 +21,7 @@ impl<'sol> Fit<'sol> {
 impl SolCore {
     pub(in crate::api) fn internal_add_booster(&mut self, fit_uid: UFitId, type_aid: AItemId) -> UItemId {
         let item_id = self.u_data.items.alloc_id();
-        let u_booster = UBooster::new(item_id, type_aid, fit_uid, true, &self.u_data.r_data);
+        let u_booster = UBooster::new(item_id, type_aid, fit_uid, true, self.u_data.get_rd());
         let u_item = UItem::Booster(u_booster);
         let booster_uid = self.u_data.items.add(u_item);
         self.attach_booster(fit_uid, booster_uid);

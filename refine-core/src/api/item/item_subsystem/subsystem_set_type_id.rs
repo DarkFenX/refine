@@ -27,7 +27,7 @@ impl SolCore {
         }
         SolCore::util_remove_subsystem(&mut self.u_data, &mut self.svc, subsystem_uid, &mut self.reuse.eupdates);
         let u_subsystem = self.u_data.items.get_mut(subsystem_uid).dc_subsystem_mut().unwrap();
-        u_subsystem.set_type_aid(type_aid, &self.u_data.r_data);
+        u_subsystem.set_type_aid(type_aid, self.u_data.src.get_rd());
         if self.undo.is_recording() {
             self.undo.record(UndoStep::SubsystemType(subsystem_uid, old_type_aid));
         }

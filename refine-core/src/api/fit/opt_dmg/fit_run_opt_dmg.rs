@@ -1,10 +1,10 @@
 use std::ops::Range;
 
-use super::{plan::OptDmgPlan, result::OptDmgResult};
+use super::{plan::OptDmgPlan, result::OptDmgResult, support::OptDmgPlanCandidate};
 use crate::{
     AddMode, Fit, ItemTypeId, ModuleRack, PValue, RemoveMode,
     sol::SolCore,
-    ud::{UFitId, UItemId},
+    ud::{UFitId, UItemId, UItemMutationRequest},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -36,7 +36,7 @@ impl SolCore {
         plan: &OptDmgPlan,
         indexes: Range<u64>,
     ) -> Result<OptDmgResult, OptDmgRunError> {
-        let end = indexes.end.min(plan.combination_count);
+        let end = indexes.end.min(plan.get_combination_count());
         if indexes.start >= end {
             return Err(OptDmgRunError::EmptyIndexRange);
         }
@@ -64,11 +64,22 @@ impl SolCore {
                         None => true,
                     };
                     if is_better {
+                        let picked = values.iter().filter_map(|&value| match value > 0 {
+                            true => Some(&plan.candidates[usize::from(value - 1)]),
+                            false => None,
+                        });
                         best = Some(OptDmgResult {
-                            type_ids: values
-                                .iter()
-                                .filter(|&&value| value > 0)
-                                .map(|&value| ItemTypeId::from_aid(plan.candidates[usize::from(value - 1)].type_aid))
+                            unlimited_type_ids: picked
+                                .clone()
+                                .filter_map(|candidate| match candidate.mutation {
+                                    Some(..) => None,
+                                    None => Some(ItemTypeId::from_aid(candidate.type_aid)),
+                                })
+                                .collect(),
+                            mutated_indexes: picked
+                                .filter_map(|candidate| {
+                                    candidate.mutation.as_ref().map(|mutation| mutation.input_index)
+                                })
                                 .collect(),
                             price,
                             dps,
@@ -108,7 +119,45 @@ impl SolCore {
                 (Some((current, module_uid)), _) => {
                     let old = &plan.candidates[usize::from(current - 1)];
                     let new = &plan.candidates[usize::from(value - 1)];
-                    self.internal_set_module_type_aid(module_uid, new.type_aid);
+                    match (&old.mutation, &new.mutation) {
+                        (None, None) => {
+                            if new.type_aid != old.type_aid {
+                                self.internal_set_module_type_aid(module_uid, new.type_aid);
+                            }
+                        }
+                        // Mutated items of the same mutated type differ only in attribute values;
+                        // base type and mutator are changed only when they differ, since neighbors
+                        // mostly share them
+                        (Some(old_mutation), Some(new_mutation))
+                            if old_mutation.mutated_type_aid == new_mutation.mutated_type_aid =>
+                        {
+                            if new.type_aid != old.type_aid {
+                                self.internal_set_module_type_aid(module_uid, new.type_aid);
+                            }
+                            if new_mutation.mutator_aid != old_mutation.mutator_aid
+                                && self
+                                    .internal_set_module_mutator_aid(module_uid, new_mutation.mutator_aid)
+                                    .is_err()
+                            {
+                                return false;
+                            }
+                            if self
+                                .internal_change_item_mutation_attrs(module_uid, new_mutation.attrs.clone())
+                                .is_err()
+                            {
+                                return false;
+                            }
+                        }
+                        _ => {
+                            self.internal_remove_module(module_uid, RemoveMode::Free);
+                            *slot = None;
+                            match self.add_opt_dmg_module(fit_uid, new) {
+                                Some(module_uid) => *slot = Some((value, module_uid)),
+                                None => return false,
+                            }
+                            continue;
+                        }
+                    }
                     if new.state != old.state {
                         self.internal_set_module_state(module_uid, new.state);
                     }
@@ -116,23 +165,30 @@ impl SolCore {
                 }
                 (None, _) => {
                     let candidate = &plan.candidates[usize::from(value - 1)];
-                    match self.internal_add_module(
-                        fit_uid,
-                        ModuleRack::Low,
-                        AddMode::Equip,
-                        candidate.type_aid,
-                        candidate.state,
-                        None,
-                        None,
-                    ) {
-                        Ok(module_uid) => *slot = Some((value, module_uid)),
-                        // With just unwrap it can crash in some cases if fit was modified between
-                        // making the plan and running the optimization
-                        Err(..) => return false,
+                    match self.add_opt_dmg_module(fit_uid, candidate) {
+                        Some(module_uid) => *slot = Some((value, module_uid)),
+                        None => return false,
                     }
                 }
             }
         }
         true
+    }
+    fn add_opt_dmg_module(&mut self, fit_uid: UFitId, candidate: &OptDmgPlanCandidate) -> Option<UItemId> {
+        let mutation = candidate.mutation.as_ref().map(|mutation| UItemMutationRequest {
+            mutator_type_aid: mutation.mutator_aid,
+            attrs: mutation.attrs.clone(),
+        });
+        // Fails if the fit was changed after the plan was made, so that there is no free position
+        self.internal_add_module(
+            fit_uid,
+            ModuleRack::Low,
+            AddMode::Equip,
+            candidate.type_aid,
+            candidate.state,
+            mutation,
+            None,
+        )
+        .ok()
     }
 }

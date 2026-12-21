@@ -51,7 +51,7 @@ impl SolCore {
                 let autocharge_item_id = u_data.items.alloc_id();
                 // Autocharge is activated only if effect controlling it is running, and activates
                 // charges
-                let activated = u_data.r_data.get_effect_by_rid(effect_rid).activates_autocharge()
+                let activated = u_data.get_rd().get_effect_by_rid(effect_rid).activates_autocharge()
                     && u_data
                         .items
                         .get(item_uid)
@@ -65,7 +65,7 @@ impl SolCore {
                     effect_rid,
                     activated,
                     false,
-                    &u_data.r_data,
+                    u_data.get_rd(),
                 );
                 // Don't add an autocharge if it can't be loaded
                 if !u_autocharge.is_loaded() {
@@ -84,7 +84,7 @@ impl SolCore {
         }
         for ac_data in ac_datas.iter() {
             let autocharge_u_item = u_data.items.get_mut(ac_data.autocharge_uid);
-            autocharge_u_item.update_reffs(reuse_eupdates, &u_data.r_data);
+            autocharge_u_item.update_reffs(reuse_eupdates, u_data.src.get_rd());
             SolCore::util_add_item(u_data, svc, ac_data.autocharge_uid, reuse_eupdates);
             if !projections.is_empty() {
                 let u_autocharge = u_data
@@ -147,7 +147,7 @@ impl SolCore {
                 SolCore::util_unreg_item_projs(u_data, svc, rev_projs, autocharge_uid);
             }
             let autocharge_u_item = u_data.items.get_mut(autocharge_uid);
-            autocharge_u_item.stop_all_reffs(reuse_eupdates, &u_data.r_data);
+            autocharge_u_item.stop_all_reffs(reuse_eupdates, u_data.src.get_rd());
             SolCore::util_remove_item(u_data, svc, autocharge_uid, reuse_eupdates);
         }
         autocharge_uids
@@ -166,7 +166,7 @@ impl SolCore {
         };
         for autocharge_uid in autocharge_uids.into_iter() {
             let autocharge_u_item = u_data.items.get_mut(autocharge_uid);
-            autocharge_u_item.update_reffs(reuse_eupdates, &u_data.r_data);
+            autocharge_u_item.update_reffs(reuse_eupdates, u_data.src.get_rd());
             SolCore::util_add_item(u_data, svc, autocharge_uid, reuse_eupdates);
             if !u_data
                 .items

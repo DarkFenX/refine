@@ -214,7 +214,7 @@ fn get_psg_check(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId, ref_attr_rid:
     let Some(psg_attr_aid) = AAttrId::try_eve_from_f64_rounded(ref_val.into_f64()) else {
         return PassengerCheck::Allow;
     };
-    match ctx.u_data.r_data.get_attr_rid_by_aid(&psg_attr_aid) {
+    match ctx.u_data.get_rd().get_attr_rid_by_aid(&psg_attr_aid) {
         Some(psg_attr_rid) => PassengerCheck::CheckFlag(psg_attr_rid),
         // There is a requirement, but target attribute does not exist - disallow all passengers
         None => PassengerCheck::Disallow,

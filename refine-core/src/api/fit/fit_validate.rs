@@ -66,7 +66,7 @@ impl SolCore {
     /// more bandwidth. In this case, returns savepoint which has to be rolled back to afterwards.
     fn internal_switch_pdbw(&mut self, fit_uid: UFitId) -> Option<Savepoint> {
         let ship_uid = self.u_data.fits.get(fit_uid).ship?;
-        let attr_rid = self.u_data.r_data.get_attr_consts().drone_bandwidth?;
+        let attr_rid = self.u_data.get_rd().get_attr_consts().drone_bandwidth?;
         let mut new_states = RMap::new();
         self.internal_ctl_affectors_find(
             &mut new_states,

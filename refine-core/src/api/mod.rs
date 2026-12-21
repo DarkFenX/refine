@@ -1,7 +1,7 @@
 pub use fit::{
-    Fit, FitFleetSetError, FitGetError, FitStats, FitTx, OptDmgCandidate, OptDmgPlan, OptDmgPlanError, OptDmgResult,
-    OptDmgRunError, OptDmgStatOptions, StatFitAppliedError, StatFitCharacterError, StatFitShipAppliedError,
-    StatFitShipError, TryItemAddStates, TryItemInfo,
+    Fit, FitFleetSetError, FitGetError, FitStats, FitTx, OptDmgCandidateMutated, OptDmgCandidateUnlimited, OptDmgPlan,
+    OptDmgPlanError, OptDmgResult, OptDmgRunError, OptDmgStatOptions, StatFitAppliedError, StatFitCharacterError,
+    StatFitShipAppliedError, StatFitShipError, TryItemAddStates, TryItemInfo,
 };
 pub use fleet::{
     Fleet, FleetFitAddError, FleetFitGetError, FleetFitRemoveError, FleetGetError, FleetStats, FleetTx,
@@ -37,6 +37,7 @@ mod item;
 mod misc;
 mod sec_zone;
 mod sol_ctl_affectors;
+mod sol_get_src;
 mod sol_set_src;
 mod sol_stats;
 mod sol_tx;

@@ -46,7 +46,7 @@ pub trait ItemCommon: ItemSealed {
         let item_ukey = self.get_ukey();
         let sol = self.get_sol_mut();
         let attr_aid = attr_id.into_aid();
-        let Some(attr_rid) = sol.u_data.r_data.get_attr_rid_by_aid(&attr_aid) else {
+        let Some(attr_rid) = sol.u_data.get_rd().get_attr_rid_by_aid(&attr_aid) else {
             return Err(AttrFoundError { attr_id: *attr_id }.into());
         };
         match item_ukey {
@@ -69,7 +69,7 @@ pub trait ItemCommon: ItemSealed {
         let item_ukey = self.get_ukey();
         let sol = self.get_sol_mut();
         let attr_aid = attr_id.into_aid();
-        let Some(attr_rid) = sol.u_data.r_data.get_attr_rid_by_aid(&attr_aid) else {
+        let Some(attr_rid) = sol.u_data.get_rd().get_attr_rid_by_aid(&attr_aid) else {
             return Err(AttrFoundError { attr_id: *attr_id }.into());
         };
         match item_ukey {

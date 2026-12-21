@@ -24,7 +24,7 @@ pub(super) fn make_drone_cseq_map(
         return false;
     };
     for effect_rid in drone.get_reffs().unwrap().iter() {
-        let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
+        let effect = ctx.u_data.get_rd().get_effect_by_rid(effect_rid);
         if !effect.is_active_with_duration {
             continue;
         }

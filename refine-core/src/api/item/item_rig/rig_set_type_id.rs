@@ -27,7 +27,7 @@ impl SolCore {
         }
         SolCore::util_remove_rig(&mut self.u_data, &mut self.svc, rig_uid, &mut self.reuse.eupdates);
         let u_rig = self.u_data.items.get_mut(rig_uid).dc_rig_mut().unwrap();
-        u_rig.set_type_aid(type_aid, &self.u_data.r_data);
+        u_rig.set_type_aid(type_aid, self.u_data.src.get_rd());
         if self.undo.is_recording() {
             self.undo.record(UndoStep::RigType(rig_uid, old_type_aid));
         }

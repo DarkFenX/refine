@@ -23,7 +23,7 @@ impl Vast {
         let USkillKey { fit_uid, type_aid } = skill_key;
         let fit_skills = &u_data.fits.get(fit_uid).skills;
         let fit_data = self.get_fit_data_mut(fit_uid);
-        match u_data.r_data.get_item_by_aid(&type_aid) {
+        match u_data.get_rd().get_item_by_aid(&type_aid) {
             Some(item) => {
                 if item.base.detected_kind != Some(DetectedItemKind::Skill) {
                     let item_kind = ValItemKindItemStored::new(item.base.detected_kind, DetectedItemKind::Skill);
@@ -90,7 +90,7 @@ impl VastFitData {
             update_missing_skill(&mut self.srqs_missing_items, item_uid, type_aid, new_lvl, required_lvl);
         }
         // Skills which need the skill; only those for which the change makes a difference
-        for &(dependent_aid, required_lvl) in u_data.r_data.get_skills_requiring_skill(&type_aid) {
+        for &(dependent_aid, required_lvl) in u_data.get_rd().get_skills_requiring_skill(&type_aid) {
             let was_missing = is_skill_level_missing(old_lvl, required_lvl);
             let is_missing = is_skill_level_missing(new_lvl, required_lvl);
             match (was_missing, is_missing) {
@@ -118,7 +118,7 @@ impl VastFitData {
     where
         F: Fn(&AItemId) -> Option<SkillLevel>,
     {
-        let failed = match u_data.r_data.get_item_by_aid(&type_aid) {
+        let failed = match u_data.get_rd().get_item_by_aid(&type_aid) {
             Some(item) => item
                 .base
                 .srqs

@@ -42,7 +42,7 @@ impl SolCore {
             });
         };
         let item_id = self.u_data.items.alloc_id();
-        let u_rig = URig::new(item_id, type_aid, fit_uid, true, pos, &self.u_data.r_data);
+        let u_rig = URig::new(item_id, type_aid, fit_uid, true, pos, self.u_data.src.get_rd());
         let u_item = UItem::Rig(u_rig);
         let rig_uid = self.u_data.items.add(u_item);
         // Check if there is a rig on position we want to have rig, and if yes, remove it before

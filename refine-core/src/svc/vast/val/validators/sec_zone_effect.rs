@@ -162,7 +162,7 @@ fn add_failed_effect(
     effect_rid: REffectId,
     sec_zone_info: EffectSecZoneInfo,
 ) {
-    let effect_id = EffectId::from_aid(u_data.r_data.get_effect_by_rid(effect_rid).aid);
+    let effect_id = EffectId::from_aid(u_data.get_rd().get_effect_by_rid(effect_rid).aid);
     let mut allowed_zones = Vec::new();
     if !sec_zone_info.banned_in_hisec {
         allowed_zones.push(SecZone::HiSec(SecZoneCorruption::None));

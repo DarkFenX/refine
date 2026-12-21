@@ -23,7 +23,12 @@ impl<'sol> SideEffect<'sol> {
     /// Returns something only if all the side effect modifiers use the same operator and almost the
     /// same strength.
     pub fn get_strength(&mut self) -> Option<SideEffectStr> {
-        let effect_rid = self.sol.u_data.r_data.get_effect_rid_by_aid(&self.effect_aid).unwrap();
+        let effect_rid = self
+            .sol
+            .u_data
+            .get_rd()
+            .get_effect_rid_by_aid(&self.effect_aid)
+            .unwrap();
         let (op, strength) = self
             .sol
             .svc

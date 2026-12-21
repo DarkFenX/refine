@@ -132,7 +132,7 @@ impl Vast {
         let Some(cont_rib) = u_data.items.get(cont_uid).get_r_item_base() else {
             return true;
         };
-        let Some(charge_r_item) = u_data.r_data.get_item_by_aid(&charge_type_aid) else {
+        let Some(charge_r_item) = u_data.get_rd().get_item_by_aid(&charge_type_aid) else {
             return true;
         };
         let charge_rib = &charge_r_item.base;

@@ -108,7 +108,7 @@ impl Calc {
         item: &UItem,
         effect_rids: &[REffectId],
     ) {
-        let r_data: &RData = &ctx.u_data.r_data;
+        let r_data: &RData = ctx.u_data.get_rd();
         let effects = effect_rids
             .iter()
             .map(|&effect_rid| r_data.get_effect_by_rid(effect_rid));
@@ -139,7 +139,7 @@ impl Calc {
         item: &UItem,
         effect_rids: &[REffectId],
     ) {
-        let r_data: &RData = &ctx.u_data.r_data;
+        let r_data: &RData = ctx.u_data.get_rd();
         // Notify reactive hardener sim
         self.reactive_effects_stopped(ctx, item_uid, item, effect_rids);
         // Notify core calc services
@@ -210,7 +210,7 @@ impl Calc {
     pub(in crate::svc) fn attr_value_changed(&mut self, ctx: &SvcCtx, aspec: AttrSpec) {
         // Clear up attribute values which rely on passed attribute directly, e.g. as an upper/lower
         // limit
-        let attr = ctx.u_data.r_data.get_attr_by_rid(aspec.attr_rid);
+        let attr = ctx.u_data.get_rd().get_attr_by_rid(aspec.attr_rid);
         for &dependent_attr_rid in attr.dependent_attr_rids.iter() {
             self.force_attr_value_recalc(ctx, AttrSpec::new(aspec.item_uid, dependent_attr_rid));
         }
@@ -236,13 +236,13 @@ impl Calc {
         {
             for &effect_rid in ctx
                 .u_data
-                .r_data
+                .get_rd()
                 .get_local_rmt_affector_effects(item_rib, aspec.attr_rid)
             {
                 if !reffs.contains(effect_rid) {
                     continue;
                 }
-                let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
+                let effect = ctx.u_data.get_rd().get_effect_by_rid(effect_rid);
                 for rmod in ctx
                     .rmt()
                     .iter_effect_local_by_affector_attr(effect, aspec.item_uid, aspec.attr_rid)

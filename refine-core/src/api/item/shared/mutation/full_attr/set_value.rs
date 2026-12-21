@@ -18,7 +18,7 @@ impl<'sol> FullMAttr<'sol> {
                 let mutator_type_aid = item_mutation.get_mutator_type_aid();
                 let pregen_attrs_rid = item_mutation.get_cache().unwrap().get_pregen_attrs_rid();
                 match resolve_absolute_into_roll(
-                    &self.sol.u_data.r_data,
+                    self.sol.u_data.get_rd(),
                     pregen_attrs_rid,
                     &mutator_type_aid,
                     &self.attr_aid,

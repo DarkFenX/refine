@@ -30,7 +30,7 @@ impl SolCore {
         // values can change. Effective mutation is checked here, so that type changes of unmutated
         // items, the most common ones, do not pay for the call
         if u_module.get_mutation_data().is_some_and(|v| v.is_effective())
-            && let Some(changed_attr_rids) = u_module.try_set_base_type_aid_inplace(type_aid, &self.u_data.r_data)
+            && let Some(changed_attr_rids) = u_module.try_set_base_type_aid_inplace(type_aid, self.u_data.src.get_rd())
         {
             if self.undo.is_recording() {
                 self.undo.record(UndoStep::ModuleType(module_uid, old_type_aid));
@@ -48,7 +48,7 @@ impl SolCore {
             &mut self.reuse.eupdates,
         );
         let u_module = self.u_data.items.get_mut(module_uid).dc_module_mut().unwrap();
-        u_module.set_base_type_aid(type_aid, &self.u_data.r_data);
+        u_module.set_base_type_aid(type_aid, self.u_data.src.get_rd());
         if self.undo.is_recording() {
             self.undo.record(UndoStep::ModuleType(module_uid, old_type_aid));
         }

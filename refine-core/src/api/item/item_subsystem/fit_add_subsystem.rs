@@ -21,7 +21,7 @@ impl<'sol> Fit<'sol> {
 impl SolCore {
     pub(in crate::api) fn internal_add_subsystem(&mut self, fit_uid: UFitId, type_aid: AItemId) -> UItemId {
         let item_id = self.u_data.items.alloc_id();
-        let u_subsystem = USubsystem::new(item_id, type_aid, fit_uid, true, &self.u_data.r_data);
+        let u_subsystem = USubsystem::new(item_id, type_aid, fit_uid, true, self.u_data.get_rd());
         let u_item = UItem::Subsystem(u_subsystem);
         let subsystem_uid = self.u_data.items.add(u_item);
         self.attach_subsystem(fit_uid, subsystem_uid);

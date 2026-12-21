@@ -32,7 +32,7 @@ impl SolCore {
         let old_a_state = u_charge.get_state();
         u_charge.set_force_disabled(!state);
         let new_a_state = u_charge.get_state();
-        u_charge.update_reffs(&mut self.reuse.eupdates, &self.u_data.r_data);
+        u_charge.update_reffs(&mut self.reuse.eupdates, self.u_data.src.get_rd());
         SolCore::util_switch_item_state(
             &mut self.u_data,
             &mut self.svc,

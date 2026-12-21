@@ -64,7 +64,7 @@ impl Svc {
         self.calc.get_effect_mods_op_str(
             &SvcCtx::new(u_data, &self.eff_projs),
             item_uid,
-            u_data.r_data.get_effect_by_rid(effect_rid),
+            u_data.get_rd().get_effect_by_rid(effect_rid),
         )
     }
 }

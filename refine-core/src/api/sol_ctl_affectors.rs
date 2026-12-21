@@ -156,7 +156,7 @@ fn needs_switch(op: CalcOp, strength: Value, dir: AffectionDir) -> bool {
 }
 
 fn can_be_switched(u_data: &UData, effect_rid: REffectId, action: StatCtlAffectors) -> Option<RState> {
-    let effect_state = u_data.r_data.get_effect_by_rid(effect_rid).state;
+    let effect_state = u_data.get_rd().get_effect_by_rid(effect_rid).state;
     match action {
         StatCtlAffectors::Unmodified => None,
         StatCtlAffectors::Deactivate => match effect_state {

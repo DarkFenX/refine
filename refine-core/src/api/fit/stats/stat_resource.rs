@@ -32,7 +32,7 @@ impl<'sol> FitStats<'sol> {
             sol.internal_ctl_affectors_find(
                 &mut new_states,
                 ship_uid,
-                sol.u_data.r_data.get_attr_consts().drone_bandwidth,
+                sol.u_data.get_rd().get_attr_consts().drone_bandwidth,
                 decreasers,
                 AffectionDir::Decrease,
             );

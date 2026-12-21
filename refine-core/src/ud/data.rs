@@ -1,6 +1,5 @@
 use crate::{
-    DpsProfile, NpcProp, OptionalReload, PValue, RearmMinion, SecZone, Spool, UnitInterval,
-    rd::RcData,
+    DpsProfile, NpcProp, OptionalReload, PValue, RearmMinion, SecZone, Spool, Src, UnitInterval,
     ud::{UFits, UFleets, UItemId, UItems},
     util::RSet,
 };
@@ -9,7 +8,7 @@ use crate::{
 /// container with EVE-derived-data, since which one is used is also chosen by user.
 #[derive(Clone)]
 pub(crate) struct UData {
-    pub(crate) r_data: RcData,
+    pub(crate) src: Src,
     pub(crate) fleets: UFleets,
     pub(crate) fits: UFits,
     pub(crate) sw_effects: RSet<UItemId>,
@@ -25,9 +24,9 @@ pub(crate) struct UData {
     pub(crate) default_rearm_minions: RearmMinion,
 }
 impl UData {
-    pub(crate) fn new(r_data: RcData) -> Self {
+    pub(crate) fn new(src: Src) -> Self {
         Self {
-            r_data,
+            src,
             fleets: UFleets::new(5),
             fits: UFits::new(50),
             sw_effects: RSet::new(),
@@ -66,7 +65,7 @@ mod debug {
                 proj_effects,
                 items,
                 // Not checked
-                r_data: _,
+                src: _,
                 sec_zone: _,
                 default_incoming_dps: _,
                 default_spool: _,

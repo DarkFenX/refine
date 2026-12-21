@@ -13,7 +13,7 @@ impl<'sol> SideEffect<'sol> {
         let attr_rid = self
             .sol
             .u_data
-            .r_data
+            .get_rd()
             .get_attr_rid_by_aid(&self.chance_attr_aid)
             .unwrap();
         UnitInterval::from_value_clamped(

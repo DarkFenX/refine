@@ -39,7 +39,7 @@ pub(super) fn make_autocharge_cseq_map(
     let effect_rids = autocharge.get_reffs().unwrap().iter();
     cseq_build.cseq_reserve(effect_rids.len());
     for effect_rid in effect_rids {
-        let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
+        let effect = ctx.u_data.get_rd().get_effect_by_rid(effect_rid);
         if !effect.is_active() {
             continue;
         }

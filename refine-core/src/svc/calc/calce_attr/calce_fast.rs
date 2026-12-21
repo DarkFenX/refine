@@ -455,7 +455,7 @@ impl Calc {
         F: Fn(&ModSource) -> bool,
     {
         let item = ctx.u_data.items.get(item_uid);
-        let attr = ctx.u_data.r_data.get_attr_by_rid(attr_rid);
+        let attr = ctx.u_data.get_rd().get_attr_by_rid(attr_rid);
         let base_val = self.calc_item_base_attr_value(ctx, item_uid, item, attr);
         let mut accumulator = self
             .reuse

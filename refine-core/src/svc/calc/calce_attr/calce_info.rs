@@ -117,7 +117,7 @@ impl Calc {
     }
     fn calc_item_attr_info(&mut self, ctx: &SvcCtx, item_uid: UItemId, attr_rid: RAttrId) -> AttrValInfo {
         let item = ctx.u_data.items.get(item_uid);
-        let attr = ctx.u_data.r_data.get_attr_by_rid(attr_rid);
+        let attr = ctx.u_data.get_rd().get_attr_by_rid(attr_rid);
         let base_attr_info = self.calc_item_base_attr_info(ctx, item_uid, item, attr);
         let mut accumulator = ModAccumInfo::new();
         for affection in self.iter_affections(ctx, item_uid, item, attr_rid) {

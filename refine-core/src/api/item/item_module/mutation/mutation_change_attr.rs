@@ -11,7 +11,7 @@ impl SolCore {
     ) -> Result<(), ItemMutatedError> {
         let u_module = self.u_data.items.get_mut(module_uid).dc_module_mut().unwrap();
         let new_roll = attr_mutation.roll;
-        let changed_attr_rid = u_module.change_mutation_attr(&self.u_data.r_data, &mut attr_mutation)?;
+        let changed_attr_rid = u_module.change_mutation_attr(self.u_data.src.get_rd(), &mut attr_mutation)?;
         // Request now carries replaced roll, which is the same if nothing changed
         if self.undo.is_recording() && attr_mutation.roll != new_roll {
             self.undo
@@ -29,7 +29,7 @@ impl SolCore {
         mut attr_mutations: Vec<UAttrMutationRequest>,
     ) -> Result<(), ItemMutatedError> {
         let u_module = self.u_data.items.get_mut(module_uid).dc_module_mut().unwrap();
-        let changed_attr_rids = u_module.change_mutation_attrs(&self.u_data.r_data, &mut attr_mutations)?;
+        let changed_attr_rids = u_module.change_mutation_attrs(self.u_data.src.get_rd(), &mut attr_mutations)?;
         if self.undo.is_recording() {
             // Reversed just to handle multiple requests for the same attribute correctly
             attr_mutations.reverse();

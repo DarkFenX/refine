@@ -34,7 +34,7 @@ impl SolCore {
         let old_r_state = u_autocharge.get_state();
         u_autocharge.set_force_disabled(!state);
         let new_r_state = u_autocharge.get_state();
-        u_autocharge.update_reffs(&mut self.reuse.eupdates, &self.u_data.r_data);
+        u_autocharge.update_reffs(&mut self.reuse.eupdates, self.u_data.src.get_rd());
         SolCore::util_switch_item_state(
             &mut self.u_data,
             &mut self.svc,

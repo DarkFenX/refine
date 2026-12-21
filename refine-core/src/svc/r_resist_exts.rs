@@ -28,7 +28,7 @@ impl REffectResist {
                     .attrs
                     .get(&ref_attr_rid)?;
                 let resist_attr_aid = AAttrId::try_eve_from_f64_rounded(ref_value.into_f64())?;
-                u_data.r_data.get_attr_rid_by_aid(&resist_attr_aid)
+                u_data.get_rd().get_attr_rid_by_aid(&resist_attr_aid)
             }
             Self::RemoteResistance => u_data
                 .items

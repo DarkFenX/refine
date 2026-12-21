@@ -18,7 +18,7 @@ impl SolCore {
         match self.svc.iter_item_all_mods(&self.u_data, item_uid) {
             Ok(mods_iter) => Ok(mods_iter.map(|(attr_rid, modifications)| {
                 (
-                    AttrId::from_aid(self.u_data.r_data.get_attr_by_rid(attr_rid).aid),
+                    AttrId::from_aid(self.u_data.get_rd().get_attr_by_rid(attr_rid).aid),
                     modifications,
                 )
             })),

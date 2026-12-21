@@ -30,7 +30,7 @@ impl Calc {
         let proj_mult_getter = cmod.rmod.body.proj_spec?.proj_mult?;
         // Skills cannot be projected
         let projector_espec = cmod.rmod.get_item_espec()?;
-        let effect = ctx.u_data.r_data.get_effect_by_rid(projector_espec.effect_rid);
+        let effect = ctx.u_data.get_rd().get_effect_by_rid(projector_espec.effect_rid);
         let proj_data = ctx.eff_projs.get_proj_data(projector_espec, item_uid)?;
         Some(proj_mult_getter.get_proj_mult(
             ctx,

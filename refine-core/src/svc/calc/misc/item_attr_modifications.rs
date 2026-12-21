@@ -34,7 +34,7 @@ impl Affector {
         let CalcModInfoAffector { item_ukey, attr_rid } = calc_affector;
         Self {
             item_id: u_data.get_item_id_by_ukey(item_ukey),
-            attr_id: attr_rid.map(|attr_rid| AttrId::from_aid(u_data.r_data.get_attr_by_rid(attr_rid).aid)),
+            attr_id: attr_rid.map(|attr_rid| AttrId::from_aid(u_data.get_rd().get_attr_by_rid(attr_rid).aid)),
         }
     }
 }

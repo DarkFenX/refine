@@ -22,8 +22,8 @@ impl ReactiveKind {
     }
     pub(super) fn get_duration_attr_rid(self, ctx: &SvcCtx) -> Option<RAttrId> {
         match self {
-            Self::Shield => ctx.u_data.r_data.get_rsh_duration_attr_rid(),
-            Self::Armor => ctx.u_data.r_data.get_rah_duration_attr_rid(),
+            Self::Shield => ctx.u_data.get_rd().get_rsh_duration_attr_rid(),
+            Self::Armor => ctx.u_data.get_rd().get_rah_duration_attr_rid(),
         }
     }
     pub(super) fn get_reso_attr_rids(self, ctx: &SvcCtx) -> DmgKinds<Option<RAttrId>> {

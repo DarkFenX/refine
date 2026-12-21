@@ -129,7 +129,7 @@ fn get_cap_injects(
             let Some(cseq) = cseq_map.cseq_get(effect_rid) else {
                 continue;
             };
-            let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
+            let effect = ctx.u_data.get_rd().get_effect_by_rid(effect_rid);
             if let Some(accum) = aggr_local_by_time_options(
                 ctx,
                 calc,
@@ -169,7 +169,7 @@ fn get_cap_consumed(
             let Some(cseq) = cseq_map.cseq_get(effect_rid) else {
                 continue;
             };
-            let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
+            let effect = ctx.u_data.get_rd().get_effect_by_rid(effect_rid);
             if let Some(accum) = aggr_local_by_time_options(
                 ctx,
                 calc,
@@ -210,7 +210,7 @@ fn get_nosfs(
             let Some(cseq) = cseq_map.cseq_get(effect_rid) else {
                 continue;
             };
-            let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
+            let effect = ctx.u_data.get_rd().get_effect_by_rid(effect_rid);
             if let Some(accum) = aggr_proj_by_time_options(
                 ctx,
                 calc,
@@ -256,7 +256,7 @@ fn get_incoming_cap_transfers(
             let Some(cseq) = cseq_map.cseq_get(effect_rid) else {
                 continue;
             };
-            let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
+            let effect = ctx.u_data.get_rd().get_effect_by_rid(effect_rid);
             if let Some(accum) = aggr_proj_by_time_options(
                 ctx,
                 calc,
@@ -302,7 +302,7 @@ fn get_incoming_neuts(
             let Some(cseq) = cseq_map.cseq_get(effect_rid) else {
                 continue;
             };
-            let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
+            let effect = ctx.u_data.get_rd().get_effect_by_rid(effect_rid);
             if let Some(accum) = aggr_proj_by_time_options(
                 ctx,
                 calc,

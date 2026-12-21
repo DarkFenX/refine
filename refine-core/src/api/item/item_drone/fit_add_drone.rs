@@ -51,7 +51,7 @@ impl SolCore {
             state,
             mutation,
             physics,
-            &self.u_data.r_data,
+            self.u_data.get_rd(),
         );
         let u_item = UItem::Drone(u_drone);
         let drone_uid = self.u_data.items.add(u_item);

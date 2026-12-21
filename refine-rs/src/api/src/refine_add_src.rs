@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use crate::{
     Refine, Src, SrcAlias,
     src::{AdaptedDataCacher, EveDataHandler, SrcInfo, SrcInfoMode, SrcOrigin, SrcOriginGeneratedReason, SrcWarnings},
@@ -77,7 +75,7 @@ impl Refine {
             .tpool
             .exec_heavy(move || {
                 create_core_src(ed_handler, ad_cacher)
-                    .map(|core_src| SrcInnerGuarded::new(alias, time_created, Arc::new(core_src)))
+                    .map(|core_src| SrcInnerGuarded::new(alias, time_created, core_src))
             })
             .await?;
         // Write results, then release the alias

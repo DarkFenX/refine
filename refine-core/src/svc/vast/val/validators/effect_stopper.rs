@@ -81,7 +81,7 @@ impl VastFitData {
                 && !opts.kfs_items.contains(&stopped_espec.item_uid)
             {
                 let item_id = ctx.u_data.items.get_id_by_uid(stopped_espec.item_uid);
-                let effect_aid = ctx.u_data.r_data.get_effect_by_rid(stopped_espec.effect_rid).aid;
+                let effect_aid = ctx.u_data.get_rd().get_effect_by_rid(stopped_espec.effect_rid).aid;
                 items
                     .entry(item_id)
                     .or_insert_with(Vec::new)

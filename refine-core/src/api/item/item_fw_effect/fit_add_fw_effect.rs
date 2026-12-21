@@ -21,7 +21,7 @@ impl<'sol> Fit<'sol> {
 impl SolCore {
     pub(in crate::api) fn internal_add_fw_effect(&mut self, fit_uid: UFitId, type_aid: AItemId) -> UItemId {
         let item_id = self.u_data.items.alloc_id();
-        let u_fw_effect = UFwEffect::new(item_id, type_aid, fit_uid, true, &self.u_data.r_data);
+        let u_fw_effect = UFwEffect::new(item_id, type_aid, fit_uid, true, self.u_data.get_rd());
         let u_item = UItem::FwEffect(u_fw_effect);
         let fw_effect_uid = self.u_data.items.add(u_item);
         self.attach_fw_effect(fit_uid, fw_effect_uid);

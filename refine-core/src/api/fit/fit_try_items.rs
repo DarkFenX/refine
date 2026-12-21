@@ -110,7 +110,7 @@ impl SolCore {
         let mut added_uids = Vec::new();
         let u_physics = UPhysics::default();
         for type_aid in type_aids {
-            let Some(r_item) = self.u_data.r_data.get_item_by_aid(type_aid) else {
+            let Some(r_item) = self.u_data.get_rd().get_item_by_aid(type_aid) else {
                 continue;
             };
             let Some(item_kind) = r_item.base.detected_kind else {

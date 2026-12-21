@@ -1,6 +1,7 @@
 use crate::{
     DpsProfile, ItemId, NpcProp, OptionalReload, PValue, RearmMinion, Spool,
     err::basic::{ItemFoundError, ItemReceiveProjError},
+    rd::RData,
     ud::{UData, UFit, UFitId, UFitSkill, UFleetId, UItem, UItemId, UPhysics, USkillKey, UUnifiedItemKey},
 };
 
@@ -8,6 +9,10 @@ use crate::{
 // Some basic/uncategorized access methods
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl UData {
+    #[inline(always)]
+    pub(crate) fn get_rd(&self) -> &RData {
+        self.src.get_rd()
+    }
     pub(crate) fn get_fits_ship_uids(&self, fit_uids: impl ExactSizeIterator<Item = UFitId>) -> Vec<UItemId> {
         let mut ship_uids = Vec::with_capacity(fit_uids.len());
         for fit_uid in fit_uids {

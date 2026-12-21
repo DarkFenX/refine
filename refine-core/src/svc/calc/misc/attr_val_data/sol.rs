@@ -32,10 +32,10 @@ impl AttrValData {
     pub(in crate::svc::calc) fn item_loaded(&mut self, u_data: &UData, item_uid: UItemId, item: &UItem) {
         let mut item_data = ItemAttrData::from_parts(self.spare_dense.take(), self.spare_sparse.take());
         match item {
-            UItem::Fighter(..) if let Some(count_attr_rid) = u_data.r_data.get_attr_consts().ftr_sq_size => {
+            UItem::Fighter(..) if let Some(count_attr_rid) = u_data.get_rd().get_attr_consts().ftr_sq_size => {
                 item_data.reg_postproc(count_attr_rid, ItemAttrPostproc::FighterCount);
             }
-            UItem::Ship(..) if let Some(ss_attr_rid) = u_data.r_data.get_attr_consts().pilot_security_status => {
+            UItem::Ship(..) if let Some(ss_attr_rid) = u_data.get_rd().get_attr_consts().pilot_security_status => {
                 item_data.reg_postproc(ss_attr_rid, ItemAttrPostproc::SecStatus);
             }
             _ => (),

@@ -37,7 +37,7 @@ impl SolCore {
         }
         SolCore::util_remove_drone(&mut self.u_data, &mut self.svc, drone_uid, &mut self.reuse.eupdates);
         let u_drone = self.u_data.items.get_mut(drone_uid).dc_drone_mut().unwrap();
-        u_drone.mutate(mutation, &self.u_data.r_data).unwrap();
+        u_drone.mutate(mutation, self.u_data.src.get_rd()).unwrap();
         if self.undo.is_recording() {
             self.undo.record(UndoStep::DroneMutationAdded(drone_uid));
         }

@@ -108,7 +108,7 @@ impl VastFitData {
             if opts.is_skill_kf(fit_uid, type_aid) {
                 continue;
             }
-            let Some(item) = ctx.u_data.r_data.get_item_by_aid(&type_aid) else {
+            let Some(item) = ctx.u_data.get_rd().get_item_by_aid(&type_aid) else {
                 continue;
             };
             let missing_skills = item

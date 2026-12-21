@@ -129,7 +129,7 @@ fn get_local_rps(
             let Some(cseq) = cseq_map.cseq_get(effect_rid) else {
                 continue;
             };
-            let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
+            let effect = ctx.u_data.get_rd().get_effect_by_rid(effect_rid);
             if let Some(accum) = aggr_local_by_time_options(
                 ctx,
                 calc,
@@ -174,7 +174,7 @@ fn get_irr_data(
             let Some(cseq) = cseq_map.cseq_get(effect_rid) else {
                 continue;
             };
-            let effect = ctx.u_data.r_data.get_effect_by_rid(effect_rid);
+            let effect = ctx.u_data.get_rd().get_effect_by_rid(effect_rid);
             match time_options {
                 StatTimeOptions::Burst(burst_opts) => {
                     if let Some(accum) = aggr_proj_burst(

@@ -28,7 +28,7 @@ impl SolCore {
         }
         // Add new stance
         let item_id = self.u_data.items.alloc_id();
-        let u_stance = UStance::new(item_id, type_aid, fit_uid, true, &self.u_data.r_data);
+        let u_stance = UStance::new(item_id, type_aid, fit_uid, true, self.u_data.get_rd());
         let u_item = UItem::Stance(u_stance);
         let stance_uid = self.u_data.items.add(u_item);
         self.attach_stance(fit_uid, stance_uid);

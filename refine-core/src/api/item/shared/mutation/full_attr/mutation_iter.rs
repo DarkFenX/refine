@@ -54,7 +54,7 @@ impl<'iter> FullMAttrIter<'iter> {
             .keys()
             .filter_map(
                 |&attr_rid| match u_item.get_r_item_flex_data().unwrap().attrs.contains_key(&attr_rid) {
-                    true => Some(sol.u_data.r_data.get_attr_by_rid(attr_rid).aid),
+                    true => Some(sol.u_data.get_rd().get_attr_by_rid(attr_rid).aid),
                     false => None,
                 },
             )

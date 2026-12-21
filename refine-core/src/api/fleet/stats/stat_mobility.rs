@@ -18,7 +18,7 @@ impl<'sol> FleetStats<'sol> {
             self.sol.internal_ctl_affectors_find(
                 &mut new_states,
                 ship_uid,
-                self.sol.u_data.r_data.get_attr_consts().mass,
+                self.sol.u_data.get_rd().get_attr_consts().mass,
                 increasers,
                 AffectionDir::Increase,
             );

@@ -32,7 +32,7 @@ impl SolCore {
         let old_a_state = u_service.get_state();
         u_service.set_service_state(state);
         let new_a_state = u_service.get_state();
-        u_service.update_reffs(&mut self.reuse.eupdates, &self.u_data.r_data);
+        u_service.update_reffs(&mut self.reuse.eupdates, self.u_data.src.get_rd());
         SolCore::util_switch_item_state(
             &mut self.u_data,
             &mut self.svc,

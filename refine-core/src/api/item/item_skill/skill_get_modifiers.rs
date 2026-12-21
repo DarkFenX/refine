@@ -23,7 +23,10 @@ impl SolCore {
                 let mods = attr_calc.get_mods(attr_rid, item_id);
                 match mods.is_empty() {
                     true => None,
-                    false => Some((AttrId::from_aid(self.u_data.r_data.get_attr_by_rid(attr_rid).aid), mods)),
+                    false => Some((
+                        AttrId::from_aid(self.u_data.get_rd().get_attr_by_rid(attr_rid).aid),
+                        mods,
+                    )),
                 }
             })
             .collect();

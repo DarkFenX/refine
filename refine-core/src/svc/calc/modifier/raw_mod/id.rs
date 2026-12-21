@@ -87,7 +87,7 @@ mod debug {
 
     impl RawModId {
         pub(in crate::svc::calc) fn consistency_check(&self, u_data: &UData, rmods: &RawModStorage) -> DebugResult {
-            let Some(rmod) = rmods.try_get_rmod(u_data.r_data.get_rmod_templates(), *self) else {
+            let Some(rmod) = rmods.try_get_rmod(u_data.get_rd().get_rmod_templates(), *self) else {
                 return Err(Default::default());
             };
             rmod.into_complete().consistency_check(u_data)?;

@@ -82,7 +82,7 @@ pub struct SolCore {
 impl SolCore {
     fn new(src: &Src) -> Self {
         Self {
-            u_data: UData::new(src.r_data.clone()),
+            u_data: UData::new(src.clone()),
             svc: Svc::new(),
             rev_projs: RevProjs::new(),
             reuse: SolReuse::new(),

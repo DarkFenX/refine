@@ -22,7 +22,7 @@ impl Sol {
 impl SolCore {
     pub(in crate::api) fn internal_add_sw_effect(&mut self, type_aid: AItemId) -> UItemId {
         let item_id = self.u_data.items.alloc_id();
-        let u_sw_effect = USwEffect::new(item_id, type_aid, true, &self.u_data.r_data);
+        let u_sw_effect = USwEffect::new(item_id, type_aid, true, self.u_data.get_rd());
         let u_item = UItem::SwEffect(u_sw_effect);
         let sw_effect_uid = self.u_data.items.add(u_item);
         self.attach_sw_effect(sw_effect_uid);

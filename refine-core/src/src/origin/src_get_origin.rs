@@ -5,6 +5,6 @@ use crate::{Src, src::SrcOrigin};
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl Src {
     pub fn get_origin(&self) -> &SrcOrigin {
-        &self.origin
+        &self.inner.origin
     }
 }

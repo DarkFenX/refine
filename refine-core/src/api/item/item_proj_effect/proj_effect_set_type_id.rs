@@ -32,7 +32,7 @@ impl SolCore {
             &mut self.reuse.eupdates,
         );
         let u_proj_effect = self.u_data.items.get_mut(proj_effect_uid).dc_proj_effect_mut().unwrap();
-        u_proj_effect.set_type_aid(type_aid, &self.u_data.r_data);
+        u_proj_effect.set_type_aid(type_aid, self.u_data.src.get_rd());
         if self.undo.is_recording() {
             self.undo
                 .record(UndoStep::ProjEffectType(proj_effect_uid, old_type_aid));

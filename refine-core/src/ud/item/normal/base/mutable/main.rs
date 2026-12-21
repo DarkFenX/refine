@@ -744,7 +744,7 @@ mod debug {
                 flex_data,
             } = self;
             if u_data
-                .r_data
+                .get_rd()
                 .get_muta_pregen()
                 .get_entry(*base_type_aid, mutator.id)
                 .map(|v| v.merged_attrs_rid)

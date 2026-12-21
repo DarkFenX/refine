@@ -667,9 +667,9 @@ mod debug {
             // could start or stop
             let mut item = self.clone();
             let mut eupdates = UEffectUpdates::new();
-            item.stop_all_reffs(&mut eupdates, &u_data.r_data);
+            item.stop_all_reffs(&mut eupdates, u_data.get_rd());
             item.remove_stopped_reffs(&eupdates);
-            item.update_reffs(&mut eupdates, &u_data.r_data);
+            item.update_reffs(&mut eupdates, u_data.get_rd());
             let resolved_reffs = item.get_reffs().unwrap();
             if resolved_reffs.len() != reffs.len()
                 || reffs.iter().any(|effect_rid| !resolved_reffs.contains(effect_rid))

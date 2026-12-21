@@ -10,11 +10,11 @@ use crate::{
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl Svc {
     pub(crate) fn notify_fit_added(&mut self, u_data: &UData, fit_uid: UFitId) {
-        self.calc.fit_added(u_data.r_data.get_rmod_templates(), fit_uid);
+        self.calc.fit_added(u_data.get_rd().get_rmod_templates(), fit_uid);
         self.vast.fit_added(fit_uid);
     }
     pub(crate) fn notify_fit_removed(&mut self, u_data: &UData, fit_uid: UFitId) {
-        self.calc.fit_removed(u_data.r_data.get_rmod_templates(), fit_uid);
+        self.calc.fit_removed(u_data.get_rd().get_rmod_templates(), fit_uid);
         self.vast.fit_removed(fit_uid);
     }
     pub(crate) fn notify_fit_added_to_fleet(&mut self, u_data: &UData, fleet: &UFleet, fit_uid: UFitId) {
@@ -95,7 +95,7 @@ impl Svc {
     ) {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
         self.calc.effects_started(svc_ctx, item_uid, item, effect_rids);
-        self.vast.effects_started(&u_data.r_data, item_uid, item, effect_rids);
+        self.vast.effects_started(u_data.get_rd(), item_uid, item, effect_rids);
     }
     pub(crate) fn notify_effects_stopped(
         &mut self,
@@ -106,7 +106,7 @@ impl Svc {
     ) {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
         self.calc.effects_stopped(svc_ctx, item_uid, item, effect_rids);
-        self.vast.effects_stopped(&u_data.r_data, item_uid, item, effect_rids);
+        self.vast.effects_stopped(u_data.get_rd(), item_uid, item, effect_rids);
     }
     pub(crate) fn notify_effect_projected(
         &mut self,

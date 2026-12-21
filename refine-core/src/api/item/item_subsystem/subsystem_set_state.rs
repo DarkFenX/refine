@@ -34,7 +34,7 @@ impl SolCore {
         let old_a_state = u_subsystem.get_state();
         u_subsystem.set_subsystem_state(state);
         let new_a_state = u_subsystem.get_state();
-        u_subsystem.update_reffs(&mut self.reuse.eupdates, &self.u_data.r_data);
+        u_subsystem.update_reffs(&mut self.reuse.eupdates, self.u_data.src.get_rd());
         SolCore::util_switch_item_state(
             &mut self.u_data,
             &mut self.svc,

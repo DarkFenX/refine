@@ -15,15 +15,15 @@ impl SolOwned {
     /// Not possible within a transaction, since switching source can't be rolled back.
     pub fn set_src(&mut self, src: &Src) {
         let sol = self.inner_mut();
-        if Arc::ptr_eq(&sol.u_data.r_data, &src.r_data) {
+        if Arc::ptr_eq(&sol.u_data.src.inner, &src.inner) {
             return;
         }
         let item_uids = Registrables::from_u_data(&sol.u_data);
         sol.unload_items(&item_uids);
         // Set new runtime data
-        sol.u_data.r_data = src.r_data.clone();
+        sol.u_data.src = src.clone();
         for item in sol.u_data.items.values_mut() {
-            item.r_data_changed(&sol.u_data.r_data);
+            item.r_data_changed(sol.u_data.src.get_rd());
         }
         // Update fit kind and skills
         for fit in sol.u_data.fits.values_mut() {
@@ -31,7 +31,7 @@ impl SolOwned {
                 Some(ship_uid) => sol.u_data.items.get(ship_uid).dc_ship().unwrap().get_ship_kind(),
                 None => UShipKind::Unknown,
             };
-            fit.skills.r_data_changed(&sol.u_data.r_data);
+            fit.skills.r_data_changed(sol.u_data.src.get_rd());
         }
         // Update on-projection data due to changed item radii
         sol.update_projections();

@@ -46,7 +46,7 @@ impl Vast {
                 |source| match source {
                     ModSource::Item(espec) => {
                         !ctx.u_data
-                            .r_data
+                            .get_rd()
                             .get_effect_by_rid(espec.effect_rid)
                             .do_not_prevent_tether
                     }

@@ -113,7 +113,7 @@ impl Svc {
             .effect_rids
             .iter()
             .filter_map(|&effect_rid| {
-                let effect = u_data.r_data.get_effect_by_rid(effect_rid);
+                let effect = u_data.get_rd().get_effect_by_rid(effect_rid);
                 let spool_attrs = effect.spool_attr_rids?;
                 // TODO: limit by non-interrupted spool cycle count
                 let resolved_spool =

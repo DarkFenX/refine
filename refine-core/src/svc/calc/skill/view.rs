@@ -22,11 +22,11 @@ impl<'a> SkillView<'a> {
     pub(crate) fn try_make(u_data: &'a UData, skill_key: USkillKey) -> Option<Self> {
         let fit_skills = &u_data.fits.get(skill_key.fit_uid).skills;
         Some(Self {
-            r_data: &u_data.r_data,
+            r_data: u_data.get_rd(),
             fit_skills,
             fit_skill: fit_skills.get(&skill_key.type_aid)?,
             type_aid: skill_key.type_aid,
-            item: u_data.r_data.get_item_by_aid(&skill_key.type_aid)?,
+            item: u_data.get_rd().get_item_by_aid(&skill_key.type_aid)?,
         })
     }
     pub(crate) fn get_skill(&self) -> Option<&'a RSkill> {

@@ -24,7 +24,6 @@ use crate::{
     util::{DenseId, PDense, RMap},
 };
 
-pub(crate) type RcData = Arc<RData>;
 pub(crate) type RcItem = Arc<RItem>;
 pub(crate) type RcMuta = Arc<RMuta>;
 

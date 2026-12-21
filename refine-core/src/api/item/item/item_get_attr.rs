@@ -18,7 +18,7 @@ impl SolCore {
         match self.svc.iter_item_attr_vals(&self.u_data, item_uid) {
             Ok(attr_iter) => Ok(attr_iter.map(|(attr_rid, calc_vals)| {
                 (
-                    AttrId::from_aid(self.u_data.r_data.get_attr_by_rid(attr_rid).aid),
+                    AttrId::from_aid(self.u_data.get_rd().get_attr_by_rid(attr_rid).aid),
                     ItemAttrValues::from_calc_attr_vals(calc_vals),
                 )
             })),

@@ -1,18 +1,17 @@
 use crate::{ItemTypeId, PValue};
 
-/// Best combination found: module types to put into the free slots, their total price and the stat
-/// value.
+/// Best combination found.
 #[derive(Clone)]
 pub struct OptDmgResult {
-    pub type_ids: Vec<ItemTypeId>,
+    pub unlimited_type_ids: Vec<ItemTypeId>,
+    /// Mutated modules, as indexes in the list of mutated candidates passed by the caller.
+    pub mutated_indexes: Vec<usize>,
     pub price: PValue,
     pub dps: PValue,
     // Position of the combination in the plan, picks one of equal results
     pub(super) combination_index: u64,
 }
 impl OptDmgResult {
-    /// Tells if this result beats another one: higher stat value, then lower price, then lower
-    /// combination index.
     pub fn is_better_than(&self, other: &Self) -> bool {
         match self.dps.cmp(&other.dps) {
             std::cmp::Ordering::Greater => true,

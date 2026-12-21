@@ -21,7 +21,7 @@ where
         None => &[],
     };
     cseqs.iter().filter_map(move |(effect_rid, cseq)| {
-        let effect = u_data.r_data.get_effect_by_rid(*effect_rid);
+        let effect = u_data.get_rd().get_effect_by_rid(*effect_rid);
         selector(effect).map(|selected| SelectedCseq { effect, cseq, selected })
     })
 }

@@ -8,7 +8,7 @@ impl<'sol> EffectiveMutation<'sol> {
     pub fn get_full_mattr(&mut self, attr_id: AttrId) -> Result<FullMAttr<'_>, FullMAttrGetError> {
         let attr_aid = attr_id.into_aid();
         let u_item = self.sol.u_data.items.get(self.item_uid);
-        let Some(attr_rid) = self.sol.u_data.r_data.get_attr_rid_by_aid(&attr_aid) else {
+        let Some(attr_rid) = self.sol.u_data.get_rd().get_attr_rid_by_aid(&attr_aid) else {
             return Err(AttrFoundError {
                 attr_id: AttrId::from_aid(attr_aid),
             }

@@ -2,7 +2,7 @@ pub(crate) use abil::RAbil;
 pub use attr::AttrCountError;
 pub(crate) use attr::{RAttr, RAttrConsts, RAttrId};
 pub(crate) use buff::{RBuff, RBuffId, RBuffModifier};
-pub(crate) use data::{RData, RcData, RcItem, RcMuta};
+pub(crate) use data::{RData, RcItem, RcMuta};
 pub(crate) use effect::{
     REffect, REffectBuff, REffectBuffFull, REffectBuffScope, REffectCharge, REffectChargeLoc, REffectConsts,
     REffectDisallows, REffectEcm, REffectId, REffectLocalOpcSpec, REffectMining, REffectModStrength, REffectModifier,

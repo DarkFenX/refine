@@ -7,7 +7,7 @@ impl<'sol> FullMAttr<'sol> {
     /// Return mutated attribute value.
     pub fn get_value(&self) -> Value {
         let attr_aid = &self.attr_aid;
-        let attr_rid = self.sol.u_data.r_data.get_attr_rid_by_aid(attr_aid).unwrap();
+        let attr_rid = self.sol.u_data.get_rd().get_attr_rid_by_aid(attr_aid).unwrap();
         *self
             .sol
             .u_data
