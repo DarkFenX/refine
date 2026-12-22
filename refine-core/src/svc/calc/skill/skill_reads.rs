@@ -2,7 +2,7 @@ use crate::{
     rd::RSkill,
     svc::calc::SkillStrId,
     ud::UFitId,
-    util::{DenseId, SDenseUnchecked},
+    util::{DenseId, SDenseDefault},
 };
 
 /// Stores which skill strengths were used to calculate something.
@@ -12,20 +12,20 @@ use crate::{
 /// clearing dependents, we check for flag first as well.
 #[derive(Clone)]
 pub(in crate::svc::calc) struct SkillReads {
-    data: SDenseUnchecked<UFitId, Vec<bool>>,
+    data: SDenseDefault<UFitId, Vec<bool>>,
 }
 impl SkillReads {
     pub(in crate::svc::calc) fn new() -> Self {
         Self {
-            data: SDenseUnchecked::new(),
+            data: SDenseDefault::new(Vec::new()),
         }
     }
     // Modification methods
     pub(in crate::svc::calc) fn fit_added(&mut self, fit_uid: UFitId) {
-        self.data.insert(fit_uid, Vec::new());
+        self.data.grow_to(fit_uid);
     }
     pub(in crate::svc::calc) fn fit_removed(&mut self, fit_uid: UFitId) {
-        self.data.remove(fit_uid);
+        self.data.take(fit_uid);
     }
     #[inline]
     pub(in crate::svc::calc) fn mark(&mut self, fit_uid: UFitId, str_id: SkillStrId) {
@@ -77,12 +77,11 @@ mod debug {
         }
         pub(in crate::svc::calc) fn consistency_check(&self, u_data: &UData) -> DebugResult {
             let Self { data } = self;
-            // Every fit has to have its flags, and only fits can have them
-            if data.iter().count() != u_data.fits.iter().count() {
-                return Err(Default::default());
-            }
-            for (fit_uid, _) in data.iter() {
-                fit_uid.consistency_check(u_data)?;
+            // Fits which are not there have no flags
+            for (fit_uid, flags) in data.iter() {
+                if !flags.is_empty() {
+                    fit_uid.consistency_check(u_data)?;
+                }
             }
             Ok(())
         }

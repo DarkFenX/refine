@@ -16,6 +16,18 @@
 //!   attribute values it modifies. Custom ancillary armor repairer modifier uses this register.
 //! - Projection register - keeps info about projection range between various projectable items.
 //!
+//! Items which are guaranteed to have the same attribute values (e.g. guns of the same type, with
+//! the same charge and in the same state) are called twins. They share calculated values, so those
+//! are calculated and cleared just once for all of them.
+//!
+//! **Twin keys have to follow calculator rules.** Values of an item can depend only on what
+//! `TwinKey` holds: fit, item kind, type, state and effect modes of the item, the same for its
+//! charge or container, and count of fighters in a squad. Whenever values start to depend on
+//! anything else about an item (a setting, a relation to another item, an item-specific
+//! postprocessor), add it to the key, or keep such items from having twins, like ones something is
+//! projected onto. The dev consistency check recalculates values of every twin and compares them
+//! with the shared ones.
+//!
 //! Next, there are a few scenarios on how those registers are used:
 //!
 //! - Effects with regular modifiers: those use standard register to provide info for both

@@ -1,6 +1,6 @@
 use std::hash::{BuildHasher, Hash};
 
-use crate::util::storage::{DenseId, RSet, SDense, Set};
+use crate::util::storage::{DenseId, RSet, SDenseDefault, Set};
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Regular rustc hasher
@@ -13,8 +13,7 @@ where
 {
     fn default() -> Self {
         Self {
-            data: SDense::new(),
-            empty: RSet::new(),
+            data: SDenseDefault::new(RSet::new()),
         }
     }
 }
@@ -33,16 +32,7 @@ where
     V: Eq + Hash + Clone,
 {
     pub(crate) fn add_entry(&mut self, id: I, value: V) {
-        match self.data.get_mut(id) {
-            Some(set) => {
-                set.insert(value);
-            }
-            None => {
-                let mut set = RSet::with_capacity(1);
-                set.insert(value);
-                self.data.insert(id, set);
-            }
-        }
+        self.data.get_mut(id).insert(value);
     }
 }
 
@@ -56,8 +46,7 @@ where
     V: Clone,
     H: Clone,
 {
-    data: SDense<I, Set<V, H>>,
-    empty: Set<V, H>,
+    data: SDenseDefault<I, Set<V, H>>,
 }
 impl<I, V, H> SDenseSet<I, V, H>
 where
@@ -67,22 +56,21 @@ where
 {
     #[inline(always)]
     pub(crate) fn get(&self, id: I) -> impl ExactSizeIterator<Item = &V> + use<'_, I, V, H> {
-        match self.data.get(id) {
-            Some(v) => v.iter(),
-            None => self.empty.iter(),
-        }
+        self.data.get(id).iter()
     }
     #[cfg(feature = "dev")]
     #[inline(always)]
     pub(crate) fn iter(&self) -> impl Iterator<Item = (I, impl ExactSizeIterator<Item = &V>)> {
-        self.data.iter().map(|(k, v)| (k, v.iter()))
+        self.data
+            .iter()
+            .filter(|(_, v)| !v.is_empty())
+            .map(|(k, v)| (k, v.iter()))
     }
     pub(crate) fn remove_entry(&mut self, id: I, value: &V) {
-        if let Some(set) = self.data.get_mut(id) {
-            set.remove(value);
-            if set.is_empty() {
-                self.data.remove(id);
-            }
+        let set = self.data.get_mut(id);
+        set.remove(value);
+        if set.is_empty() {
+            self.data.take(id);
         }
     }
 }

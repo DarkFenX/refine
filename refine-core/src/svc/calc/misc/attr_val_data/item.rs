@@ -19,18 +19,10 @@ pub(in crate::svc::calc) struct ItemAttrData {
     dense_positions: [u8; DENSE_ATTR_COUNT],
     dense_entries: Vec<(RAttrId, AttrEntry)>,
     sparse: RMap<RAttrId, AttrEntry>,
+    // Record only postprocs which prevent item from having twins
+    item_specific_postproc_count: usize,
 }
 impl ItemAttrData {
-    pub(super) fn from_parts(dense_entries: Vec<(RAttrId, AttrEntry)>, sparse: RMap<RAttrId, AttrEntry>) -> Self {
-        Self {
-            dense_positions: [NO_ENTRY; DENSE_ATTR_COUNT],
-            dense_entries,
-            sparse,
-        }
-    }
-    pub(super) fn into_parts(self) -> (Vec<(RAttrId, AttrEntry)>, RMap<RAttrId, AttrEntry>) {
-        (self.dense_entries, self.sparse)
-    }
     #[inline]
     pub(in crate::svc::calc) fn get(&self, attr_rid: RAttrId) -> Option<&AttrEntry> {
         let index = attr_rid.index();
@@ -95,15 +87,66 @@ impl ItemAttrData {
         self.get_mut(attr_rid)
             .is_some_and(|attr_entry| attr_entry.value.take().is_some())
     }
+    pub(super) fn copy_from(&mut self, other: &Self) {
+        self.dense_positions = other.dense_positions;
+        self.dense_entries.clone_from(&other.dense_entries);
+        match other.sparse.is_empty() {
+            true => self.sparse.clear(),
+            false => self.sparse.clone_from(&other.sparse),
+        }
+        self.item_specific_postproc_count = other.item_specific_postproc_count;
+    }
+    pub(super) fn add_missing_values(&mut self, other: &Self) {
+        for (attr_rid, other_attr_entry) in other.iter() {
+            if other_attr_entry.value.is_some() {
+                let attr_entry = self.get_or_insert(attr_rid);
+                if attr_entry.value.is_none() {
+                    attr_entry.value = other_attr_entry.value;
+                }
+            }
+        }
+    }
     pub(in crate::svc::calc) fn has_value(&self, attr_rid: RAttrId) -> bool {
         self.get(attr_rid).is_some_and(|attr_entry| attr_entry.value.is_some())
     }
-    pub(in crate::svc::calc) fn reg_postproc(&mut self, attr_rid: RAttrId, postprocs: ItemAttrPostproc) {
-        self.get_or_insert(attr_rid).postproc = Some(postprocs);
+    pub(super) fn has_item_specific_postprocs(&self) -> bool {
+        self.item_specific_postproc_count > 0
+    }
+    pub(in crate::svc::calc) fn reg_postproc(&mut self, attr_rid: RAttrId, postproc: ItemAttrPostproc) {
+        let old_postproc = self.get_or_insert(attr_rid).postproc.replace(postproc);
+        if old_postproc.is_some_and(|v| v.is_item_specific()) {
+            self.item_specific_postproc_count -= 1;
+        }
+        if postproc.is_item_specific() {
+            self.item_specific_postproc_count += 1;
+        }
     }
     pub(in crate::svc::calc) fn unreg_postproc(&mut self, attr_rid: RAttrId) -> bool {
-        self.get_mut(attr_rid)
-            .is_some_and(|attr_entry| attr_entry.postproc.take().is_some())
+        let old_postproc = self.get_mut(attr_rid).and_then(|attr_entry| attr_entry.postproc.take());
+        if old_postproc.is_some_and(|v| v.is_item_specific()) {
+            self.item_specific_postproc_count -= 1;
+        }
+        old_postproc.is_some()
+    }
+    pub(super) fn clear(&mut self) {
+        self.dense_positions = [NO_ENTRY; DENSE_ATTR_COUNT];
+        self.dense_entries.clear();
+        self.item_specific_postproc_count = 0;
+        // Clearing a map takes time proportional to its capacity, so don't reuse large ones
+        match self.sparse.capacity() <= 128 {
+            true => self.sparse.clear(),
+            false => self.sparse = RMap::new(),
+        }
+    }
+}
+impl Default for ItemAttrData {
+    fn default() -> Self {
+        Self {
+            dense_positions: [NO_ENTRY; DENSE_ATTR_COUNT],
+            dense_entries: Vec::new(),
+            sparse: RMap::new(),
+            item_specific_postproc_count: 0,
+        }
     }
 }
 
@@ -121,7 +164,12 @@ mod debug {
                 dense_positions,
                 dense_entries,
                 sparse,
+                item_specific_postproc_count,
             } = self;
+            let postprocs = self.iter().filter_map(|(_, attr_entry)| attr_entry.postproc);
+            if postprocs.filter(|v| v.is_item_specific()).count() != *item_specific_postproc_count {
+                return Err(Default::default());
+            }
             // Each dense entry has to be referenced by the position of its attribute
             let mut referenced = 0;
             for (index, &position) in dense_positions.iter().enumerate() {

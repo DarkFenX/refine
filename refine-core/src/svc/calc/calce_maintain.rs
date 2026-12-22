@@ -1,12 +1,13 @@
 use itertools::Itertools;
+use smallvec::SmallVec;
 
 use crate::{
     rd::{RAttrId, RData, REffect, REffectId},
     svc::{
         AttrSpec, EffectSpec, SvcCtx,
         calc::{
-            Calc, CtxModifier, ItemAddRemoveReviser, ModifierKind, RawItemModifier, RawModId, RawModSlot,
-            RawModTemplates,
+            AffecteeFilter, Calc, CtxModifier, ItemAddRemoveReviser, Location, ModifierKind, RawItemModifier, RawModId,
+            RawModSlot, RawModTemplates,
             registers::{RegOp, StandardRegister},
         },
     },
@@ -35,6 +36,10 @@ impl Calc {
         self.reactive_fit_reactive_dps_profile_changed(ctx, fit_uid);
     }
     pub(in crate::svc) fn item_added(&mut self, ctx: &SvcCtx, item_uid: UItemId, item: &UItem) {
+        // Values of a module depend on which charge it holds, and the other way around
+        if let Some(other_uid) = item.get_other_uid() {
+            self.attrs.separate_from_twins(other_uid);
+        }
         // Custom modifiers
         for reviser in ItemAddRemoveReviser::ALL {
             if !reviser.reacts_to(item) {
@@ -61,6 +66,10 @@ impl Calc {
         }
     }
     pub(in crate::svc) fn item_removed(&mut self, ctx: &SvcCtx, item_uid: UItemId, item: &UItem) {
+        // Values of a module depend on which charge it holds, and the other way around
+        if let Some(other_uid) = item.get_other_uid() {
+            self.attrs.separate_from_twins(other_uid);
+        }
         // Custom modifiers
         for reviser in ItemAddRemoveReviser::ALL {
             if !reviser.reacts_to(item) {
@@ -108,6 +117,7 @@ impl Calc {
         item: &UItem,
         effect_rids: &[REffectId],
     ) {
+        self.attrs.separate_from_twins_with_other(item_uid, item);
         let r_data: &RData = ctx.u_data.get_rd();
         let effects = effect_rids
             .iter()
@@ -139,6 +149,7 @@ impl Calc {
         item: &UItem,
         effect_rids: &[REffectId],
     ) {
+        self.attrs.separate_from_twins_with_other(item_uid, item);
         let r_data: &RData = ctx.u_data.get_rd();
         // Notify reactive hardener sim
         self.reactive_effects_stopped(ctx, item_uid, item, effect_rids);
@@ -172,6 +183,10 @@ impl Calc {
         projectee_uid: UItemId,
         projectee_item: &UItem,
     ) {
+        // Of all items which can have twins, only these can be projectees
+        if let UItem::Drone(..) | UItem::Fighter(..) = projectee_item {
+            self.attrs.separate_from_twins(projectee_uid);
+        }
         self.process_effect_projection::<{ RegOp::Reg }>(ctx, projector_espec, effect, projectee_uid, projectee_item);
     }
     pub(in crate::svc) fn effect_proj_data_changed(
@@ -208,6 +223,19 @@ impl Calc {
         self.process_effect_projection::<{ RegOp::Unreg }>(ctx, projector_espec, effect, projectee_uid, projectee_item);
     }
     pub(in crate::svc) fn attr_value_changed(&mut self, ctx: &SvcCtx, aspec: AttrSpec) {
+        self.clear_attr_value_dependents(ctx, aspec, true);
+    }
+    // Out of line, since most items have no twins
+    #[inline(never)]
+    fn clear_twins_attr_value_dependents(&mut self, ctx: &SvcCtx, aspec: AttrSpec) {
+        let twin_uids: SmallVec<[_; 8]> = SmallVec::from_slice(self.attrs.get_twin_uids(aspec.item_uid));
+        for twin_uid in twin_uids.into_iter() {
+            if twin_uid != aspec.item_uid {
+                self.clear_attr_value_dependents(ctx, AttrSpec::new(twin_uid, aspec.attr_rid), false);
+            }
+        }
+    }
+    fn clear_attr_value_dependents(&mut self, ctx: &SvcCtx, aspec: AttrSpec, process_twins: bool) {
         // Clear up attribute values which rely on passed attribute directly, e.g. as an upper/lower
         // limit
         let attr = ctx.u_data.get_rd().get_attr_by_rid(aspec.attr_rid);
@@ -221,8 +249,11 @@ impl Calc {
         }
         // Clear up attribute values which rely on passed attribute as a modification source
         let mut cmods = Vec::new();
-        for ckey in self.std.iter_affector_spec_ckeys(aspec) {
-            cmods.push(self.rmods.get_cmod(ctx.rmt(), ckey));
+        let is_affector_attr_known = self.std.is_affector_attr_known(aspec.attr_rid);
+        if is_affector_attr_known {
+            for ckey in self.std.iter_affector_spec_ckeys(aspec) {
+                cmods.push(self.rmods.get_cmod(ctx.rmt(), ckey));
+            }
         }
         // Local template modifiers are not registered by affector attribute, and have to be handled
         // here. They are found through the item's running effects, which take in an effect before
@@ -253,6 +284,15 @@ impl Calc {
                 }
             }
         }
+        let is_buff_attr = ctx.ac().buff_merge_ids.contains(&aspec.attr_rid);
+        // Twins run the same effects, so their local modifiers affect the same things, except for
+        // items they hold or are held by
+        let is_item_specific = is_affector_attr_known
+            || is_buff_attr
+            || !self.deps.is_empty()
+            || cmods
+                .iter()
+                .any(|cmod| matches!(cmod.rmod.body.affectee_filter, AffecteeFilter::Direct(Location::Other)));
         if !cmods.is_empty() {
             let mut reuse_affectees = self.reuse.items.take();
             for cmod in cmods.into_iter() {
@@ -265,7 +305,7 @@ impl Calc {
             self.reuse.items.put(reuse_affectees);
         }
         // Process buffs which rely on attribute being modified
-        if ctx.ac().buff_merge_ids.contains(&aspec.attr_rid) {
+        if is_buff_attr {
             let item = ctx.u_data.items.get(aspec.item_uid);
             // Remove modifiers of buffs which rely on the attribute
             let slots = self.buffs.extract_dependent_mods(aspec);
@@ -312,6 +352,10 @@ impl Calc {
         }
         // Notify reactive hardener sim
         self.reactive_attr_value_changed(ctx, aspec);
+        // Twins share the value, but each of them has something of its own which depends on it
+        if is_item_specific && process_twins && !self.attrs.get_twin_uids(aspec.item_uid).is_empty() {
+            self.clear_twins_attr_value_dependents(ctx, aspec);
+        }
     }
     pub(in crate::svc) fn force_attr_value_recalc(&mut self, ctx: &SvcCtx, aspec: AttrSpec) {
         // Sometimes calc service receives requests to clear attributes it does not know yet; this
@@ -354,6 +398,7 @@ impl Calc {
         }
     }
     pub(in crate::svc) fn fighter_count_changed(&mut self, ctx: &SvcCtx, fighter_uid: UItemId) {
+        self.attrs.separate_from_twins(fighter_uid);
         self.force_oattr_postproc_recalc(ctx, fighter_uid, ctx.ac().ftr_sq_size);
     }
     pub(in crate::svc) fn ship_sec_status_changed(&mut self, ctx: &SvcCtx, ship_uid: UItemId) {

@@ -1,8 +1,9 @@
+use super::affector_mods::AffectorMods;
 use crate::{
     ad::{AItemGrpId, AItemId},
     rd::{RAttrId, RItemListId},
     svc::{
-        AttrSpec, EffectSpec,
+        EffectSpec,
         calc::{CtxModKey, LocationKind, RawModId, registers::RegOp},
     },
     ud::{UFitId, UItemId},
@@ -80,8 +81,7 @@ impl StandardRegister {
 #[derive(Clone)]
 pub(super) struct StandardRegisterCtxMods {
     // Modifiers which rely on an item-attribute pair value
-    // Map<affector attr spec, modifiers>
-    pub(super) by_aspec: RMapRSet<AttrSpec, CtxModKey>,
+    pub(super) by_aspec: AffectorMods,
     // Modifiers which modify item directly
     // Map<(affectee item, affectee attr), modifiers>
     pub(super) direct: RMapRSet<(UItemId, RAttrId), CtxModKey>,
@@ -110,7 +110,7 @@ pub(super) struct StandardRegisterCtxMods {
 impl StandardRegisterCtxMods {
     pub(in crate::svc::calc) fn new() -> Self {
         Self {
-            by_aspec: RMapRSet::new(),
+            by_aspec: AffectorMods::new(),
             direct: RMapRSet::new(),
             other: RMapRSet::new(),
             root: RMapRSet::new(),
@@ -312,14 +312,7 @@ mod debug {
                     rmod_id.consistency_check(u_data, rmods)?;
                 }
             }
-            // Attributes of attr specs are not checked, because we do not verify if those do exist
-            // when adding modifiers
-            for (aspec, cmods) in cmods.by_aspec.iter() {
-                aspec.consistency_check(u_data, true)?;
-                for ckey in cmods {
-                    ckey.consistency_check(u_data, rmods)?;
-                }
-            }
+            cmods.by_aspec.consistency_check(u_data, rmods)?;
             for ((item_uid, _), cmods) in cmods.direct.iter() {
                 // Sometimes direct modifications can target non-loaded items (e.g. drones)
                 item_uid.consistency_check(u_data, false)?;

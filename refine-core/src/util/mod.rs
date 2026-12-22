@@ -9,8 +9,8 @@ pub(crate) use func::vec_push_opt;
 pub(crate) use iter_peek_prefetch::PrefetchPeekable;
 pub(crate) use state::{State3, State4, State5};
 pub(crate) use storage::{
-    CMap, DenseId, PDense, PDenseRm, RMap, RMapRMap, RMapRMapRMap, RMapRSet, RMapVec, ROrdMap, ROrdSet, RSet, SDense,
-    SDenseRSet, SDenseUnchecked, SmallRSet,
+    CMap, DenseId, PDense, PDensePool, PDenseRm, RMap, RMapRMap, RMapRMapRMap, RMapRSet, RMapVec, ROrdMap, ROrdSet,
+    RSet, SDense, SDenseDefault, SDenseRSet, SmallRSet,
 };
 pub(crate) use traits::{LibConverter, LibDefault, LibGetId, LibIncrement, LibMax, LibNamed};
 pub(crate) use xyz::Xyz;

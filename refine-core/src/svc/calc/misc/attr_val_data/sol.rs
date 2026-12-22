@@ -1,53 +1,78 @@
-use super::{attr::AttrEntry, item::ItemAttrData};
+use super::{
+    id::AttrDataId,
+    item::ItemAttrData,
+    twins::{ItemTwinInfo, TwinFilter, TwinKey, TwinSet},
+};
 use crate::{
-    rd::RAttrId,
-    svc::calc::{ItemAttrPostproc, misc::Reuse},
+    svc::calc::ItemAttrPostproc,
     ud::{UData, UItem, UItemId},
-    util::{RMap, SDense},
+    util::{PDensePool, RMap, SDense, SDenseDefault},
 };
 
+/// Calculated attribute values of all loaded items.
+///
+/// Items which are guaranteed to have the same attribute values are twins, and share one container
+/// with values. Items look for their twins when their values are requested, and are separated from
+/// twins before a change which can make values of an item different.
 #[derive(Clone)]
 pub(in crate::svc::calc) struct AttrValData {
-    data: SDense<UItemId, ItemAttrData>,
-    // Stores unused containers from unloaded items, to be used later for loaded items
-    spare_dense: Reuse<Vec<(RAttrId, AttrEntry)>>,
-    spare_sparse: Reuse<RMap<RAttrId, AttrEntry>>,
+    // Data which holds values of an item, indexed by item UID
+    pub(super) data_ids: SDenseDefault<UItemId, AttrDataId>,
+    pub(super) datas: PDensePool<AttrDataId, ItemAttrData>,
+    // Data and items which use it, for items which looked for their twins, even if none were found
+    pub(super) twin_data_ids: RMap<TwinKey, AttrDataId>,
+    pub(super) twin_sets: SDense<AttrDataId, TwinSet>,
+    // Indexed by item UID
+    pub(super) twin_infos: SDenseDefault<UItemId, ItemTwinInfo>,
+    pub(super) twin_filter: TwinFilter,
 }
 impl AttrValData {
     pub(in crate::svc::calc) fn new() -> Self {
         Self {
-            data: SDense::new(),
-            spare_dense: Reuse::default(),
-            spare_sparse: Reuse::default(),
+            data_ids: SDenseDefault::new(AttrDataId::NONE),
+            datas: PDensePool::new(),
+            twin_data_ids: RMap::new(),
+            twin_sets: SDense::new(),
+            twin_infos: SDenseDefault::new(ItemTwinInfo::NONE),
+            twin_filter: TwinFilter::new(),
         }
     }
     // Query methods
+    #[inline(always)]
     pub(in crate::svc::calc) fn get_item_attr_data(&self, item_uid: UItemId) -> Option<&ItemAttrData> {
-        self.data.get(item_uid)
+        self.datas.get(*self.data_ids.try_get(item_uid)?)
     }
+    #[inline(always)]
     pub(in crate::svc::calc) fn get_item_attr_data_mut(&mut self, item_uid: UItemId) -> Option<&mut ItemAttrData> {
-        self.data.get_mut(item_uid)
+        self.datas.get_mut(*self.data_ids.try_get(item_uid)?)
     }
     // Modification methods
     pub(in crate::svc::calc) fn item_loaded(&mut self, u_data: &UData, item_uid: UItemId, item: &UItem) {
-        let mut item_data = ItemAttrData::from_parts(self.spare_dense.take(), self.spare_sparse.take());
+        let data_id = self.datas.acquire();
+        *self.data_ids.get_mut(item_uid) = data_id;
         match item {
             UItem::Fighter(..) if let Some(count_attr_rid) = u_data.get_rd().get_attr_consts().ftr_sq_size => {
+                let item_data = self.datas.get_mut(data_id).unwrap();
                 item_data.reg_postproc(count_attr_rid, ItemAttrPostproc::FighterCount);
             }
             UItem::Ship(..) if let Some(ss_attr_rid) = u_data.get_rd().get_attr_consts().pilot_security_status => {
+                let item_data = self.datas.get_mut(data_id).unwrap();
                 item_data.reg_postproc(ss_attr_rid, ItemAttrPostproc::SecStatus);
             }
             _ => (),
         }
-        self.data.insert(item_uid, item_data);
+        self.twins_item_loaded(item_uid, item);
     }
     pub(in crate::svc::calc) fn item_unloaded(&mut self, item_uid: UItemId) {
-        if let Some(item_data) = self.data.take(item_uid) {
-            let (dense_entries, map) = item_data.into_parts();
-            self.spare_dense.put(dense_entries);
-            self.spare_sparse.put(map);
+        let data_id = self.data_ids.take(item_uid);
+        if self.twins_item_unloaded(item_uid, data_id) {
+            return;
         }
+        self.release_data(data_id);
+    }
+    pub(super) fn release_data(&mut self, data_id: AttrDataId) {
+        self.datas.get_mut(data_id).unwrap().clear();
+        self.datas.release(data_id);
     }
 }
 
@@ -57,18 +82,27 @@ impl AttrValData {
 #[cfg(feature = "dev")]
 mod debug {
     use super::*;
-    use crate::{dbg::DebugResult, ud::UData};
+    use crate::dbg::DebugResult;
 
     impl AttrValData {
         pub(in crate::svc::calc) fn consistency_check(&self, u_data: &UData) -> DebugResult {
             let Self {
-                data,
-                // Spare containers
-                spare_dense: _,
-                spare_sparse: _,
+                data_ids,
+                datas,
+                // Checked with twins
+                twin_data_ids: _,
+                twin_sets: _,
+                twin_infos: _,
+                twin_filter: _,
             } = self;
-            for (item_uid, item_data) in data.iter() {
+            for (item_uid, &data_id) in data_ids.iter() {
+                if data_id == AttrDataId::NONE {
+                    continue;
+                }
                 item_uid.consistency_check(u_data, true)?;
+                let Some(item_data) = datas.get(data_id) else {
+                    return Err(Default::default());
+                };
                 item_data.consistency_check()?;
                 for (attr_rid, attr_entry) in item_data.iter() {
                     attr_rid.consistency_check(u_data)?;
@@ -79,6 +113,7 @@ mod debug {
                     }
                 }
             }
+            self.twins_consistency_check(u_data)?;
             Ok(())
         }
     }

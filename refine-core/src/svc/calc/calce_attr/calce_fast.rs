@@ -328,6 +328,11 @@ impl Calc {
         attr_rid: RAttrId,
     ) -> CalcAttrVals {
         // This method assumes that item is loaded (= has attr data)
+        if self.attrs.can_find_twins(item_uid)
+            && let Some(cval) = self.get_twin_cval::<PP>(ctx, item_uid, attr_rid)
+        {
+            return cval;
+        }
         let mut cval = self.calc_item_attr_val(ctx, item_uid, attr_rid, |_| true);
         let item_attr_data = self.attrs.get_item_attr_data_mut(item_uid).unwrap();
         let postproc = item_attr_data.set_value_and_get_postproc(attr_rid, cval);
@@ -335,6 +340,23 @@ impl Calc {
             cval = postproc.fast(self, ctx, item_uid, cval);
         }
         cval
+    }
+    #[inline(never)]
+    fn get_twin_cval<const PP: bool>(
+        &mut self,
+        ctx: &SvcCtx,
+        item_uid: UItemId,
+        attr_rid: RAttrId,
+    ) -> Option<CalcAttrVals> {
+        if !self.attrs.find_twins(ctx.u_data, item_uid) {
+            return None;
+        }
+        let attr_entry = self.attrs.get_item_attr_data(item_uid)?.get(attr_rid)?;
+        let cval = attr_entry.value?;
+        Some(match attr_entry.postproc {
+            Some(postproc) if PP => postproc.fast(self, ctx, item_uid, cval),
+            _ => cval,
+        })
     }
     fn checked_calc_filtered_value_and_postproc<F>(
         &mut self,
@@ -444,7 +466,7 @@ impl Calc {
             affector_item_cat_id,
         })
     }
-    fn calc_item_attr_val<F>(
+    pub(in crate::svc::calc) fn calc_item_attr_val<F>(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,

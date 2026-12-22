@@ -32,6 +32,9 @@ impl DependencyRegister {
         }
     }
     // Query methods
+    pub(in crate::svc::calc) fn is_empty(&self) -> bool {
+        self.data.is_empty()
+    }
     pub(in crate::svc::calc) fn iter_affectee_aspecs(
         &self,
         affector_aspec: AttrSpec,

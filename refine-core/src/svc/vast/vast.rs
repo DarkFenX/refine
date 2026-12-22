@@ -14,14 +14,14 @@ use crate::{
         },
     },
     ud::{UFitId, UItemId},
-    util::{RMap, RMapRMap, RMapRMapRMap, RMapRSet, RSet, SDenseUnchecked},
+    util::{RMap, RMapRMap, RMapRMapRMap, RMapRSet, RSet, SDenseDefault},
     val::ValShipKind,
 };
 
 /// Vast stands for VAlidation and STats.
 #[derive(Clone)]
 pub(in crate::svc) struct Vast {
-    pub(super) fit_datas: SDenseUnchecked<UFitId, VastFitData>,
+    pub(super) fit_datas: SDenseDefault<UFitId, VastFitData>,
     pub(in crate::svc::vast) not_loaded: RSet<UItemId>,
     // Stats-related - incoming remote reps
     pub(in crate::svc::vast) irr_shield:
@@ -46,7 +46,7 @@ pub(in crate::svc) struct Vast {
 impl Vast {
     pub(in crate::svc) fn new() -> Self {
         Self {
-            fit_datas: SDenseUnchecked::new(),
+            fit_datas: SDenseDefault::new(VastFitData::new()),
             not_loaded: RSet::new(),
             irr_shield: RMapRMapRMap::new(),
             irr_shield_limitable: RMapRMapRMap::new(),
@@ -330,9 +330,8 @@ mod debug {
                 in_neuts,
                 in_ecm,
             } = self;
-            for (fit_uid, fit_data) in fit_datas.iter() {
-                fit_uid.consistency_check(u_data)?;
-                fit_data.consistency_check(u_data, fit_uid)?;
+            for (fit_uid, _) in u_data.fits.iter() {
+                fit_datas.get(fit_uid).consistency_check(u_data, fit_uid)?;
             }
             for item_uid in not_loaded.iter() {
                 item_uid.consistency_check(u_data, false)?;

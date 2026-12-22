@@ -3,7 +3,10 @@ use std::hash::Hash;
 use crate::{
     svc::{
         AttrSpec,
-        calc::{CtxItemModifier, CtxModKey, ModifierKind, RawModId, registers::RegOp},
+        calc::{
+            CtxItemModifier, CtxModKey, ModifierKind, RawModId,
+            registers::{RegOp, standard::affector_mods::AffectorMods},
+        },
     },
     util::RMapRSet,
 };
@@ -13,7 +16,7 @@ pub(super) fn process_cmod<const OP: RegOp, K>(
     rmod_id: RawModId,
     cmod: &CtxItemModifier,
     main_storage: &mut RMapRSet<K, CtxModKey>,
-    aspec_storage: &mut RMapRSet<AttrSpec, CtxModKey>,
+    aspec_storage: &mut AffectorMods,
 ) where
     K: Eq + Hash,
 {
@@ -40,7 +43,7 @@ pub(super) fn add_cmod<K>(
     rmod_id: RawModId,
     cmod: &CtxItemModifier,
     main_storage: &mut RMapRSet<K, CtxModKey>,
-    aspec_storage: &mut RMapRSet<AttrSpec, CtxModKey>,
+    aspec_storage: &mut AffectorMods,
 ) where
     K: Eq + Hash,
 {
@@ -70,7 +73,7 @@ pub(super) fn remove_cmod<K>(
     rmod_id: RawModId,
     cmod: &CtxItemModifier,
     main_storage: &mut RMapRSet<K, CtxModKey>,
-    aspec_storage: &mut RMapRSet<AttrSpec, CtxModKey>,
+    aspec_storage: &mut AffectorMods,
 ) where
     K: Eq + Hash,
 {

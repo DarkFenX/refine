@@ -1,4 +1,4 @@
-pub(crate) use dense::{DenseId, PDense, PDenseRm, SDense, SDenseUnchecked};
+pub(crate) use dense::{DenseId, PDense, PDensePool, PDenseRm, SDense, SDenseDefault};
 pub(crate) use hash::{CMap, Map, RMap, RMapRMap, RMapRMapRMap, RMapRSet, RMapVec, ROrdMap, ROrdSet, RSet, Set};
 pub(crate) use hybrid::{SDenseRSet, SmallRSet};
 

@@ -60,7 +60,10 @@ impl StandardRegister {
         &self,
         affector_aspec: AttrSpec,
     ) -> impl ExactSizeIterator<Item = &CtxModKey> {
-        self.cmods.by_aspec.get(&affector_aspec)
+        self.cmods.by_aspec.get(affector_aspec)
+    }
+    pub(in crate::svc::calc) fn is_affector_attr_known(&self, attr_rid: RAttrId) -> bool {
+        self.cmods.by_aspec.is_attr_known(attr_rid)
     }
 }
 

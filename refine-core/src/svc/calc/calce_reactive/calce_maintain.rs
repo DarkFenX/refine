@@ -44,6 +44,7 @@ impl Calc {
                 kind_data.resonances.insert(item_uid, None);
                 kind_data.by_fit.add_entry(fit_uid, item_uid);
                 // Add postprocessors
+                self.attrs.separate_from_twins(item_uid);
                 let reso_attr_rids = kind.get_reso_attr_rids(ctx);
                 let postprocs = kind.get_postprocs();
                 let item_attr_data = self.attrs.get_item_attr_data_mut(item_uid).unwrap();

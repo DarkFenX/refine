@@ -40,8 +40,12 @@ impl Calc {
 mod debug {
     use super::*;
     use crate::{
+        Value,
         dbg::DebugResult,
-        svc::{SvcCtx, calc::SkillView},
+        svc::{
+            SvcCtx,
+            calc::{CalcAttrVals, SkillView},
+        },
         ud::{UData, USkillKey},
     };
 
@@ -70,6 +74,7 @@ mod debug {
             skill_reads.consistency_check(u_data)?;
             self.rmods_source_consistency_check(u_data)?;
             self.skill_reads_cross_check(ctx)?;
+            self.twins_cross_check(ctx)?;
             Ok(())
         }
         // Modifiers registered for an effect have to be the ones the effect generates from current
@@ -137,5 +142,40 @@ mod debug {
             }
             Ok(())
         }
+        // Every twin has to get the shared values when they are calculated for it alone; this
+        // catches calculator rules which twin keys do not follow. Calculation fills caches, so it
+        // is done on a copy, made only when there are twins
+        pub(in crate::svc::calc) fn twins_cross_check(&self, ctx: &SvcCtx) -> DebugResult {
+            let mut calc_copy = None;
+            for twin_uids in self.attrs.iter_twin_uids() {
+                if twin_uids.len() < 2 {
+                    continue;
+                }
+                let calc_copy = calc_copy.get_or_insert_with(|| self.clone());
+                let item_attr_data = self.attrs.get_item_attr_data(twin_uids[0]).unwrap();
+                for (attr_rid, attr_entry) in item_attr_data.iter() {
+                    let Some(shared_cval) = attr_entry.value else {
+                        continue;
+                    };
+                    for &twin_uid in twin_uids {
+                        let twin_cval = calc_copy.calc_item_attr_val(ctx, twin_uid, attr_rid, |_| true);
+                        if !are_cvals_close(shared_cval, twin_cval) {
+                            return Err(Default::default());
+                        }
+                    }
+                }
+            }
+            Ok(())
+        }
+    }
+    // Modifiers of twins can be applied in another order, which changes the last bits
+    fn are_cvals_close(cval1: CalcAttrVals, cval2: CalcAttrVals) -> bool {
+        let is_close = |v1: Value, v2: Value| {
+            let (v1, v2) = (v1.into_f64(), v2.into_f64());
+            v1 == v2 || (v1 - v2).abs() <= 1e-9 * v1.abs().max(v2.abs())
+        };
+        is_close(cval1.base.into_value(), cval2.base.into_value())
+            && is_close(cval1.dogma, cval2.dogma)
+            && is_close(cval1.extra, cval2.extra)
     }
 }

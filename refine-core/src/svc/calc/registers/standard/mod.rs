@@ -27,5 +27,6 @@ pub(in crate::svc::calc) use data::StandardRegister;
 
 mod affectee_fill;
 mod affectee_reg;
+mod affector_mods;
 mod data;
 mod modifier;

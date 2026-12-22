@@ -34,6 +34,14 @@ pub(in crate::svc::calc) enum ItemAttrPostproc {
     RahExplosive,
 }
 impl ItemAttrPostproc {
+    /// Tells if postprocessing can give different results for items which have equal twin keys.
+    pub(super) fn is_item_specific(self) -> bool {
+        match self {
+            // Count of fighters is a part of the twin key
+            Self::FighterCount => false,
+            _ => true,
+        }
+    }
     pub(in crate::svc::calc) fn fast(
         self,
         calc: &mut Calc,

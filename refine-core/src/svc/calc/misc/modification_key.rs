@@ -29,11 +29,11 @@ pub(crate) const CALC_MAX_ATTR_INDEX: usize = (1 << BITS_ATTR) - 2;
 /// Since skills affect only items on fit they belong to, just their type ID is sufficient to tell
 /// them apart. Due to that, only type ID is used as skill identity here.
 ///
-/// Layout is:
-/// - 32 bits: affector ID;
-/// - 26 bits: attribute ID;
-/// - 5 bits: operator;
-/// - 1 bit: skill flag.
+/// Layout, highest-to-lowest:
+/// - 32 bits: affector ID
+/// - 26 bits: attribute ID
+/// - 5 bits: operator
+/// - 1 bit: skill flag
 #[derive(Copy, Clone, Eq, PartialEq, Hash)]
 pub(in crate::svc::calc) struct CalcModificationKey(u64);
 impl CalcModificationKey {
