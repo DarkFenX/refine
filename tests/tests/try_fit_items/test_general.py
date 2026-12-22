@@ -1,5 +1,5 @@
-from fw import check_no_field
-from fw.api import ValOptions
+from fw import approx, check_no_field
+from fw.api import FitStatsOptions, ValOptions
 
 
 def test_skipped_types(client, consts):
@@ -158,3 +158,43 @@ def test_ignore_current_fails_default(client):
         ignore_current_fails=True,
         passing=[eve_implant2_id],
         failing=[eve_implant1_id])
+
+
+def test_same_type_fitted(client, consts):
+    # A tried module of a type which is fitted twice shares values with the fitted modules while it
+    # is tried; after the call, values of the fitted modules still follow changes
+    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu)
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu_output)
+    eve_mult_attr_id = client.mk_eve_attr()
+    eve_rig_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc,
+        loc=consts.EveModLoc.ship,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_mult_attr_id,
+        affectee_attr_id=eve_use_attr_id)
+    eve_rig_effect_id = client.mk_eve_effect(mod_info=[eve_rig_mod])
+    eve_rig_id = client.mk_eve_rig(attrs={eve_mult_attr_id: -50}, eff_ids=[eve_rig_effect_id])
+    eve_module1_id = client.mk_eve_module(attrs={eve_use_attr_id: 40})
+    eve_module2_id = client.mk_eve_module(attrs={eve_use_attr_id: 140})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 100})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_rig = api_fit.add_rig(type_id=eve_rig_id)
+    api_module1 = api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.online)
+    api_module2 = api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.online)
+    # Verification - 3 * 20 fits into 100, 40 + 70 does not
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module1_id], failing=[eve_module2_id])
+    assert api_module1.update().attrs[eve_use_attr_id].modified == approx(20)
+    assert api_module2.update().attrs[eve_use_attr_id].modified == approx(20)
+    api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
+    assert api_stats.cpu.one() == (approx(40), approx(100))
+    # Action
+    api_rig.remove()
+    # Verification
+    assert api_module1.update().attrs[eve_use_attr_id].modified == approx(40)
+    assert api_module2.update().attrs[eve_use_attr_id].modified == approx(40)
+    api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
+    assert api_stats.cpu.one() == (approx(80), approx(100))
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[], failing=[eve_module1_id, eve_module2_id])
