@@ -10,10 +10,9 @@ use super::{
 use crate::{
     AddMode, Count, DetectedItemKind, Fit, ModuleRack, ModuleState, OrderedPos, PValue, RemoveMode, UnitInterval,
     ad::{AAttrId, AItemId},
-    err::basic::{ItemFoundError, ItemReceiveProjError},
     sol::SolCore,
     svc::vast::ValOptionsInt,
-    ud::{ProjecteeUidError, UAttrMutationRequest, UFitId, UItemMutationRequest},
+    ud::{UAttrMutationRequest, UFitId, UItemMutationRequest},
     val::ValOptions,
 };
 
@@ -46,10 +45,6 @@ impl<'sol> Fit<'sol> {
 
 #[derive(Debug, thiserror::Error)]
 pub enum OptDmgPlanError {
-    #[error(transparent)]
-    ProjecteeNotFound(#[from] ItemFoundError),
-    #[error(transparent)]
-    ProjecteeCantTakeProjs(#[from] ItemReceiveProjError),
     #[error("too many combinations of candidates for the free slots")]
     TooManyCombinations,
     #[error("fit fails validation with the free slots empty")]
@@ -80,17 +75,6 @@ impl SolCore {
         stat_options: &OptDmgStatOptions,
         val_options: ValOptionsInt,
     ) -> Result<OptDmgPlan, OptDmgPlanError> {
-        // Check situations which can fail whole fetch later right away
-        let projectee_uid =
-            match stat_options.projectee_item_id {
-                Some(projectee_item_id) => Some(self.u_data.get_projectee_uid(projectee_item_id).map_err(
-                    |uid_err| match uid_err {
-                        ProjecteeUidError::ProjecteeNotFound(e) => OptDmgPlanError::from(e),
-                        ProjecteeUidError::ProjecteeCantTakeProjs(e) => OptDmgPlanError::from(e),
-                    },
-                )?),
-                None => None,
-            };
         // Candidates only take resources, so no combination can pass validation if the fit fails it
         if !self.internal_validate_fit_fast(fit_uid, &val_options) {
             return Err(OptDmgPlanError::FitFailsValidation);
@@ -102,7 +86,6 @@ impl SolCore {
             item_kinds: stat_options.item_kinds,
             time_options: stat_options.time_options,
             crit_options: stat_options.crit_options,
-            projectee_uid,
             val_options,
             candidates: Vec::new(),
             // Replaced once candidates are known

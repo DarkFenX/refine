@@ -23,38 +23,18 @@ impl SolCore {
         plan: &OptDmgPlan,
     ) -> PValue {
         self.reuse.cseq_cache.clear();
-        match plan.projectee_uid {
-            None => {
-                let dps = self
-                    .svc
-                    .get_stat_fit_dmg_raw(
-                        &mut self.reuse.cseq_cache,
-                        &mut self.reuse.merged_items_cache,
-                        &self.u_data,
-                        fit_uid,
-                        plan.item_kinds,
-                        plan.time_options,
-                        plan.crit_options,
-                    )
-                    .dps;
-                dps.em + dps.thermal + dps.kinetic + dps.explosive
-            }
-            Some(projectee_uid) => {
-                let dps = self
-                    .svc
-                    .get_stat_fit_dmg_applied(
-                        &mut self.reuse.cseq_cache,
-                        &mut self.reuse.merged_items_cache,
-                        &self.u_data,
-                        fit_uid,
-                        plan.item_kinds,
-                        plan.time_options,
-                        plan.crit_options,
-                        projectee_uid,
-                    )
-                    .dps;
-                dps.em + dps.thermal + dps.kinetic + dps.explosive
-            }
-        }
+        let dps = self
+            .svc
+            .get_stat_fit_dmg_raw(
+                &mut self.reuse.cseq_cache,
+                &mut self.reuse.merged_items_cache,
+                &self.u_data,
+                fit_uid,
+                plan.item_kinds,
+                plan.time_options,
+                plan.crit_options,
+            )
+            .dps;
+        dps.em + dps.thermal + dps.kinetic + dps.explosive
     }
 }

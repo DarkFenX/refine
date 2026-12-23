@@ -3,7 +3,6 @@ use crate::{
     ItemTypeId, PValue,
     stats::{StatCritOptions, StatDmgItemKinds, StatTimeOptions},
     svc::vast::ValOptionsInt,
-    ud::UItemId,
 };
 
 /// Candidates left after prefiltering, and everything needed to evaluate their combinations.
@@ -15,7 +14,6 @@ pub struct OptDmgPlan {
     pub(super) item_kinds: StatDmgItemKinds,
     pub(super) time_options: StatTimeOptions,
     pub(super) crit_options: StatCritOptions,
-    pub(super) projectee_uid: Option<UItemId>,
     pub(super) val_options: ValOptionsInt,
     // Unlimited candidates first, then mutated ones grouped by mutated type
     pub(super) candidates: Vec<OptDmgPlanCandidate>,

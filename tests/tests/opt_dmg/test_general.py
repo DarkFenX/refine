@@ -1,8 +1,6 @@
 from fw import approx, check_no_field
-from fw.api import AddMode, FitStatsOptions, StatDmgItemKinds, StatsOptionFitDmg, StatTime, ValOptions
+from fw.api import AddMode, StatDmgItemKinds, StatTime, ValOptions
 from tests.opt_dmg import make_eve_dmg_mod, make_eve_ship, setup_opt_dmg_basics
-from tests.stats.dmg import make_eve_ship as make_eve_dmg_ship
-from tests.stats.dmg import make_eve_turret_proj
 
 
 def test_best(client, consts):
@@ -242,42 +240,6 @@ def test_parallel(client, consts):
     api_fit.update()
     with check_no_field():
         api_fit.modules.low  # ruff:ignore[useless-expression]
-
-
-def test_projectee(client, consts):
-    # Applied DPS is the same as the fit's applied DPS stat with the winners fitted
-    eve_basic_info = setup_opt_dmg_basics(client=client, consts=consts)
-    eve_turret_id = make_eve_turret_proj(
-        client=client, basic_info=eve_basic_info.dmg_basic_info, dmg_mult=1, capacity=1, cycle_time=1000,
-        reload_time=10000, range_optimal=3000, range_falloff=43000, tracking=4.05, sig_resolution=40000)
-    eve_mod_id = make_eve_dmg_mod(client=client, basic_info=eve_basic_info, consts=consts, bonus=1.2)
-    eve_ship_id = make_eve_ship(client=client, basic_info=eve_basic_info, low_slots=1)
-    eve_tgt_ship_id = make_eve_dmg_ship(
-        client=client, basic_info=eve_basic_info.dmg_basic_info, radius=123, sig_radius=316)
-    client.create_sources()
-    api_sol = client.create_sol()
-    api_fit = api_sol.create_fit()
-    api_fit.set_ship(type_id=eve_ship_id, coordinates=(0, 0, 0), movement=(0, 0, 0))
-    api_turret = api_fit.add_module(
-        type_id=eve_turret_id, state=consts.ApiModuleState.active, charge_type_id=eve_basic_info.charge_id)
-    api_tgt_fit = api_sol.create_fit()
-    api_tgt_ship = api_tgt_fit.set_ship(type_id=eve_tgt_ship_id, coordinates=(0, 20000, 0), movement=(0, 0, 0))
-    api_turret.change_module(add_proj_item_ids=[api_tgt_ship.id])
-    # Action
-    api_result = api_fit.opt_fit_dmg(
-        candidates_unlimited={eve_mod_id: 1}, budget=10, stat_projectee_item_id=api_tgt_ship.id)
-    # Verification
-    assert api_result.type_ids == [eve_mod_id]
-    api_fit.add_module(type_id=eve_mod_id, rack=consts.Rack.low, state=consts.ApiModuleState.online)
-    api_stats = api_fit.get_stats(options=FitStatsOptions(dmg=[
-        StatsOptionFitDmg(),
-        StatsOptionFitDmg(projectee_item_id=api_tgt_ship.id)]))
-    api_raw_stats, api_applied_stats = api_stats.dmg
-    api_raw_dps = api_raw_stats.dps
-    api_applied_dps = api_applied_stats.dps
-    applied_dps = api_applied_dps.em + api_applied_dps.thermal + api_applied_dps.kinetic + api_applied_dps.explosive
-    assert applied_dps < api_raw_dps.em + api_raw_dps.thermal + api_raw_dps.kinetic + api_raw_dps.explosive
-    assert api_result.dps == approx(applied_dps)
 
 
 def test_validation(client, consts):

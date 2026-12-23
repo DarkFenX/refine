@@ -1,7 +1,7 @@
 use rayon::prelude::*;
 
 use crate::{
-    Count, FitId, ItemId, ItemTypeId, PValue,
+    Count, FitId, ItemTypeId, PValue,
     ctl::AttrMutation,
     err::core::OptDmgPlanError,
     opt::{FitOptDmgCandidateMutated, FitOptDmgResp},
@@ -27,8 +27,6 @@ pub struct FitOptDmgCmd {
     #[cfg_attr(feature = "serde", serde(default))]
     stat_crits: StatCritOptions,
     #[cfg_attr(feature = "serde", serde(default))]
-    stat_projectee_item_id: Option<ItemId>,
-    #[cfg_attr(feature = "serde", serde(default))]
     val_options: ValOptions,
 }
 
@@ -45,7 +43,6 @@ impl FitOptDmgCmd {
             stat_item_kinds: StatDmgItemKinds::default(),
             stat_time: StatTimeOptions::default(),
             stat_crits: StatCritOptions::default(),
-            stat_projectee_item_id: None,
             val_options: ValOptions::new(false),
         }
     }
@@ -84,11 +81,6 @@ impl FitOptDmgCmd {
         self.stat_crits = stat_crits;
         self
     }
-    /// DPS applied to this item is maximized instead of raw DPS.
-    pub const fn with_stat_projectee_item_id(mut self, stat_projectee_item_id: ItemId) -> Self {
-        self.stat_projectee_item_id = Some(stat_projectee_item_id);
-        self
-    }
     pub fn with_val_options(mut self, val_options: ValOptions) -> Self {
         self.val_options = val_options;
         self
@@ -103,8 +95,7 @@ impl FitOptDmgCmd {
         let core_stat_options = rc::opt::OptDmgStatOptions::new()
             .with_item_kinds(self.stat_item_kinds)
             .with_time_options(self.stat_time)
-            .with_crit_options(self.stat_crits)
-            .with_projectee_item_id(self.stat_projectee_item_id);
+            .with_crit_options(self.stat_crits);
         let candidates_unlimited: Vec<_> = self
             .candidates_unlimited
             .iter()

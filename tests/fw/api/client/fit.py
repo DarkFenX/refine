@@ -115,7 +115,6 @@ class ApiClientFit(ApiClientBase):
             stat_item_kinds: StatDmgItemKinds | type[Absent],
             stat_time: StatTime | type[Absent],
             stat_crits: ApiStatCrits | type[Absent],
-            stat_projectee_item_id: str | type[Absent],
             val_options: ValOptions | type[Absent],
     ) -> Request:
         body = {'budget': budget}
@@ -128,7 +127,6 @@ class ApiClientFit(ApiClientBase):
         if stat_time is not Absent:
             body['stat_time'] = dc_to_dict(stat_time)
         conditional_insert(container=body, path=['stat_crits'], value=stat_crits)
-        conditional_insert(container=body, path=['stat_projectee_item_id'], value=stat_projectee_item_id)
         if val_options is not Absent:
             body['val_options'] = val_options.to_dict()
         return Request(
