@@ -3,8 +3,9 @@ use super::{
     pp_sec_status::{sec_status_postproc_fast, sec_status_postproc_info},
 };
 use crate::{
+    rd::RAttrId,
     svc::{
-        SvcCtx,
+        AttrSpec, SvcCtx,
         calc::{
             AttrValInfo, Calc, CalcAttrVals,
             calce_reactive::{
@@ -22,12 +23,15 @@ use crate::{
 
 #[derive(Copy, Clone)]
 pub(in crate::svc::calc) enum ItemAttrPostproc {
+    Override, // Value is set from the outside
     FighterCount,
     SecStatus,
+    // Reactive hardener - shield
     RshEm,
     RshThermal,
     RshKinetic,
     RshExplosive,
+    // Reactive hardener - armor
     RahEm,
     RahThermal,
     RahKinetic,
@@ -47,15 +51,19 @@ impl ItemAttrPostproc {
         calc: &mut Calc,
         ctx: &SvcCtx,
         item_uid: UItemId,
+        attr_rid: RAttrId,
         val: CalcAttrVals,
     ) -> CalcAttrVals {
         match self {
+            Self::Override => calc.postproc_override_fast(AttrSpec::new(item_uid, attr_rid), val),
             Self::FighterCount => fighter_count_postproc_fast(ctx, item_uid, val),
             Self::SecStatus => sec_status_postproc_fast(ctx, item_uid, val),
+            // Reactive hardener - shield
             Self::RshEm => rsh_em_resonance_postproc_fast(calc, ctx, item_uid),
             Self::RshThermal => rsh_therm_resonance_postproc_fast(calc, ctx, item_uid),
             Self::RshKinetic => rsh_kin_resonance_postproc_fast(calc, ctx, item_uid),
             Self::RshExplosive => rsh_expl_resonance_postproc_fast(calc, ctx, item_uid),
+            // Reactive hardener - armor
             Self::RahEm => rah_em_resonance_postproc_fast(calc, ctx, item_uid),
             Self::RahThermal => rah_therm_resonance_postproc_fast(calc, ctx, item_uid),
             Self::RahKinetic => rah_kin_resonance_postproc_fast(calc, ctx, item_uid),
@@ -67,15 +75,19 @@ impl ItemAttrPostproc {
         calc: &mut Calc,
         ctx: &SvcCtx,
         item_uid: UItemId,
+        attr_rid: RAttrId,
         info: AttrValInfo,
     ) -> AttrValInfo {
         match self {
+            Self::Override => calc.postproc_override_info(AttrSpec::new(item_uid, attr_rid)),
             Self::FighterCount => fighter_count_postproc_info(ctx, item_uid),
             Self::SecStatus => sec_status_postproc_info(ctx, item_uid),
+            // Reactive hardener - shield
             Self::RshEm => rsh_em_resonance_postproc_info(calc, ctx, item_uid, info),
             Self::RshThermal => rsh_therm_resonance_postproc_info(calc, ctx, item_uid, info),
             Self::RshKinetic => rsh_kin_resonance_postproc_info(calc, ctx, item_uid, info),
             Self::RshExplosive => rsh_expl_resonance_postproc_info(calc, ctx, item_uid, info),
+            // Reactive hardener - armor
             Self::RahEm => rah_em_resonance_postproc_info(calc, ctx, item_uid, info),
             Self::RahThermal => rah_therm_resonance_postproc_info(calc, ctx, item_uid, info),
             Self::RahKinetic => rah_kin_resonance_postproc_info(calc, ctx, item_uid, info),

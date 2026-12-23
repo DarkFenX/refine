@@ -1,14 +1,22 @@
-use crate::svc::calc::{
-    calce_reactive::ReactiveSim,
-    misc::{AttrValData, CalcReuse},
-    registers::{BuffRegister, DependencyRegister, RawModStorage, RevisionRegister, StandardRegister},
-    skill::SkillReads,
+use crate::{
+    Value,
+    svc::{
+        AttrSpec,
+        calc::{
+            calce_reactive::ReactiveSim,
+            misc::{AttrValData, CalcReuse},
+            registers::{BuffRegister, DependencyRegister, RawModStorage, RevisionRegister, StandardRegister},
+            skill::SkillReads,
+        },
+    },
+    util::RMap,
 };
 
 #[derive(Clone)]
 pub(crate) struct Calc {
     pub(in crate::svc::calc) reuse: CalcReuse,
     pub(in crate::svc::calc) attrs: AttrValData,
+    pub(in crate::svc::calc) overrides: RMap<AttrSpec, Value>,
     pub(in crate::svc::calc) rmods: RawModStorage,
     pub(in crate::svc::calc) std: StandardRegister,
     pub(in crate::svc::calc) buffs: BuffRegister,
@@ -22,6 +30,7 @@ impl Calc {
         Self {
             reuse: CalcReuse::default(),
             attrs: AttrValData::new(),
+            overrides: RMap::new(),
             rmods: RawModStorage::new(),
             std: StandardRegister::new(),
             buffs: BuffRegister::new(),
@@ -54,6 +63,7 @@ mod debug {
             let u_data = ctx.u_data;
             let Self {
                 attrs,
+                overrides,
                 rmods,
                 std,
                 buffs,
@@ -65,6 +75,10 @@ mod debug {
                 reuse: _,
             } = self;
             attrs.consistency_check(u_data)?;
+            // Overrides go away with their items
+            for (aspec, _) in overrides.iter() {
+                aspec.consistency_check(u_data, true)?;
+            }
             rmods.consistency_check(u_data)?;
             std.consistency_check(u_data, rmods)?;
             buffs.consistency_check(u_data, rmods)?;

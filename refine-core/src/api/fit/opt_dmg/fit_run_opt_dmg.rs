@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use super::{plan::OptDmgPlan, result::OptDmgResult, support::OptDmgPlanCandidate};
 use crate::{
-    AddMode, Fit, ItemTypeId, ModuleRack, PValue, RemoveMode,
+    AddMode, Fit, ModuleRack, RemoveMode,
     sol::SolCore,
     ud::{UFitId, UItemId, UItemMutationRequest},
 };
@@ -36,25 +36,20 @@ impl SolCore {
         plan: &OptDmgPlan,
         indexes: Range<u64>,
     ) -> Result<OptDmgResult, OptDmgRunError> {
-        let end = indexes.end.min(plan.get_combination_count());
-        if indexes.start >= end {
-            return Err(OptDmgRunError::EmptyIndexRange);
-        }
+        let end = indexes.end.min(plan.get_combination_count().unwrap_or(0));
+        let mut combination = match plan.first_combination(indexes.start) {
+            Some(combination) if indexes.start < end => combination,
+            _ => return Err(OptDmgRunError::EmptyIndexRange),
+        };
         self.internal_with_unrecorded_changes(|sol| {
             sol.reuse.merged_items_cache.clear();
             // Candidate index and module in each free slot; changed in place between combinations
             let mut slots: Vec<Option<(u16, UItemId)>> = vec![None; plan.slot_count];
-            let mut combination = plan.first_combination(indexes.start);
             let mut index = indexes.start;
             let mut best: Option<OptDmgResult> = None;
             loop {
                 let values = combination.values();
-                let price = values
-                    .iter()
-                    .filter(|&&value| value > 0)
-                    .fold(PValue::ZERO, |price, &value| {
-                        price + plan.candidates[usize::from(value - 1)].price
-                    });
+                let price = plan.get_combination_price(values);
                 if price <= plan.budget
                     && sol.set_opt_dmg_slots(fit_uid, plan, &mut slots, values)
                     && sol.internal_validate_fit_fast(fit_uid, &plan.val_options)
@@ -65,27 +60,7 @@ impl SolCore {
                         None => true,
                     };
                     if is_better {
-                        let picked = values.iter().filter_map(|&value| match value > 0 {
-                            true => Some(&plan.candidates[usize::from(value - 1)]),
-                            false => None,
-                        });
-                        best = Some(OptDmgResult {
-                            unlimited_type_ids: picked
-                                .clone()
-                                .filter_map(|candidate| match candidate.mutation {
-                                    Some(..) => None,
-                                    None => Some(ItemTypeId::from_aid(candidate.type_aid)),
-                                })
-                                .collect(),
-                            mutated_indexes: picked
-                                .filter_map(|candidate| {
-                                    candidate.mutation.as_ref().map(|mutation| mutation.input_index)
-                                })
-                                .collect(),
-                            price,
-                            dps,
-                            combination_index: index,
-                        });
+                        best = Some(OptDmgResult::new(plan, values, price, dps));
                     }
                 }
                 index += 1;
@@ -102,7 +77,7 @@ impl SolCore {
     /// Put the combination's candidates into the slots, changing only slots which differ.
     ///
     /// Returns bool which tells if operation succeeded or failed.
-    fn set_opt_dmg_slots(
+    pub(super) fn set_opt_dmg_slots(
         &mut self,
         fit_uid: UFitId,
         plan: &OptDmgPlan,
@@ -178,7 +153,7 @@ impl SolCore {
         }
         true
     }
-    fn add_opt_dmg_module(&mut self, fit_uid: UFitId, candidate: &OptDmgPlanCandidate) -> Option<UItemId> {
+    pub(super) fn add_opt_dmg_module(&mut self, fit_uid: UFitId, candidate: &OptDmgPlanCandidate) -> Option<UItemId> {
         let mutation = candidate.mutation.as_ref().map(|mutation| UItemMutationRequest {
             mutator_type_aid: mutation.mutator_aid,
             attrs: mutation.attrs.clone(),

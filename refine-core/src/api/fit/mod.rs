@@ -4,7 +4,7 @@ pub use fit_tx::FitTx;
 pub use fleet::FitFleetSetError;
 pub use opt_dmg::{
     OptDmgCandidateMutated, OptDmgCandidateUnlimited, OptDmgPlan, OptDmgPlanError, OptDmgResult, OptDmgRunError,
-    OptDmgStatOptions,
+    OptDmgSearch, OptDmgStatOptions,
 };
 pub use sol_get_fit::FitGetError;
 pub use stats::{FitStats, StatFitAppliedError, StatFitCharacterError, StatFitShipAppliedError, StatFitShipError};

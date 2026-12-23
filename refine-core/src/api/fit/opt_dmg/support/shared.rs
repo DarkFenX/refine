@@ -1,4 +1,4 @@
-use crate::{PValue, api::fit::opt_dmg::plan::OptDmgPlan, sol::SolCore, ud::UFitId};
+use crate::{PValue, api::fit::opt_dmg::plan::OptDmgPlan, sol::SolCore, stats::StatTimeOptions, ud::UFitId};
 
 impl SolCore {
     /// Run the closure with transaction recording paused, restoring the item ID counter after.
@@ -22,6 +22,22 @@ impl SolCore {
         fit_uid: UFitId,
         plan: &OptDmgPlan,
     ) -> PValue {
+        self.get_opt_dmg_stat_over_time(fit_uid, plan, plan.time_options)
+    }
+    /// The same, but it does not change in steps.
+    pub(in crate::api::fit::opt_dmg) fn internal_get_opt_dmg_smooth_stat(
+        &mut self,
+        fit_uid: UFitId,
+        plan: &OptDmgPlan,
+    ) -> PValue {
+        self.get_opt_dmg_stat_over_time(fit_uid, plan, plan.smooth_time_options)
+    }
+    fn get_opt_dmg_stat_over_time(
+        &mut self,
+        fit_uid: UFitId,
+        plan: &OptDmgPlan,
+        time_options: StatTimeOptions,
+    ) -> PValue {
         self.reuse.cseq_cache.clear();
         let dps = self
             .svc
@@ -31,7 +47,7 @@ impl SolCore {
                 &self.u_data,
                 fit_uid,
                 plan.item_kinds,
-                plan.time_options,
+                time_options,
                 plan.crit_options,
             )
             .dps;

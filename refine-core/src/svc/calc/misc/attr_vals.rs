@@ -4,7 +4,7 @@ use crate::{Value, num::ValueNiched};
 pub(crate) struct CalcAttrVals {
     // Rarely used, makes space for all the types wrapping this one to get wrapped into None
     pub(crate) base: ValueNiched,
-    pub(in crate::svc::calc) dogma: Value,
+    pub(crate) dogma: Value,
     pub(crate) extra: Value,
 }
 impl CalcAttrVals {

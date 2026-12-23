@@ -225,7 +225,7 @@ impl Calc {
             && let Some(cval) = attr_entry.value
         {
             let cval = match attr_entry.postproc {
-                Some(postproc) if PP => postproc.fast(self, ctx, item_uid, cval),
+                Some(postproc) if PP => postproc.fast(self, ctx, item_uid, attr_rid, cval),
                 _ => cval,
             };
             return Ok(cval);
@@ -299,7 +299,7 @@ impl Calc {
         for (attr_rid, postproc) in attrs_with_pps {
             if let Entry::Occupied(mut entry) = cval_map.entry(attr_rid) {
                 let cval = *entry.get();
-                let cval = postproc.fast(self, ctx, item_uid, cval);
+                let cval = postproc.fast(self, ctx, item_uid, attr_rid, cval);
                 entry.insert(cval);
             }
         }
@@ -337,7 +337,7 @@ impl Calc {
         let item_attr_data = self.attrs.get_item_attr_data_mut(item_uid).unwrap();
         let postproc = item_attr_data.set_value_and_get_postproc(attr_rid, cval);
         if PP && let Some(postproc) = postproc {
-            cval = postproc.fast(self, ctx, item_uid, cval);
+            cval = postproc.fast(self, ctx, item_uid, attr_rid, cval);
         }
         cval
     }
@@ -354,7 +354,7 @@ impl Calc {
         let attr_entry = self.attrs.get_item_attr_data(item_uid)?.get(attr_rid)?;
         let cval = attr_entry.value?;
         Some(match attr_entry.postproc {
-            Some(postproc) if PP => postproc.fast(self, ctx, item_uid, cval),
+            Some(postproc) if PP => postproc.fast(self, ctx, item_uid, attr_rid, cval),
             _ => cval,
         })
     }
@@ -372,7 +372,7 @@ impl Calc {
         let postproc = self.get_item_data_with_err(item_uid)?.get_postproc(attr_rid);
         let mut cval = self.calc_item_attr_val(ctx, item_uid, attr_rid, mod_filter);
         if let Some(postproc) = postproc {
-            cval = postproc.fast(self, ctx, item_uid, cval);
+            cval = postproc.fast(self, ctx, item_uid, attr_rid, cval);
         }
         Ok(cval)
     }

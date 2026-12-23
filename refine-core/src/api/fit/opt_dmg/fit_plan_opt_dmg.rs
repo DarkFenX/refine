@@ -3,9 +3,10 @@ use itertools::Itertools;
 use super::{
     candidate_mutated::OptDmgCandidateMutated,
     candidate_unlimited::OptDmgCandidateUnlimited,
-    plan::OptDmgPlan,
+    plan::{OptDmgPlan, make_smooth_time_options},
+    search::{OptDmgAlone, OptDmgCandidateTypes},
     stat_options::OptDmgStatOptions,
-    support::{OptDmgPlanCandidate, OptDmgPlanMutation, SlotCombinationCounts},
+    support::{OptDmgBase, OptDmgPlanCandidate, OptDmgPlanMutation, SlotCombinationCounts},
 };
 use crate::{
     AddMode, Count, DetectedItemKind, Fit, ModuleRack, ModuleState, OrderedPos, PValue, RemoveMode, UnitInterval,
@@ -54,6 +55,13 @@ pub enum OptDmgPlanError {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Private
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+struct Prefiltered {
+    state: ModuleState,
+    // Type a candidate is rendered as
+    rendered_type_aid: AItemId,
+    alone: OptDmgAlone,
+}
+
 struct PrefilteredMutated {
     input_index: usize,
     base_type_aid: AItemId,
@@ -62,6 +70,7 @@ struct PrefilteredMutated {
     state: ModuleState,
     price: PValue,
     rolls: Vec<(AAttrId, UnitInterval)>,
+    alone: OptDmgAlone,
 }
 
 impl SolCore {
@@ -85,15 +94,18 @@ impl SolCore {
             budget,
             item_kinds: stat_options.item_kinds,
             time_options: stat_options.time_options,
+            smooth_time_options: make_smooth_time_options(stat_options.time_options),
             crit_options: stat_options.crit_options,
             val_options,
             candidates: Vec::new(),
-            // Replaced once candidates are known
-            combination_counts: SlotCombinationCounts::try_make(0, 0, 0).unwrap(),
+            // Filled once candidates are known
+            combination_counts: None,
+            search_basis: None,
         };
-        let (mut filtered, mut mutated) = self.internal_with_unrecorded_changes(|sol| {
-            sol.reuse.merged_items_cache.clear();
-            let base_dps = sol.internal_get_opt_dmg_stat(fit_uid, &plan);
+        self.reuse.merged_items_cache.clear();
+        let base = self.get_opt_dmg_base(fit_uid, &plan);
+        let mut types = OptDmgCandidateTypes::default();
+        let (filtered, mut mutated) = self.internal_with_unrecorded_changes(|sol| {
             let mut filtered = Vec::new();
             // Prefilter unlimited item types
             for candidate_unlimited in candidates_unlimited {
@@ -101,13 +113,16 @@ impl SolCore {
                     continue;
                 }
                 let type_aid = candidate_unlimited.type_id.into_aid();
-                if let Some((state, _)) = sol.prefilter_opt_dmg_candidate(fit_uid, &plan, base_dps, type_aid, None) {
-                    filtered.push(OptDmgPlanCandidate {
+                if let Some(prefiltered) =
+                    sol.prefilter_opt_dmg_candidate(fit_uid, &plan, &base, &mut types, type_aid, None)
+                {
+                    let candidate = OptDmgPlanCandidate {
                         type_aid,
-                        state,
+                        state: prefiltered.state,
                         price: candidate_unlimited.price,
                         mutation: None,
-                    });
+                    };
+                    filtered.push((candidate, prefiltered.alone));
                 }
             }
             // Prefilter mutated items
@@ -135,24 +150,34 @@ impl SolCore {
                         })
                         .collect(),
                 };
-                if let Some((state, mutated_type_aid)) =
-                    sol.prefilter_opt_dmg_candidate(fit_uid, &plan, base_dps, base_type_aid, Some(mutation_request))
-                {
+                if let Some(prefiltered) = sol.prefilter_opt_dmg_candidate(
+                    fit_uid,
+                    &plan,
+                    &base,
+                    &mut types,
+                    base_type_aid,
+                    Some(mutation_request),
+                ) {
                     mutated.push(PrefilteredMutated {
                         input_index,
                         base_type_aid,
                         mutator_type_aid,
-                        mutated_type_aid,
-                        state,
+                        mutated_type_aid: prefiltered.rendered_type_aid,
+                        state: prefiltered.state,
                         price: candidate_mutated.price,
                         rolls,
+                        alone: prefiltered.alone,
                     });
                 }
             }
             (filtered, mutated)
         });
-        plan.combination_counts = SlotCombinationCounts::try_make(filtered.len(), mutated.len(), plan.slot_count)
-            .ok_or(OptDmgPlanError::TooManyCombinations)?;
+        plan.combination_counts = SlotCombinationCounts::try_make(filtered.len(), mutated.len(), plan.slot_count);
+        let mut alone = Vec::with_capacity(filtered.len() + mutated.len());
+        for (candidate, candidate_alone) in filtered {
+            plan.candidates.push(candidate);
+            alone.push(candidate_alone);
+        }
         // Mutated candidates are sorted to minimize cost of switching items in-place. From the
         // cheapest to the most expensive:
         // - same base type & mutator type (just attributes are switched);
@@ -176,7 +201,7 @@ impl SolCore {
                 .unique()
                 .collect();
             for candidate_mutated in group {
-                filtered.push(OptDmgPlanCandidate {
+                plan.candidates.push(OptDmgPlanCandidate {
                     type_aid: candidate_mutated.base_type_aid,
                     state: candidate_mutated.state,
                     price: candidate_mutated.price,
@@ -199,18 +224,26 @@ impl SolCore {
                 });
             }
         }
-        plan.candidates = filtered;
+        alone.extend(mutated.into_iter().map(|candidate| candidate.alone));
+        plan.search_basis = self.internal_with_unrecorded_changes(|sol| {
+            sol.make_opt_dmg_search_basis(fit_uid, &plan, &types, &alone, &base)
+        });
+        // Without the search, every combination has to be tried
+        if plan.search_basis.is_none() && plan.combination_counts.is_none() {
+            return Err(OptDmgPlanError::TooManyCombinations);
+        }
         Ok(plan)
     }
-    // Checks a candidate alone: returns its state and type it is rendered as if it is kept
+    // Checks a candidate alone, returns nothing if there is no use of it
     fn prefilter_opt_dmg_candidate(
         &mut self,
         fit_uid: UFitId,
         plan: &OptDmgPlan,
-        base_dps: PValue,
+        base: &OptDmgBase,
+        types: &mut OptDmgCandidateTypes,
         type_aid: AItemId,
         mutation: Option<UItemMutationRequest>,
-    ) -> Option<(ModuleState, AItemId)> {
+    ) -> Option<Prefiltered> {
         // Ignore items which do not exist on current data source, or are not detected as low slot
         // items
         let r_item = self.u_data.get_rd().get_item_by_aid(&type_aid)?;
@@ -254,11 +287,28 @@ impl SolCore {
         }
         // Ignore modules which fail validation or do not increase DPS
         self.reuse.merged_items_cache.clear();
-        keep = keep
-            && self.internal_validate_fit_fast(fit_uid, &plan.val_options)
-            && self.internal_get_opt_dmg_stat(fit_uid, plan) > base_dps;
+        let alone = (keep && self.internal_validate_fit_fast(fit_uid, &plan.val_options))
+            .then(|| self.internal_get_opt_dmg_smooth_stat(fit_uid, plan))
+            .filter(|&dps| dps > base.smooth_dps || self.is_opt_dmg_gain_hidden(fit_uid, plan, types, base))
+            .map(|dps| self.get_opt_dmg_alone(fit_uid, plan, types, module_uid, rendered_type_aid, dps, base.room));
         self.internal_remove_module(module_uid, RemoveMode::Free);
-        keep.then_some((state, rendered_type_aid))
+        alone.map(|alone| Prefiltered {
+            state,
+            rendered_type_aid,
+            alone,
+        })
+    }
+    // Checks if a module, which does not improve the smooth stat, improves the actual one
+    fn is_opt_dmg_gain_hidden(
+        &mut self,
+        fit_uid: UFitId,
+        plan: &OptDmgPlan,
+        types: &mut OptDmgCandidateTypes,
+        base: &OptDmgBase,
+    ) -> bool {
+        let is_hidden = plan.is_over_time() && self.internal_get_opt_dmg_stat(fit_uid, plan) > base.dps;
+        types.have_hidden_gains |= is_hidden;
+        is_hidden
     }
     // Free low slots of the fit, no more than the limit if the caller set it
     fn get_opt_dmg_slot_count(&mut self, fit_uid: UFitId, slot_limit: Option<Count>) -> usize {

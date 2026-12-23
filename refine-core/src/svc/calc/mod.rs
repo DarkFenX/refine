@@ -67,6 +67,7 @@ mod calce_attr;
 mod calce_maintain;
 mod calce_misc;
 mod calce_modgen;
+mod calce_override;
 mod calce_reactive;
 mod calce_skill;
 mod calce_twins;

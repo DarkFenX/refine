@@ -109,6 +109,7 @@ impl Calc {
         self.process_affectee::<{ RegOp::Unreg }>(ctx, item_uid, loaded);
         self.deps.remove_item(item_uid);
         self.attrs.item_unloaded(item_uid);
+        self.clear_value_overrides(item_uid);
     }
     pub(in crate::svc) fn effects_started(
         &mut self,
@@ -377,7 +378,7 @@ impl Calc {
             self.force_attr_postproc_recalc(ctx, AttrSpec::new(item_uid, attr_rid));
         }
     }
-    fn force_attr_postproc_recalc(&mut self, ctx: &SvcCtx, aspec: AttrSpec) {
+    pub(super) fn force_attr_postproc_recalc(&mut self, ctx: &SvcCtx, aspec: AttrSpec) {
         // Almost-copy of force recalc method without attribute removal. When something that
         // installed a postprocessing function thinks its output can change, it can let calc service
         // know about it via this method.
