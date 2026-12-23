@@ -32,7 +32,7 @@ impl<'sol> SideEffect<'sol> {
         let (op, strength) = self
             .sol
             .svc
-            .get_effect_mods_op_str(&self.sol.u_data, self.item_uid, effect_rid)?;
+            .get_item_effect_mods_op_str(&self.sol.u_data, self.item_uid, effect_rid)?;
         Some(SideEffectStr {
             op: Op::from_calc_op(op),
             strength,
