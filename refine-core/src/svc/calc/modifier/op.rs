@@ -1,4 +1,4 @@
-use crate::ad;
+use crate::{Value, ad};
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash)]
 pub(crate) enum CalcOp {
@@ -15,6 +15,21 @@ pub(crate) enum CalcOp {
     PostAssign,
     ExtraAdd,
     ExtraMul,
+}
+impl CalcOp {
+    pub(in crate::svc::calc) fn is_additive(self) -> bool {
+        matches!(self, Self::Add | Self::Sub | Self::ExtraAdd)
+    }
+    /// Returns strength which leaves the modified value as it is, if there is any.
+    pub(in crate::svc::calc) fn get_neutral_value(self) -> Option<Value> {
+        match self {
+            Self::PreMul | Self::PreDiv | Self::PostMul | Self::PostMulImmune | Self::PostDiv | Self::ExtraMul => {
+                Some(Value::ONE)
+            }
+            Self::Add | Self::Sub | Self::PostPerc | Self::PostPercImmune | Self::ExtraAdd => Some(Value::ZERO),
+            Self::PreAssign | Self::PostAssign => None,
+        }
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

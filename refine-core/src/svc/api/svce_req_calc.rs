@@ -2,8 +2,8 @@ use crate::{
     Modification, Value,
     rd::{RAttrId, REffectId},
     svc::{
-        EffectSpec, Svc, SvcCtx,
-        calc::{CalcAttrVals, CalcOp},
+        AttrSpec, EffectSpec, Svc, SvcCtx,
+        calc::{CalcAffectorAttr, CalcAttrVals, CalcOp},
         err::UItemLoadedError,
     },
     ud::{UData, UItemId},
@@ -52,19 +52,22 @@ impl Svc {
         attr_rid: RAttrId,
     ) -> Result<impl ExactSizeIterator<Item = (EffectSpec, CalcOp, Value)>, UItemLoadedError> {
         self.calc
-            .iter_item_attr_mods_op_str(&SvcCtx::new(u_data, &self.eff_projs), item_uid, attr_rid)
+            .iter_aspec_mods_op_str(&SvcCtx::new(u_data, &self.eff_projs), AttrSpec::new(item_uid, attr_rid))
     }
     // Specific request for side-effects
-    pub(crate) fn get_effect_mods_op_str(
+    pub(crate) fn get_item_effect_mods_op_str(
         &mut self,
         u_data: &UData,
         item_uid: UItemId,
         effect_rid: REffectId,
     ) -> Option<(CalcOp, Value)> {
-        self.calc.get_effect_mods_op_str(
+        self.calc.get_espec_mods_op_str(
             &SvcCtx::new(u_data, &self.eff_projs),
-            item_uid,
-            u_data.get_rd().get_effect_by_rid(effect_rid),
+            EffectSpec::new(item_uid, effect_rid),
         )
+    }
+    pub(crate) fn get_item_affector_attrs(&self, u_data: &UData, item_uid: UItemId) -> Vec<CalcAffectorAttr> {
+        self.calc
+            .get_item_affector_attrs(&SvcCtx::new(u_data, &self.eff_projs), item_uid)
     }
 }
