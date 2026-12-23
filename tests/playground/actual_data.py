@@ -566,7 +566,7 @@ def test_benchmark_opt_dmg_leshak(client, consts):
                  160: 0.02749018}):
             api_fit_batch.add_drone(
                 type_id=31886,
-                state=consts.ApiMinionState.in_bay,
+                state=consts.ApiMinionState.engaging,
                 mutation=(60468, garde_attrs))
         # Caldari navy hornets, imperial navy acolytes, vespas in bay
         for eve_drone_id, count in ((31872, 5), (31864, 5), (23705, 10)):
