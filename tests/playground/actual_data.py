@@ -596,7 +596,6 @@ def test_benchmark_opt_dmg_leshak(client, consts):
             candidates_unlimited=candidates_unlimited,
             candidates_mutated=candidates_mutated,
             budget=budget,
-            slot_limit=4,
             val_options=val_options)
     after = time()
     print('done with damage module optimizer benchmark')  # ruff:ignore[print]
@@ -724,7 +723,6 @@ def test_benchmark_opt_dmg_rattlesnake(client, consts):
             candidates_unlimited=candidates_unlimited,
             candidates_mutated=candidates_mutated,
             budget=budget,
-            slot_limit=4,
             val_options=val_options)
     after = time()
     print('done with damage module optimizer benchmark')  # ruff:ignore[print]
@@ -874,7 +872,6 @@ def test_benchmark_opt_dmg_nphoon(client, consts):
             candidates_unlimited=candidates_unlimited,
             candidates_mutated=candidates_mutated,
             budget=budget,
-            slot_limit=3,
             val_options=val_options)
     after = time()
     print('done with damage module optimizer benchmark')  # ruff:ignore[print]
