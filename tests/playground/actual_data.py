@@ -748,6 +748,154 @@ def test_benchmark_opt_dmg_rattlesnake(client, consts):
 
 
 # ruff:ignore[missing-type-function-argument, missing-return-type-undocumented-public-function]
+def test_benchmark_opt_dmg_nphoon(client, consts):
+    # ruff:ignore[private-member-access]
+    setup_eve_data(client=client, data=client._get_default_eve_data())
+    api_sol = client.create_sol(sec_zone=consts.ApiSecZone.hisec)
+    api_fit = api_sol.create_fit()
+    with api_fit.batch() as api_fit_batch:
+        api_fit_batch.set_character(type_id=1373)
+        for eve_skill_id in get_skill_type_ids():
+            api_fit_batch.add_skill(type_id=eve_skill_id, level=5)
+        api_fit_batch.add_implant(type_id=13231)  # TD-603
+        api_fit_batch.add_implant(type_id=10228)  # SM-703
+        api_fit_batch.add_implant(type_id=24663)  # Zor hyperlink
+        api_fit_batch.add_implant(type_id=13244)  # SS-903
+        api_fit_batch.add_implant(type_id=13219)  # LP-1003
+        api_fit_batch.add_booster(type_id=28674)  # Synth drop
+        api_fit_batch.add_booster(type_id=28672)  # Synth crash
+        api_fit_batch.add_booster(type_id=45999)  # Pyro 2
+        api_fit_batch.set_ship(type_id=32311)  # NTyphoon
+        # T2 800mms with hail
+        for _ in range(3):
+            api_fit_batch.add_module(
+                type_id=2929,
+                rack=consts.Rack.high,
+                state=consts.ApiModuleState.overload,
+                charge_type_id=12779)
+        # T2 torpedo launchers with thermal rages
+        for _ in range(3):
+            api_fit_batch.add_module(
+                type_id=2420,
+                rack=consts.Rack.high,
+                state=consts.ApiModuleState.overload,
+                charge_type_id=2811)
+        # Enduring 500MN
+        api_fit_batch.add_module(type_id=5945, rack=consts.Rack.mid, state=consts.ApiModuleState.active)
+        # T2 med cap booster with navy 800
+        api_fit_batch.add_module(
+            type_id=2024,
+            rack=consts.Rack.mid,
+            state=consts.ApiModuleState.active,
+            charge_type_id=32014)
+        # T2 EM hardener
+        api_fit_batch.add_module(type_id=2301, rack=consts.Rack.mid, state=consts.ApiModuleState.active)
+        # T2 scram
+        api_fit_batch.add_module(type_id=448, rack=consts.Rack.mid, state=consts.ApiModuleState.active)
+        # T2 DC
+        api_fit_batch.add_module(type_id=2048, rack=consts.Rack.low, state=consts.ApiModuleState.online)
+        # T2 therm rig
+        api_fit_batch.add_rig(type_id=26436)
+        # T1 CDFEs
+        for _ in range(2):
+            api_fit_batch.add_rig(type_id=26088)
+        # T2 ogres
+        for _ in range(5):
+            api_fit_batch.add_drone(type_id=2446, state=consts.ApiMinionState.engaging)
+        # T2 ogres
+        for _ in range(2):
+            api_fit_batch.add_drone(type_id=2446, state=consts.ApiMinionState.in_bay)
+    val_options = ValOptions(cpu=True, powergrid=True, low_slot_count=True)
+    api_val = api_fit.validate(options=val_options)
+    assert api_val.passed is True
+    # Non-mutated gyrostabilizers, ballistic controls and drone damage amplifiers with prices from
+    # the market
+    candidates_unlimited = {
+        520: 47_300,  # Gyrostabilizer I
+        5933: 45_100,  # Counterbalanced Compact Gyrostabilizer
+        519: 700_000,  # Gyrostabilizer II
+        518: 5_460_000,  # 'Basic' Gyrostabilizer
+        21486: 26_900_000,  # 'Kindred' Gyrostabilizer
+        44112: 98_000_000,  # Vadari's Custom Gyrostabilizer
+        13939: 72_800_000,  # Domination Gyrostabilizer
+        15806: 62_500_000,  # Republic Fleet Gyrostabilizer
+        14536: 3_250_000_000,  # Mizuro's Modified Gyrostabilizer
+        14538: 6_000_000_000,  # Hakim's Modified Gyrostabilizer
+        14540: 8_600_000_000,  # Gotan's Modified Gyrostabilizer
+        14542: 21_400_000_000,  # Tobias' Modified Gyrostabilizer
+        12274: 78_900,  # Ballistic Control System I
+        16457: 4_990_000,  # Crosslink Compact Ballistic Control System
+        22291: 765_000,  # Ballistic Control System II
+        21484: 59_700_000,  # 'Full Duplex' Ballistic Control System
+        46270: 111_000_000,  # Kaatara's Custom Ballistic Control System
+        47447: 23_000_000,  # C3-A 'Hivaa Saitsuo' Ballistic Control System
+        15681: 94_300_000,  # Caldari Navy Ballistic Control System
+        13935: 112_000_000,  # Domination Ballistic Control System
+        13937: 108_000_000,  # Dread Guristas Ballistic Control System
+        28563: 300_000_000,  # Khanid Navy Ballistic Control System
+        49790: 42_900_000,  # ML-EKP 'Polybolos' Ballistic Control System
+        15683: 124_000_000,  # Republic Fleet Ballistic Control System
+        14684: 3_500_000_000,  # Kaikka's Modified Ballistic Control System
+        14530: 3_310_000_000,  # Mizuro's Modified Ballistic Control System
+        47448: 385_000_000,  # C3-X 'Hivaa Saitsuo' Ballistic Control System
+        14528: 4_300_000_000,  # Hakim's Modified Ballistic Control System
+        14686: 4_020_000_000,  # Thon's Modified Ballistic Control System
+        14532: 6_500_000_000,  # Gotan's Modified Ballistic Control System
+        14688: 7_640_000_000,  # Vepas' Modified Ballistic Control System
+        14690: 14_700_000_000,  # Estamel's Modified Ballistic Control System
+        14534: 16_700_000_000,  # Tobias' Modified Ballistic Control System
+        4393: 60_700,  # Drone Damage Amplifier I
+        41034: 56_700,  # AE-K Compact Drone Damage Amplifier
+        4405: 779_000,  # Drone Damage Amplifier II
+        33846: 81_000_000,  # Dread Guristas Drone Damage Amplifier
+        33842: 111_000_000,  # Federation Navy Drone Damage Amplifier
+        33844: 170_000_000,  # Imperial Navy Drone Damage Amplifier
+        33848: 120_000_000,  # Sentient Drone Damage Amplifier
+        32919: 3_000_000_000,  # Unit D-34343's Modified Drone Damage Amplifier
+        32921: 6_250_000_000,  # Unit F-435454's Modified Drone Damage Amplifier
+        32923: 7_940_000_000,  # Unit P-343554's Modified Drone Damage Amplifier
+        32925: 17_200_000_000}  # Unit W-634's Modified Drone Damage Amplifier
+    candidates_mutated = [
+        *get_muta_candidates(file_name='mutas_gyro.txt'),
+        *get_muta_candidates(file_name='mutas_dda.txt'),
+        *get_muta_candidates(file_name='mutas_bcs.txt')]
+    budget = 1_000_000_000
+    iterations = 1
+    print()  # ruff:ignore[print]
+    # ruff:ignore[print]
+    print(
+        f'starting damage module optimizer benchmark, {len(candidates_unlimited)} non-mutated and'
+        f' {len(candidates_mutated)} mutated gyrostabilizers, ballistic controls and drone damage amplifiers')
+    before = time()
+    for _ in range(iterations):
+        api_result = api_fit.opt_fit_dmg(
+            candidates_unlimited=candidates_unlimited,
+            candidates_mutated=candidates_mutated,
+            budget=budget,
+            slot_limit=3,
+            val_options=val_options)
+    after = time()
+    print('done with damage module optimizer benchmark')  # ruff:ignore[print]
+    delta = after - before
+    # ruff:ignore[print]
+    print(f'{iterations} iterations done in {delta:.3f} seconds, {iterations / delta:.2f} iterations per second')
+    api_stats = api_fit.get_stats(options=FitStatsOptions(dmg=True))
+    api_dps = api_stats.dmg.one().dps
+    # ruff:ignore[print]
+    print(
+        f'dps {api_dps.em + api_dps.thermal + api_dps.kinetic + api_dps.explosive:.2f}'
+        f' -> {api_result.dps:.2f} for {api_result.price / 1000000:.1f}M ISK')
+    for type_id in api_result.type_ids:
+        print(f'  {type_id}: {candidates_unlimited[type_id] / 1000000:.1f}M')  # ruff:ignore[print]
+    for index in api_result.mutated_indexes:
+        candidate = candidates_mutated[index]
+        # ruff:ignore[print]
+        print(
+            f'  {candidate.base_type_id} + {candidate.mutator_type_id}: {candidate.attrs},'
+            f' {candidate.price / 1000000:.1f}M')
+
+
+# ruff:ignore[missing-type-function-argument, missing-return-type-undocumented-public-function]
 def test_try_fit_items_nphoon(client, consts):
     # ruff:ignore[private-member-access]
     setup_eve_data(client=client, data=client._get_default_eve_data())
