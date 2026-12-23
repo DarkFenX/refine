@@ -1,7 +1,7 @@
 use crate::util::DenseId;
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash)]
-pub(super) struct AttrDataId(u32);
+pub(in crate::svc::calc) struct AttrDataId(u32);
 impl DenseId for AttrDataId {
     fn new(index: usize) -> Self {
         // Count of loaded items never comes close to u32::MAX, where the constant is

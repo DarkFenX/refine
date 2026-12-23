@@ -1,3 +1,4 @@
+pub(crate) use merged_items::MergedItemsCache;
 pub use shared::OptionExt;
 #[cfg(feature = "dev")]
 pub(crate) use stats::StatCapDeltaNosfsOptionsInt;
@@ -37,6 +38,7 @@ use vast::VastFitData;
 
 mod aggr;
 mod maintain;
+mod merged_items;
 mod shared;
 mod stats;
 mod val;

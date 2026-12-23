@@ -10,7 +10,7 @@ pub struct SolStats<'sol> {
 impl Sol {
     pub fn stats(&mut self) -> SolStats<'_> {
         let sol = self.inner_mut();
-        sol.reuse.cseq_cache.clear();
+        sol.reuse.clear_stat_caches();
         SolStats { sol }
     }
 }

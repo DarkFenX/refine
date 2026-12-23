@@ -16,6 +16,7 @@ impl SolCore {
         self.undo.close(savepoint);
         result
     }
+    /// Merged items have to be cleared by the caller if anything but attribute values was changed.
     pub(in crate::api::fit::opt_dmg) fn internal_get_opt_dmg_stat(
         &mut self,
         fit_uid: UFitId,
@@ -28,6 +29,7 @@ impl SolCore {
                     .svc
                     .get_stat_fit_dmg_raw(
                         &mut self.reuse.cseq_cache,
+                        &mut self.reuse.merged_items_cache,
                         &self.u_data,
                         fit_uid,
                         plan.item_kinds,
@@ -42,6 +44,7 @@ impl SolCore {
                     .svc
                     .get_stat_fit_dmg_applied(
                         &mut self.reuse.cseq_cache,
+                        &mut self.reuse.merged_items_cache,
                         &self.u_data,
                         fit_uid,
                         plan.item_kinds,

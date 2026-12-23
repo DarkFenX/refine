@@ -30,6 +30,14 @@ impl AttrValData {
         twin_info.set_position == TwinSetPosition::NONE
             && self.twin_filter.has_same_type_items(twin_info.filter_position)
     }
+    /// Returns ID which is the same for all twins of passed one.
+    #[inline(always)]
+    pub(in crate::svc::calc) fn get_twin_data_id(&self, item_uid: UItemId) -> Option<AttrDataId> {
+        match self.twin_infos.get(item_uid).set_position {
+            TwinSetPosition::NONE => None,
+            _ => self.data_ids.try_get(item_uid).copied(),
+        }
+    }
     // Modification methods
     #[inline(always)]
     pub(in crate::svc::calc::misc::attr_val_data) fn twins_item_loaded(&mut self, item_uid: UItemId, item: &UItem) {

@@ -19,6 +19,7 @@ impl<'sol> FitStats<'sol> {
     ) -> StatDmg {
         self.sol.svc.get_stat_fit_dmg_raw(
             &mut self.sol.reuse.cseq_cache,
+            &mut self.sol.reuse.merged_items_cache,
             &self.sol.u_data,
             self.uid,
             item_kinds,
@@ -36,6 +37,7 @@ impl<'sol> FitStats<'sol> {
         let projectee_uid = self.sol.u_data.get_projectee_uid(*projectee_item_id)?;
         Ok(self.sol.svc.get_stat_fit_dmg_applied(
             &mut self.sol.reuse.cseq_cache,
+            &mut self.sol.reuse.merged_items_cache,
             &self.sol.u_data,
             self.uid,
             item_kinds,

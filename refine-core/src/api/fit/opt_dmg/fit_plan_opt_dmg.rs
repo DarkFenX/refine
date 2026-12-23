@@ -109,6 +109,7 @@ impl SolCore {
             combination_counts: SlotCombinationCounts::try_make(0, 0, 0).unwrap(),
         };
         let (mut filtered, mut mutated) = self.internal_with_unrecorded_changes(|sol| {
+            sol.reuse.merged_items_cache.clear();
             let base_dps = sol.internal_get_opt_dmg_stat(fit_uid, &plan);
             let mut filtered = Vec::new();
             // Prefilter unlimited item types
@@ -269,6 +270,7 @@ impl SolCore {
             }
         }
         // Ignore modules which fail validation or do not increase DPS
+        self.reuse.merged_items_cache.clear();
         keep = keep
             && self.internal_validate_fit_fast(fit_uid, &plan.val_options)
             && self.internal_get_opt_dmg_stat(fit_uid, plan) > base_dps;

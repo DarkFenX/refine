@@ -1,4 +1,4 @@
-pub(in crate::svc::calc) use attr_val_data::{AttrValData, ItemAttrData, ItemAttrPostproc};
+pub(in crate::svc::calc) use attr_val_data::{AttrDataId, AttrValData, ItemAttrData, ItemAttrPostproc};
 pub(crate) use attr_vals::CalcAttrVals;
 pub(in crate::svc::calc) use attr_vals::CalcValueKind;
 pub(crate) use info::CalcModInfoAffector;

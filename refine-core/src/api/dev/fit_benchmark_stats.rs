@@ -78,13 +78,14 @@ impl<'sol> Fit<'sol> {
         let jump_range = StatJumpRange::Max;
         let jump_passengers = Vec::new();
         for _ in 0..iterations {
-            // Cache is cleared per iteration, since that's how stats requests are normally used
-            self.sol.reuse.cseq_cache.clear();
+            // Caches are cleared per iteration, since that's how stats requests are normally used
+            self.sol.reuse.clear_stat_caches();
             ////////////////////////////////////////////////////////////////////////////////////////
             // Damage
             ////////////////////////////////////////////////////////////////////////////////////////
             self.sol.svc.get_stat_fit_dmg_raw(
                 &mut self.sol.reuse.cseq_cache,
+                &mut self.sol.reuse.merged_items_cache,
                 &self.sol.u_data,
                 self.uid,
                 dmg_item_kinds,
@@ -93,6 +94,7 @@ impl<'sol> Fit<'sol> {
             );
             self.sol.svc.get_stat_fit_dmg_raw(
                 &mut self.sol.reuse.cseq_cache,
+                &mut self.sol.reuse.merged_items_cache,
                 &self.sol.u_data,
                 self.uid,
                 dmg_item_kinds,
@@ -101,6 +103,7 @@ impl<'sol> Fit<'sol> {
             );
             self.sol.svc.get_stat_fit_dmg_raw(
                 &mut self.sol.reuse.cseq_cache,
+                &mut self.sol.reuse.merged_items_cache,
                 &self.sol.u_data,
                 self.uid,
                 dmg_item_kinds,
@@ -109,6 +112,7 @@ impl<'sol> Fit<'sol> {
             );
             self.sol.svc.get_stat_fit_dmg_applied(
                 &mut self.sol.reuse.cseq_cache,
+                &mut self.sol.reuse.merged_items_cache,
                 &self.sol.u_data,
                 self.uid,
                 dmg_item_kinds,
@@ -118,6 +122,7 @@ impl<'sol> Fit<'sol> {
             );
             self.sol.svc.get_stat_fit_dmg_applied(
                 &mut self.sol.reuse.cseq_cache,
+                &mut self.sol.reuse.merged_items_cache,
                 &self.sol.u_data,
                 self.uid,
                 dmg_item_kinds,
@@ -127,6 +132,7 @@ impl<'sol> Fit<'sol> {
             );
             self.sol.svc.get_stat_fit_dmg_applied(
                 &mut self.sol.reuse.cseq_cache,
+                &mut self.sol.reuse.merged_items_cache,
                 &self.sol.u_data,
                 self.uid,
                 dmg_item_kinds,

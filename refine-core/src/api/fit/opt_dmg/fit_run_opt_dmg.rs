@@ -41,6 +41,7 @@ impl SolCore {
             return Err(OptDmgRunError::EmptyIndexRange);
         }
         self.internal_with_unrecorded_changes(|sol| {
+            sol.reuse.merged_items_cache.clear();
             // Candidate index and module in each free slot; changed in place between combinations
             let mut slots: Vec<Option<(u16, UItemId)>> = vec![None; plan.slot_count];
             let mut combination = plan.first_combination(indexes.start);
@@ -113,6 +114,7 @@ impl SolCore {
                 (None, 0) => (),
                 (Some((current, _)), _) if current == value => (),
                 (Some((_, module_uid)), 0) => {
+                    self.reuse.merged_items_cache.clear();
                     self.internal_remove_module(module_uid, RemoveMode::Free);
                     *slot = None;
                 }
@@ -122,6 +124,7 @@ impl SolCore {
                     match (&old.mutation, &new.mutation) {
                         (None, None) => {
                             if new.type_aid != old.type_aid {
+                                self.reuse.merged_items_cache.clear();
                                 self.internal_set_module_type_aid(module_uid, new.type_aid);
                             }
                         }
@@ -159,6 +162,7 @@ impl SolCore {
                         }
                     }
                     if new.state != old.state {
+                        self.reuse.merged_items_cache.clear();
                         self.internal_set_module_state(module_uid, new.state);
                     }
                     *slot = Some((value, module_uid));
@@ -179,6 +183,7 @@ impl SolCore {
             mutator_type_aid: mutation.mutator_aid,
             attrs: mutation.attrs.clone(),
         });
+        self.reuse.merged_items_cache.clear();
         // Fails if the fit was changed after the plan was made, so that there is no free position
         self.internal_add_module(
             fit_uid,

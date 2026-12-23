@@ -1,3 +1,4 @@
+pub(in crate::svc::calc) use id::AttrDataId;
 pub(in crate::svc::calc) use item::ItemAttrData;
 pub(in crate::svc::calc) use postproc::ItemAttrPostproc;
 pub(in crate::svc::calc) use sol::AttrValData;

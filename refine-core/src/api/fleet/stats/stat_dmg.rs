@@ -19,6 +19,7 @@ impl<'sol> FleetStats<'sol> {
         let u_fleet = self.sol.u_data.fleets.get(self.uid);
         self.sol.svc.get_stat_fits_dmg_raw(
             &mut self.sol.reuse.cseq_cache,
+            &mut self.sol.reuse.merged_items_cache,
             &self.sol.u_data,
             u_fleet.iter_fits(),
             item_kinds,
@@ -37,6 +38,7 @@ impl<'sol> FleetStats<'sol> {
         let u_fleet = self.sol.u_data.fleets.get(self.uid);
         Ok(self.sol.svc.get_stat_fits_dmg_applied(
             &mut self.sol.reuse.cseq_cache,
+            &mut self.sol.reuse.merged_items_cache,
             &self.sol.u_data,
             u_fleet.iter_fits(),
             item_kinds,

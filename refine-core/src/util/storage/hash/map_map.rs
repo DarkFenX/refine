@@ -45,7 +45,6 @@ where
     H2: BuildHasher,
 {
     // Query methods
-    #[expect(dead_code)]
     #[inline(always)]
     pub(crate) fn get_l1(&self, key1: &K1) -> Option<&Map<K2, V, H2>> {
         self.data.get(key1)

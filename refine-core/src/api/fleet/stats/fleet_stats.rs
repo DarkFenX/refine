@@ -15,7 +15,7 @@ impl<'sol> FleetStats<'sol> {
 }
 impl<'sol> Fleet<'sol> {
     pub fn stats(&mut self) -> FleetStats<'_> {
-        self.sol.reuse.cseq_cache.clear();
+        self.sol.reuse.clear_stat_caches();
         FleetStats::new(self.sol, self.uid)
     }
 }

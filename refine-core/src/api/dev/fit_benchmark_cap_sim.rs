@@ -16,8 +16,8 @@ impl<'sol> Fit<'sol> {
                 .collect_vec(),
         };
         for _ in 0..iterations {
-            // Cache is cleared per iteration, since that's how stats requests are normally used
-            self.sol.reuse.cseq_cache.clear();
+            // Caches are cleared per iteration, since that's how stats requests are normally used
+            self.sol.reuse.clear_stat_caches();
             for stagger in staggers.iter() {
                 self.sol
                     .svc

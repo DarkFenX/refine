@@ -12,9 +12,12 @@ use crate::{
     svc::{
         Calc, SvcCtx, Vast,
         cycle::{CseqCache, CyclingOptions, get_item_cseq_map},
-        vast::VastFitData,
+        vast::{
+            VastFitData,
+            merged_items::{MergedItemsCache, MergedItemsKey},
+        },
     },
-    ud::{UFitId, UItemId},
+    ud::{UData, UFitId, UItem, UItemId, UPhysics},
     util::DmgKinds,
 };
 
@@ -22,6 +25,7 @@ impl Vast {
     pub(in crate::svc) fn get_stat_fits_dmg_raw(
         &self,
         cseq_cache: &mut CseqCache,
+        merged_items_cache: &mut MergedItemsCache,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit_uids: impl Iterator<Item = UFitId>,
@@ -34,6 +38,7 @@ impl Vast {
         let mut breacher_accum = RegularBreacherAccum::new();
         self.fill_stat_fits_dmg(
             cseq_cache,
+            merged_items_cache,
             ctx,
             calc,
             &mut dps_normal,
@@ -54,6 +59,7 @@ impl Vast {
     pub(in crate::svc) fn get_stat_fits_dmg_applied(
         &self,
         cseq_cache: &mut CseqCache,
+        merged_items_cache: &mut MergedItemsCache,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit_uids: impl Iterator<Item = UFitId>,
@@ -67,6 +73,7 @@ impl Vast {
         let mut breacher_accum = AppliedBreacherAccum::new(crit_options, projectee_uid);
         self.fill_stat_fits_dmg(
             cseq_cache,
+            merged_items_cache,
             ctx,
             calc,
             &mut dps_normal,
@@ -87,6 +94,7 @@ impl Vast {
     pub(in crate::svc) fn get_stat_fit_dmg_raw(
         &self,
         cseq_cache: &mut CseqCache,
+        merged_items_cache: &mut MergedItemsCache,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit_uid: UFitId,
@@ -96,6 +104,7 @@ impl Vast {
     ) -> StatDmg {
         self.get_stat_fits_dmg_raw(
             cseq_cache,
+            merged_items_cache,
             ctx,
             calc,
             once(fit_uid),
@@ -107,6 +116,7 @@ impl Vast {
     pub(in crate::svc) fn get_stat_fit_dmg_applied(
         &self,
         cseq_cache: &mut CseqCache,
+        merged_items_cache: &mut MergedItemsCache,
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit_uid: UFitId,
@@ -117,6 +127,7 @@ impl Vast {
     ) -> StatDmgApplied {
         self.get_stat_fits_dmg_applied(
             cseq_cache,
+            merged_items_cache,
             ctx,
             calc,
             once(fit_uid),
@@ -129,6 +140,7 @@ impl Vast {
     fn fill_stat_fits_dmg<I, B>(
         &self,
         cseq_cache: &mut CseqCache,
+        merged_items_cache: &mut MergedItemsCache,
         ctx: &SvcCtx,
         calc: &mut Calc,
         dps_normal: &mut DmgKinds<PValue>,
@@ -148,8 +160,10 @@ impl Vast {
             let fit_data = self.get_fit_data(fit_uid);
             fit_data.fill_stat_dmg_normal(
                 cseq_cache,
+                merged_items_cache,
                 ctx,
                 calc,
+                fit_uid,
                 dps_normal,
                 volley_normal,
                 item_kinds,
@@ -167,8 +181,10 @@ impl VastFitData {
     fn fill_stat_dmg_normal(
         &self,
         cseq_cache: &mut CseqCache,
+        merged_items_cache: &mut MergedItemsCache,
         ctx: &SvcCtx,
         calc: &mut Calc,
+        fit_uid: UFitId,
         dps_normal: &mut DmgKinds<PValue>,
         volley_normal: &mut DmgKinds<PValue>,
         item_kinds: StatDmgItemKinds,
@@ -177,11 +193,26 @@ impl VastFitData {
         cycling_options: CyclingOptions,
         projectee_uid: Option<UItemId>,
     ) {
-        for (&item_uid, item_data) in self.dmg_normal.iter() {
-            let Some(cseq_map) = get_item_cseq_map(cseq_cache, ctx, calc, item_uid, cycling_options) else {
+        let merged_items = merged_items_cache.dmg_normal.get_or_fill(
+            MergedItemsKey {
+                fit_uid,
+                is_applied: projectee_uid.is_some(),
+            },
+            ctx,
+            calc,
+            self.dmg_normal.iter().map(|(&item_uid, _)| item_uid),
+            |item| can_merge_with_twins(ctx.u_data, item, projectee_uid),
+        );
+        for merged_item in merged_items.iter() {
+            let Some(cseq_map) = get_item_cseq_map(cseq_cache, ctx, calc, merged_item.item_uid, cycling_options) else {
                 continue;
             };
-            let item = ctx.u_data.items.get(item_uid);
+            let Some(item_data) = self.dmg_normal.get_l1(&merged_item.item_uid) else {
+                continue;
+            };
+            let item = ctx.u_data.items.get(merged_item.item_uid);
+            let mut item_dps_normal = DmgKinds::default();
+            let mut item_volley_normal = DmgKinds::default();
             for (&effect_rid, ospec) in item_data.iter() {
                 let effect = ctx.u_data.get_rd().get_effect_by_rid(effect_rid);
                 if !item_kinds.resolve(item, effect) {
@@ -193,9 +224,9 @@ impl VastFitData {
                 add_normal_dmg(
                     ctx,
                     calc,
-                    dps_normal,
-                    volley_normal,
-                    item_uid,
+                    &mut item_dps_normal,
+                    &mut item_volley_normal,
+                    merged_item.item_uid,
                     effect,
                     cseq,
                     ospec,
@@ -204,6 +235,9 @@ impl VastFitData {
                     projectee_uid,
                 );
             }
+            let item_count = PValue::from_usize(merged_item.item_count);
+            *dps_normal += item_dps_normal * item_count;
+            *volley_normal += item_volley_normal * item_count;
         }
     }
     fn fill_stat_dmg_breacher<B>(
@@ -234,4 +268,25 @@ impl VastFitData {
             }
         }
     }
+}
+
+// Twins have the same attribute values, but there are other things which affect damage
+fn can_merge_with_twins(u_data: &UData, item: &UItem, projectee_uid: Option<UItemId>) -> bool {
+    let cycling_item = match item {
+        UItem::Autocharge(autocharge) => u_data.items.get(autocharge.get_cont_item_uid()),
+        UItem::Charge(charge) => u_data.items.get(charge.get_cont_item_uid()),
+        _ => item,
+    };
+    if cycling_item.get_spool_override().is_some()
+        || cycling_item.get_optional_reload_override().is_some()
+        || cycling_item.get_rearm_minion_override().is_some()
+    {
+        return false;
+    }
+    // Position and speed matter only when damage is applied to something
+    projectee_uid.is_none()
+        || (cycling_item
+            .get_direct_physics()
+            .is_none_or(|v| *v == UPhysics::default())
+            && !matches!(item.get_npc_prop_override(), Some(Some(_))))
 }

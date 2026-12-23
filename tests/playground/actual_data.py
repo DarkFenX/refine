@@ -767,19 +767,19 @@ def test_benchmark_opt_dmg_nphoon(client, consts):
         api_fit_batch.add_booster(type_id=45999)  # Pyro 2
         api_fit_batch.set_ship(type_id=32311)  # NTyphoon
         # T2 800mms with hail
-        for _ in range(3):
+        for _ in range(4):
             api_fit_batch.add_module(
                 type_id=2929,
                 rack=consts.Rack.high,
-                state=consts.ApiModuleState.overload,
+                state=consts.ApiModuleState.active,
                 charge_type_id=12779)
-        # T2 torpedo launchers with thermal rages
-        for _ in range(3):
+        # T2 torpedo launchers with EM rages
+        for _ in range(4):
             api_fit_batch.add_module(
                 type_id=2420,
                 rack=consts.Rack.high,
-                state=consts.ApiModuleState.overload,
-                charge_type_id=2811)
+                state=consts.ApiModuleState.active,
+                charge_type_id=24523)
         # Enduring 500MN
         api_fit_batch.add_module(type_id=5945, rack=consts.Rack.mid, state=consts.ApiModuleState.active)
         # T2 med cap booster with navy 800
@@ -792,6 +792,8 @@ def test_benchmark_opt_dmg_nphoon(client, consts):
         api_fit_batch.add_module(type_id=2301, rack=consts.Rack.mid, state=consts.ApiModuleState.active)
         # T2 scram
         api_fit_batch.add_module(type_id=448, rack=consts.Rack.mid, state=consts.ApiModuleState.active)
+        # T2 multispec
+        api_fit_batch.add_module(type_id=2281, rack=consts.Rack.mid, state=consts.ApiModuleState.active)
         # T2 DC
         api_fit_batch.add_module(type_id=2048, rack=consts.Rack.low, state=consts.ApiModuleState.online)
         # T2 therm rig
@@ -803,7 +805,7 @@ def test_benchmark_opt_dmg_nphoon(client, consts):
         for _ in range(5):
             api_fit_batch.add_drone(type_id=2446, state=consts.ApiMinionState.engaging)
         # T2 ogres
-        for _ in range(2):
+        for _ in range(3):
             api_fit_batch.add_drone(type_id=2446, state=consts.ApiMinionState.in_bay)
     val_options = ValOptions(cpu=True, powergrid=True, low_slot_count=True)
     api_val = api_fit.validate(options=val_options)

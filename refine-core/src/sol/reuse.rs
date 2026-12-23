@@ -1,4 +1,8 @@
-use crate::{rd::RAttrId, svc::cycle::CseqCache, ud::UEffectUpdates};
+use crate::{
+    rd::RAttrId,
+    svc::{cycle::CseqCache, vast::MergedItemsCache},
+    ud::UEffectUpdates,
+};
 
 /// Containers reused across operations on a solar system, to avoid reallocating them.
 pub(crate) struct SolReuse {
@@ -16,6 +20,9 @@ pub(crate) struct SolReuse {
     pub(crate) cseq_cache: CseqCache,
     /// Cycle sequences of stats which switch item states, valid only while they are switched.
     pub(crate) cseq_cache_switched: CseqCache,
+    /// Items which stats process, valid as long as cycle sequences, or longer if nothing but
+    /// attribute values changes.
+    pub(crate) merged_items_cache: MergedItemsCache,
     /// Attributes changed by an operation, read right after it.
     pub(crate) changed_attr_rids: Vec<RAttrId>,
 }
@@ -26,8 +33,14 @@ impl SolReuse {
             eupdates_secondary: UEffectUpdates::new(),
             cseq_cache: CseqCache::new(),
             cseq_cache_switched: CseqCache::new(),
+            merged_items_cache: MergedItemsCache::new(),
             changed_attr_rids: Vec::new(),
         }
+    }
+    /// Has to be called when access to stats is given out. While it is there, nothing can change.
+    pub(crate) fn clear_stat_caches(&mut self) {
+        self.cseq_cache.clear();
+        self.merged_items_cache.clear();
     }
 }
 // There is no need to actually clone contents of the cache

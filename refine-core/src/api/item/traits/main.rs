@@ -123,7 +123,7 @@ pub trait ItemCommon: ItemSealed {
     fn stats(&mut self) -> ItemStats<'_> {
         let item_ukey = self.get_ukey();
         let sol = self.get_sol_mut();
-        sol.reuse.cseq_cache.clear();
+        sol.reuse.clear_stat_caches();
         ItemStats::new(sol, item_ukey)
     }
     fn begin_tx(&mut self) -> Tx<'_, Self> {

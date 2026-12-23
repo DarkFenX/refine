@@ -15,7 +15,7 @@ impl<'sol> FitStats<'sol> {
 }
 impl<'sol> Fit<'sol> {
     pub fn stats(&mut self) -> FitStats<'_> {
-        self.sol.reuse.cseq_cache.clear();
+        self.sol.reuse.clear_stat_caches();
         FitStats::new(self.sol, self.uid)
     }
 }
