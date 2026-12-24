@@ -8,12 +8,3 @@ pub(in crate::api::fit::opt_dmg) struct OptDmgPlanCandidate {
     pub(in crate::api::fit::opt_dmg) price: PValue,
     pub(in crate::api::fit::opt_dmg) mutation: Option<OptDmgPlanMutation>,
 }
-impl OptDmgPlanCandidate {
-    /// Type of the item with mutation applied.
-    pub(in crate::api::fit::opt_dmg) fn get_rendered_type_aid(&self) -> AItemId {
-        match &self.mutation {
-            Some(mutation) => mutation.mutated_type_aid,
-            None => self.type_aid,
-        }
-    }
-}

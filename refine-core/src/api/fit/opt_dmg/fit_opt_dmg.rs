@@ -24,12 +24,7 @@ impl<'sol> Fit<'sol> {
             stat_options,
             val_options,
         )?;
-        if let Some(search) = plan.make_search() {
-            return Ok(search.run(|search| self.run_opt_dmg_search(search)));
-        }
-        let count = plan
-            .get_combination_count()
-            .ok_or(OptDmgPlanError::TooManyCombinations)?;
+        let count = plan.get_combination_count();
         // The plan checked that the fit passes validation, and the first combination leaves the
         // free slots empty, so the run always finds a valid combination
         self.run_opt_dmg(&plan, 0..count)
