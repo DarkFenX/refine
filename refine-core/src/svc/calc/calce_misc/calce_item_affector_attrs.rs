@@ -20,8 +20,8 @@ pub(crate) struct CalcAffectorAttr {
 }
 impl CalcAffectorAttr {
     /// Checks if modifiers do something when the attribute has a value.
-    pub(crate) fn is_active(&self, value: f64) -> bool {
-        self.neutral.is_none_or(|neutral| neutral.into_f64() != value)
+    pub(crate) fn is_active(&self, value: Value) -> bool {
+        self.neutral != Some(value)
     }
 }
 impl PartialEq for CalcAffectorAttr {

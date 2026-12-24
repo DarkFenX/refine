@@ -87,12 +87,29 @@ impl std::marker::StructuralPartialEq for Value {}
 
 impl Ord for Value {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        OrderedFloat(self.0).cmp(&OrderedFloat(other.0))
+        match self.0.partial_cmp(&other.0) {
+            Some(ordering) => ordering,
+            // The same order as the one of ordered floats, NaN is higher than anything else
+            None => self.0.is_nan().cmp(&other.0.is_nan()),
+        }
     }
 }
 impl PartialOrd for Value {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
         Some(self.cmp(other))
+    }
+    // Default impls go through full three-way comparison, which is slower
+    fn lt(&self, other: &Self) -> bool {
+        OrderedFloat(self.0).lt(&OrderedFloat(other.0))
+    }
+    fn le(&self, other: &Self) -> bool {
+        OrderedFloat(self.0).le(&OrderedFloat(other.0))
+    }
+    fn gt(&self, other: &Self) -> bool {
+        OrderedFloat(self.0).gt(&OrderedFloat(other.0))
+    }
+    fn ge(&self, other: &Self) -> bool {
+        OrderedFloat(self.0).ge(&OrderedFloat(other.0))
     }
 }
 
