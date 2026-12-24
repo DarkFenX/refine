@@ -1,18 +1,37 @@
 use crate::{
     Value,
-    rd::{RAttrId, REffectId},
-    svc::{SvcCtx, calc::Calc},
+    rd::RAttrId,
+    svc::{
+        SvcCtx,
+        calc::{Calc, modifier::RawModBody},
+    },
     ud::UItemId,
 };
 
-/// Attribute which is used by modifiers of an effect.
+/// Attribute which is used by modifiers of item's effects.
+#[derive(Clone)]
 pub(crate) struct CalcAffectorAttr {
-    pub(crate) effect_rid: REffectId,
     pub(crate) attr_rid: RAttrId,
     /// Value which makes the modifiers do nothing, if there is any.
     pub(crate) neutral: Option<Value>,
     /// Whether all the modifiers just add the value to something.
     pub(crate) is_added: bool,
+    mods: Vec<RawModBody>,
+}
+impl CalcAffectorAttr {
+    /// Checks if modifiers do something when the attribute has a value.
+    pub(crate) fn is_active(&self, value: f64) -> bool {
+        self.neutral.is_none_or(|neutral| neutral.into_f64() != value)
+    }
+}
+impl PartialEq for CalcAffectorAttr {
+    fn eq(&self, other: &Self) -> bool {
+        // Attributes are the same if modifiers do the same with them. It does not matter which
+        // effects the modifiers belong to, and in which order they go
+        self.attr_rid == other.attr_rid
+            && self.mods.len() == other.mods.len()
+            && self.mods.iter().all(|body| other.mods.contains(body))
+    }
 }
 
 impl Calc {
@@ -37,21 +56,21 @@ impl Calc {
                 };
                 let neutral = rmod.body.op.get_neutral_value();
                 let is_added = rmod.body.op.is_additive();
-                match attrs
-                    .iter_mut()
-                    .find(|attr| attr.effect_rid == effect_rid && attr.attr_rid == attr_rid)
-                {
+                match attrs.iter_mut().find(|attr| attr.attr_rid == attr_rid) {
+                    // The same modifications are applied once
+                    Some(attr) if attr.mods.contains(&rmod.body) => (),
                     Some(attr) => {
+                        attr.mods.push(rmod.body);
                         attr.is_added &= is_added;
                         if attr.neutral != neutral {
                             attr.neutral = None;
                         }
                     }
                     None => attrs.push(CalcAffectorAttr {
-                        effect_rid,
                         attr_rid,
                         neutral,
                         is_added,
+                        mods: vec![rmod.body],
                     }),
                 }
             }

@@ -1,5 +1,5 @@
 use crate::{
-    SkillLevel,
+    SkillLevel, Value,
     rd::{RAttrId, REffect, REffectId, RState},
     svc::{AttrSpec, EffectSpec, Svc, SvcCtx},
     ud::{UData, UFighter, UFitId, UFleet, UItem, UItemId, ULoadedItemView, UProjData, USkillKey},
@@ -170,6 +170,19 @@ impl Svc {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
         self.calc
             .effect_proj_data_changed(svc_ctx, projector_espec, projectee_uid, projectee_item);
+    }
+    pub(crate) fn override_item_attr_val(
+        &mut self,
+        u_data: &UData,
+        item_uid: UItemId,
+        attr_rid: RAttrId,
+        value: Value,
+    ) {
+        self.calc.override_attr_value(
+            &SvcCtx::new(u_data, &self.eff_projs),
+            AttrSpec::new(item_uid, attr_rid),
+            value,
+        );
     }
     pub(crate) fn notify_ship_sec_status_changed(&mut self, u_data: &UData, ship_uid: UItemId) {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);

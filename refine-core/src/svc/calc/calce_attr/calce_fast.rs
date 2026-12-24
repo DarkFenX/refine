@@ -510,7 +510,13 @@ impl Calc {
             extra: extra_val,
         }
     }
-    fn calc_item_base_attr_value(&mut self, ctx: &SvcCtx, item_uid: UItemId, item: &UItem, attr: &RAttr) -> Value {
+    pub(in crate::svc::calc) fn calc_item_base_attr_value(
+        &mut self,
+        ctx: &SvcCtx,
+        item_uid: UItemId,
+        item: &UItem,
+        attr: &RAttr,
+    ) -> Value {
         let attr_consts = ctx.ac();
         // Security modifier is a special case - it takes modified value of another attribute as its
         // own base

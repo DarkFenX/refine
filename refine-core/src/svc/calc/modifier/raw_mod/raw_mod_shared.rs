@@ -11,8 +11,7 @@ pub(in crate::svc::calc) struct RawModifierGen<A> {
 }
 
 /// Contents of a modifier, except for its affector data.
-#[cfg_attr(feature = "dev", derive(PartialEq))]
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, PartialEq)]
 pub(in crate::svc::calc) struct RawModBody {
     pub(in crate::svc::calc) kind: ModifierKind,
     pub(in crate::svc::calc) op: CalcOp,

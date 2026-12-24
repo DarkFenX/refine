@@ -20,6 +20,19 @@ impl CalcOp {
     pub(in crate::svc::calc) fn is_additive(self) -> bool {
         matches!(self, Self::Add | Self::Sub | Self::ExtraAdd)
     }
+    pub(in crate::svc::calc) fn is_multiplicative(self) -> bool {
+        matches!(
+            self,
+            Self::PreMul
+                | Self::PreDiv
+                | Self::PostMul
+                | Self::PostMulImmune
+                | Self::PostDiv
+                | Self::PostPerc
+                | Self::PostPercImmune
+                | Self::ExtraMul
+        )
+    }
     /// Returns strength which leaves the modified value as it is, if there is any.
     pub(in crate::svc::calc) fn get_neutral_value(self) -> Option<Value> {
         match self {

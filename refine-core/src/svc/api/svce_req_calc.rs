@@ -66,6 +66,15 @@ impl Svc {
             EffectSpec::new(item_uid, effect_rid),
         )
     }
+    pub(crate) fn get_item_attr_affector_uids(
+        &mut self,
+        u_data: &UData,
+        item_uid: UItemId,
+        attr_rid: RAttrId,
+    ) -> Vec<UItemId> {
+        self.calc
+            .get_aspec_affector_uids(&SvcCtx::new(u_data, &self.eff_projs), AttrSpec::new(item_uid, attr_rid))
+    }
     pub(crate) fn get_item_affector_attrs(&self, u_data: &UData, item_uid: UItemId) -> Vec<CalcAffectorAttr> {
         self.calc
             .get_item_affector_attrs(&SvcCtx::new(u_data, &self.eff_projs), item_uid)

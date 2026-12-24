@@ -1,5 +1,4 @@
-#[cfg_attr(feature = "dev", derive(PartialEq))]
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, PartialEq)]
 pub(in crate::svc::calc) enum ModifierKind {
     Local,
     Buff,
