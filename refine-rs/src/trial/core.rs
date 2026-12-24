@@ -1,6 +1,6 @@
 use rc::Lender;
 
-use super::current_fails::add_fails_to_kfs;
+use super::current_fails::add_failed_items_to_kfs;
 use crate::{
     CmdResps, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId, MinionState, ModuleState,
     err::BrResolveError,
@@ -202,7 +202,7 @@ impl FitTryItemsCmd {
         let mut val_options = self.val_options;
         if self.ignore_current_fails {
             let val_result = core_fit.validate_verbose(&val_options);
-            add_fails_to_kfs(&mut val_options, &val_result);
+            add_failed_items_to_kfs(&mut val_options, &val_result);
         }
         let add_states = rc::TryItemAddStates::new()
             .with_module_max(self.state_add_module_max)

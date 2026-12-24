@@ -1,10 +1,13 @@
-use crate::val::{
-    ValActivationBlockedFail, ValCapitalModFail, ValChargeGroupFail, ValChargeSizeFail, ValChargeVolumeFail,
-    ValCloakingBlockedFail, ValDroneGroupFail, ValEffectSecZoneFail, ValEffectStopperFail, ValFighterSquadSizeFail,
-    ValItemKindFail, ValItemSecZoneFail, ValItemVsShipKindFail, ValMaxGroupFail, ValMaxTypeFail, ValModuleStateFail,
-    ValNotLoadedItemFail, ValOverloadSkillFail, ValProjFilterFail, ValProjImmunityFail, ValResourceFail, ValResult,
-    ValRigSizeFail, ValShipLimitFail, ValShipStanceFail, ValSlotCountFail, ValSlotIndexFail, ValSrqFail,
-    ValUnusableCapFail, ValUnusableResFail, ValUnusableSlotFail,
+use crate::{
+    ItemId,
+    val::{
+        ValActivationBlockedFail, ValCapitalModFail, ValChargeGroupFail, ValChargeSizeFail, ValChargeVolumeFail,
+        ValCloakingBlockedFail, ValDroneGroupFail, ValEffectSecZoneFail, ValEffectStopperFail, ValFailItemIterator,
+        ValFighterSquadSizeFail, ValItemKindFail, ValItemSecZoneFail, ValItemVsShipKindFail, ValKind, ValMaxGroupFail,
+        ValMaxTypeFail, ValModuleStateFail, ValNotLoadedItemFail, ValOverloadSkillFail, ValProjFilterFail,
+        ValProjImmunityFail, ValResourceFail, ValResult, ValRigSizeFail, ValShipLimitFail, ValShipStanceFail,
+        ValSlotCountFail, ValSlotIndexFail, ValSrqFail, ValUnusableCapFail, ValUnusableResFail, ValUnusableSlotFail,
+    },
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -168,6 +171,21 @@ pub struct ValResultFit {
 }
 impl ValResultFit {
     pub fn all_passed(&self) -> bool {
+        self.iter_results().all(|(_, result)| !result.is_failed())
+    }
+    /// Iterate over IDs of items which fail validations, grouped by validation.
+    ///
+    /// Items passed as known failures are not among them.
+    pub fn iter_failed_item_ids(&self) -> impl Iterator<Item = (ValKind, Vec<ItemId>)> {
+        (self.iter_results()).filter_map(|(kind, result)| Some((kind, result.get_item_ids()?)))
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Private
+////////////////////////////////////////////////////////////////////////////////////////////////////
+impl ValResultFit {
+    fn iter_results(&self) -> impl Iterator<Item = (ValKind, &dyn AnyResult)> {
         let Self {
             // Generic
             not_loaded_item,
@@ -252,96 +270,114 @@ impl ValResultFit {
             sec_zone_unactivable,
             sec_zone_effect,
         } = self;
-        // Generic
-        !not_loaded_item.is_failed()
-            && !item_kind.is_failed()
-            && !skill_reqs.is_failed()
+        let results: [(ValKind, &dyn AnyResult); _] = [
+            // Generic
+            (ValKind::NotLoadedItem, not_loaded_item),
+            (ValKind::ItemKind, item_kind),
+            (ValKind::SkillReqs, skill_reqs),
             // Implants/boosters
-            && !implant_slot_index.is_failed()
-            && !booster_slot_index.is_failed()
+            (ValKind::ImplantSlotIndex, implant_slot_index),
+            (ValKind::BoosterSlotIndex, booster_slot_index),
             // Shared between mod-alike items
-            && !cpu.is_failed()
-            && !powergrid.is_failed()
-            && !ship_limit.is_failed()
-            && !max_group_fitted.is_failed()
-            && !max_group_online.is_failed()
-            && !max_group_active.is_failed()
-            && !max_type_fitted.is_failed()
-            && !item_vs_ship_kind.is_failed()
+            (ValKind::Cpu, cpu),
+            (ValKind::Powergrid, powergrid),
+            (ValKind::ShipLimit, ship_limit),
+            (ValKind::MaxGroupFitted, max_group_fitted),
+            (ValKind::MaxGroupOnline, max_group_online),
+            (ValKind::MaxGroupActive, max_group_active),
+            (ValKind::MaxTypeFitted, max_type_fitted),
+            (ValKind::ItemVsShipKind, item_vs_ship_kind),
             // Modules
-            && !high_slot_count.is_failed()
-            && !mid_slot_count.is_failed()
-            && !low_slot_count.is_failed()
-            && !turret_slot_count.is_failed()
-            && !launcher_slot_count.is_failed()
-            && !module_state.is_failed()
-            && !capital_module.is_failed()
-            && !overload_skill.is_failed()
-            && !unusable_cap.is_failed()
+            (ValKind::HighSlotCount, high_slot_count),
+            (ValKind::MidSlotCount, mid_slot_count),
+            (ValKind::LowSlotCount, low_slot_count),
+            (ValKind::TurretSlotCount, turret_slot_count),
+            (ValKind::LauncherSlotCount, launcher_slot_count),
+            (ValKind::ModuleState, module_state),
+            (ValKind::CapitalModule, capital_module),
+            (ValKind::OverloadSkill, overload_skill),
+            (ValKind::UnusableCap, unusable_cap),
             // Charges
-            && !charge_group.is_failed()
-            && !charge_size.is_failed()
-            && !charge_volume.is_failed()
+            (ValKind::ChargeGroup, charge_group),
+            (ValKind::ChargeSize, charge_size),
+            (ValKind::ChargeVolume, charge_volume),
             // Rigs
-            && !rig_slot_count.is_failed()
-            && !calibration.is_failed()
-            && !rig_size.is_failed()
+            (ValKind::RigSlotCount, rig_slot_count),
+            (ValKind::Calibration, calibration),
+            (ValKind::RigSize, rig_size),
             // Services
-            && !service_slot_count.is_failed()
+            (ValKind::ServiceSlotCount, service_slot_count),
             // T3 subsystems/stances
-            && !subsystem_slot_count.is_failed()
-            && !subsystem_slot_index.is_failed()
-            && !ship_stance.is_failed()
+            (ValKind::SubsystemSlotCount, subsystem_slot_count),
+            (ValKind::SubsystemSlotIndex, subsystem_slot_index),
+            (ValKind::ShipStance, ship_stance),
             // Drones
-            && !drone_bay.is_failed()
-            && !launched_drone_count.is_failed()
-            && !drone_bandwidth_current.is_failed()
-            && !drone_bandwidth_potential.is_failed()
-            && !unlaunchable_drone_slot.is_failed()
-            && !unlaunchable_drone_bandwidth.is_failed()
-            && !drone_group.is_failed()
+            (ValKind::DroneBay, drone_bay),
+            (ValKind::LaunchedDroneCount, launched_drone_count),
+            (ValKind::DroneBandwidthCurrent, drone_bandwidth_current),
+            (ValKind::DroneBandwidthPotential, drone_bandwidth_potential),
+            (ValKind::UnlaunchableDroneSlot, unlaunchable_drone_slot),
+            (ValKind::UnlaunchableDroneBandwidth, unlaunchable_drone_bandwidth),
+            (ValKind::DroneGroup, drone_group),
             // Fighters
-            && !fighter_bay_all.is_failed()
-            && !fighter_bay_inbay.is_failed()
-            && !launched_fighter_count.is_failed()
-            && !launched_heavy_fighter_count.is_failed()
-            && !launched_light_fighter_count.is_failed()
-            && !launched_support_fighter_count.is_failed()
-            && !launched_st_heavy_fighter_count.is_failed()
-            && !launched_st_light_fighter_count.is_failed()
-            && !launched_st_support_fighter_count.is_failed()
-            && !unlaunchable_fighter.is_failed()
-            && !unlaunchable_heavy_fighter.is_failed()
-            && !unlaunchable_light_fighter.is_failed()
-            && !unlaunchable_support_fighter.is_failed()
-            && !unlaunchable_st_heavy_fighter.is_failed()
-            && !unlaunchable_st_light_fighter.is_failed()
-            && !unlaunchable_st_support_fighter.is_failed()
-            && !fighter_squad_size.is_failed()
+            (ValKind::FighterBayAll, fighter_bay_all),
+            (ValKind::FighterBayInbay, fighter_bay_inbay),
+            (ValKind::LaunchedFighterCount, launched_fighter_count),
+            (ValKind::LaunchedHeavyFighterCount, launched_heavy_fighter_count),
+            (ValKind::LaunchedLightFighterCount, launched_light_fighter_count),
+            (ValKind::LaunchedSupportFighterCount, launched_support_fighter_count),
+            (ValKind::LaunchedStHeavyFighterCount, launched_st_heavy_fighter_count),
+            (ValKind::LaunchedStLightFighterCount, launched_st_light_fighter_count),
+            (
+                ValKind::LaunchedStSupportFighterCount,
+                launched_st_support_fighter_count,
+            ),
+            (ValKind::UnlaunchableFighter, unlaunchable_fighter),
+            (ValKind::UnlaunchableHeavyFighter, unlaunchable_heavy_fighter),
+            (ValKind::UnlaunchableLightFighter, unlaunchable_light_fighter),
+            (ValKind::UnlaunchableSupportFighter, unlaunchable_support_fighter),
+            (ValKind::UnlaunchableStHeavyFighter, unlaunchable_st_heavy_fighter),
+            (ValKind::UnlaunchableStLightFighter, unlaunchable_st_light_fighter),
+            (ValKind::UnlaunchableStSupportFighter, unlaunchable_st_support_fighter),
+            (ValKind::FighterSquadSize, fighter_squad_size),
             // Projection, destination side
-            && !activation_blocked.is_failed()
-            && !effect_stopper.is_failed()
-            && !cloaking_blocked.is_failed()
+            (ValKind::ActivationBlocked, activation_blocked),
+            (ValKind::EffectStopper, effect_stopper),
+            (ValKind::CloakingBlocked, cloaking_blocked),
             // Projection, source side
-            && !projectee_filter.is_failed()
-            && !assist_immunity.is_failed()
-            && !offense_immunity.is_failed()
-            && !resist_immunity.is_failed()
+            (ValKind::ProjecteeFilter, projectee_filter),
+            (ValKind::AssistImmunity, assist_immunity),
+            (ValKind::OffenseImmunity, offense_immunity),
+            (ValKind::ResistImmunity, resist_immunity),
             // Sec zone
-            && !sec_zone_fitted.is_failed()
-            && !sec_zone_online.is_failed()
-            && !sec_zone_active.is_failed()
-            && !sec_zone_unonlineable.is_failed()
-            && !sec_zone_unactivable.is_failed()
-            && !sec_zone_effect.is_failed()
+            (ValKind::SecZoneFitted, sec_zone_fitted),
+            (ValKind::SecZoneOnline, sec_zone_online),
+            (ValKind::SecZoneActive, sec_zone_active),
+            (ValKind::SecZoneUnonlineable, sec_zone_unonlineable),
+            (ValKind::SecZoneUnactivable, sec_zone_unactivable),
+            (ValKind::SecZoneEffect, sec_zone_effect),
+        ];
+        results.into_iter()
+    }
+    pub(crate) fn pdbw_passed(&self) -> bool {
+        !self.drone_bandwidth_potential.is_failed() && !self.unlaunchable_drone_bandwidth.is_failed()
     }
 }
 
-////////////////////////////////////////////////////////////////////////////////////////////////////
-// Private
-////////////////////////////////////////////////////////////////////////////////////////////////////
-impl ValResultFit {
-    pub(crate) fn pdbw_passed(&self) -> bool {
-        !self.drone_bandwidth_potential.is_failed() && !self.unlaunchable_drone_bandwidth.is_failed()
+/// Result of any validation, whatever its failure details are.
+trait AnyResult {
+    fn is_failed(&self) -> bool;
+    /// Get items which fail the validation, if it is failed.
+    fn get_item_ids(&self) -> Option<Vec<ItemId>>;
+}
+impl<T> AnyResult for ValResult<T>
+where
+    T: ValFailItemIterator,
+{
+    fn is_failed(&self) -> bool {
+        self.is_failed()
+    }
+    fn get_item_ids(&self) -> Option<Vec<ItemId>> {
+        self.get_failure().map(|failure| failure.iter_item_ids().collect())
     }
 }

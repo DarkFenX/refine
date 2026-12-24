@@ -33,6 +33,14 @@ impl<I> ValOptions<I> {
     pub const fn new(default: bool) -> Self {
         Self { default, .. }
     }
+    /// Enables several validations. Replaces overrides they had.
+    pub fn with_enabled(self, kinds: impl IntoIterator<Item = ValKind>) -> Self {
+        (kinds.into_iter()).fold(self, |options, kind| options.with_override(kind, OptionExt::Enabled))
+    }
+    /// Disables several validations. Replaces overrides they had.
+    pub fn with_disabled(self, kinds: impl IntoIterator<Item = ValKind>) -> Self {
+        (kinds.into_iter()).fold(self, |options, kind| options.with_override(kind, OptionExt::Disabled))
+    }
     /// True to have all validations enabled by default, false to have them disabled.
     pub fn with_override_capacity(default: bool, capacity: usize) -> Self {
         Self {
