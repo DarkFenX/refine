@@ -15,5 +15,5 @@ radc = { package = "refine-adc", path = "../../refine-adc", features = ["json-zf
 chrono = ">=0.4.46"
 itertools = ">=0.16.0"
 time = { version = ">=0.3.55", features = ["macros"] }
-tracing = ">=0.1.44"
-tracing-subscriber = { version = ">=0.3.23", features = ["time"] }
+tracing = ">=0.1.45"
+tracing-subscriber = { version = ">=0.3.24", features = ["time"] }

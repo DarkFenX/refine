@@ -13,20 +13,20 @@ radc = { package = "refine-adc", path = "../refine-adc", features = ["postcard-z
 redh = { package = "refine-edh", path = "../refine-edh", features = ["phb-http", "sde-http"] }
 # Non-local
 axum = { version = ">=0.8.9", default-features = false, features = ["http1", "json", "query", "tokio"] }
-axum-extra = { version = ">=0.12.6", features = ["with-rejection"] }
+axum-extra = { version = ">=0.12.7", features = ["with-rejection"] }
 config = { version = ">=0.15.27", default-features = false, features = ["toml"] }
 http-body-util = ">=0.1.5"
 serde = { version = ">=1.0.230", features = ["derive"] }
 serde_json = { version = ">=1.0.157", features = ["float_roundtrip"] }
-thiserror = ">=2.0.21"
+thiserror = ">=2.0.24"
 time = { version = ">=0.3.55", features = ["formatting", "macros"] }
-tokio = { version = ">=1.54.2", features = ["macros", "net", "rt", "rt-multi-thread", "signal"] }
+tokio = { version = ">=1.55.0", features = ["macros", "net", "rt", "rt-multi-thread", "signal"] }
 tower = { version = ">=0.5.3", features = ["util"] }
 tower-http = { version = ">=0.7.1", features = ["normalize-path", "trace"] }
 tower-request-id = ">=0.3.0"
-tracing = ">=0.1.44"
-tracing-appender = ">=0.2.5"
-tracing-subscriber = { version = ">=0.3.23", features = ["time"] }
+tracing = ">=0.1.45"
+tracing-appender = ">=0.2.6"
+tracing-subscriber = { version = ">=0.3.24", features = ["time"] }
 
 [features]
 dev = ["rs/dev"]

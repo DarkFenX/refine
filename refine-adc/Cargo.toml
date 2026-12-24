@@ -13,8 +13,8 @@ rc = { package = "refine-core", path = "../refine-core" }
 postcard = { version = ">=1.2.0", features = ["use-std"], optional = true }
 serde = { version = ">=1.0.230", features = ["derive"], optional = true }
 serde_json = { version = ">=1.0.157", features = ["float_roundtrip"], optional = true }
-thiserror = { version = ">=2.0.21", optional = true }
-zstd = { version = ">=0.14.5", optional = true }
+thiserror = { version = ">=2.0.24", optional = true }
+zstd = { version = ">=0.14.6", optional = true }
 
 [features]
 json-zfs = [
