@@ -1,4 +1,4 @@
-from fw import approx, check_no_field
+from fw import Absent, approx, check_no_field
 from fw.api import AddMode, StatDmgItemKinds, StatTime
 from tests.opt_dmg import make_eve_dmg_mod, make_eve_ship, setup_opt_dmg_basics
 
@@ -756,14 +756,18 @@ def test_parallel(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
-    # Action
-    api_result = api_fit.opt_fit_dmg(
-        candidates_unlimited={eve_mod_id: spec[1] for eve_mod_id, spec in zip(eve_mod_ids, mod_specs, strict=True)},
-        budget=30)
-    # Verification
-    assert sorted(api_result.type_ids) == sorted([eve_mod_ids[1], eve_mod_ids[7], eve_mod_ids[8]])
-    assert api_result.price == approx(30)
-    assert api_result.dps == approx(153.185282)
+    # Limit can be lower or higher than count of threads in the pool
+    for thread_limit in (Absent, 1, 2, 100):
+        # Action
+        api_result = api_fit.opt_fit_dmg(
+            candidates_unlimited={
+                eve_mod_id: spec[1] for eve_mod_id, spec in zip(eve_mod_ids, mod_specs, strict=True)},
+            budget=30,
+            thread_limit=thread_limit)
+        # Verification
+        assert sorted(api_result.type_ids) == sorted([eve_mod_ids[1], eve_mod_ids[7], eve_mod_ids[8]])
+        assert api_result.price == approx(30)
+        assert api_result.dps == approx(153.185282)
     # Fit is left as it was
     api_fit.update()
     with check_no_field():

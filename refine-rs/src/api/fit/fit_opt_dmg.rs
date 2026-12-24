@@ -9,7 +9,8 @@ use crate::{
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl Fit<'_, '_> {
     /// Finds rigs and low slot modules for the free slots which maximize DPS within the budget, and
-    /// can be fitted together. Runs on the heavy threadpool, using all its threads.
+    /// can be fitted together. Runs on the heavy threadpool, using all its threads unless the
+    /// command limits them.
     #[tracing::instrument(name = "fit-opt-dmg", level = "error", skip_all)]
     pub async fn opt_dmg(&mut self, opt_cmd: FitOptDmgCmd) -> Result<FitOptDmgResp, OptDmgError> {
         // Variables for move

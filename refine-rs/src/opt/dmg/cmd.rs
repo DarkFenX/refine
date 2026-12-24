@@ -1,7 +1,7 @@
 use rayon::prelude::*;
 
 use crate::{
-    FitId, ItemTypeId, PValue,
+    CountNz, FitId, ItemTypeId, PValue,
     ctl::AttrMutation,
     err::core::OptDmgError,
     opt::{FitOptDmgCandidateMutated, FitOptDmgResp},
@@ -23,6 +23,8 @@ pub struct FitOptDmgCmd {
     stat_time: StatTimeOptions,
     #[cfg_attr(feature = "serde", serde(default))]
     stat_crits: StatCritOptions,
+    #[cfg_attr(feature = "serde", serde(default))]
+    thread_limit: Option<CountNz>,
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -37,6 +39,7 @@ impl FitOptDmgCmd {
             stat_item_kinds: StatDmgItemKinds::default(),
             stat_time: StatTimeOptions::default(),
             stat_crits: StatCritOptions::default(),
+            thread_limit: None,
         }
     }
     /// Types of rigs and low slot modules which can be put into the free slots, any count of times,
@@ -69,6 +72,13 @@ impl FitOptDmgCmd {
         self.stat_crits = stat_crits;
         self
     }
+    /// How many threads of the heavy threadpool can be used at most.
+    ///
+    /// Uses all threads if not specified.
+    pub const fn with_thread_limit(mut self, thread_limit: CountNz) -> Self {
+        self.thread_limit = Some(thread_limit);
+        self
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -94,18 +104,25 @@ impl FitOptDmgCmd {
             &core_stat_options,
         )?;
         let search = plan.make_search();
-        match plan.is_small() {
-            // Do not clone sols for small requests
-            true => core_sol.get_fit(&fit_id).unwrap().run_opt_dmg(&search),
-            false => run_parallel(core_sol, &fit_id, &search),
+        let thread_count = match plan.is_small() {
+            true => 1,
+            false => {
+                let pool_threads = rayon::current_num_threads();
+                (self.thread_limit).map_or(pool_threads, |limit| pool_threads.min(limit.into_usize()))
+            }
+        };
+        match thread_count {
+            // No need to clone sols
+            1 => core_sol.get_fit(&fit_id).unwrap().run_opt_dmg(&search),
+            _ => run_parallel(core_sol, &fit_id, &search, thread_count),
         }
         search.into_result().map(FitOptDmgResp::from_core)
     }
 }
 
-fn run_parallel(core_sol: &rc::SolOwned, fit_id: &FitId, search: &rc::opt::OptDmgSearch) {
+fn run_parallel(core_sol: &rc::SolOwned, fit_id: &FitId, search: &rc::opt::OptDmgSearch, thread_count: usize) {
     let cloner = SolCloner::new(core_sol);
-    (0..rayon::current_num_threads())
+    (0..thread_count)
         .into_par_iter()
         // Every worker goes to a separate rayon job
         .with_max_len(1)

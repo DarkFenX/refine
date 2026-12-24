@@ -114,6 +114,7 @@ class ApiClientFit(ApiClientBase):
             stat_item_kinds: StatDmgItemKinds | type[Absent],
             stat_time: StatTime | type[Absent],
             stat_crits: ApiStatCrits | type[Absent],
+            thread_limit: int | type[Absent],
     ) -> Request:
         body = {'budget': budget}
         conditional_insert(container=body, path=['candidates_unlimited'], value=candidates_unlimited)
@@ -124,6 +125,7 @@ class ApiClientFit(ApiClientBase):
         if stat_time is not Absent:
             body['stat_time'] = dc_to_dict(stat_time)
         conditional_insert(container=body, path=['stat_crits'], value=stat_crits)
+        conditional_insert(container=body, path=['thread_limit'], value=thread_limit)
         return Request(
             client=self,
             method='POST',

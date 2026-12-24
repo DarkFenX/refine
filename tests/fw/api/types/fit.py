@@ -290,6 +290,7 @@ class Fit(AttrDict):
             stat_item_kinds: StatDmgItemKinds | type[Absent] = Absent,
             stat_time: StatTime | type[Absent] = Absent,
             stat_crits: ApiStatCrits | type[Absent] = Absent,
+            thread_limit: int | type[Absent] = Absent,
             status_code: int = 200,
             json_predicate: JsonPredicate = None,
     ) -> FitOptDmgResult | None:
@@ -301,7 +302,8 @@ class Fit(AttrDict):
             budget=budget,
             stat_item_kinds=stat_item_kinds,
             stat_time=stat_time,
-            stat_crits=stat_crits).send()
+            stat_crits=stat_crits,
+            thread_limit=thread_limit).send()
         self._client.check_sol(sol_id=self._sol_id)
         resp.check(status_code=status_code, json_predicate=json_predicate)
         if resp.status_code == 200:
