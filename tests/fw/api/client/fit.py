@@ -111,24 +111,19 @@ class ApiClientFit(ApiClientBase):
             candidates_unlimited: dict[int, float] | type[Absent],
             candidates_mutated: list[OptDmgCandidateMutated] | type[Absent],
             budget: float,
-            slot_limit: int | type[Absent],
             stat_item_kinds: StatDmgItemKinds | type[Absent],
             stat_time: StatTime | type[Absent],
             stat_crits: ApiStatCrits | type[Absent],
-            val_options: ValOptions | type[Absent],
     ) -> Request:
         body = {'budget': budget}
         conditional_insert(container=body, path=['candidates_unlimited'], value=candidates_unlimited)
         if candidates_mutated is not Absent:
             body['candidates_mutated'] = [candidate.to_dict() for candidate in candidates_mutated]
-        conditional_insert(container=body, path=['slot_limit'], value=slot_limit)
         if stat_item_kinds is not Absent:
             body['stat_item_kinds'] = dc_to_dict(stat_item_kinds)
         if stat_time is not Absent:
             body['stat_time'] = dc_to_dict(stat_time)
         conditional_insert(container=body, path=['stat_crits'], value=stat_crits)
-        if val_options is not Absent:
-            body['val_options'] = val_options.to_dict()
         return Request(
             client=self,
             method='POST',

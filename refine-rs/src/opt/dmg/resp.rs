@@ -1,10 +1,10 @@
 use crate::{ItemTypeId, PValue};
 
-/// Best set of damage modules for the free low slots, its total price and DPS.
+/// Best set of rigs and low slot modules for the free slots, its total price and DPS.
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[derive(Clone)]
 pub struct FitOptDmgResp {
-    /// Types of unlimited modules.
+    /// Types of rigs and non-mutated modules.
     pub type_ids: Vec<ItemTypeId>,
     /// Mutated modules, as indexes in the command's list of mutated candidates.
     pub mutated_indexes: Vec<usize>,

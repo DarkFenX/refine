@@ -3,7 +3,7 @@ pub use fit_try_items::{TryItemAddStates, TryItemInfo};
 pub use fit_tx::FitTx;
 pub use fleet::FitFleetSetError;
 pub use opt_dmg::{
-    OptDmgCandidateMutated, OptDmgCandidateUnlimited, OptDmgPlan, OptDmgPlanError, OptDmgResult, OptDmgRunError,
+    OptDmgCandidateMutated, OptDmgCandidateUnlimited, OptDmgError, OptDmgPlan, OptDmgResult, OptDmgSearch,
     OptDmgStatOptions,
 };
 pub use sol_get_fit::FitGetError;

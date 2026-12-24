@@ -1,5 +1,5 @@
 from fw import Muta, approx, check_no_field
-from fw.api import OptDmgCandidateMutated, ValOptions
+from fw.api import OptDmgCandidateMutated
 from tests.opt_dmg import (
     make_eve_dmg_mod,
     make_eve_dmg_mod_mutable,
@@ -164,8 +164,7 @@ def test_validation(client, consts):
                 attrs={
                     eve_basic_info.bonus_attr_id: Muta.roll_to_api(val=0.4),
                     eve_basic_info.cpu_attr_id: Muta.roll_to_api(val=0)})],
-        budget=10,
-        val_options=ValOptions(cpu=True))
+        budget=10)
     # Verification - the two best ones together need 110 CPU
     assert api_result.mutated_indexes == [0, 2]
     assert api_result.dps == approx(194.603111)
@@ -173,7 +172,7 @@ def test_validation(client, consts):
 
 def test_parallel(client, consts):
     # Mutated candidates of one mutated type made of different base types and mutators, mixed with
-    # unlimited ones; enough combinations to be split into chunks; both budget and CPU decide the
+    # unlimited ones; enough combinations to use several threads; both budget and CPU decide the
     # result
     eve_basic_info = setup_opt_dmg_basics(client=client, consts=consts)
     unlimited_specs = [(1.05, 1, 15), (1.15, 2, 25), (1.25, 5, 35)]
@@ -207,8 +206,7 @@ def test_parallel(client, consts):
         candidates_unlimited={
             eve_mod_id: spec[1] for eve_mod_id, spec in zip(eve_mod_ids, unlimited_specs, strict=True)},
         candidates_mutated=candidates_mutated,
-        budget=9,
-        val_options=ValOptions(cpu=True))
+        budget=9)
     # Verification
     assert api_result.type_ids == [eve_mod_ids[2]]
     assert sorted(api_result.mutated_indexes) == [2, 8]

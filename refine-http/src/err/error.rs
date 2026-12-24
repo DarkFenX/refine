@@ -89,7 +89,7 @@ pub(crate) enum ApiError {
     #[error(transparent)]
     FitBatchStats(ApiErrorIndexed<rs::stats::err::FitStatsEnumError>),
     #[error(transparent)]
-    FitOptDmg(#[from] rs::err::core::OptDmgPlanError),
+    FitOptDmg(#[from] rs::err::core::OptDmgError),
     // Item-related
     #[error(transparent)]
     PathItemParse(#[from] rs::err::core::ItemIdParseError),

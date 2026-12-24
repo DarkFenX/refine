@@ -9,7 +9,7 @@ if typing.TYPE_CHECKING:
     from fw.api.types.fit import Fit
     from fw.api.types.item import Item
     from fw.client import TestClient
-    from fw.consts import Rack
+    from fw.consts import EveModOp, Rack
     from tests.stats.dmg.support import DmgBasicInfo
 
 
@@ -19,6 +19,9 @@ class OptDmgBasicInfo:
     low_slots_attr_id: int
     cpu_attr_id: int
     cpu_output_attr_id: int
+    rig_slots_attr_id: int
+    calibration_output_attr_id: int
+    calibration_use_attr_id: int
     bonus_attr_id: int
     # Turret with 100 EM DPS in burst mode without crits, 101.505 with them
     turret_id: int
@@ -44,6 +47,9 @@ def setup_opt_dmg_basics(
     low_slots_attr_id = client.mk_eve_attr(id_=consts.EveAttr.low_slots)
     cpu_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu)
     cpu_output_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu_output)
+    rig_slots_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_slots_left)
+    calibration_output_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_capacity)
+    calibration_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_cost)
     bonus_attr_id = client.mk_eve_attr()
     turret_id = make_eve_turret_proj(
         client=client, basic_info=dmg_basic_info, dmg_mult=1, cycle_time=1000, capacity=1, reload_time=10000)
@@ -54,6 +60,9 @@ def setup_opt_dmg_basics(
         low_slots_attr_id=low_slots_attr_id,
         cpu_attr_id=cpu_attr_id,
         cpu_output_attr_id=cpu_output_attr_id,
+        rig_slots_attr_id=rig_slots_attr_id,
+        calibration_output_attr_id=calibration_output_attr_id,
+        calibration_use_attr_id=calibration_use_attr_id,
         bonus_attr_id=bonus_attr_id,
         turret_id=turret_id,
         charge_id=charge_id)
@@ -67,11 +76,12 @@ def make_eve_dmg_mod(
         bonus: float,
         cpu: float | type[Absent] = Absent,
         rack: Rack | type[Absent] = Absent,
+        op: EveModOp | type[Absent] = Absent,
 ) -> int:
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc,
         loc=consts.EveModLoc.ship,
-        op=consts.EveModOp.post_mul,
+        op=consts.EveModOp.post_mul if op is Absent else op,
         affector_attr_id=basic_info.bonus_attr_id,
         affectee_attr_id=basic_info.dmg_basic_info.dmg_mult_attr_id)
     eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
@@ -117,13 +127,72 @@ def make_eve_dmg_mod_mutable(
     return eve_base_ids, eve_mutator_ids
 
 
+def make_eve_dmg_rig(
+        *,
+        client: TestClient,
+        basic_info: OptDmgBasicInfo,
+        consts,  # ruff:ignore[missing-type-function-argument]
+        bonus: float,
+        calibration: float = 0,
+        cpu_mult: float | type[Absent] = Absent,
+) -> int:
+    # Penalized together with damage modules; can change CPU output of a ship
+    eve_mods = [client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc,
+        loc=consts.EveModLoc.ship,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=basic_info.bonus_attr_id,
+        affectee_attr_id=basic_info.dmg_basic_info.dmg_mult_attr_id)]
+    attrs = {basic_info.bonus_attr_id: bonus, basic_info.calibration_use_attr_id: calibration}
+    if cpu_mult is not Absent:
+        eve_cpu_mult_attr_id = client.mk_eve_attr()
+        attrs[eve_cpu_mult_attr_id] = cpu_mult
+        eve_mods.append(client.mk_eve_effect_mod(
+            func=consts.EveModFunc.item,
+            loc=consts.EveModLoc.ship,
+            op=consts.EveModOp.post_mul,
+            affector_attr_id=eve_cpu_mult_attr_id,
+            affectee_attr_id=basic_info.cpu_output_attr_id))
+    eve_effect_id = client.mk_eve_effect(mod_info=eve_mods)
+    return client.mk_eve_rig(attrs=attrs, eff_ids=[eve_effect_id])
+
+
+def make_eve_cpu_item(
+        *,
+        client: TestClient,
+        basic_info: OptDmgBasicInfo,
+        consts,  # ruff:ignore[missing-type-function-argument]
+        cpu_output: float,
+        is_rig: bool = False,
+) -> int:
+    # Adds to CPU output of a ship
+    eve_cpu_attr_id = client.mk_eve_attr()
+    eve_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.ship,
+        op=consts.EveModOp.mod_add,
+        affector_attr_id=eve_cpu_attr_id,
+        affectee_attr_id=basic_info.cpu_output_attr_id)
+    eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
+    if is_rig:
+        return client.mk_eve_rig(attrs={eve_cpu_attr_id: cpu_output}, eff_ids=[eve_effect_id])
+    return client.mk_eve_module(attrs={eve_cpu_attr_id: cpu_output}, eff_ids=[eve_effect_id], rack=consts.Rack.low)
+
+
 def make_eve_ship(
         *,
         client: TestClient,
         basic_info: OptDmgBasicInfo,
         low_slots: float,
         cpu_output: float | type[Absent] = Absent,
+        rig_slots: float | type[Absent] = Absent,
+        calibration: float | type[Absent] = Absent,
+        attrs: dict[int, float] | type[Absent] = Absent,
 ) -> int:
-    attrs = {basic_info.low_slots_attr_id: low_slots}
-    conditional_insert(container=attrs, path=[basic_info.cpu_output_attr_id], value=cpu_output)
-    return client.mk_eve_ship(attrs=attrs)
+    ship_attrs = {basic_info.low_slots_attr_id: low_slots}
+    conditional_insert(container=ship_attrs, path=[basic_info.cpu_output_attr_id], value=cpu_output)
+    conditional_insert(container=ship_attrs, path=[basic_info.rig_slots_attr_id], value=rig_slots)
+    conditional_insert(container=ship_attrs, path=[basic_info.calibration_output_attr_id], value=calibration)
+    if attrs is not Absent:
+        ship_attrs.update(attrs)
+    return client.mk_eve_ship(attrs=ship_attrs)

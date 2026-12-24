@@ -123,8 +123,9 @@ impl ApiError {
                 }
             },
             Self::FitOptDmg(err) => match err {
-                rs::err::core::OptDmgPlanError::TooManyCombinations => (StatusCode::UNPROCESSABLE_ENTITY, "OPT-001"),
-                rs::err::core::OptDmgPlanError::FitFailsValidation => (StatusCode::UNPROCESSABLE_ENTITY, "OPT-002"),
+                rs::err::core::OptDmgError::TooManyCombinations => (StatusCode::UNPROCESSABLE_ENTITY, "OPT-001"),
+                rs::err::core::OptDmgError::FitFailsValidation => (StatusCode::UNPROCESSABLE_ENTITY, "OPT-002"),
+                rs::err::core::OptDmgError::TooManyTypes => (StatusCode::UNPROCESSABLE_ENTITY, "OPT-003"),
             },
             ////////////////////////////////////////////////////////////////////////////////////////
             // Item-related

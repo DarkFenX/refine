@@ -1,42 +1,67 @@
-use super::support::{OptDmgPlanCandidate, SlotCombination, SlotCombinationCounts};
-use crate::{
-    ItemTypeId, PValue,
-    stats::{StatCritOptions, StatDmgItemKinds, StatTimeOptions},
-    svc::vast::ValOptionsInt,
-};
+use std::sync::Arc;
 
-/// Candidates left after prefiltering, and everything needed to evaluate their combinations.
+use super::{
+    measure::{OptDmgCandidate, OptDmgRole, OptDmgType},
+    run::OptDmgSearch,
+    search::SearchCandidates,
+    support::{OptDmgSet, OptDmgStat, OptDmgValidation},
+};
+use crate::PValue;
+
+// Relative difference which can come from the order of calculations
+const PRICE_TOLERANCE: PValue = PValue::from_finite_f64_clamped(1e-12);
+
+/// Everything about candidates which is needed to find the best combination of them.
 ///
 /// A plan made on a solar system can be run on its clones, e.g. one per thread.
 pub struct OptDmgPlan {
-    pub(super) slot_count: usize,
+    pub(super) stat: OptDmgStat,
+    pub(super) validation: OptDmgValidation,
     pub(super) budget: PValue,
-    pub(super) item_kinds: StatDmgItemKinds,
-    pub(super) time_options: StatTimeOptions,
-    pub(super) crit_options: StatCritOptions,
-    pub(super) val_options: ValOptionsInt,
-    // Unlimited candidates first, then mutated ones grouped by mutated type
-    pub(super) candidates: Vec<OptDmgPlanCandidate>,
-    pub(super) combination_counts: SlotCombinationCounts,
+    // Everything else refers to candidates by their positions here
+    pub(super) candidates: Vec<OptDmgCandidate>,
+    pub(super) types: Vec<OptDmgType>,
+    // Measured without any fixed items
+    pub(super) free: Arc<SearchCandidates>,
+    // The most promising ones go first
+    pub(super) sets: Vec<OptDmgSet>,
+    pub(super) slot_count: usize,
 }
+
 impl OptDmgPlan {
-    pub fn get_combination_count(&self) -> u64 {
-        self.combination_counts.total()
+    /// Starts a search. Any count of solar systems can take part in it.
+    pub fn make_search(&self) -> OptDmgSearch<'_> {
+        OptDmgSearch::new(self)
     }
-    /// Types of unlimited candidates left after prefiltering.
-    pub fn iter_candidate_unlimited_type_ids(&self) -> impl Iterator<Item = ItemTypeId> {
-        self.candidates
-            .iter()
-            .filter(|candidate| candidate.mutation.is_none())
-            .map(|candidate| ItemTypeId::from_aid(candidate.type_aid))
+    /// Checks if there is so little to try, that several solar systems are of no use.
+    pub fn is_small(&self) -> bool {
+        const SMALL_COMBINATION_COUNT: usize = 1000;
+        // Every slot has one of candidates, or nothing
+        let combination_count = (1..=self.slot_count).try_fold(self.sets.len(), |count, slot| {
+            Some(count.checked_mul(self.free.list.len() + slot)? / slot)
+        });
+        combination_count.is_some_and(|count| count <= SMALL_COMBINATION_COUNT)
     }
-    /// Indexes of mutated candidates left after prefiltering, in the list passed by the caller.
-    pub fn iter_candidate_mutated_indexes(&self) -> impl Iterator<Item = usize> {
-        self.candidates
-            .iter()
-            .filter_map(|candidate| candidate.mutation.as_ref().map(|mutation| mutation.input_index))
+    pub(super) fn get_type(&self, index: usize) -> &OptDmgType {
+        &self.types[self.candidates[index].type_index]
     }
-    pub(super) fn first_combination(&self, index: u64) -> SlotCombination {
-        SlotCombination::from_index(&self.combination_counts, index)
+    pub(super) fn iter_indexes(&self, role: OptDmgRole) -> impl Iterator<Item = usize> {
+        (0..self.candidates.len()).filter(move |&index| self.get_type(index).role == role)
+    }
+    /// Checks if a candidate changes another one.
+    pub(super) fn is_changing(&self, index: usize, other_index: usize) -> bool {
+        let other_type_index = self.candidates[other_index].type_index;
+        self.get_type(index).changed_types.contains(&other_type_index)
+    }
+    /// Checks if a candidate changes modules the search picks from.
+    pub(super) fn is_changing_free(&self, index: usize) -> bool {
+        (self.get_type(index).changed_types.iter()).any(|&type_index| self.types[type_index].role.can_be_free())
+    }
+    /// Prices are summed up in different order than for the result, so it lets a bit more through.
+    pub(super) fn is_within_budget(&self, price: PValue) -> bool {
+        price <= self.budget * (PValue::ONE + PRICE_TOLERANCE)
+    }
+    pub(super) fn get_price(&self, indexes: &[usize]) -> PValue {
+        (indexes.iter()).fold(PValue::ZERO, |price, &index| price + self.candidates[index].item.price)
     }
 }

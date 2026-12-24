@@ -22,6 +22,7 @@ from fw.api import (
 
 if typing.TYPE_CHECKING:
     from fw.api.types.item import Item
+    from fw.api.types.opt import FitOptDmgResult
     from fw.eve.containers import EveStrings
 
 SCRIPT_DIR_PATH = Path(__file__).resolve().absolute().parent
@@ -424,7 +425,6 @@ def test_benchmark_opt_dmg_crusader(client, consts):
     val_options = ValOptions(cpu=True, powergrid=True, low_slot_count=True)
     api_val = api_fit.validate(options=val_options)
     assert api_val.passed is True
-    # Non-mutated heat sinks with prices from the market
     candidates_unlimited = {
         2363: 34_900,  # Heat Sink I
         5849: 43_800,  # Extruded Compact Heat Sink
@@ -460,8 +460,7 @@ def test_benchmark_opt_dmg_crusader(client, consts):
         api_result = api_fit.opt_fit_dmg(
             candidates_unlimited=candidates_unlimited,
             candidates_mutated=candidates_mutated,
-            budget=budget,
-            val_options=val_options)
+            budget=budget)
     after = time()
     print('done with damage module optimizer benchmark')  # ruff:ignore[print]
     delta = after - before
@@ -473,14 +472,8 @@ def test_benchmark_opt_dmg_crusader(client, consts):
     print(
         f'dps {api_dps.em + api_dps.thermal + api_dps.kinetic + api_dps.explosive:.2f}'
         f' -> {api_result.dps:.2f} for {api_result.price / 1000000:.1f}M ISK')
-    for type_id in api_result.type_ids:
-        print(f'  {type_id}: {candidates_unlimited[type_id] / 1000000:.1f}M')  # ruff:ignore[print]
-    for index in api_result.mutated_indexes:
-        candidate = candidates_mutated[index]
-        # ruff:ignore[print]
-        print(
-            f'  {candidate.base_type_id} + {candidate.mutator_type_id}: {candidate.attrs},'
-            f' {candidate.price / 1000000:.1f}M')
+    print_opt_dmg_items(
+        api_result=api_result, candidates_unlimited=candidates_unlimited, candidates_mutated=candidates_mutated)
 
 
 # ruff:ignore[missing-type-function-argument, missing-return-type-undocumented-public-function]
@@ -575,7 +568,6 @@ def test_benchmark_opt_dmg_leshak(client, consts):
     val_options = ValOptions(cpu=True)
     api_val = api_fit.validate(options=val_options)
     assert api_val.passed is True
-    # Non-mutated radiation sinks with prices from the market
     candidates_unlimited = {
         47908: 1_010_000,  # Entropic Radiation Sink I
         47909: 67_600,  # Compact Entropic Radiation Sink
@@ -595,8 +587,7 @@ def test_benchmark_opt_dmg_leshak(client, consts):
         api_result = api_fit.opt_fit_dmg(
             candidates_unlimited=candidates_unlimited,
             candidates_mutated=candidates_mutated,
-            budget=budget,
-            val_options=val_options)
+            budget=budget)
     after = time()
     print('done with damage module optimizer benchmark')  # ruff:ignore[print]
     delta = after - before
@@ -608,14 +599,8 @@ def test_benchmark_opt_dmg_leshak(client, consts):
     print(
         f'dps {api_dps.em + api_dps.thermal + api_dps.kinetic + api_dps.explosive:.2f}'
         f' -> {api_result.dps:.2f} for {api_result.price / 1000000:.1f}M ISK')
-    for type_id in api_result.type_ids:
-        print(f'  {type_id}: {candidates_unlimited[type_id] / 1000000:.1f}M')  # ruff:ignore[print]
-    for index in api_result.mutated_indexes:
-        candidate = candidates_mutated[index]
-        # ruff:ignore[print]
-        print(
-            f'  {candidate.base_type_id} + {candidate.mutator_type_id}: {candidate.attrs},'
-            f' {candidate.price / 1000000:.1f}M')
+    print_opt_dmg_items(
+        api_result=api_result, candidates_unlimited=candidates_unlimited, candidates_mutated=candidates_mutated)
 
 
 # ruff:ignore[missing-type-function-argument, missing-return-type-undocumented-public-function]
@@ -673,7 +658,6 @@ def test_benchmark_opt_dmg_rattlesnake(client, consts):
     val_options = ValOptions(cpu=True, powergrid=True, low_slot_count=True)
     api_val = api_fit.validate(options=val_options)
     assert api_val.passed is True
-    # Non-mutated drone damage amplifiers and ballistic controls with prices from the market
     candidates_unlimited = {
         12274: 78_900,  # Ballistic Control System I
         16457: 4_990_000,  # Crosslink Compact Ballistic Control System
@@ -722,8 +706,7 @@ def test_benchmark_opt_dmg_rattlesnake(client, consts):
         api_result = api_fit.opt_fit_dmg(
             candidates_unlimited=candidates_unlimited,
             candidates_mutated=candidates_mutated,
-            budget=budget,
-            val_options=val_options)
+            budget=budget)
     after = time()
     print('done with damage module optimizer benchmark')  # ruff:ignore[print]
     delta = after - before
@@ -735,14 +718,8 @@ def test_benchmark_opt_dmg_rattlesnake(client, consts):
     print(
         f'dps {api_dps.em + api_dps.thermal + api_dps.kinetic + api_dps.explosive:.2f}'
         f' -> {api_result.dps:.2f} for {api_result.price / 1000000:.1f}M ISK')
-    for type_id in api_result.type_ids:
-        print(f'  {type_id}: {candidates_unlimited[type_id] / 1000000:.1f}M')  # ruff:ignore[print]
-    for index in api_result.mutated_indexes:
-        candidate = candidates_mutated[index]
-        # ruff:ignore[print]
-        print(
-            f'  {candidate.base_type_id} + {candidate.mutator_type_id}: {candidate.attrs},'
-            f' {candidate.price / 1000000:.1f}M')
+    print_opt_dmg_items(
+        api_result=api_result, candidates_unlimited=candidates_unlimited, candidates_mutated=candidates_mutated)
 
 
 # ruff:ignore[missing-type-function-argument, missing-return-type-undocumented-public-function]
@@ -794,11 +771,6 @@ def test_benchmark_opt_dmg_nphoon(client, consts):
         api_fit_batch.add_module(type_id=2281, rack=consts.Rack.mid, state=consts.ApiModuleState.active)
         # T2 DC
         api_fit_batch.add_module(type_id=2048, rack=consts.Rack.low, state=consts.ApiModuleState.online)
-        # T2 therm rig
-        api_fit_batch.add_rig(type_id=26436)
-        # T1 CDFEs
-        for _ in range(2):
-            api_fit_batch.add_rig(type_id=26088)
         # T2 ogres
         for _ in range(5):
             api_fit_batch.add_drone(type_id=2446, state=consts.ApiMinionState.engaging)
@@ -808,8 +780,6 @@ def test_benchmark_opt_dmg_nphoon(client, consts):
     val_options = ValOptions(cpu=True, powergrid=True, low_slot_count=True)
     api_val = api_fit.validate(options=val_options)
     assert api_val.passed is True
-    # Non-mutated gyrostabilizers, ballistic controls and drone damage amplifiers with prices from
-    # the market
     candidates_unlimited = {
         520: 47_300,  # Gyrostabilizer I
         5933: 45_100,  # Counterbalanced Compact Gyrostabilizer
@@ -854,7 +824,48 @@ def test_benchmark_opt_dmg_nphoon(client, consts):
         32919: 3_000_000_000,  # Unit D-34343's Modified Drone Damage Amplifier
         32921: 6_250_000_000,  # Unit F-435454's Modified Drone Damage Amplifier
         32923: 7_940_000_000,  # Unit P-343554's Modified Drone Damage Amplifier
-        32925: 17_200_000_000}  # Unit W-634's Modified Drone Damage Amplifier
+        32925: 17_200_000_000,  # Unit W-634's Modified Drone Damage Amplifier
+        # Damage rigs
+        26026: 6_837_000,  # Large Bay Loading Accelerator I
+        26406: 79_749_091,  # Large Bay Loading Accelerator II
+        26030: 8_409_000,  # Large Warhead Calefaction Catalyst I
+        26420: 94_775_918,  # Large Warhead Calefaction Catalyst II
+        26046: 961_019,  # Large Projectile Burst Aerator I
+        26430: 12_310_000,  # Large Projectile Burst Aerator II
+        26048: 1_799_905,  # Large Projectile Collision Accelerator I
+        26424: 21_760_000,  # Large Projectile Collision Accelerator II
+        96138: 1_249_000_000,  # Large Republic Fleet Synchronizer
+        96145: 1_345_000_000,  # Large Caldari Navy Synchronizer
+        96720: 2_989_000_000,  # Large Dread Guristas Synchronizer
+        96726: 2_889_000_000,  # Large Domination Synchronizer
+        # Rigs which give CPU and powergrid
+        4397: 1_339_257,  # Large Processor Overclocking Unit I
+        4401: 14_480_000,  # Large Processor Overclocking Unit II
+        25956: 16_579_621,  # Large Ancillary Current Router I
+        26370: 182_060_465,  # Large Ancillary Current Router II
+        # Modules which give CPU and powergrid
+        3887: 19_870,  # Co-Processor I
+        8748: 22_531,  # Photonic Upgraded Co-Processor
+        3888: 758_789,  # Co-Processor II
+        20567: 13_048_333,  # 'Dyad' Co-Processor I
+        20569: 23_400_984,  # 'Deuce' Co-Processor I
+        14230: 44_260_370,  # Dread Guristas Co-Processor
+        15675: 69_410_617,  # Caldari Navy Co-Processor
+        14232: 73_329_231,  # Shadow Serpentis Co-Processor
+        15677: 114_433_333,  # Federation Navy Co-Processor
+        14770: 538_000_000,  # Thon's Modified Co-Processor
+        14772: 699_900_000,  # Vepas' Modified Co-Processor
+        1353: 15_000,  # Reactor Control Unit I
+        8263: 32_067,  # Mark I Compact Reactor Control Unit
+        1355: 624_273,  # Reactor Control Unit II
+        14130: 13_170_000,  # True Sansha Reactor Control Unit
+        14132: 27_955_385,  # Shadow Serpentis Reactor Control Unit
+        28776: 97_180_000,  # Syndicate Reactor Control Unit
+        1539: 17_320,  # Power Diagnostic System I
+        1541: 622_947,  # Power Diagnostic System II
+        14136: 21_764_975,  # True Sansha Power Diagnostic System
+        14134: 26_002_025,  # Dark Blood Power Diagnostic System
+        31952: 33_203_478}  # Caldari Navy Power Diagnostic System
     candidates_mutated = [
         *get_muta_candidates(file_name='mutas_gyro.txt'),
         *get_muta_candidates(file_name='mutas_dda.txt'),
@@ -864,15 +875,14 @@ def test_benchmark_opt_dmg_nphoon(client, consts):
     print()  # ruff:ignore[print]
     # ruff:ignore[print]
     print(
-        f'starting damage module optimizer benchmark, {len(candidates_unlimited)} non-mutated and'
-        f' {len(candidates_mutated)} mutated gyrostabilizers, ballistic controls and drone damage amplifiers')
+        f'starting damage optimizer benchmark, {len(candidates_unlimited)} rigs and non-mutated modules, and'
+        f' {len(candidates_mutated)} mutated modules')
     before = time()
     for _ in range(iterations):
         api_result = api_fit.opt_fit_dmg(
             candidates_unlimited=candidates_unlimited,
             candidates_mutated=candidates_mutated,
-            budget=budget,
-            val_options=val_options)
+            budget=budget)
     after = time()
     print('done with damage module optimizer benchmark')  # ruff:ignore[print]
     delta = after - before
@@ -884,14 +894,8 @@ def test_benchmark_opt_dmg_nphoon(client, consts):
     print(
         f'dps {api_dps.em + api_dps.thermal + api_dps.kinetic + api_dps.explosive:.2f}'
         f' -> {api_result.dps:.2f} for {api_result.price / 1000000:.1f}M ISK')
-    for type_id in api_result.type_ids:
-        print(f'  {type_id}: {candidates_unlimited[type_id] / 1000000:.1f}M')  # ruff:ignore[print]
-    for index in api_result.mutated_indexes:
-        candidate = candidates_mutated[index]
-        # ruff:ignore[print]
-        print(
-            f'  {candidate.base_type_id} + {candidate.mutator_type_id}: {candidate.attrs},'
-            f' {candidate.price / 1000000:.1f}M')
+    print_opt_dmg_items(
+        api_result=api_result, candidates_unlimited=candidates_unlimited, candidates_mutated=candidates_mutated)
 
 
 # ruff:ignore[missing-type-function-argument, missing-return-type-undocumented-public-function]
@@ -1258,6 +1262,28 @@ def print_items(*, type_ids: list[int], print_types: bool = False) -> None:
                 continue
             seen_lines.add(line)
             print(line)  # ruff:ignore[print]
+
+
+def print_opt_dmg_items(
+        *,
+        api_result: FitOptDmgResult,
+        candidates_unlimited: dict[int, float],
+        candidates_mutated: list[OptDmgCandidateMutated],
+) -> None:
+    with (PHOBOS_BASE_PATH / 'fsd_built' / 'types.json').open() as f:
+        item_id_item_name_map = {entry['typeID']: entry['typeName'] for entry in json.load(f).values()}
+    with (PHOBOS_BASE_PATH / 'fsd_built' / 'dogmaattributes.json').open() as f:
+        attr_id_attr_name_map = {entry['attributeID']: entry['name'] for entry in json.load(f).values()}
+    for type_id in api_result.type_ids:
+        price = candidates_unlimited[type_id] / 1000000
+        print(f'  {item_id_item_name_map[type_id]}: {price:.1f}M')  # ruff:ignore[print]
+    for index in api_result.mutated_indexes:
+        candidate = candidates_mutated[index]
+        base_name = item_id_item_name_map[candidate.base_type_id]
+        mutator_name = item_id_item_name_map[candidate.mutator_type_id]
+        attrs = ', '.join(f'{attr_id_attr_name_map[i]} {v:.6g}' for i, v in candidate.attrs.items())
+        print(f'  {base_name} + {mutator_name}: {candidate.price / 1000000:.1f}M')  # ruff:ignore[print]
+        print(f'    {attrs}')  # ruff:ignore[print]
 
 
 def print_attrs(*, api_item: Item) -> None:

@@ -1,13 +1,12 @@
 use rayon::prelude::*;
 
 use crate::{
-    Count, FitId, ItemTypeId, PValue,
+    FitId, ItemTypeId, PValue,
     ctl::AttrMutation,
-    err::core::OptDmgPlanError,
+    err::core::OptDmgError,
     opt::{FitOptDmgCandidateMutated, FitOptDmgResp},
     stats::{StatCritOptions, StatDmgItemKinds, StatTimeOptions},
     util::SolCloner,
-    val::ValOptions,
 };
 
 #[cfg_attr(feature = "serde", cfg_eval, serde_with::serde_as, derive(serde::Deserialize))]
@@ -17,8 +16,6 @@ pub struct FitOptDmgCmd {
     candidates_unlimited: Vec<(ItemTypeId, PValue)>,
     #[cfg_attr(feature = "serde", serde(default))]
     candidates_mutated: Vec<FitOptDmgCandidateMutated>,
-    #[cfg_attr(feature = "serde", serde(default))]
-    slot_limit: Option<Count>,
     budget: PValue,
     #[cfg_attr(feature = "serde", serde(default))]
     stat_item_kinds: StatDmgItemKinds,
@@ -26,8 +23,6 @@ pub struct FitOptDmgCmd {
     stat_time: StatTimeOptions,
     #[cfg_attr(feature = "serde", serde(default))]
     stat_crits: StatCritOptions,
-    #[cfg_attr(feature = "serde", serde(default))]
-    val_options: ValOptions,
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -38,16 +33,14 @@ impl FitOptDmgCmd {
         Self {
             candidates_unlimited: Vec::new(),
             candidates_mutated: Vec::new(),
-            slot_limit: None,
             budget,
             stat_item_kinds: StatDmgItemKinds::default(),
             stat_time: StatTimeOptions::default(),
             stat_crits: StatCritOptions::default(),
-            val_options: ValOptions::new(false),
         }
     }
-    /// Module types which can be put into the free low slots, any count of times, with their
-    /// prices.
+    /// Types of rigs and low slot modules which can be put into the free slots, any count of times,
+    /// with their prices. The ones which are of no use are ignored.
     pub fn with_candidates_unlimited(
         mut self,
         candidates_unlimited: impl IntoIterator<Item = (ItemTypeId, PValue)>,
@@ -64,11 +57,6 @@ impl FitOptDmgCmd {
         self.candidates_mutated.extend(candidates_mutated);
         self
     }
-    /// By default, all spare low slots are used.
-    pub const fn with_slot_limit(mut self, slot_limit: Count) -> Self {
-        self.slot_limit = Some(slot_limit);
-        self
-    }
     pub const fn with_stat_item_kinds(mut self, stat_item_kinds: StatDmgItemKinds) -> Self {
         self.stat_item_kinds = stat_item_kinds;
         self
@@ -81,17 +69,13 @@ impl FitOptDmgCmd {
         self.stat_crits = stat_crits;
         self
     }
-    pub fn with_val_options(mut self, val_options: ValOptions) -> Self {
-        self.val_options = val_options;
-        self
-    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Execution
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FitOptDmgCmd {
-    pub(crate) fn execute(self, core_sol: &mut rc::SolOwned, fit_id: FitId) -> Result<FitOptDmgResp, OptDmgPlanError> {
+    pub(crate) fn execute(self, core_sol: &mut rc::SolOwned, fit_id: FitId) -> Result<FitOptDmgResp, OptDmgError> {
         let core_stat_options = rc::opt::OptDmgStatOptions::new()
             .with_item_kinds(self.stat_item_kinds)
             .with_time_options(self.stat_time)
@@ -107,45 +91,29 @@ impl FitOptDmgCmd {
             &candidates_unlimited,
             &candidates_mutated,
             self.budget,
-            self.slot_limit,
             &core_stat_options,
-            &self.val_options,
         )?;
-        let count = plan.get_combination_count();
-        // 8 chunks per worker thread
-        let chunk_size = count.div_ceil(rayon::current_num_threads() as u64 * 8).max(1000);
-        let best = match count <= chunk_size {
+        let search = plan.make_search();
+        match plan.is_small() {
             // Do not clone sols for small requests
-            true => core_sol.get_fit(&fit_id).unwrap().run_opt_dmg(&plan, 0..count).ok(),
-            false => {
-                let cloner = SolCloner::new(core_sol);
-                // Chunk count is about threads times chunks per thread, small enough for any usize
-                (0..count.div_ceil(chunk_size) as usize)
-                    .into_par_iter()
-                    // Every chunk goes to a separate rayon job
-                    .with_max_len(1)
-                    .filter_map(|chunk| {
-                        let start = chunk as u64 * chunk_size;
-                        let mut inner_sol = cloner.lock().take();
-                        let result = inner_sol
-                            .get_fit(&fit_id)
-                            .unwrap()
-                            .run_opt_dmg(&plan, start..(start + chunk_size).min(count))
-                            .ok();
-                        cloner.lock().put(inner_sol);
-                        result
-                    })
-                    .reduce_with(|best, result| match result.is_better_than(&best) {
-                        true => result,
-                        false => best,
-                    })
-            }
-        };
-        // The plan checked that the fit passes validation, and the first combination leaves the
-        // free slots empty, so some chunk always has a valid combination
-        let best = best.ok_or(OptDmgPlanError::FitFailsValidation)?;
-        Ok(FitOptDmgResp::from_core(best))
+            true => core_sol.get_fit(&fit_id).unwrap().run_opt_dmg(&search),
+            false => run_parallel(core_sol, &fit_id, &search),
+        }
+        search.into_result().map(FitOptDmgResp::from_core)
     }
+}
+
+fn run_parallel(core_sol: &rc::SolOwned, fit_id: &FitId, search: &rc::opt::OptDmgSearch) {
+    let cloner = SolCloner::new(core_sol);
+    (0..rayon::current_num_threads())
+        .into_par_iter()
+        // Every worker goes to a separate rayon job
+        .with_max_len(1)
+        .for_each(|_| {
+            let mut inner_sol = cloner.lock().take();
+            inner_sol.get_fit(fit_id).unwrap().run_opt_dmg(search);
+            cloner.lock().put(inner_sol);
+        });
 }
 
 // Absolute values are converted into rolls with the source the sol uses
