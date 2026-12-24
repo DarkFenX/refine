@@ -5,8 +5,7 @@ use crate::{
     util::RMap,
 };
 
-#[cfg_attr(feature = "dev", derive(PartialEq))]
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, PartialEq)]
 pub(crate) enum REffectResist {
     /// Resistance attribute ID
     Attr(RAttrId),

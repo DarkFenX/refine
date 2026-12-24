@@ -416,30 +416,6 @@ impl UItemBaseMutable {
         }
         Ok(())
     }
-    /// Applies attribute mutation requests, adding IDs of attributes whose values changed to the
-    /// container.
-    ///
-    /// Unlike the regular batch method, replaced values are not kept, and nothing is allocated.
-    pub(in crate::ud::item::normal) fn change_mutation_attrs_unrecorded(
-        &mut self,
-        r_data: &RData,
-        attr_mutation_requests: &[UAttrMutationRequest],
-        changed_attr_rids: &mut Vec<RAttrId>,
-    ) -> Result<(), ItemMutatedError> {
-        let Some(item_mutation) = &mut self.mutation else {
-            return Err(ItemMutatedError);
-        };
-        for &attr_mutation_request in attr_mutation_requests.iter() {
-            let (_, changed_attr_rid) = apply_attr_mutation(
-                r_data,
-                &mut item_mutation.attr_rolls,
-                item_mutation.cache.as_mut(),
-                attr_mutation_request,
-            );
-            changed_attr_rids.extend(changed_attr_rid);
-        }
-        Ok(())
-    }
     /// Sets mutator, regenerating mutated item data from scratch.
     pub(in crate::ud::item::normal) fn set_mutator_type_aid_replace(
         &mut self,

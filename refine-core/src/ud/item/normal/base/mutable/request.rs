@@ -3,6 +3,7 @@ use crate::{
     ad::{AAttrId, AItemId},
 };
 
+#[derive(Clone)]
 pub(crate) struct UItemMutationRequest {
     pub(crate) mutator_type_aid: AItemId,
     pub(crate) attrs: Vec<UAttrMutationRequest>,

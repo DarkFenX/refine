@@ -5,8 +5,7 @@ use crate::{
     util::RMap,
 };
 
-#[cfg_attr(feature = "dev", derive(PartialEq))]
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, PartialEq)]
 pub(crate) struct REffectProjModSpec {
     pub(crate) proj_mult: Option<NEffectProjMultGetter>,
     pub(crate) proj_attr_rids: [Option<RAttrId>; 2],
