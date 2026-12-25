@@ -1,9 +1,9 @@
 use crate::{
     ad::generator::{
         AdgSupport,
-        rels::{Fk, ItemFk, KeyPart, Pk, attr_val_to_fk, is_buff_id_attr},
+        rels::{Fk, ItemFk, KeyPart, Pk, attr_val_to_fk, is_buff_id_attr, is_item_list_id_attr},
     },
-    ed::{EAttrId, EItemAttr},
+    ed::EItemAttr,
 };
 
 impl Pk for EItemAttr {
@@ -21,7 +21,7 @@ impl Fk for EItemAttr {
     }
     fn get_item_list_fks(&self, _: &AdgSupport) -> Vec<KeyPart> {
         let mut fks = Vec::new();
-        if EAttrId::TYPE_LIST_ATTRS.contains(&self.attr_id)
+        if is_item_list_id_attr(self.attr_id)
             && let Some(fk) = attr_val_to_fk(self.value)
         {
             fks.push(fk)

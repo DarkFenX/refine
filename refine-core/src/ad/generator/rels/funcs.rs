@@ -15,6 +15,12 @@ pub(super) fn attr_val_to_fk(val: EFloat) -> Option<KeyPart> {
     Some(fk)
 }
 
+pub(super) fn is_item_list_id_attr(attr_eid: EAttrId) -> bool {
+    N_ATTR_MAP
+        .get(&AAttrId::from_eid(attr_eid))
+        .is_some_and(|n_attr| n_attr.adg_is_item_list_id)
+}
+
 pub(super) fn is_buff_id_attr(attr_eid: EAttrId) -> bool {
     N_ATTR_MAP
         .get(&AAttrId::from_eid(attr_eid))

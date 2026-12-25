@@ -17,10 +17,12 @@ fn get_attr_map() -> RMap<AAttrId, NAttr> {
         defs::e30_power::mk_n_attr(),
         defs::e48_cpu_output::mk_n_attr(),
         defs::e50_cpu::mk_n_attr(),
+        defs::e189_tgt_filter_typelist_id::mk_n_attr(),
         defs::e2468_warfare_buff1_id::mk_n_attr(),
         defs::e2470_warfare_buff2_id::mk_n_attr(),
         defs::e2472_warfare_buff3_id::mk_n_attr(),
         defs::e2536_warfare_buff4_id::mk_n_attr(),
+        defs::e5745_valid_tgt_whitelist::mk_n_attr(),
     ]
     .into_iter()
     .map(|n_attr| (n_attr.aid, n_attr))
