@@ -172,7 +172,7 @@ impl Vast {
                 if module_rib.sec_zone_limitable {
                     fit_data.sec_zone_unactivable.insert(item_uid);
                 }
-                if !module_rib.cap_consumers.is_empty() {
+                if !module_rib.cap_use_attr_rids.is_empty() {
                     fit_data.mods_cap_consumers.insert(item_uid);
                 }
                 fit_data.item_vs_ship_kind_add(u_data, item_uid, module_rib.cat_id, module.get_fit_uid());
@@ -430,7 +430,7 @@ impl Vast {
                     fit_data.sec_zone_unactivable.remove(&item_uid);
                 }
                 fit_data.mods_rigs_svcs_vs_ship_kind.remove(&item_uid);
-                if !module_rib.cap_consumers.is_empty() {
+                if !module_rib.cap_use_attr_rids.is_empty() {
                     fit_data.mods_cap_consumers.remove(&item_uid);
                 }
             }

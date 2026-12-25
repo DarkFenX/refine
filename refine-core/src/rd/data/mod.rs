@@ -9,8 +9,8 @@ pub(crate) use effect::{
     REffectNeut, REffectProjModSpec, REffectProjOpcSpec, REffectProjecteeFilter, REffectResist, REffectSpoolAttrs,
 };
 pub(crate) use item::{
-    RChargeListId, RItem, RItemBase, RItemBaseEffectData, RItemCapConsumer, RItemChargeLimit, RItemEffectListId,
-    RItemFlexData, RItemShipLimit, RShipDroneLimit, RShipKind,
+    RChargeListId, RItem, RItemBase, RItemBaseEffectData, RItemChargeLimit, RItemEffectListId, RItemFlexData,
+    RItemShipLimit, RShipDroneLimit, RShipKind,
 };
 pub(crate) use item_effects_pregen::{
     RItemEffectOptions, RItemEffectsPregenEntry, RItemEffectsPregenId, RItemEffectsResolver,

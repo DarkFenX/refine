@@ -1,7 +1,7 @@
 use crate::{
     EffectMode, ItemId, ItemKind, NpcProp, OptionalReload, OrderedPos, PValue, RearmMinion, SkillLevel, Spool,
     ad::{AEffectId, AItemId},
-    rd::{RData, REffectId, RItemBase, RItemCapConsumer, RItemFlexData, RState},
+    rd::{RAttrId, RData, REffectId, RItemBase, RItemFlexData, RState},
     ud::{
         UAutocharge, UBooster, UCharacter, UCharge, UData, UDrone, UFighter, UFitId, UFwEffect, UImplant, UItemId,
         UModule, UPhysics, UProjEffect, URig, UService, UShip, UStance, USubsystem, USwEffect,
@@ -583,9 +583,9 @@ impl UItem {
             _ => None,
         }
     }
-    pub(crate) fn get_cap_consumers(&self) -> Option<&[RItemCapConsumer]> {
+    pub(crate) fn get_cap_use_attr_rids(&self) -> Option<&[RAttrId]> {
         match self {
-            Self::Module(module) => module.get_r_item_base().map(|v| v.cap_consumers.as_ref()),
+            Self::Module(module) => module.get_r_item_base().map(|v| v.cap_use_attr_rids.as_ref()),
             _ => None,
         }
     }

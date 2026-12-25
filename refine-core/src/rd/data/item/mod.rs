@@ -1,6 +1,5 @@
 pub(crate) use base::{
-    RChargeListId, RItemBase, RItemBaseEffectData, RItemCapConsumer, RItemChargeLimit, RItemEffectListId,
-    RItemShipLimit, RShipDroneLimit,
+    RChargeListId, RItemBase, RItemBaseEffectData, RItemChargeLimit, RItemEffectListId, RItemShipLimit, RShipDroneLimit,
 };
 pub(crate) use flex::RItemFlexData;
 pub(crate) use item::RItem;

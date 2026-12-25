@@ -272,8 +272,8 @@ mod debug {
                 state: _,
             } = self;
             if let Some(ItemBaseCache { r_item, reffs }) = cache {
-                for cap_consumer in r_item.base.cap_consumers.iter() {
-                    cap_consumer.consistency_check(u_data)?;
+                for attr_rid in r_item.base.cap_use_attr_rids.iter() {
+                    attr_rid.consistency_check(u_data)?;
                 }
                 r_item.flex_data.consistency_check(u_data)?;
                 for attr_rid in r_item.flex_data.attrs.keys() {

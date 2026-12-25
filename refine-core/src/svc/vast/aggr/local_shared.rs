@@ -23,27 +23,35 @@ pub(super) struct AggrLocalInvData<I> {
     // Fields are private intentionally; they are supposed to be processed to get an output usable
     // elsewhere
     output: Output<I>,
+    output_uncharged: Option<Output<I>>,
     instance_limit: Option<PValue>,
 }
 impl<I> AggrLocalInvData<I> {
-    pub(super) fn try_make<BG, BX>(
+    #[inline]
+    pub(super) fn try_make<BG>(
         ctx: &SvcCtx,
         calc: &mut Calc,
         item_uid: UItemId,
         effect: &REffect,
         ospec: &REffectLocalOpcSpec<BG>,
-        base_xargs: BX,
+        base_xargs: BG::XArgs,
     ) -> Option<Self>
     where
         I: HasImpact,
-        BG: NEffectOutputGetter<Instance = I, XArgs = BX>,
+        BG: NEffectOutputGetter<Instance = I>,
     {
         let output = ospec.base.get(ctx, calc, item_uid, effect, base_xargs)?;
-        if !output.has_impact() || output.get_instance_count() == Count::ZERO {
+        let output_uncharged = match ospec.base_uncharged {
+            Some(base_uncharged) => Some(base_uncharged.get(ctx, calc, item_uid, effect, base_xargs)?),
+            None => None,
+        };
+        let has_impact = output.has_impact() || output_uncharged.as_ref().is_some_and(|v| v.has_impact());
+        if !has_impact || output.get_instance_count() == Count::ZERO {
             return None;
         }
         Some(AggrLocalInvData {
             output,
+            output_uncharged,
             instance_limit: get_item_ship_limit(ctx, calc, item_uid, ospec.limit_attr_rid),
         })
     }
@@ -141,8 +149,11 @@ where
     BG: NEffectOutputGetter,
     I: Copy + std::ops::MulAssign<PValue> + InstanceLimit,
 {
-    let mut output = inv_local.output;
     // Chargedness
+    let mut output = match inv_local.output_uncharged {
+        Some(output_uncharged) if chargeness.is_none() => output_uncharged,
+        _ => inv_local.output,
+    };
     if let Some(charge_mult_getter) = ospec.charge_mult
         && let Some(chargedness) = chargeness
         && let Some(charge_mult) = charge_mult_getter.get(ctx, calc, item_uid, chargedness)

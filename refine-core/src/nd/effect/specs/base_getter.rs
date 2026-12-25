@@ -6,7 +6,7 @@ use crate::{
 
 pub(crate) trait NEffectOutputGetter: Copy {
     type Instance: Copy;
-    type XArgs;
+    type XArgs: Copy;
 
     fn get(
         self,

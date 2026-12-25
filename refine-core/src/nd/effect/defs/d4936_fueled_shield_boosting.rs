@@ -2,7 +2,7 @@ use crate::{
     ad::{AAttrId, AEffectId},
     nd::{
         NEffect, NEffectCharge, NEffectChargeDepl, NEffectChargeDeplChargeRate, NEffectChargeLoc,
-        NEffectChargeMultGetter, NEffectGeneralOutputGetter, NEffectLocalOpcSpec,
+        NEffectGeneralOutputGetter, NEffectLocalOpcSpec,
     },
 };
 
@@ -24,7 +24,7 @@ pub(in crate::nd::effect) fn mk_n_effect() -> NEffect {
         }),
         cap_consume: Some(NEffectLocalOpcSpec {
             base: NEffectGeneralOutputGetter::CapConsumer,
-            charge_mult: Some(NEffectChargeMultGetter::AsbCap),
+            base_uncharged: Some(NEffectGeneralOutputGetter::CapConsumerUncharged),
             ..
         }),
         ..

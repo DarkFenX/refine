@@ -7,7 +7,6 @@ mod buffs;
 mod effects;
 mod item_lists;
 mod items;
-mod misc_asb_cap_stick_effect;
 mod misc_subsystem_slots;
 mod misc_wdfg_bubble;
 
@@ -18,7 +17,6 @@ impl ADataGenerator {
         self.customize_attrs();
         self.customize_effects();
         self.customize_buffs();
-        self.remove_asb_cap_stick_effect();
         self.fix_subsystem_slot_count();
         self.add_wdfg_bubble_strength();
     }

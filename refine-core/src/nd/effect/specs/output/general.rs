@@ -4,7 +4,7 @@ use crate::{
     rd::{RAttrId, REffect},
     svc::{
         SvcCtx,
-        calc::Calc,
+        calc::{Calc, ModSource},
         funcs,
         output::{Output, OutputSimple},
     },
@@ -18,6 +18,7 @@ use crate::{
 #[derive(Copy, Clone)]
 pub(crate) enum NEffectGeneralOutputGetter {
     CapConsumer,
+    CapConsumerUncharged,
     RepShield,
     RepArmor,
     RepHull,
@@ -45,8 +46,8 @@ impl NEffectOutputGetter for NEffectGeneralOutputGetter {
         _xargs: Self::XArgs,
     ) -> Option<Output<Self::Instance>> {
         match self {
-            // Use L1 getter because of ASBs, they need pre-cap-nullification value to work with
-            Self::CapConsumer => get_attr_l1(ctx, calc, item_uid, effect, effect.discharge_attr_rid, true),
+            Self::CapConsumer => get_attr_l2(ctx, calc, item_uid, effect, effect.discharge_attr_rid, true),
+            Self::CapConsumerUncharged => get_cap_consumer_uncharged(ctx, calc, item_uid, effect),
             Self::RepShield => get_attr_l2(ctx, calc, item_uid, effect, ctx.ac().shield_bonus, true),
             // Use L1 getter because of AARs, they need pre-multiplication value to work with
             Self::RepArmor => get_attr_l1(ctx, calc, item_uid, effect, ctx.ac().armor_dmg_amount, false),
@@ -99,6 +100,31 @@ fn get_attr_l2(
             true => PValue::ZERO,
             false => funcs::get_effect_duration_s(ctx, calc, item_uid, effect)?,
         },
+    }))
+}
+
+#[cold]
+#[inline(never)]
+fn get_cap_consumer_uncharged(
+    ctx: &SvcCtx,
+    calc: &mut Calc,
+    item_uid: UItemId,
+    effect: &REffect,
+) -> Option<Output<PValue>> {
+    let Some(charge_uid) = ctx.u_data.items.get(item_uid).get_charge_uid() else {
+        // Use regular getter when there is no charge
+        return get_attr_l2(ctx, calc, item_uid, effect, effect.discharge_attr_rid, true);
+    };
+    let not_from_charge = |src: &ModSource| !matches!(src, ModSource::Item(espec) if espec.item_uid == charge_uid);
+    Some(Output::Simple(OutputSimple {
+        instance: PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2_filtered(
+            ctx,
+            item_uid,
+            effect.discharge_attr_rid,
+            not_from_charge,
+            Value::ZERO,
+        )),
+        delay: PValue::ZERO,
     }))
 }
 

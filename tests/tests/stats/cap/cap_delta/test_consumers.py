@@ -257,7 +257,7 @@ def test_time_ancil_armor(client, consts):
 
 
 def test_time_ancil_shield(client, consts):
-    eve_use_attr_id = client.mk_eve_attr()
+    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacitor_need)
     eve_cycle_time_attr_id = client.mk_eve_attr()
     eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
     eve_volume_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
@@ -276,9 +276,17 @@ def test_time_ancil_shield(client, consts):
             eve_capacity_attr_id: 112},
         eff_ids=[eve_effect_id],
         defeff_id=eve_effect_id)
+    eve_charge_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.other,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_cap_bonus_attr_id,
+        affectee_attr_id=eve_use_attr_id)
+    eve_charge_effect_id = client.mk_eve_effect(mod_info=[eve_charge_mod])
     eve_charge_id = client.mk_eve_item(
         grp_id=consts.EveItemGrp.capacitor_booster_charge,
-        attrs={eve_volume_attr_id: 12, eve_cap_bonus_attr_id: -100})
+        attrs={eve_volume_attr_id: 12, eve_cap_bonus_attr_id: -100},
+        eff_ids=[eve_charge_effect_id])
     eve_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol(default_optional_reloads=consts.ApiOptionalReload.disabled)

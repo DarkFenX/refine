@@ -21,9 +21,9 @@ use crate::{
     Count, CountNz, DetectedItemKind, PValue, SkillLevel, SlotIndex, Value,
     ad::{AAbilId, AAttrId, AEffectId, AItem, AItemCatId, AItemGrpId, AItemId, AItemListId},
     rd::{
-        RAttrConsts, RAttrId, RChargeListId, REffect, REffectConsts, REffectId, RItemBaseEffectData, RItemCapConsumer,
-        RItemChargeLimit, RItemEffectListId, RItemEffectOptions, RItemEffectsPregenId, RItemListId, RItemShipLimit,
-        RShipDroneLimit, RShipKind, RSkill, RState,
+        RAttrConsts, RAttrId, RChargeListId, REffect, REffectConsts, REffectId, RItemBaseEffectData, RItemChargeLimit,
+        RItemEffectListId, RItemEffectOptions, RItemEffectsPregenId, RItemListId, RItemShipLimit, RShipDroneLimit,
+        RShipKind, RSkill, RState,
     },
     util::{PDense, RMap},
 };
@@ -67,7 +67,7 @@ pub(crate) struct RItemBase {
     pub(crate) fleet_buff_item_list_rids: Box<[RItemListId]>,
     // Derived data - misc
     pub(crate) max_state: RState,
-    pub(crate) cap_consumers: Box<[RItemCapConsumer]>,
+    pub(crate) cap_use_attr_rids: Box<[RAttrId]>,
     pub(crate) ship_kind: Option<RShipKind>,
     pub(crate) disallowed_in_wspace: bool,
     // Derived data - base item attribute values, cast to necessary type
@@ -198,7 +198,7 @@ impl RItemBase {
             has_rearm: Default::default(),
             proj_buff_item_list_rids: Default::default(),
             fleet_buff_item_list_rids: Default::default(),
-            cap_consumers: Default::default(),
+            cap_use_attr_rids: Default::default(),
             ship_kind: Default::default(),
             // Same, but also rely on attributes
             volume: Default::default(),
@@ -275,16 +275,10 @@ impl RItemBase {
             .iter()
             .filter_map(|item_list_aid| item_list_aid_rid_map.get(item_list_aid).copied())
             .collect();
-        self.cap_consumers = self
+        self.cap_use_attr_rids = self
             .effect_rids
             .iter()
-            .filter_map(|&effect_rid| {
-                r_effects
-                    .get(effect_rid)
-                    .unwrap()
-                    .cap_consume
-                    .map(|opc_spec| RItemCapConsumer { effect_rid, opc_spec })
-            })
+            .filter_map(|&effect_rid| r_effects.get(effect_rid).unwrap().discharge_attr_rid)
             .collect();
         self.ship_kind = get_ship_kind(self.cat_id, &self.srqs);
     }

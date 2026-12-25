@@ -14,10 +14,10 @@ pub(crate) use data::{
     REffectBuffFull, REffectBuffScope, REffectCharge, REffectChargeLoc, REffectConsts, REffectDisallows, REffectEcm,
     REffectId, REffectLocalOpcSpec, REffectMining, REffectModStrength, REffectModifier, REffectNeut,
     REffectProjModSpec, REffectProjOpcSpec, REffectProjecteeFilter, REffectResist, REffectSpoolAttrs, RItem, RItemBase,
-    RItemBaseEffectData, RItemCapConsumer, RItemChargeLimit, RItemEffectListId, RItemEffectOptions,
-    RItemEffectsPregenEntry, RItemEffectsPregenId, RItemEffectsResolver, RItemFlexData, RItemList, RItemListId,
-    RItemShipLimit, RMuta, RMutaAttrRange, RMutasPregen, RMutasPregenMergedAttrsId, RShipDroneLimit, RShipKind, RSkill,
-    RSkillEffect, RSkillSelfMod, RState, RcItem, RcMuta,
+    RItemBaseEffectData, RItemChargeLimit, RItemEffectListId, RItemEffectOptions, RItemEffectsPregenEntry,
+    RItemEffectsPregenId, RItemEffectsResolver, RItemFlexData, RItemList, RItemListId, RItemShipLimit, RMuta,
+    RMutaAttrRange, RMutasPregen, RMutasPregenMergedAttrsId, RShipDroneLimit, RShipKind, RSkill, RSkillEffect,
+    RSkillSelfMod, RState, RcItem, RcMuta,
 };
 
 mod data;

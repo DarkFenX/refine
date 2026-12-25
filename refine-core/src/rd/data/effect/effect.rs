@@ -344,6 +344,7 @@ impl REffect {
         if self.cap_consume.is_none() && self.discharge_attr_rid.is_some() {
             self.cap_consume = Some(REffectLocalOpcSpec {
                 base: NEffectGeneralOutputGetter::CapConsumer,
+                base_uncharged: None,
                 charge_mult: None,
                 limit_attr_rid: None,
             })
