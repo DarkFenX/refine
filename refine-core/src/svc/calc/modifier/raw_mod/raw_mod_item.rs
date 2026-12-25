@@ -126,7 +126,7 @@ impl RawItemModTemplate {
         buff: &RBuff,
         buff_scope: REffectBuffScope,
         buff_mod: &RBuffModifier,
-        buff_type_attr_rid: Option<RAttrId>,
+        buff_type_attr_rid: RAttrId,
         buff_str_attr_rid: RAttrId,
     ) -> Result<Option<Self>, RawModItemDependentError> {
         Self::try_from_buff(
@@ -135,7 +135,7 @@ impl RawItemModTemplate {
             buff,
             buff_scope,
             buff_mod,
-            buff_type_attr_rid,
+            Some(buff_type_attr_rid),
             ModStrength::Attr(buff_str_attr_rid),
         )
     }

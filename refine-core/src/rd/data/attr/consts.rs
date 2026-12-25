@@ -1,4 +1,4 @@
-use crate::{ad::AAttrId, rd::RAttrId, util::RMap};
+use crate::{ad::AAttrId, nd::N_ATTR_MAP, rd::RAttrId, util::RMap};
 
 #[derive(Clone)]
 pub(crate) struct RAttrConsts {
@@ -252,7 +252,6 @@ pub(crate) struct RAttrConsts {
     pub(crate) warp_scramble_status: Option<RAttrId>,
     pub(crate) warp_speed_mult: Option<RAttrId>,
     // Derived data
-    pub(crate) buff_merge_ids_strs: Box<[(RAttrId, RAttrId)]>,
     pub(crate) buff_merge_ids: Box<[RAttrId]>,
 }
 
@@ -261,19 +260,10 @@ pub(crate) struct RAttrConsts {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl RAttrConsts {
     pub(in crate::rd::data) fn from_id_map(attr_aid_rid_map: &RMap<AAttrId, RAttrId>) -> Self {
-        let buff_merge_ids_strs: Box<[_]> = AAttrId::BUFF_MERGE_ATTRS
-            .iter()
-            .filter_map(|(buff_id_aid, buff_str_aid)| {
-                match (attr_aid_rid_map.get(buff_id_aid), attr_aid_rid_map.get(buff_str_aid)) {
-                    (Some(&buff_id_rid), Some(&buff_str_rid)) => Some((buff_id_rid, buff_str_rid)),
-                    _ => None,
-                }
-            })
-            .collect();
-        // Store buff ID attribute only if there is corresponding buff strength attribute
-        let buff_merge_ids = buff_merge_ids_strs
-            .iter()
-            .map(|(buff_id_rid, _)| *buff_id_rid)
+        let buff_merge_ids = N_ATTR_MAP
+            .values()
+            .filter(|n_attr| n_attr.buff_str_attr_aid.is_some())
+            .filter_map(|n_attr| attr_aid_rid_map.get(&n_attr.aid).copied())
             .collect();
         Self {
             activation_blocked: attr_aid_rid_map.get(&AAttrId::ACTIVATION_BLOCKED).copied(),
@@ -560,7 +550,6 @@ impl RAttrConsts {
             warp_scramble_status: attr_aid_rid_map.get(&AAttrId::WARP_SCRAMBLE_STATUS).copied(),
             warp_speed_mult: attr_aid_rid_map.get(&AAttrId::WARP_SPEED_MULT).copied(),
             // Derived data
-            buff_merge_ids_strs,
             buff_merge_ids,
         }
     }

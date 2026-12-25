@@ -10,4 +10,6 @@ pub(crate) struct NAttr {
     pub(crate) adg_make_attr_fn: Option<NAttrMaker> = None,
     // General info which is not available elsewhere
     pub(crate) rounding: Option<NAttrRounding> = None,
+    /// Attribute with strength of the buff whose ID is stored in this attribute
+    pub(crate) buff_str_attr_aid: Option<AAttrId> = None,
 }

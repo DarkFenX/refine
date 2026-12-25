@@ -13,12 +13,6 @@ impl AAttrId {
         (Self::REQUIRED_SKILL5, Self::REQUIRED_SKILL5_LEVEL),
         (Self::REQUIRED_SKILL6, Self::REQUIRED_SKILL6_LEVEL),
     ];
-    pub(crate) const BUFF_MERGE_ATTRS: [(Self, Self); 4] = [
-        (Self::WARFARE_BUFF1_ID, Self::WARFARE_BUFF1_VAL),
-        (Self::WARFARE_BUFF2_ID, Self::WARFARE_BUFF2_VAL),
-        (Self::WARFARE_BUFF3_ID, Self::WARFARE_BUFF3_VAL),
-        (Self::WARFARE_BUFF4_ID, Self::WARFARE_BUFF4_VAL),
-    ];
     // TODO: improve by running large set of realistic scenarios (can share with PGO profile)
     pub(crate) const DENSE_ATTRS: [Self; 50] = [
         // Resource use - validation

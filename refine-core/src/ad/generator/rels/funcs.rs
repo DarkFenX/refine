@@ -1,4 +1,8 @@
-use crate::{ad::generator::rels::KeyPart, ed::EFloat};
+use crate::{
+    ad::{AAttrId, generator::rels::KeyPart},
+    ed::{EAttrId, EFloat},
+    nd::N_ATTR_MAP,
+};
 
 // Since static EVE data is full of dead references to various entities with value 0, I assume it
 // stands for "no reference". Just in case, consider all values which round to that as "no
@@ -9,4 +13,10 @@ pub(super) fn attr_val_to_fk(val: EFloat) -> Option<KeyPart> {
         return None;
     }
     Some(fk)
+}
+
+pub(super) fn is_buff_id_attr(attr_eid: EAttrId) -> bool {
+    N_ATTR_MAP
+        .get(&AAttrId::from_eid(attr_eid))
+        .is_some_and(|n_attr| n_attr.buff_str_attr_aid.is_some())
 }

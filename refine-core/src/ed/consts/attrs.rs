@@ -2,12 +2,6 @@ use crate::ed::EAttrId;
 
 impl EAttrId {
     // Composite constants
-    pub(crate) const BUFF_ID_ATTRS: [Self; 4] = [
-        Self::WARFARE_BUFF1_ID,
-        Self::WARFARE_BUFF2_ID,
-        Self::WARFARE_BUFF3_ID,
-        Self::WARFARE_BUFF4_ID,
-    ];
     pub(crate) const TYPE_LIST_ATTRS: [Self; 2] = [Self::TGT_FILTER_TYPELIST_ID, Self::VALID_TGT_WHITELIST];
     // Attribute IDs
     pub(crate) const MASS: Self = Self::from_i32(4);

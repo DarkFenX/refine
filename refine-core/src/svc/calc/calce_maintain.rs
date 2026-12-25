@@ -285,7 +285,7 @@ impl Calc {
                 }
             }
         }
-        let is_buff_attr = ctx.ac().buff_merge_ids.contains(&aspec.attr_rid);
+        let is_buff_attr = attr.buff_str_attr_rid.is_some();
         // Twins run the same effects, so their local modifiers affect the same things, except for
         // items they hold or are held by
         let is_item_specific = is_affector_attr_known

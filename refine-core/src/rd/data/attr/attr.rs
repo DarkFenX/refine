@@ -40,7 +40,7 @@ impl RAttr {
             penalizable: a_attr.penalizable,
             hig: a_attr.hig,
             def_val: Value::from_a_value(a_attr.def_val),
-            rounding: n_attr.and_then(|n| n.rounding),
+            rounding: n_attr.and_then(|n_attr| n_attr.rounding),
             // Fields which depend on data not available during instantiation
             min_attr_rid: Default::default(),
             max_attr_rid: Default::default(),
@@ -53,16 +53,19 @@ impl RAttr {
         a_attrs: &RMap<AAttrId, AAttr>,
         attr_aid_rid_map: &RMap<AAttrId, RAttrId>,
     ) {
+        let n_attr = N_ATTR_MAP.get(&self.aid);
         let a_attr = a_attrs.get(&self.aid).unwrap();
-        self.min_attr_rid = a_attr.min_attr_id.and_then(|aid| attr_aid_rid_map.get(&aid)).copied();
-        self.max_attr_rid = a_attr.max_attr_id.and_then(|aid| attr_aid_rid_map.get(&aid)).copied();
-        for (buff_id_attr_aid, buff_val_attr_aid) in AAttrId::BUFF_MERGE_ATTRS {
-            if a_attr.id == buff_id_attr_aid
-                && let Some(&buff_val_attr_rid) = attr_aid_rid_map.get(&buff_val_attr_aid)
-            {
-                self.buff_str_attr_rid = Some(buff_val_attr_rid);
-                break;
-            }
-        }
+        self.min_attr_rid = a_attr
+            .min_attr_id
+            .and_then(|attr_aid| attr_aid_rid_map.get(&attr_aid))
+            .copied();
+        self.max_attr_rid = a_attr
+            .max_attr_id
+            .and_then(|attr_aid| attr_aid_rid_map.get(&attr_aid))
+            .copied();
+        self.buff_str_attr_rid = n_attr
+            .and_then(|n_attr| n_attr.buff_str_attr_aid)
+            .and_then(|attr_aid| attr_aid_rid_map.get(&attr_aid))
+            .copied();
     }
 }
