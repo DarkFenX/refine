@@ -177,8 +177,8 @@ impl Calc {
                 )],
             })
         }
-        if ctx.ac().limited_precision.contains(&attr_rid) {
-            dogma_attr_info.value.round_to_digits(2);
+        if let Some(rounding) = attr.rounding {
+            dogma_attr_info.value = rounding.round(dogma_attr_info.value);
         }
         // Post-dogma calculations
         let extra_attr_info = accumulator.apply_extra_mods(dogma_attr_info);

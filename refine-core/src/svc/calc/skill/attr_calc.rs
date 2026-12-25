@@ -151,8 +151,8 @@ where
                 dogma_val = Value::min(dogma_val, self.calc_vals(limiter_attr_rid, depth + 1).dogma);
             }
         }
-        if self.attr_consts.limited_precision.contains(&attr_rid) {
-            dogma_val.round_to_digits(2);
+        if let Some(rounding) = attr.rounding {
+            dogma_val = rounding.round(dogma_val);
         }
         let extra_val = accumulator.apply_extra_mods(dogma_val);
         let mut cval = CalcAttrVals {

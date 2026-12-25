@@ -1,0 +1,17 @@
+use crate::{
+    ad::AAttrId,
+    nd::{NAttr, NAttrRounding, NAttrRoundingMode},
+};
+
+const ATTR_AID: AAttrId = AAttrId::CPU;
+
+pub(in crate::nd::attr) fn mk_n_attr() -> NAttr {
+    NAttr {
+        aid: ATTR_AID,
+        rounding: Some(NAttrRounding {
+            digits: 2,
+            mode: NAttrRoundingMode::HalfDown,
+        }),
+        ..
+    }
+}

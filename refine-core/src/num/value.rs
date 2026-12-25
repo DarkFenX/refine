@@ -6,7 +6,7 @@ use crate::{
     PValue,
     ad::AValue,
     def::AU,
-    util::{FLOAT_TOLERANCE, approx_eq, round, sig_round, sum_pai_owned, sum_pai_ref},
+    util::{FLOAT_TOLERANCE, approx_eq, round, round_half_down, round_half_up, sig_round, sum_pai_owned, sum_pai_ref},
 };
 
 /// Float value.
@@ -155,6 +155,12 @@ impl Value {
     }
     pub(crate) fn rounded_to_digits(self, digits: i32) -> Self {
         Self(round(self.0, digits))
+    }
+    pub(crate) fn rounded_half_down(self, digits: i32) -> Self {
+        Self(round_half_down(self.0, digits))
+    }
+    pub(crate) fn rounded_half_up(self, digits: i32) -> Self {
+        Self(round_half_up(self.0, digits))
     }
     pub(crate) fn round_to_digits(&mut self, digits: i32) {
         self.0 = round(self.0, digits);

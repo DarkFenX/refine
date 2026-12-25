@@ -406,6 +406,38 @@ def test_rounding(client, consts):
     assert api_val.details.powergrid.users == {api_module1.id: 0.01, api_module2.id: 5.23}
 
 
+def test_rounding_half(client, consts):
+    # Halves are rounded in favor of the fit, so that it is not invalid when EVE can allow it
+    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power)
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power_output)
+    eve_module_id = client.mk_eve_item(attrs={eve_use_attr_id: 10.395})
+    eve_ship1_id = client.mk_eve_ship(attrs={eve_max_attr_id: 20.775})
+    eve_ship2_id = client.mk_eve_ship(attrs={eve_max_attr_id: 20.774})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship1_id)
+    api_module1 = api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.online)
+    api_module2 = api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.online)
+    # Verification
+    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_stats.powergrid.one() == (20.78, 20.78)
+    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+    # Action
+    api_fit.set_ship(type_id=eve_ship2_id)
+    # Verification
+    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_stats.powergrid.one() == (20.78, 20.77)
+    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    assert api_val.passed is False
+    assert api_val.details.powergrid.used == 20.78
+    assert api_val.details.powergrid.max == 20.77
+    assert api_val.details.powergrid.users == {api_module1.id: 10.39, api_module2.id: 10.39}
+
+
 def test_sum_rounding(client, consts):
     # Individual PG attribute values are rounded to 2nd decimal digit; check that total sum of users
     # is rounded; if there would be no rounding, one of sums of 0.1 elements would lead to float

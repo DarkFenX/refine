@@ -252,7 +252,6 @@ pub(crate) struct RAttrConsts {
     pub(crate) warp_scramble_status: Option<RAttrId>,
     pub(crate) warp_speed_mult: Option<RAttrId>,
     // Derived data
-    pub(crate) limited_precision: Box<[RAttrId]>,
     pub(crate) buff_merge_ids_strs: Box<[(RAttrId, RAttrId)]>,
     pub(crate) buff_merge_ids: Box<[RAttrId]>,
 }
@@ -262,10 +261,6 @@ pub(crate) struct RAttrConsts {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl RAttrConsts {
     pub(in crate::rd::data) fn from_id_map(attr_aid_rid_map: &RMap<AAttrId, RAttrId>) -> Self {
-        let limited_precision = AAttrId::LIMITED_PRECISION_ATTRS
-            .iter()
-            .filter_map(|aid| attr_aid_rid_map.get(aid).copied())
-            .collect();
         let buff_merge_ids_strs: Box<[_]> = AAttrId::BUFF_MERGE_ATTRS
             .iter()
             .filter_map(|(buff_id_aid, buff_str_aid)| {
@@ -565,7 +560,6 @@ impl RAttrConsts {
             warp_scramble_status: attr_aid_rid_map.get(&AAttrId::WARP_SCRAMBLE_STATUS).copied(),
             warp_speed_mult: attr_aid_rid_map.get(&AAttrId::WARP_SPEED_MULT).copied(),
             // Derived data
-            limited_precision,
             buff_merge_ids_strs,
             buff_merge_ids,
         }

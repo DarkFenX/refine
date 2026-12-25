@@ -1,6 +1,9 @@
 use crate::def::SERVER_TICK_HZ;
 
 pub(crate) const FLOAT_TOLERANCE: f64 = 1e-10;
+// When rounding, numbers this close to a half are considered to be on it, since float errors can
+// move them to either side; measured in units of the last digit
+const HALF_TOLERANCE: f64 = 1e-5;
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Math
@@ -19,6 +22,21 @@ pub(crate) fn sig_round(val: f64, sig_digits: u32) -> f64 {
 pub(crate) fn round(val: f64, digits: i32) -> f64 {
     let mul = pow10(digits);
     (val * mul).round() / mul
+}
+
+/// Round number to a specific digit after decimal dot, with halves going to the lower number.
+pub(crate) fn round_half_down(val: f64, digits: i32) -> f64 {
+    round_half(val, digits, 0.5 - HALF_TOLERANCE)
+}
+
+/// Round number to a specific digit after decimal dot, with halves going to the higher number.
+pub(crate) fn round_half_up(val: f64, digits: i32) -> f64 {
+    round_half(val, digits, 0.5 + HALF_TOLERANCE)
+}
+
+fn round_half(val: f64, digits: i32, shift: f64) -> f64 {
+    let mul = pow10(digits);
+    (val * mul + shift).floor() / mul
 }
 
 /// Check if a number is close to an expected one.

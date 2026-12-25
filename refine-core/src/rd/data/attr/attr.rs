@@ -1,6 +1,7 @@
 use crate::{
     Value,
     ad::{AAttr, AAttrId},
+    nd::{N_ATTR_MAP, NAttrRounding},
     rd::RAttrId,
     util::RMap,
 };
@@ -15,6 +16,7 @@ pub(crate) struct RAttr {
     pub(crate) penalizable: bool,
     pub(crate) hig: bool,
     pub(crate) def_val: Value,
+    pub(crate) rounding: Option<NAttrRounding>,
     pub(crate) min_attr_rid: Option<RAttrId>,
     pub(crate) max_attr_rid: Option<RAttrId>,
     pub(crate) buff_str_attr_rid: Option<RAttrId>,
@@ -30,6 +32,7 @@ pub(crate) struct RAttr {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl RAttr {
     pub(in crate::rd::data) fn from_a_attr(attr_r_id: RAttrId, a_attr: &AAttr) -> Self {
+        let n_attr = N_ATTR_MAP.get(&a_attr.id);
         Self {
             rid: attr_r_id,
             aid: a_attr.id,
@@ -37,6 +40,7 @@ impl RAttr {
             penalizable: a_attr.penalizable,
             hig: a_attr.hig,
             def_val: Value::from_a_value(a_attr.def_val),
+            rounding: n_attr.and_then(|n| n.rounding),
             // Fields which depend on data not available during instantiation
             min_attr_rid: Default::default(),
             max_attr_rid: Default::default(),

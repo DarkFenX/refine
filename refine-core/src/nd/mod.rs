@@ -4,7 +4,7 @@
 //! entities, and entities derived from them. It should've been called customization data, but
 //! prefix "C" is used by cacheable entities (the ones stored in adapted data cacher).
 
-pub(crate) use attr::{N_ATTR_MAP, NAttr};
+pub(crate) use attr::{N_ATTR_MAP, NAttr, NAttrRounding, NAttrRoundingMode};
 pub(crate) use buff::{N_BUFF_MAP, NBuff};
 pub(crate) use effect::{
     N_EFFECT_MAP, NEffect, NEffectBreacherAmount, NEffectBreacherOutputGetter, NEffectCharge, NEffectChargeDepl,

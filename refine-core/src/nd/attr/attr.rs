@@ -1,3 +1,4 @@
+use super::rounding::NAttrRounding;
 use crate::ad::{AAttr, AAttrId};
 
 pub(crate) type NAttrMaker = fn() -> AAttr;
@@ -7,4 +8,6 @@ pub(crate) struct NAttr {
     pub(crate) aid: AAttrId,
     // Fields related to adapted data generation
     pub(crate) adg_make_attr_fn: Option<NAttrMaker> = None,
+    // General info which is not available elsewhere
+    pub(crate) rounding: Option<NAttrRounding> = None,
 }
