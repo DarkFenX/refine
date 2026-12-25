@@ -10,7 +10,8 @@ pub(in crate::nd::attr) fn mk_n_attr() -> NAttr {
         aid: ATTR_AID,
         rounding: Some(NAttrRounding {
             digits: 2,
-            mode: NAttrRoundingMode::HalfUp,
+            mode_default: NAttrRoundingMode::HalfUp,
+            mode_pessimistic: NAttrRoundingMode::HalfDown,
         }),
         ..
     }

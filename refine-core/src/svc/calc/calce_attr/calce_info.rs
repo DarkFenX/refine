@@ -178,7 +178,7 @@ impl Calc {
             })
         }
         if let Some(rounding) = attr.rounding {
-            dogma_attr_info.value = rounding.round(dogma_attr_info.value);
+            dogma_attr_info.value = rounding.round_default(dogma_attr_info.value);
         }
         // Post-dogma calculations
         let extra_attr_info = accumulator.apply_extra_mods(dogma_attr_info);

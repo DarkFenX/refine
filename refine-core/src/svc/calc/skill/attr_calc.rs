@@ -152,7 +152,7 @@ where
             }
         }
         if let Some(rounding) = attr.rounding {
-            dogma_val = rounding.round(dogma_val);
+            dogma_val = rounding.round_default(dogma_val);
         }
         let extra_val = accumulator.apply_extra_mods(dogma_val);
         let mut cval = CalcAttrVals {

@@ -51,6 +51,7 @@ mod debug {
     use crate::{
         Value,
         dbg::DebugResult,
+        nd::NAttrRounding,
         svc::{
             SvcCtx,
             calc::{CalcAttrVals, SkillView},
@@ -172,7 +173,13 @@ mod debug {
                         continue;
                     };
                     for &twin_uid in twin_uids {
-                        let twin_cval = calc_copy.calc_item_attr_val(ctx, twin_uid, attr_rid, |_| true);
+                        let twin_cval = calc_copy.calc_item_attr_val(
+                            ctx,
+                            twin_uid,
+                            attr_rid,
+                            |_| true,
+                            NAttrRounding::round_default,
+                        );
                         if !are_cvals_close(shared_cval, twin_cval) {
                             return Err(Default::default());
                         }

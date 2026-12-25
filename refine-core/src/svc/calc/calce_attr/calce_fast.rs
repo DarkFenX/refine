@@ -5,6 +5,7 @@ use smallvec::SmallVec;
 use super::calce_shared::get_base_attr_value;
 use crate::{
     SecZone, Value,
+    nd::NAttrRounding,
     num::ValueNiched,
     rd::{RAttr, RAttrId},
     svc::{
@@ -160,7 +161,39 @@ impl Calc {
         let Some(attr_rid) = attr_rid else {
             return fallback;
         };
-        match self.checked_calc_filtered_value_and_postproc(ctx, item_uid, attr_rid, mod_filter) {
+        match self.checked_calc_uncached_value_and_postproc(
+            ctx,
+            item_uid,
+            attr_rid,
+            mod_filter,
+            NAttrRounding::round_default,
+        ) {
+            Ok(full) => full.extra,
+            Err(..) => fallback,
+        }
+    }
+    /// - Pessimistic rounding
+    /// - Optional attribute
+    /// - Fallback for all cases
+    /// - Extra value
+    pub(in crate::svc) fn get_item_oattr_ffb_extra_pessimistic(
+        &mut self,
+        ctx: &SvcCtx,
+        item_uid: UItemId,
+        attr_rid: Option<RAttrId>,
+        fallback: Value,
+    ) -> Value {
+        // Not cached, recalculated on every request
+        let Some(attr_rid) = attr_rid else {
+            return fallback;
+        };
+        match self.checked_calc_uncached_value_and_postproc(
+            ctx,
+            item_uid,
+            attr_rid,
+            |_| true,
+            NAttrRounding::round_pessimistic,
+        ) {
             Ok(full) => full.extra,
             Err(..) => fallback,
         }
@@ -333,7 +366,7 @@ impl Calc {
         {
             return cval;
         }
-        let mut cval = self.calc_item_attr_val(ctx, item_uid, attr_rid, |_| true);
+        let mut cval = self.calc_item_attr_val(ctx, item_uid, attr_rid, |_| true, NAttrRounding::round_default);
         let item_attr_data = self.attrs.get_item_attr_data_mut(item_uid).unwrap();
         let postproc = item_attr_data.set_value_and_get_postproc(attr_rid, cval);
         if PP && let Some(postproc) = postproc {
@@ -358,19 +391,21 @@ impl Calc {
             _ => cval,
         })
     }
-    fn checked_calc_filtered_value_and_postproc<F>(
+    fn checked_calc_uncached_value_and_postproc<F, R>(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,
         attr_rid: RAttrId,
         mod_filter: F,
+        round: R,
     ) -> Result<CalcAttrVals, UItemLoadedError>
     where
         F: Fn(&ModSource) -> bool,
+        R: Fn(NAttrRounding, Value) -> Value,
     {
         // Unlike neighboring methods, this does not assume item is loaded and checks it
         let postproc = self.get_item_data_with_err(item_uid)?.get_postproc(attr_rid);
-        let mut cval = self.calc_item_attr_val(ctx, item_uid, attr_rid, mod_filter);
+        let mut cval = self.calc_item_attr_val(ctx, item_uid, attr_rid, mod_filter, round);
         if let Some(postproc) = postproc {
             cval = postproc.fast(self, ctx, item_uid, attr_rid, cval);
         }
@@ -466,15 +501,17 @@ impl Calc {
             affector_item_cat_id,
         })
     }
-    pub(in crate::svc::calc) fn calc_item_attr_val<F>(
+    pub(in crate::svc::calc) fn calc_item_attr_val<F, R>(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,
         attr_rid: RAttrId,
         mod_filter: F,
+        round: R,
     ) -> CalcAttrVals
     where
         F: Fn(&ModSource) -> bool,
+        R: Fn(NAttrRounding, Value) -> Value,
     {
         let item = ctx.u_data.items.get(item_uid);
         let attr = ctx.u_data.get_rd().get_attr_by_rid(attr_rid);
@@ -499,7 +536,7 @@ impl Calc {
             dogma_val = Value::min(dogma_val, limiter_cval.dogma);
         }
         if let Some(rounding) = attr.rounding {
-            dogma_val = rounding.round(dogma_val);
+            dogma_val = round(rounding, dogma_val);
         }
         // Post-dogma calculations
         let extra_val = accumulator.apply_extra_mods(dogma_val);
