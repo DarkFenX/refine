@@ -26,7 +26,7 @@ pub(super) fn make_rmod(attr_consts: &RAttrConsts, effect: &REffect) -> Option<R
         },
         body: RawModBody {
             kind: ModifierKind::Local,
-            op: CalcOp::ExtraAdd,
+            op: CalcOp::L2Add,
             aggr_mode: AggrMode::Stack,
             affectee_filter: AffecteeFilter::Direct(Location::Item),
             affectee_attr_rid: attr_consts.explosion_delay?,

@@ -49,32 +49,32 @@ impl AttrValInfo {
 }
 
 pub(in crate::svc::calc) struct ModAccumInfo {
-    pre_assign: AccumAssign,
-    pre_mul: AccumMul,
-    pre_div: AccumDiv,
-    add: AccumAdd,
-    sub: AccumSub,
-    post_mul: AccumMul,
-    post_div: AccumDiv,
-    post_perc: AccumPerc,
-    post_assign: AccumAssign,
-    extra_add: AccumAdd,
-    extra_mul: AccumMul,
+    l1_pre_assign: AccumAssign,
+    l1_pre_mul: AccumMul,
+    l1_pre_div: AccumDiv,
+    l1_add: AccumAdd,
+    l1_sub: AccumSub,
+    l1_post_mul: AccumMul,
+    l1_post_div: AccumDiv,
+    l1_post_perc: AccumPerc,
+    l1_post_assign: AccumAssign,
+    l2_add: AccumAdd,
+    l2_mul: AccumMul,
 }
 impl ModAccumInfo {
     pub(in crate::svc::calc) fn new() -> Self {
         Self {
-            pre_assign: AccumAssign::new(),
-            pre_mul: AccumMul::new(),
-            pre_div: AccumDiv::new(),
-            add: AccumAdd::new(),
-            sub: AccumSub::new(),
-            post_mul: AccumMul::new(),
-            post_div: AccumDiv::new(),
-            post_perc: AccumPerc::new(),
-            post_assign: AccumAssign::new(),
-            extra_add: AccumAdd::new(),
-            extra_mul: AccumMul::new(),
+            l1_pre_assign: AccumAssign::new(),
+            l1_pre_mul: AccumMul::new(),
+            l1_pre_div: AccumDiv::new(),
+            l1_add: AccumAdd::new(),
+            l1_sub: AccumSub::new(),
+            l1_post_mul: AccumMul::new(),
+            l1_post_div: AccumDiv::new(),
+            l1_post_perc: AccumPerc::new(),
+            l1_post_assign: AccumAssign::new(),
+            l2_add: AccumAdd::new(),
+            l2_mul: AccumMul::new(),
         }
     }
     pub(in crate::svc::calc) fn add_val(
@@ -89,10 +89,10 @@ impl ModAccumInfo {
         affectors: Vec<Affector>,
     ) {
         match op {
-            CalcOp::PreAssign => self
-                .pre_assign
+            CalcOp::L1PreAssign => self
+                .l1_pre_assign
                 .add_raw_val(op, val, proj_mult, res_mult, aggr_mode, affectors),
-            CalcOp::PreMul => self.pre_mul.add_raw_val(
+            CalcOp::L1PreMul => self.l1_pre_mul.add_raw_val(
                 op,
                 val,
                 proj_mult,
@@ -101,7 +101,7 @@ impl ModAccumInfo {
                 is_penal(attr_pen, &item_cat),
                 affectors,
             ),
-            CalcOp::PreDiv => self.pre_div.add_raw_val(
+            CalcOp::L1PreDiv => self.l1_pre_div.add_raw_val(
                 op,
                 val,
                 proj_mult,
@@ -110,9 +110,13 @@ impl ModAccumInfo {
                 is_penal(attr_pen, &item_cat),
                 affectors,
             ),
-            CalcOp::Add => self.add.add_raw_val(op, val, proj_mult, res_mult, aggr_mode, affectors),
-            CalcOp::Sub => self.sub.add_raw_val(op, val, proj_mult, res_mult, aggr_mode, affectors),
-            CalcOp::PostMul => self.post_mul.add_raw_val(
+            CalcOp::L1Add => self
+                .l1_add
+                .add_raw_val(op, val, proj_mult, res_mult, aggr_mode, affectors),
+            CalcOp::L1Sub => self
+                .l1_sub
+                .add_raw_val(op, val, proj_mult, res_mult, aggr_mode, affectors),
+            CalcOp::L1PostMul => self.l1_post_mul.add_raw_val(
                 op,
                 val,
                 proj_mult,
@@ -121,10 +125,10 @@ impl ModAccumInfo {
                 is_penal(attr_pen, &item_cat),
                 affectors,
             ),
-            CalcOp::PostMulImmune => self
-                .post_mul
+            CalcOp::L1PostMulImmune => self
+                .l1_post_mul
                 .add_raw_val(op, val, proj_mult, res_mult, aggr_mode, false, affectors),
-            CalcOp::PostDiv => self.post_div.add_raw_val(
+            CalcOp::L1PostDiv => self.l1_post_div.add_raw_val(
                 op,
                 val,
                 proj_mult,
@@ -133,7 +137,7 @@ impl ModAccumInfo {
                 is_penal(attr_pen, &item_cat),
                 affectors,
             ),
-            CalcOp::PostPerc => self.post_perc.add_raw_val(
+            CalcOp::L1PostPerc => self.l1_post_perc.add_raw_val(
                 op,
                 val,
                 proj_mult,
@@ -142,34 +146,34 @@ impl ModAccumInfo {
                 is_penal(attr_pen, &item_cat),
                 affectors,
             ),
-            CalcOp::PostPercImmune => self
-                .post_perc
+            CalcOp::L1PostPercImmune => self
+                .l1_post_perc
                 .add_raw_val(op, val, proj_mult, res_mult, aggr_mode, false, affectors),
-            CalcOp::PostAssign => self
-                .post_assign
+            CalcOp::L1PostAssign => self
+                .l1_post_assign
                 .add_raw_val(op, val, proj_mult, res_mult, aggr_mode, affectors),
-            CalcOp::ExtraAdd => self
-                .extra_add
+            CalcOp::L2Add => self
+                .l2_add
                 .add_raw_val(op, val, proj_mult, res_mult, aggr_mode, affectors),
-            CalcOp::ExtraMul => self
-                .extra_mul
+            CalcOp::L2Mul => self
+                .l2_mul
                 .add_raw_val(op, val, proj_mult, res_mult, aggr_mode, false, affectors),
         };
     }
-    pub(in crate::svc::calc) fn apply_dogma_mods(&mut self, attr_info: AttrValInfo, hig: bool) -> AttrValInfo {
-        let attr_info = self.pre_assign.modify_info(attr_info, hig);
-        let attr_info = self.pre_mul.modify_info(attr_info);
-        let attr_info = self.pre_div.modify_info(attr_info);
-        let attr_info = self.add.modify_info(attr_info);
-        let attr_info = self.sub.modify_info(attr_info);
-        let attr_info = self.post_mul.modify_info(attr_info);
-        let attr_info = self.post_div.modify_info(attr_info);
-        let attr_info = self.post_perc.modify_info(attr_info);
-        self.post_assign.modify_info(attr_info, hig)
+    pub(in crate::svc::calc) fn apply_l1_mods(&mut self, attr_info: AttrValInfo, hig: bool) -> AttrValInfo {
+        let attr_info = self.l1_pre_assign.modify_info(attr_info, hig);
+        let attr_info = self.l1_pre_mul.modify_info(attr_info);
+        let attr_info = self.l1_pre_div.modify_info(attr_info);
+        let attr_info = self.l1_add.modify_info(attr_info);
+        let attr_info = self.l1_sub.modify_info(attr_info);
+        let attr_info = self.l1_post_mul.modify_info(attr_info);
+        let attr_info = self.l1_post_div.modify_info(attr_info);
+        let attr_info = self.l1_post_perc.modify_info(attr_info);
+        self.l1_post_assign.modify_info(attr_info, hig)
     }
-    pub(in crate::svc::calc) fn apply_extra_mods(&mut self, attr_info: AttrValInfo) -> AttrValInfo {
-        let attr_info = self.extra_add.modify_info(attr_info);
-        self.extra_mul.modify_info(attr_info)
+    pub(in crate::svc::calc) fn apply_l2_mods(&mut self, attr_info: AttrValInfo) -> AttrValInfo {
+        let attr_info = self.l2_add.modify_info(attr_info);
+        self.l2_mul.modify_info(attr_info)
     }
 }
 

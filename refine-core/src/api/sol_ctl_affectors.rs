@@ -126,32 +126,32 @@ impl SolCore {
 
 fn needs_switch(op: CalcOp, strength: Value, dir: AffectionDir) -> bool {
     match op {
-        CalcOp::Add | CalcOp::ExtraAdd | CalcOp::PostPerc | CalcOp::PostPercImmune => {
+        CalcOp::L1Add | CalcOp::L2Add | CalcOp::L1PostPerc | CalcOp::L1PostPercImmune => {
             match strength.cmp(&Value::ZERO) {
                 Ordering::Greater => matches!(dir, AffectionDir::Increase),
                 Ordering::Equal => false,
                 Ordering::Less => matches!(dir, AffectionDir::Decrease),
             }
         }
-        CalcOp::Sub => match strength.cmp(&Value::ZERO) {
+        CalcOp::L1Sub => match strength.cmp(&Value::ZERO) {
             Ordering::Greater => matches!(dir, AffectionDir::Decrease),
             Ordering::Equal => false,
             Ordering::Less => matches!(dir, AffectionDir::Increase),
         },
-        CalcOp::PreMul | CalcOp::PostMul | CalcOp::PostMulImmune | CalcOp::ExtraMul => {
+        CalcOp::L1PreMul | CalcOp::L1PostMul | CalcOp::L1PostMulImmune | CalcOp::L2Mul => {
             match strength.cmp(&Value::ONE) {
                 Ordering::Greater => matches!(dir, AffectionDir::Increase),
                 Ordering::Equal => false,
                 Ordering::Less => matches!(dir, AffectionDir::Decrease),
             }
         }
-        CalcOp::PreDiv | CalcOp::PostDiv => match strength.cmp(&Value::ONE) {
+        CalcOp::L1PreDiv | CalcOp::L1PostDiv => match strength.cmp(&Value::ONE) {
             Ordering::Greater => matches!(dir, AffectionDir::Decrease),
             Ordering::Equal => false,
             Ordering::Less => matches!(dir, AffectionDir::Increase),
         },
         // Just ignore modifications with those operators, hard to analyze them
-        CalcOp::PreAssign | CalcOp::PostAssign => false,
+        CalcOp::L1PreAssign | CalcOp::L1PostAssign => false,
     }
 }
 

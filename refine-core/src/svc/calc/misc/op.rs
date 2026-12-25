@@ -49,23 +49,23 @@ pub enum Op {
 impl Op {
     pub(crate) fn from_calc_op(calc_op: CalcOp) -> Self {
         match calc_op {
-            CalcOp::PreAssign => Self::PreAssign,
-            CalcOp::PreMul => Self::PreMul,
-            CalcOp::PreDiv => Self::PreDiv,
-            CalcOp::Add => Self::Add,
-            CalcOp::Sub => Self::Sub,
-            CalcOp::PostMul => Self::PostMul,
+            CalcOp::L1PreAssign => Self::PreAssign,
+            CalcOp::L1PreMul => Self::PreMul,
+            CalcOp::L1PreDiv => Self::PreDiv,
+            CalcOp::L1Add => Self::Add,
+            CalcOp::L1Sub => Self::Sub,
+            CalcOp::L1PostMul => Self::PostMul,
             // Since info already exposes if modification is penalized or not, we don't need to have
             // this operator to be part of the info
-            CalcOp::PostMulImmune => Self::PostMul,
-            CalcOp::PostDiv => Self::PostDiv,
-            CalcOp::PostPerc => Self::PostPerc,
+            CalcOp::L1PostMulImmune => Self::PostMul,
+            CalcOp::L1PostDiv => Self::PostDiv,
+            CalcOp::L1PostPerc => Self::PostPerc,
             // Since info already exposes if modification is penalized or not, we don't need to have
             // this operator to be part of the info
-            CalcOp::PostPercImmune => Self::PostPerc,
-            CalcOp::PostAssign => Self::PostAssign,
-            CalcOp::ExtraAdd => Self::ExtraAdd,
-            CalcOp::ExtraMul => Self::ExtraMul,
+            CalcOp::L1PostPercImmune => Self::PostPerc,
+            CalcOp::L1PostAssign => Self::PostAssign,
+            CalcOp::L2Add => Self::ExtraAdd,
+            CalcOp::L2Mul => Self::ExtraMul,
         }
     }
 }

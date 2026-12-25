@@ -31,7 +31,7 @@ pub(super) fn make_rmod(attr_consts: &RAttrConsts, effect: &REffect) -> Option<R
         },
         body: RawModBody {
             kind: ModifierKind::Local,
-            op: CalcOp::PostMul,
+            op: CalcOp::L1PostMul,
             aggr_mode: AggrMode::Stack,
             affectee_filter: AffecteeFilter::Direct(Location::Ship),
             affectee_attr_rid: attr_consts.max_velocity?,

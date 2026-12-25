@@ -26,7 +26,7 @@ pub(super) fn make_rmod(attr_consts: &RAttrConsts, effect: &REffect) -> Option<R
         },
         body: RawModBody {
             kind: ModifierKind::Local,
-            op: CalcOp::ExtraMul,
+            op: CalcOp::L2Mul,
             aggr_mode: AggrMode::Stack,
             affectee_filter: AffecteeFilter::Direct(Location::Item),
             affectee_attr_rid: attr_consts.armor_dmg_amount?,

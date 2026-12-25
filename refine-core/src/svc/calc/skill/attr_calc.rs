@@ -91,7 +91,7 @@ where
                 vec![make_affector(affector_attr_rid)],
             );
         }
-        let mut l1_attr_info = accumulator.apply_dogma_mods(AttrValInfo::new(base_val), attr.hig);
+        let mut l1_attr_info = accumulator.apply_l1_mods(AttrValInfo::new(base_val), attr.hig);
         if let Some(limiter_attr_rid) = attr.min_attr_rid {
             let limiter_val = self.calc_vals(limiter_attr_rid, 1).modified_l1;
             if limiter_val > l1_attr_info.value {
@@ -114,7 +114,7 @@ where
                 ));
             }
         }
-        accumulator.apply_extra_mods(l1_attr_info).effective_infos
+        accumulator.apply_l2_mods(l1_attr_info).effective_infos
     }
     // Has to give the same values the calculator gives for an item which is modified only by
     // itself. What is left out: security zone modifier, which is not supposed to be on skills
@@ -145,7 +145,7 @@ where
                 );
             }
         }
-        let mut l1_val = accumulator.apply_dogma_mods(base_val, attr.hig);
+        let mut l1_val = accumulator.apply_l1_mods(base_val, attr.hig);
         if depth < MAX_DEPTH {
             if let Some(limiter_attr_rid) = attr.min_attr_rid {
                 l1_val = Value::max(l1_val, self.calc_vals(limiter_attr_rid, depth + 1).modified_l1);
@@ -157,7 +157,7 @@ where
         if let Some(rounding) = attr.rounding {
             l1_val = rounding.round_default(l1_val);
         }
-        let l2_val = accumulator.apply_extra_mods(l1_val);
+        let l2_val = accumulator.apply_l2_mods(l1_val);
         let mut cval = CalcAttrVals {
             base: ValueNiched::from_value(base_val),
             modified_l1: l1_val,

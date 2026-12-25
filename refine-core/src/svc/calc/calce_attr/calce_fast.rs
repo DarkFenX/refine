@@ -86,9 +86,7 @@ impl Calc {
     ) -> Option<Value> {
         match self.get_cached_oattr_val::<{ CalcValueKind::Level2 }>(item_uid, attr_rid) {
             Some(val) => Some(val),
-            None => {
-                self.get_item_oattr_afb_oval_slow::<{ CalcValueKind::Level2 }>(ctx, item_uid, attr_rid, fallback)
-            }
+            None => self.get_item_oattr_afb_oval_slow::<{ CalcValueKind::Level2 }>(ctx, item_uid, attr_rid, fallback),
         }
     }
     /// - Optional attribute
@@ -104,9 +102,7 @@ impl Calc {
     ) -> Value {
         match self.get_cached_oattr_val::<{ CalcValueKind::Level1 }>(item_uid, attr_rid) {
             Some(val) => val,
-            None => {
-                self.get_item_oattr_ffb_val_slow::<{ CalcValueKind::Level1 }>(ctx, item_uid, attr_rid, fallback)
-            }
+            None => self.get_item_oattr_ffb_val_slow::<{ CalcValueKind::Level1 }>(ctx, item_uid, attr_rid, fallback),
         }
     }
     /// - Optional attribute
@@ -122,9 +118,7 @@ impl Calc {
     ) -> Value {
         match self.get_cached_oattr_val::<{ CalcValueKind::Level2 }>(item_uid, attr_rid) {
             Some(val) => val,
-            None => {
-                self.get_item_oattr_ffb_val_slow::<{ CalcValueKind::Level2 }>(ctx, item_uid, attr_rid, fallback)
-            }
+            None => self.get_item_oattr_ffb_val_slow::<{ CalcValueKind::Level2 }>(ctx, item_uid, attr_rid, fallback),
         }
     }
     /// - Optional item
@@ -537,7 +531,7 @@ impl Calc {
             .take()
             .unwrap_or_else(|| Box::new(ModAccumFast::new()));
         self.accumulate_modifications(ctx, &mut accumulator, item_uid, item, attr, mod_filter);
-        let mut l1_val = accumulator.apply_dogma_mods(base_val, attr.hig);
+        let mut l1_val = accumulator.apply_l1_mods(base_val, attr.hig);
         // Lower value limit
         if let Some(limiter_attr_rid) = attr.min_attr_rid
             && let Ok(limiter_cval) = self.get_item_attr_rfull(ctx, item_uid, limiter_attr_rid)
@@ -553,8 +547,8 @@ impl Calc {
         if let Some(rounding) = attr.rounding {
             l1_val = round(rounding, l1_val);
         }
-        // Post-dogma calculations
-        let l2_val = accumulator.apply_extra_mods(l1_val);
+        // L2 calculations
+        let l2_val = accumulator.apply_l2_mods(l1_val);
         self.reuse.accums.put(Some(accumulator));
         CalcAttrVals {
             base: ValueNiched::from_value(base_val),

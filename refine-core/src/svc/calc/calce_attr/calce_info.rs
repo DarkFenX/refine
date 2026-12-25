@@ -132,7 +132,7 @@ impl Calc {
                 affection.affectors,
             );
         }
-        let mut l1_attr_info = accumulator.apply_dogma_mods(base_attr_info, attr.hig);
+        let mut l1_attr_info = accumulator.apply_l1_mods(base_attr_info, attr.hig);
         // Lower value limit
         if let Some(limiter_attr_rid) = attr.min_attr_rid
             && let Ok(limiter_val) = self.get_item_attr_rfull(ctx, item_uid, limiter_attr_rid)
@@ -180,8 +180,8 @@ impl Calc {
         if let Some(rounding) = attr.rounding {
             l1_attr_info.value = rounding.round_default(l1_attr_info.value);
         }
-        // Post-dogma calculations
-        let l2_attr_info = accumulator.apply_extra_mods(l1_attr_info);
+        // L2 calculations
+        let l2_attr_info = accumulator.apply_l2_mods(l1_attr_info);
         // Custom post-processing functions - since infos are not cached, it's fine to have it here
         match self.attrs.get_item_attr_data(item_uid).unwrap().get(attr_rid) {
             Some(attr_entry) if let Some(postproc) = attr_entry.postproc => {

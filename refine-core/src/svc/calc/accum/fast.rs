@@ -20,33 +20,33 @@ use crate::{
 
 pub(in crate::svc::calc) struct ModAccumFast {
     touched: SubAccums,
-    pre_assign: AccumAssign,
-    pre_mul: AccumMul,
-    pre_div: AccumDiv,
-    add: AccumAdd,
-    sub: AccumSub,
-    post_mul: AccumMul,
-    post_div: AccumDiv,
-    post_perc: AccumPerc,
-    post_assign: AccumAssign,
-    extra_add: AccumAdd,
-    extra_mul: AccumMul,
+    l1_pre_assign: AccumAssign,
+    l1_pre_mul: AccumMul,
+    l1_pre_div: AccumDiv,
+    l1_add: AccumAdd,
+    l1_sub: AccumSub,
+    l1_post_mul: AccumMul,
+    l1_post_div: AccumDiv,
+    l1_post_perc: AccumPerc,
+    l1_post_assign: AccumAssign,
+    l2_add: AccumAdd,
+    l2_mul: AccumMul,
 }
 impl ModAccumFast {
     pub(in crate::svc::calc) fn new() -> Self {
         Self {
             touched: SubAccums::empty(),
-            pre_assign: AccumAssign::new(),
-            pre_mul: AccumMul::new(),
-            pre_div: AccumDiv::new(),
-            add: AccumAdd::new(),
-            sub: AccumSub::new(),
-            post_mul: AccumMul::new(),
-            post_div: AccumDiv::new(),
-            post_perc: AccumPerc::new(),
-            post_assign: AccumAssign::new(),
-            extra_add: AccumAdd::new(),
-            extra_mul: AccumMul::new(),
+            l1_pre_assign: AccumAssign::new(),
+            l1_pre_mul: AccumMul::new(),
+            l1_pre_div: AccumDiv::new(),
+            l1_add: AccumAdd::new(),
+            l1_sub: AccumSub::new(),
+            l1_post_mul: AccumMul::new(),
+            l1_post_div: AccumDiv::new(),
+            l1_post_perc: AccumPerc::new(),
+            l1_post_assign: AccumAssign::new(),
+            l2_add: AccumAdd::new(),
+            l2_mul: AccumMul::new(),
         }
     }
     pub(in crate::svc::calc) fn add_val(
@@ -61,156 +61,159 @@ impl ModAccumFast {
         attr_hig: bool,
     ) {
         match op {
-            CalcOp::PreAssign => {
-                self.touched.insert(SubAccums::PRE_ASSIGN);
-                self.pre_assign.add_val(val, proj_mult, res_mult, aggr_mode, attr_hig)
+            CalcOp::L1PreAssign => {
+                self.touched.insert(SubAccums::L1_PRE_ASSIGN);
+                self.l1_pre_assign
+                    .add_val(val, proj_mult, res_mult, aggr_mode, attr_hig)
             }
-            CalcOp::PreMul => {
-                self.touched.insert(SubAccums::PRE_MUL);
-                self.pre_mul
+            CalcOp::L1PreMul => {
+                self.touched.insert(SubAccums::L1_PRE_MUL);
+                self.l1_pre_mul
                     .add_raw_val(val, proj_mult, res_mult, aggr_mode, is_penal(attr_pen, &item_cat))
             }
-            CalcOp::PreDiv => {
-                self.touched.insert(SubAccums::PRE_DIV);
-                self.pre_div
+            CalcOp::L1PreDiv => {
+                self.touched.insert(SubAccums::L1_PRE_DIV);
+                self.l1_pre_div
                     .add_raw_val(val, proj_mult, res_mult, aggr_mode, is_penal(attr_pen, &item_cat))
             }
-            CalcOp::Add => {
-                self.touched.insert(SubAccums::ADD);
-                self.add.add_raw_val(val, proj_mult, res_mult, aggr_mode)
+            CalcOp::L1Add => {
+                self.touched.insert(SubAccums::L1_ADD);
+                self.l1_add.add_raw_val(val, proj_mult, res_mult, aggr_mode)
             }
-            CalcOp::Sub => {
-                self.touched.insert(SubAccums::SUB);
-                self.sub.add_raw_val(val, proj_mult, res_mult, aggr_mode)
+            CalcOp::L1Sub => {
+                self.touched.insert(SubAccums::L1_SUB);
+                self.l1_sub.add_raw_val(val, proj_mult, res_mult, aggr_mode)
             }
-            CalcOp::PostMul => {
-                self.touched.insert(SubAccums::POST_MUL);
-                self.post_mul
+            CalcOp::L1PostMul => {
+                self.touched.insert(SubAccums::L1_POST_MUL);
+                self.l1_post_mul
                     .add_raw_val(val, proj_mult, res_mult, aggr_mode, is_penal(attr_pen, &item_cat))
             }
-            CalcOp::PostMulImmune => {
-                self.touched.insert(SubAccums::POST_MUL);
-                self.post_mul.add_raw_val(val, proj_mult, res_mult, aggr_mode, false)
+            CalcOp::L1PostMulImmune => {
+                self.touched.insert(SubAccums::L1_POST_MUL);
+                self.l1_post_mul.add_raw_val(val, proj_mult, res_mult, aggr_mode, false)
             }
-            CalcOp::PostDiv => {
-                self.touched.insert(SubAccums::POST_DIV);
-                self.post_div
+            CalcOp::L1PostDiv => {
+                self.touched.insert(SubAccums::L1_POST_DIV);
+                self.l1_post_div
                     .add_raw_val(val, proj_mult, res_mult, aggr_mode, is_penal(attr_pen, &item_cat))
             }
-            CalcOp::PostPerc => {
-                self.touched.insert(SubAccums::POST_PERC);
-                self.post_perc
+            CalcOp::L1PostPerc => {
+                self.touched.insert(SubAccums::L1_POST_PERC);
+                self.l1_post_perc
                     .add_raw_val(val, proj_mult, res_mult, aggr_mode, is_penal(attr_pen, &item_cat))
             }
-            CalcOp::PostPercImmune => {
-                self.touched.insert(SubAccums::POST_PERC);
-                self.post_perc.add_raw_val(val, proj_mult, res_mult, aggr_mode, false)
+            CalcOp::L1PostPercImmune => {
+                self.touched.insert(SubAccums::L1_POST_PERC);
+                self.l1_post_perc
+                    .add_raw_val(val, proj_mult, res_mult, aggr_mode, false)
             }
-            CalcOp::PostAssign => {
-                self.touched.insert(SubAccums::POST_ASSIGN);
-                self.post_assign.add_val(val, proj_mult, res_mult, aggr_mode, attr_hig)
+            CalcOp::L1PostAssign => {
+                self.touched.insert(SubAccums::L1_POST_ASSIGN);
+                self.l1_post_assign
+                    .add_val(val, proj_mult, res_mult, aggr_mode, attr_hig)
             }
-            CalcOp::ExtraAdd => {
-                self.touched.insert(SubAccums::EXTRA_ADD);
-                self.extra_add.add_raw_val(val, proj_mult, res_mult, aggr_mode)
+            CalcOp::L2Add => {
+                self.touched.insert(SubAccums::L2_ADD);
+                self.l2_add.add_raw_val(val, proj_mult, res_mult, aggr_mode)
             }
-            CalcOp::ExtraMul => {
-                self.touched.insert(SubAccums::EXTRA_MUL);
-                self.extra_mul
+            CalcOp::L2Mul => {
+                self.touched.insert(SubAccums::L2_MUL);
+                self.l2_mul
                     .add_raw_val(val, proj_mult, res_mult, aggr_mode, is_penal(attr_pen, &item_cat))
             }
         };
     }
-    pub(in crate::svc::calc) fn apply_dogma_mods(&mut self, base_val: Value, attr_hig: bool) -> Value {
+    pub(in crate::svc::calc) fn apply_l1_mods(&mut self, base_val: Value, attr_hig: bool) -> Value {
         let mut val = base_val;
-        if self.touched.contains(SubAccums::PRE_ASSIGN) {
-            val = self.pre_assign.modify_val(val, attr_hig);
+        if self.touched.contains(SubAccums::L1_PRE_ASSIGN) {
+            val = self.l1_pre_assign.modify_val(val, attr_hig);
         }
-        if self.touched.contains(SubAccums::PRE_MUL) {
-            val = self.pre_mul.modify_val(val);
+        if self.touched.contains(SubAccums::L1_PRE_MUL) {
+            val = self.l1_pre_mul.modify_val(val);
         }
-        if self.touched.contains(SubAccums::PRE_DIV) {
-            val = self.pre_div.modify_val(val);
+        if self.touched.contains(SubAccums::L1_PRE_DIV) {
+            val = self.l1_pre_div.modify_val(val);
         }
-        if self.touched.contains(SubAccums::ADD) {
-            val = self.add.modify_val(val);
+        if self.touched.contains(SubAccums::L1_ADD) {
+            val = self.l1_add.modify_val(val);
         }
-        if self.touched.contains(SubAccums::SUB) {
-            val = self.sub.modify_val(val);
+        if self.touched.contains(SubAccums::L1_SUB) {
+            val = self.l1_sub.modify_val(val);
         }
-        if self.touched.contains(SubAccums::POST_MUL) {
-            val = self.post_mul.modify_val(val);
+        if self.touched.contains(SubAccums::L1_POST_MUL) {
+            val = self.l1_post_mul.modify_val(val);
         }
-        if self.touched.contains(SubAccums::POST_DIV) {
-            val = self.post_div.modify_val(val);
+        if self.touched.contains(SubAccums::L1_POST_DIV) {
+            val = self.l1_post_div.modify_val(val);
         }
-        if self.touched.contains(SubAccums::POST_PERC) {
-            val = self.post_perc.modify_val(val);
+        if self.touched.contains(SubAccums::L1_POST_PERC) {
+            val = self.l1_post_perc.modify_val(val);
         }
-        if self.touched.contains(SubAccums::POST_ASSIGN) {
-            val = self.post_assign.modify_val(val, attr_hig);
+        if self.touched.contains(SubAccums::L1_POST_ASSIGN) {
+            val = self.l1_post_assign.modify_val(val, attr_hig);
         }
         val
     }
-    pub(in crate::svc::calc) fn apply_extra_mods(&mut self, mut val: Value) -> Value {
-        if self.touched.contains(SubAccums::EXTRA_ADD) {
-            val = self.extra_add.modify_val(val);
+    pub(in crate::svc::calc) fn apply_l2_mods(&mut self, mut val: Value) -> Value {
+        if self.touched.contains(SubAccums::L2_ADD) {
+            val = self.l2_add.modify_val(val);
         }
-        if self.touched.contains(SubAccums::EXTRA_MUL) {
-            val = self.extra_mul.modify_val(val);
+        if self.touched.contains(SubAccums::L2_MUL) {
+            val = self.l2_mul.modify_val(val);
         }
         val
     }
     pub(in crate::svc::calc) fn reset(&mut self) {
         let Self {
             touched,
-            pre_assign,
-            pre_mul,
-            pre_div,
-            add,
-            sub,
-            post_mul,
-            post_div,
-            post_perc,
-            post_assign,
-            extra_add,
-            extra_mul,
+            l1_pre_assign,
+            l1_pre_mul,
+            l1_pre_div,
+            l1_add,
+            l1_sub,
+            l1_post_mul,
+            l1_post_div,
+            l1_post_perc,
+            l1_post_assign,
+            l2_add,
+            l2_mul,
         } = self;
         if touched.is_empty() {
             return;
         }
-        if touched.contains(SubAccums::PRE_ASSIGN) {
-            pre_assign.reset();
+        if touched.contains(SubAccums::L1_PRE_ASSIGN) {
+            l1_pre_assign.reset();
         }
-        if touched.contains(SubAccums::PRE_MUL) {
-            pre_mul.reset();
+        if touched.contains(SubAccums::L1_PRE_MUL) {
+            l1_pre_mul.reset();
         }
-        if touched.contains(SubAccums::PRE_DIV) {
-            pre_div.reset();
+        if touched.contains(SubAccums::L1_PRE_DIV) {
+            l1_pre_div.reset();
         }
-        if touched.contains(SubAccums::ADD) {
-            add.reset();
+        if touched.contains(SubAccums::L1_ADD) {
+            l1_add.reset();
         }
-        if touched.contains(SubAccums::SUB) {
-            sub.reset();
+        if touched.contains(SubAccums::L1_SUB) {
+            l1_sub.reset();
         }
-        if touched.contains(SubAccums::POST_MUL) {
-            post_mul.reset();
+        if touched.contains(SubAccums::L1_POST_MUL) {
+            l1_post_mul.reset();
         }
-        if touched.contains(SubAccums::POST_DIV) {
-            post_div.reset();
+        if touched.contains(SubAccums::L1_POST_DIV) {
+            l1_post_div.reset();
         }
-        if touched.contains(SubAccums::POST_PERC) {
-            post_perc.reset();
+        if touched.contains(SubAccums::L1_POST_PERC) {
+            l1_post_perc.reset();
         }
-        if touched.contains(SubAccums::POST_ASSIGN) {
-            post_assign.reset();
+        if touched.contains(SubAccums::L1_POST_ASSIGN) {
+            l1_post_assign.reset();
         }
-        if touched.contains(SubAccums::EXTRA_ADD) {
-            extra_add.reset();
+        if touched.contains(SubAccums::L2_ADD) {
+            l2_add.reset();
         }
-        if touched.contains(SubAccums::EXTRA_MUL) {
-            extra_mul.reset();
+        if touched.contains(SubAccums::L2_MUL) {
+            l2_mul.reset();
         }
         *touched = SubAccums::empty();
     }
@@ -218,17 +221,17 @@ impl ModAccumFast {
 
 bitflags! {
     struct SubAccums: u16 {
-        const PRE_ASSIGN = 1 << 0;
-        const PRE_MUL = 1 << 1;
-        const PRE_DIV = 1 << 2;
-        const ADD = 1 << 3;
-        const SUB = 1 << 4;
-        const POST_MUL = 1 << 5;
-        const POST_DIV = 1 << 6;
-        const POST_PERC = 1 << 7;
-        const POST_ASSIGN = 1 << 8;
-        const EXTRA_ADD = 1 << 9;
-        const EXTRA_MUL = 1 << 10;
+        const L1_PRE_ASSIGN = 1 << 0;
+        const L1_PRE_MUL = 1 << 1;
+        const L1_PRE_DIV = 1 << 2;
+        const L1_ADD = 1 << 3;
+        const L1_SUB = 1 << 4;
+        const L1_POST_MUL = 1 << 5;
+        const L1_POST_DIV = 1 << 6;
+        const L1_POST_PERC = 1 << 7;
+        const L1_POST_ASSIGN = 1 << 8;
+        const L2_ADD = 1 << 9;
+        const L2_MUL = 1 << 10;
     }
 }
 
