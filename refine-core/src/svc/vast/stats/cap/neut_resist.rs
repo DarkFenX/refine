@@ -12,7 +12,7 @@ impl Vast {
     ) -> Result<UnitInterval, IntStatItemError<!>> {
         check_ship(ctx.u_data, item_uid)?;
         let neut_resist =
-            Value::ONE - calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().energy_warfare_resist, Value::ZERO);
+            Value::ONE - calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().energy_warfare_resist, Value::ZERO);
         Ok(UnitInterval::from_value_clamped(neut_resist))
     }
 }

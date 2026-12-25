@@ -28,7 +28,7 @@ impl Vast {
         if fit_data.get_launched_fighter_count() > Count::ZERO {
             return Ok(false);
         }
-        let tether_status = calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().disallow_tethering, Value::ZERO);
+        let tether_status = calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().disallow_tethering, Value::ZERO);
         if tether_status > Value::FLOAT_TOLERANCE {
             return Ok(false);
         }
@@ -37,9 +37,9 @@ impl Vast {
         // time excluding effects whose scram status modification is supposed to be excluded from
         // the tether check. This operation is more expensive, since it cannot use cached attribute
         // value.
-        let warp_status = calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().warp_scramble_status, Value::ZERO);
+        let warp_status = calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().warp_scramble_status, Value::ZERO);
         if warp_status > Value::FLOAT_TOLERANCE {
-            let warp_status = calc.get_item_oattr_ffb_extra_filtered(
+            let warp_status = calc.get_item_oattr_ffb_l2_filtered(
                 ctx,
                 item_uid,
                 ctx.ac().warp_scramble_status,

@@ -292,7 +292,7 @@ fn get_reload_duration(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> PVal
     // All reloads can't take less than server tick realistically. E.g. lasers have almost 0 reload
     // duration but take 1-2 seconds to reload in EVE
     PValue::SERVER_TICK_S
-        .max_value(calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().reload_time, Value::ZERO) / Value::THOUSAND)
+        .max_value(calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().reload_time, Value::ZERO) / Value::THOUSAND)
 }
 
 fn part_r(
@@ -412,8 +412,7 @@ impl CycleSoftDtFull {
             });
         }
         let reactivation_delay = PValue::from_finite_value_clamped(
-            calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().mod_reactivation_delay, Value::ZERO)
-                / Value::THOUSAND,
+            calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().mod_reactivation_delay, Value::ZERO) / Value::THOUSAND,
         );
         if reactivation_delay > total_duration {
             total_duration = reactivation_delay;
@@ -429,7 +428,7 @@ impl CycleSoftDtFull {
         // When item reloads, reactivation delay always kicks in, if set
         if rifd.specs_reactivation_delay {
             let reactivation_delay = PValue::from_finite_value_clamped(
-                calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().mod_reactivation_delay, Value::ZERO)
+                calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().mod_reactivation_delay, Value::ZERO)
                     / Value::THOUSAND,
             );
             if reactivation_delay > total_duration {
@@ -470,7 +469,7 @@ impl SoftDts {
         // longer than reload duration, it extends reload soft downtime as well.
         if rifd.specs_reactivation_delay {
             let reactivation_delay = PValue::from_finite_value_clamped(
-                calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().mod_reactivation_delay, Value::ZERO)
+                calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().mod_reactivation_delay, Value::ZERO)
                     / Value::THOUSAND,
             );
             if reactivation_delay > soft_dt_reload.duration {

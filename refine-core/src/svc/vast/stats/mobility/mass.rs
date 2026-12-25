@@ -18,7 +18,7 @@ impl Vast {
         calc: &mut Calc,
         item_uid: UItemId,
     ) -> PValue {
-        let mass = calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().mass, Value::ZERO);
+        let mass = calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().mass, Value::ZERO);
         PValue::from_finite_value_clamped(mass)
     }
 }

@@ -22,12 +22,12 @@ impl Vast {
         item_uid: UItemId,
     ) -> Result<PValue, StatAgilityError> {
         let attr_consts = ctx.ac();
-        let agility = calc.get_item_oattr_ffb_extra(ctx, item_uid, attr_consts.agility, Value::ZERO);
+        let agility = calc.get_item_oattr_ffb_l2(ctx, item_uid, attr_consts.agility, Value::ZERO);
         let agility = match agility > Value::ZERO {
             true => PValue::from_value_unchecked(agility),
             false => return Err(StatAgilityError::Agility(agility)),
         };
-        let mass = calc.get_item_oattr_ffb_extra(ctx, item_uid, attr_consts.mass, Value::ZERO);
+        let mass = calc.get_item_oattr_ffb_l2(ctx, item_uid, attr_consts.mass, Value::ZERO);
         let mass = match mass > Value::ZERO {
             true => PValue::from_value_unchecked(mass),
             false => return Err(StatAgilityError::Mass(mass)),

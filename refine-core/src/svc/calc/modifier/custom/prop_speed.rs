@@ -67,9 +67,9 @@ pub(super) fn get_affector_info(ctx: &SvcCtx, item_uid: UItemId) -> SmallVec<[Ca
 
 pub(super) fn get_mod_val(calc: &mut Calc, ctx: &SvcCtx, espec: EffectSpec) -> Option<Value> {
     let ship_uid = ctx.u_data.get_item_fit_ship_uid(espec.item_uid)?;
-    let speed_boost = calc.get_item_oattr_odogma(ctx, espec.item_uid, ctx.ac().speed_factor)?;
-    let thrust = calc.get_item_oattr_odogma(ctx, espec.item_uid, ctx.ac().speed_boost_factor)?;
-    let mass = calc.get_item_oattr_odogma(ctx, ship_uid, ctx.ac().mass)?;
+    let speed_boost = calc.get_item_oattr_ol1(ctx, espec.item_uid, ctx.ac().speed_factor)?;
+    let thrust = calc.get_item_oattr_ol1(ctx, espec.item_uid, ctx.ac().speed_boost_factor)?;
+    let mass = calc.get_item_oattr_ol1(ctx, ship_uid, ctx.ac().mass)?;
     let perc = speed_boost * thrust / mass;
     if !perc.is_finite() {
         return None;

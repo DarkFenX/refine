@@ -24,17 +24,17 @@ impl Vast {
                 return Ok(false);
             }
         }
-        let warp_status = calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().warp_scramble_status, Value::ZERO);
+        let warp_status = calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().warp_scramble_status, Value::ZERO);
         if warp_status > Value::FLOAT_TOLERANCE {
             return Ok(false);
         }
         // Do not block by velocity requirement if attribute is not defined
-        if let Some(max_speed) = calc.get_item_oattr_oextra(ctx, item_uid, ctx.ac().max_velocity)
+        if let Some(max_speed) = calc.get_item_oattr_ol2(ctx, item_uid, ctx.ac().max_velocity)
             && max_speed < Value::FLOAT_TOLERANCE
         {
             return Ok(false);
         }
-        let warp_jump_status = calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().disallow_warping, Value::ZERO);
+        let warp_jump_status = calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().disallow_warping, Value::ZERO);
         Ok(warp_jump_status <= Value::FLOAT_TOLERANCE)
     }
 }

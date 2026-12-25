@@ -25,11 +25,11 @@ impl Vast {
         if !fit_data.mod_effects_disallow_jump_gate.is_empty() {
             return Ok(false);
         }
-        let gate_status = calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().gate_scramble_status, Value::ZERO);
+        let gate_status = calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().gate_scramble_status, Value::ZERO);
         if gate_status > Value::FLOAT_TOLERANCE {
             return Ok(false);
         }
-        let dock_status = calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().disallow_drive_jumping, Value::ZERO);
+        let dock_status = calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().disallow_drive_jumping, Value::ZERO);
         Ok(dock_status <= Value::FLOAT_TOLERANCE)
     }
 }

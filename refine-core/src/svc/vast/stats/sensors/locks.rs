@@ -12,7 +12,7 @@ impl Vast {
     ) -> Result<Count, IntStatItemError<!>> {
         check_drone_fighter_ship(ctx.u_data, item_uid)?;
         let attr_consts = ctx.ac();
-        let mut item_locks = calc.get_item_oattr_ffb_extra(ctx, item_uid, attr_consts.max_locked_targets, Value::ZERO);
+        let mut item_locks = calc.get_item_oattr_ffb_l2(ctx, item_uid, attr_consts.max_locked_targets, Value::ZERO);
         // Ship (ship kind) locks are limited by character locks. Anything else, including
         // structures, drones and fighter are not limited by it
         let u_item = ctx.u_data.items.get(item_uid);
@@ -23,7 +23,7 @@ impl Vast {
             // No limit when no character or it is not loaded
             if let Some(character_uid) = u_fit.character
                 && let Some(character_locks) =
-                    calc.get_item_oattr_afb_oextra(ctx, character_uid, attr_consts.max_locked_targets, Value::ZERO)
+                    calc.get_item_oattr_afb_ol2(ctx, character_uid, attr_consts.max_locked_targets, Value::ZERO)
             {
                 item_locks = item_locks.min(character_locks)
             }

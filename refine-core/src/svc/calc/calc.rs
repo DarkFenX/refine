@@ -196,7 +196,7 @@ mod debug {
             v1 == v2 || (v1 - v2).abs() <= 1e-9 * v1.abs().max(v2.abs())
         };
         is_close(cval1.base.into_value(), cval2.base.into_value())
-            && is_close(cval1.dogma, cval2.dogma)
-            && is_close(cval1.extra, cval2.extra)
+            && is_close(cval1.modified_l1, cval2.modified_l1)
+            && is_close(cval1.modified_l2, cval2.modified_l2)
     }
 }

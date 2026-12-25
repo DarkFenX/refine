@@ -33,7 +33,7 @@ where
     /// Strength of a modifier the skill applies to other items.
     pub(crate) fn get_strength(&self, strength: REffectModStrength) -> Value {
         match strength {
-            REffectModStrength::Attr(attr_rid) => self.calc_vals(attr_rid, 0).dogma,
+            REffectModStrength::Attr(attr_rid) => self.calc_vals(attr_rid, 0).modified_l1,
             REffectModStrength::Hardcoded(value) => value,
         }
     }
@@ -74,9 +74,10 @@ where
         let mut accumulator = ModAccumInfo::new();
         for (strength, op) in self.get_self_mods(attr_rid) {
             let (val, affector_attr_rid) = match strength {
-                REffectModStrength::Attr(affector_attr_rid) => {
-                    (self.calc_vals(affector_attr_rid, 1).dogma, Some(affector_attr_rid))
-                }
+                REffectModStrength::Attr(affector_attr_rid) => (
+                    self.calc_vals(affector_attr_rid, 1).modified_l1,
+                    Some(affector_attr_rid),
+                ),
                 REffectModStrength::Hardcoded(value) => (value, None),
             };
             accumulator.add_val(
@@ -90,12 +91,12 @@ where
                 vec![make_affector(affector_attr_rid)],
             );
         }
-        let mut dogma_attr_info = accumulator.apply_dogma_mods(AttrValInfo::new(base_val), attr.hig);
+        let mut l1_attr_info = accumulator.apply_dogma_mods(AttrValInfo::new(base_val), attr.hig);
         if let Some(limiter_attr_rid) = attr.min_attr_rid {
-            let limiter_val = self.calc_vals(limiter_attr_rid, 1).dogma;
-            if limiter_val > dogma_attr_info.value {
-                dogma_attr_info.value = limiter_val;
-                dogma_attr_info.effective_infos.push(make_limit_mod(
+            let limiter_val = self.calc_vals(limiter_attr_rid, 1).modified_l1;
+            if limiter_val > l1_attr_info.value {
+                l1_attr_info.value = limiter_val;
+                l1_attr_info.effective_infos.push(make_limit_mod(
                     Op::MinLimit,
                     limiter_val,
                     make_affector(Some(limiter_attr_rid)),
@@ -103,17 +104,17 @@ where
             }
         }
         if let Some(limiter_attr_rid) = attr.max_attr_rid {
-            let limiter_val = self.calc_vals(limiter_attr_rid, 1).dogma;
-            if limiter_val < dogma_attr_info.value {
-                dogma_attr_info.value = limiter_val;
-                dogma_attr_info.effective_infos.push(make_limit_mod(
+            let limiter_val = self.calc_vals(limiter_attr_rid, 1).modified_l1;
+            if limiter_val < l1_attr_info.value {
+                l1_attr_info.value = limiter_val;
+                l1_attr_info.effective_infos.push(make_limit_mod(
                     Op::MaxLimit,
                     limiter_val,
                     make_affector(Some(limiter_attr_rid)),
                 ));
             }
         }
-        accumulator.apply_extra_mods(dogma_attr_info).effective_infos
+        accumulator.apply_extra_mods(l1_attr_info).effective_infos
     }
     // Has to give the same values the calculator gives for an item which is modified only by
     // itself. What is left out: security zone modifier, which is not supposed to be on skills
@@ -127,7 +128,9 @@ where
         if depth < MAX_DEPTH {
             for (strength, op) in self.get_self_mods(attr_rid) {
                 let val = match strength {
-                    REffectModStrength::Attr(affector_attr_rid) => self.calc_vals(affector_attr_rid, depth + 1).dogma,
+                    REffectModStrength::Attr(affector_attr_rid) => {
+                        self.calc_vals(affector_attr_rid, depth + 1).modified_l1
+                    }
                     REffectModStrength::Hardcoded(value) => value,
                 };
                 accumulator.add_val(
@@ -142,28 +145,28 @@ where
                 );
             }
         }
-        let mut dogma_val = accumulator.apply_dogma_mods(base_val, attr.hig);
+        let mut l1_val = accumulator.apply_dogma_mods(base_val, attr.hig);
         if depth < MAX_DEPTH {
             if let Some(limiter_attr_rid) = attr.min_attr_rid {
-                dogma_val = Value::max(dogma_val, self.calc_vals(limiter_attr_rid, depth + 1).dogma);
+                l1_val = Value::max(l1_val, self.calc_vals(limiter_attr_rid, depth + 1).modified_l1);
             }
             if let Some(limiter_attr_rid) = attr.max_attr_rid {
-                dogma_val = Value::min(dogma_val, self.calc_vals(limiter_attr_rid, depth + 1).dogma);
+                l1_val = Value::min(l1_val, self.calc_vals(limiter_attr_rid, depth + 1).modified_l1);
             }
         }
         if let Some(rounding) = attr.rounding {
-            dogma_val = rounding.round_default(dogma_val);
+            l1_val = rounding.round_default(l1_val);
         }
-        let extra_val = accumulator.apply_extra_mods(dogma_val);
+        let l2_val = accumulator.apply_extra_mods(l1_val);
         let mut cval = CalcAttrVals {
             base: ValueNiched::from_value(base_val),
-            dogma: dogma_val,
-            extra: extra_val,
+            modified_l1: l1_val,
+            modified_l2: l2_val,
         };
         if Some(attr_rid) == self.attr_consts.skill_level {
             let level = self.skill_level.into_value();
-            cval.dogma = level;
-            cval.extra = level;
+            cval.modified_l1 = level;
+            cval.modified_l2 = level;
         }
         cval
     }

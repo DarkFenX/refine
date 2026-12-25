@@ -81,7 +81,7 @@ impl SolCore {
         let current = self.internal_get_item_attr_calc(ship_uid, attr_rid).ok()?;
         let savepoint = self.internal_ctl_affectors_switch(new_states)?;
         match self.internal_get_item_attr_calc(ship_uid, attr_rid) {
-            Ok(potential) if potential.extra > current.extra => Some(savepoint),
+            Ok(potential) if potential.modified_l2 > current.modified_l2 => Some(savepoint),
             _ => {
                 self.internal_tx_rollback(savepoint);
                 None

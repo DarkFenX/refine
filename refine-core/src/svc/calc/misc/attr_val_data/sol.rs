@@ -108,8 +108,8 @@ mod debug {
                     attr_rid.consistency_check(u_data)?;
                     if let Some(attr_val) = attr_entry.value {
                         attr_val.base.into_value().consistency_check()?;
-                        attr_val.dogma.consistency_check()?;
-                        attr_val.extra.consistency_check()?;
+                        attr_val.modified_l1.consistency_check()?;
+                        attr_val.modified_l2.consistency_check()?;
                     }
                 }
             }

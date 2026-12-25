@@ -11,7 +11,7 @@ impl Vast {
         item_uid: UItemId,
     ) -> Result<PValue, IntStatItemError<!>> {
         check_fighter_ship(ctx.u_data, item_uid)?;
-        let lock_range = calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().max_target_range, Value::ZERO);
+        let lock_range = calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().max_target_range, Value::ZERO);
         Ok(PValue::from_finite_value_clamped(lock_range))
     }
 }

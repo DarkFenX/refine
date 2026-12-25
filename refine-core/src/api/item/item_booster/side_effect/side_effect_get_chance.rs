@@ -20,7 +20,7 @@ impl<'sol> SideEffect<'sol> {
             self.sol
                 .internal_get_item_attr_calc(self.item_uid, attr_rid)
                 .unwrap()
-                .extra,
+                .modified_l2,
         )
     }
 }

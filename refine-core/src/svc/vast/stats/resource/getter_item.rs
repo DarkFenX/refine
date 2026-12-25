@@ -15,7 +15,7 @@ impl Vast {
         item_uid: UItemId,
     ) -> Result<Value, IntStatItemError<!>> {
         check_module_service(ctx.u_data, item_uid)?;
-        Ok(calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().cpu, Value::ZERO))
+        Ok(calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().cpu, Value::ZERO))
     }
     pub(in crate::svc) fn get_stat_item_powergrid_use(
         ctx: &SvcCtx,
@@ -23,7 +23,7 @@ impl Vast {
         item_uid: UItemId,
     ) -> Result<Value, IntStatItemError<!>> {
         check_module_service(ctx.u_data, item_uid)?;
-        Ok(calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().power, Value::ZERO))
+        Ok(calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().power, Value::ZERO))
     }
     pub(in crate::svc) fn get_stat_item_calibration_use(
         ctx: &SvcCtx,

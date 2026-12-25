@@ -100,22 +100,18 @@ pub(in crate::nd::effect::specs::proj_mult_getter) fn get_missile_range_mult(
     projector_uid: UItemId,
     proj_data: UProjData,
 ) -> PValue {
-    let max_velocity = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_extra(
+    let max_velocity = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
         ctx,
         projector_uid,
         ctx.ac().max_velocity,
         Value::ZERO,
     ));
     let flight_duration = PValue::from_finite_value_clamped(
-        calc.get_item_oattr_ffb_extra(ctx, projector_uid, ctx.ac().explosion_delay, Value::ZERO) / Value::THOUSAND,
+        calc.get_item_oattr_ffb_l2(ctx, projector_uid, ctx.ac().explosion_delay, Value::ZERO) / Value::THOUSAND,
     );
-    let mass = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_extra(
-        ctx,
-        projector_uid,
-        ctx.ac().mass,
-        Value::ZERO,
-    ));
-    let agility = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_extra(
+    let mass =
+        PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(ctx, projector_uid, ctx.ac().mass, Value::ZERO));
+    let agility = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
         ctx,
         projector_uid,
         ctx.ac().agility,
@@ -162,7 +158,7 @@ pub(in crate::nd::effect::specs::proj_mult_getter) fn get_fof_missile_range_mult
     proj_data: UProjData,
 ) -> PValue {
     // FoF missiles are limited by c2s range
-    if let Some(range_limit) = calc.get_item_oattr_oextra(ctx, projector_uid, ctx.ac().max_fof_tgt_range)
+    if let Some(range_limit) = calc.get_item_oattr_ol2(ctx, projector_uid, ctx.ac().max_fof_tgt_range)
         && proj_data.get_range_c2s() > PValue::from_finite_value_clamped(range_limit)
     {
         return PValue::ZERO;
@@ -177,29 +173,25 @@ pub(in crate::nd::effect::specs::proj_mult_getter) fn get_bomb_range_mult(
     proj_data: UProjData,
 ) -> PValue {
     // Bomb is similar to missile, but they have fixed flight range and AoE effect
-    let max_velocity = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_extra(
+    let max_velocity = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
         ctx,
         projector_uid,
         ctx.ac().max_velocity,
         Value::ZERO,
     ));
     let flight_duration = PValue::from_finite_value_clamped(
-        calc.get_item_oattr_ffb_extra(ctx, projector_uid, ctx.ac().explosion_delay, Value::ZERO) / Value::THOUSAND,
+        calc.get_item_oattr_ffb_l2(ctx, projector_uid, ctx.ac().explosion_delay, Value::ZERO) / Value::THOUSAND,
     );
-    let mass = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_extra(
-        ctx,
-        projector_uid,
-        ctx.ac().mass,
-        Value::ZERO,
-    ));
-    let agility = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_extra(
+    let mass =
+        PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(ctx, projector_uid, ctx.ac().mass, Value::ZERO));
+    let agility = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
         ctx,
         projector_uid,
         ctx.ac().agility,
         Value::ZERO,
     ));
     let inertia_factor = calc_inertia_factor(mass, agility);
-    let aoe_range = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_extra(
+    let aoe_range = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
         ctx,
         projector_uid,
         ctx.ac().emp_field_range,
@@ -330,7 +322,7 @@ pub(super) fn get_dd_neut_range_mult(
 fn get_effect_range(ctx: &SvcCtx, calc: &mut Calc, projector_uid: UItemId, attr_rid: Option<RAttrId>) -> PValue {
     match attr_rid {
         Some(attr_rid) => match calc.get_item_attr_rfull(ctx, projector_uid, attr_rid) {
-            Ok(val) => PValue::from_finite_value_clamped(val.extra),
+            Ok(val) => PValue::from_finite_value_clamped(val.modified_l2),
             _ => PValue::ZERO,
         },
         None => PValue::ZERO,

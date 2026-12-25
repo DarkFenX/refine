@@ -33,7 +33,7 @@ impl Vast {
             Some(type_aid) => ItemTypeId::from_aid(type_aid),
             None => return Err(StatJumpError::NoFuelTypeId),
         };
-        let max_range = calc.get_item_oattr_ffb_extra(ctx, ship_uid, ctx.ac().jump_drive_range, Value::ZERO);
+        let max_range = calc.get_item_oattr_ffb_l2(ctx, ship_uid, ctx.ac().jump_drive_range, Value::ZERO);
         let max_range = match max_range > Value::FLOAT_TOLERANCE {
             true => PValue::from_value_unchecked(max_range),
             false => return Err(StatJumpError::JumpRange(max_range)),
@@ -89,8 +89,7 @@ pub enum StatJumpError {
 
 // Higher level jump fetchers
 fn get_stat_jump_self(ctx: &SvcCtx, calc: &mut Calc, ship_uid: UItemId, range: PValue) -> StatJumpSelf {
-    let self_fuel_need =
-        calc.get_item_oattr_ffb_extra(ctx, ship_uid, ctx.ac().jump_drive_consumption_amount, Value::ZERO);
+    let self_fuel_need = calc.get_item_oattr_ffb_l2(ctx, ship_uid, ctx.ac().jump_drive_consumption_amount, Value::ZERO);
     StatJumpSelf {
         fuel_use: Count::from_value_trunced(self_fuel_need * range),
     }
@@ -102,13 +101,13 @@ fn get_stat_jump_conduit(
     range: PValue,
     psg_fit_uids: &[UFitId],
 ) -> StatJumpConduit {
-    let conduit_fuel_need = calc.get_item_oattr_ffb_extra(
+    let conduit_fuel_need = calc.get_item_oattr_ffb_l2(
         ctx,
         ship_uid,
         ctx.ac().conduit_jump_drive_consumption_amount,
         Value::ZERO,
     );
-    let max_psgs = Count::from_value_rounded(calc.get_item_oattr_ffb_extra(
+    let max_psgs = Count::from_value_rounded(calc.get_item_oattr_ffb_l2(
         ctx,
         ship_uid,
         ctx.ac().conduit_jump_passenger_count,
@@ -142,7 +141,7 @@ fn get_stat_jump_portal(
 ) -> StatJumpPortal {
     let mut psgs = Vec::with_capacity(psg_fit_uids.len());
     if !psg_fit_uids.is_empty() {
-        let mass_limit = match PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_extra(
+        let mass_limit = match PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
             ctx,
             ship_uid,
             ctx.ac().gate_max_jump_mass,
@@ -151,19 +150,19 @@ fn get_stat_jump_portal(
             PValue::ZERO => None,
             mass_limit => Some(mass_limit),
         };
-        let ship_fuel_use = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_extra(
+        let ship_fuel_use = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
             ctx,
             ship_uid,
             ctx.ac().jump_drive_consumption_amount,
             Value::ZERO,
         ));
-        let mass_mult = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_extra(
+        let mass_mult = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
             ctx,
             ship_uid,
             ctx.ac().jump_portal_consumption_mass_factor,
             Value::ZERO,
         ));
-        let fuel_use_add = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_extra(
+        let fuel_use_add = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
             ctx,
             ship_uid,
             ctx.ac().jump_portal_additional_consumption,
@@ -209,7 +208,7 @@ fn get_psg_check(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId, ref_attr_rid:
         return PassengerCheck::Allow;
     };
     // Unwrap, since we already checked that ship is loaded
-    let ref_val = calc.get_item_attr_oextra(ctx, item_uid, ref_attr_rid).unwrap();
+    let ref_val = calc.get_item_attr_ol2(ctx, item_uid, ref_attr_rid).unwrap();
     // Cannot build reference - no requirement - allow all passengers
     let Some(psg_attr_aid) = AAttrId::try_eve_from_f64_rounded(ref_val.into_f64()) else {
         return PassengerCheck::Allow;

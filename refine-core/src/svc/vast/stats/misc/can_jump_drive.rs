@@ -22,16 +22,15 @@ impl Vast {
         if !fit_data.mod_effects_disallow_jump_drive.is_empty() {
             return Ok(false);
         }
-        let warp_status = calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().warp_scramble_status, Value::ZERO);
+        let warp_status = calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().warp_scramble_status, Value::ZERO);
         if warp_status > Value::FLOAT_TOLERANCE {
             return Ok(false);
         }
-        let jump_status = calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().disallow_drive_jumping, Value::ZERO);
+        let jump_status = calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().disallow_drive_jumping, Value::ZERO);
         if jump_status > Value::FLOAT_TOLERANCE {
             return Ok(false);
         }
-        let jump_status =
-            calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().disallow_drive_jumping_only, Value::ZERO);
+        let jump_status = calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().disallow_drive_jumping_only, Value::ZERO);
         Ok(jump_status <= Value::FLOAT_TOLERANCE)
     }
 }

@@ -114,7 +114,7 @@ impl Calc {
         let Ok(buff_id_cval) = self.get_item_attr_rfull(ctx, item_uid, buff_type_attr_rid) else {
             return;
         };
-        let Some(buff_aid) = ABuffId::try_eve_from_f64_rounded(buff_id_cval.extra.into_f64()) else {
+        let Some(buff_aid) = ABuffId::try_eve_from_f64_rounded(buff_id_cval.modified_l2.into_f64()) else {
             return;
         };
         let Some(buff) = r_data.get_buff_by_aid(&buff_aid) else {

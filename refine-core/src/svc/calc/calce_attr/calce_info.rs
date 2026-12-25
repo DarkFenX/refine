@@ -132,20 +132,20 @@ impl Calc {
                 affection.affectors,
             );
         }
-        let mut dogma_attr_info = accumulator.apply_dogma_mods(base_attr_info, attr.hig);
+        let mut l1_attr_info = accumulator.apply_dogma_mods(base_attr_info, attr.hig);
         // Lower value limit
         if let Some(limiter_attr_rid) = attr.min_attr_rid
             && let Ok(limiter_val) = self.get_item_attr_rfull(ctx, item_uid, limiter_attr_rid)
-            && limiter_val.dogma > dogma_attr_info.value
+            && limiter_val.modified_l1 > l1_attr_info.value
         {
-            dogma_attr_info.value = limiter_val.dogma;
-            dogma_attr_info.effective_infos.push(Modification {
+            l1_attr_info.value = limiter_val.modified_l1;
+            l1_attr_info.effective_infos.push(Modification {
                 op: Op::MinLimit,
-                initial_str: limiter_val.dogma,
+                initial_str: limiter_val.modified_l1,
                 range_mult: None,
                 resist_mult: None,
                 stacking_mult: None,
-                applied_str: limiter_val.dogma,
+                applied_str: limiter_val.modified_l1,
                 affectors: vec![Affector::from_calc(
                     CalcModInfoAffector {
                         item_ukey: UUnifiedItemKey::Item(item_uid),
@@ -158,16 +158,16 @@ impl Calc {
         // Upper value limit
         if let Some(limiter_attr_rid) = attr.max_attr_rid
             && let Ok(limiter_val) = self.get_item_attr_rfull(ctx, item_uid, limiter_attr_rid)
-            && limiter_val.dogma < dogma_attr_info.value
+            && limiter_val.modified_l1 < l1_attr_info.value
         {
-            dogma_attr_info.value = limiter_val.dogma;
-            dogma_attr_info.effective_infos.push(Modification {
+            l1_attr_info.value = limiter_val.modified_l1;
+            l1_attr_info.effective_infos.push(Modification {
                 op: Op::MaxLimit,
-                initial_str: limiter_val.dogma,
+                initial_str: limiter_val.modified_l1,
                 range_mult: None,
                 resist_mult: None,
                 stacking_mult: None,
-                applied_str: limiter_val.dogma,
+                applied_str: limiter_val.modified_l1,
                 affectors: vec![Affector::from_calc(
                     CalcModInfoAffector {
                         item_ukey: UUnifiedItemKey::Item(item_uid),
@@ -178,16 +178,16 @@ impl Calc {
             })
         }
         if let Some(rounding) = attr.rounding {
-            dogma_attr_info.value = rounding.round_default(dogma_attr_info.value);
+            l1_attr_info.value = rounding.round_default(l1_attr_info.value);
         }
         // Post-dogma calculations
-        let extra_attr_info = accumulator.apply_extra_mods(dogma_attr_info);
+        let l2_attr_info = accumulator.apply_extra_mods(l1_attr_info);
         // Custom post-processing functions - since infos are not cached, it's fine to have it here
         match self.attrs.get_item_attr_data(item_uid).unwrap().get(attr_rid) {
             Some(attr_entry) if let Some(postproc) = attr_entry.postproc => {
-                postproc.info(self, ctx, item_uid, attr_rid, extra_attr_info)
+                postproc.info(self, ctx, item_uid, attr_rid, l2_attr_info)
             }
-            _ => extra_attr_info,
+            _ => l2_attr_info,
         }
     }
     fn calc_item_base_attr_info(&mut self, ctx: &SvcCtx, item_uid: UItemId, item: &UItem, attr: &RAttr) -> AttrValInfo {
@@ -205,18 +205,18 @@ impl Calc {
             if let Some(security_attr_rid) = security_attr_rid
                 && let Ok(security_full_val) = self.get_item_attr_rfull(ctx, item_uid, security_attr_rid)
             {
-                let mut base_attr_info = AttrValInfo::new(security_full_val.dogma);
+                let mut base_attr_info = AttrValInfo::new(security_full_val.modified_l1);
                 base_attr_info.effective_infos.push(Modification {
                     // Technically this modification is not pre-assignment, it is base value
                     // overwrite (which later will be overwritten by any other pre-assignment
                     // regardless of its value), but pre-assignment is still used in info for
                     // simplicity. In any EVE scenario there is no pre-assignment for this attribute
                     op: Op::BaseAssign,
-                    initial_str: security_full_val.dogma,
+                    initial_str: security_full_val.modified_l1,
                     range_mult: None,
                     resist_mult: None,
                     stacking_mult: None,
-                    applied_str: security_full_val.dogma,
+                    applied_str: security_full_val.modified_l1,
                     affectors: vec![Affector::from_calc(
                         CalcModInfoAffector {
                             item_ukey: UUnifiedItemKey::Item(item_uid),

@@ -26,8 +26,8 @@ use crate::{
 
 const FALLBACK_RESONANCE: CalcAttrVals = CalcAttrVals {
     base: ValueNiched::from_value(Value::ONE),
-    dogma: Value::ONE,
-    extra: Value::ONE,
+    modified_l1: Value::ONE,
+    modified_l2: Value::ONE,
 };
 
 impl Calc {
@@ -157,39 +157,34 @@ impl Calc {
         let attr_consts = ctx.ac();
         let reso_attr_rids = kind.get_reso_attr_rids(ctx);
         // Fail if ship is not loaded, or any of resonance attributes are not available
-        let em_reso =
-            PValue::from_finite_value_clamped(self.get_item_oattr_odogma(ctx, ship_uid, reso_attr_rids.em)?);
+        let em_reso = PValue::from_finite_value_clamped(self.get_item_oattr_ol1(ctx, ship_uid, reso_attr_rids.em)?);
         let therm_reso =
-            PValue::from_finite_value_clamped(self.get_item_oattr_odogma(ctx, ship_uid, reso_attr_rids.thermal)?);
+            PValue::from_finite_value_clamped(self.get_item_oattr_ol1(ctx, ship_uid, reso_attr_rids.thermal)?);
         let kin_reso =
-            PValue::from_finite_value_clamped(self.get_item_oattr_odogma(ctx, ship_uid, reso_attr_rids.kinetic)?);
+            PValue::from_finite_value_clamped(self.get_item_oattr_ol1(ctx, ship_uid, reso_attr_rids.kinetic)?);
         let expl_reso =
-            PValue::from_finite_value_clamped(self.get_item_oattr_odogma(ctx, ship_uid, reso_attr_rids.explosive)?);
+            PValue::from_finite_value_clamped(self.get_item_oattr_ol1(ctx, ship_uid, reso_attr_rids.explosive)?);
         // Do not require breacher resist and HP attributes
-        let breach_reso = PValue::from_finite_value_clamped(self.get_item_oattr_ffb_extra(
+        let breach_reso = PValue::from_finite_value_clamped(self.get_item_oattr_ffb_l2(
             ctx,
             ship_uid,
             attr_consts.breacher_pod_dmg_resist,
             Value::ONE,
         ));
-        let shield_hp = PValue::from_finite_value_clamped(self.get_item_oattr_ffb_extra(
+        let shield_hp = PValue::from_finite_value_clamped(self.get_item_oattr_ffb_l2(
             ctx,
             ship_uid,
             attr_consts.shield_capacity,
             Value::ZERO,
         ));
-        let armor_hp = PValue::from_finite_value_clamped(self.get_item_oattr_ffb_extra(
+        let armor_hp = PValue::from_finite_value_clamped(self.get_item_oattr_ffb_l2(
             ctx,
             ship_uid,
             attr_consts.armor_hp,
             Value::ZERO,
         ));
-        let hull_hp = PValue::from_finite_value_clamped(self.get_item_oattr_ffb_extra(
-            ctx,
-            ship_uid,
-            attr_consts.hp,
-            Value::ZERO,
-        ));
+        let hull_hp =
+            PValue::from_finite_value_clamped(self.get_item_oattr_ffb_l2(ctx, ship_uid, attr_consts.hp, Value::ZERO));
         Some(ReactiveShipStats {
             resos: DmgKinds {
                 em: em_reso,
@@ -234,17 +229,17 @@ impl Calc {
         let res_therm = self.get_item_oattr_ofull_nopp(ctx, item_uid, reso_attr_rids.thermal)?;
         let res_kin = self.get_item_oattr_ofull_nopp(ctx, item_uid, reso_attr_rids.kinetic)?;
         let res_expl = self.get_item_oattr_ofull_nopp(ctx, item_uid, reso_attr_rids.explosive)?;
-        if res_em.dogma == Value::ONE
-            && res_therm.dogma == Value::ONE
-            && res_kin.dogma == Value::ONE
-            && res_expl.dogma == Value::ONE
+        if res_em.modified_l1 == Value::ONE
+            && res_therm.modified_l1 == Value::ONE
+            && res_kin.modified_l1 == Value::ONE
+            && res_expl.modified_l1 == Value::ONE
         {
             return None;
         }
         // Other attributes using regular getters
         // Divide by 100 for convenience - raw form of shift amount is defined in percentages, while
         // resonances are in absolute form
-        let shift_amount = self.get_item_oattr_odogma(ctx, item_uid, ctx.ac().resist_shift_amount)? / Value::HUNDRED;
+        let shift_amount = self.get_item_oattr_ol1(ctx, item_uid, ctx.ac().resist_shift_amount)? / Value::HUNDRED;
         if shift_amount <= Value::ZERO {
             return None;
         }
@@ -316,16 +311,16 @@ impl Calc {
         if trigger_recalc {
             let reso_attr_rids = kind.get_reso_attr_rids(ctx);
             // Do not force for attributes whose values did not change
-            if old_resos.is_none_or(|o| o.em.dogma != new_resos.em.dogma) {
+            if old_resos.is_none_or(|o| o.em.modified_l1 != new_resos.em.modified_l1) {
                 self.force_oattr_postproc_recalc(ctx, item_uid, reso_attr_rids.em);
             }
-            if old_resos.is_none_or(|o| o.thermal.dogma != new_resos.thermal.dogma) {
+            if old_resos.is_none_or(|o| o.thermal.modified_l1 != new_resos.thermal.modified_l1) {
                 self.force_oattr_postproc_recalc(ctx, item_uid, reso_attr_rids.thermal);
             }
-            if old_resos.is_none_or(|o| o.kinetic.dogma != new_resos.kinetic.dogma) {
+            if old_resos.is_none_or(|o| o.kinetic.modified_l1 != new_resos.kinetic.modified_l1) {
                 self.force_oattr_postproc_recalc(ctx, item_uid, reso_attr_rids.kinetic);
             }
-            if old_resos.is_none_or(|o| o.explosive.dogma != new_resos.explosive.dogma) {
+            if old_resos.is_none_or(|o| o.explosive.modified_l1 != new_resos.explosive.modified_l1) {
                 self.force_oattr_postproc_recalc(ctx, item_uid, reso_attr_rids.explosive);
             }
         }
@@ -345,23 +340,23 @@ impl Calc {
                 Some(item_avg_resos) => DmgKinds {
                     em: CalcAttrVals {
                         base: item_data.info.resos.em.base,
-                        dogma: item_avg_resos.em,
-                        extra: item_avg_resos.em,
+                        modified_l1: item_avg_resos.em,
+                        modified_l2: item_avg_resos.em,
                     },
                     thermal: CalcAttrVals {
                         base: item_data.info.resos.thermal.base,
-                        dogma: item_avg_resos.thermal,
-                        extra: item_avg_resos.thermal,
+                        modified_l1: item_avg_resos.thermal,
+                        modified_l2: item_avg_resos.thermal,
                     },
                     kinetic: CalcAttrVals {
                         base: item_data.info.resos.kinetic.base,
-                        dogma: item_avg_resos.kinetic,
-                        extra: item_avg_resos.kinetic,
+                        modified_l1: item_avg_resos.kinetic,
+                        modified_l2: item_avg_resos.kinetic,
                     },
                     explosive: CalcAttrVals {
                         base: item_data.info.resos.explosive.base,
-                        dogma: item_avg_resos.explosive,
-                        extra: item_avg_resos.explosive,
+                        modified_l1: item_avg_resos.explosive,
+                        modified_l2: item_avg_resos.explosive,
                     },
                 },
                 None => item_data.info.resos,
@@ -402,14 +397,14 @@ fn get_next_resonances(
         let current_value = resonances[*index];
         // Can't borrow more than it has
         let to_donate = Value::from_pvalue(shift_amount)
-            .min(Value::ONE - current_value.dogma)
+            .min(Value::ONE - current_value.modified_l1)
             .sig_rounded(SIG_ROUND_DIGITS);
         total_transferred += to_donate;
-        let new_value = (current_value.dogma + to_donate).sig_rounded(SIG_ROUND_DIGITS);
+        let new_value = (current_value.modified_l1 + to_donate).sig_rounded(SIG_ROUND_DIGITS);
         resonances[*index] = CalcAttrVals {
             base: current_value.base,
-            dogma: new_value,
-            extra: new_value,
+            modified_l1: new_value,
+            modified_l2: new_value,
         };
     }
     // Distribute
@@ -418,16 +413,16 @@ fn get_next_resonances(
     for index in sorted_indices.iter().rev() {
         let current_value = resonances[*index];
         // Can't give more than set threshold, more than we have, and more than target res can take
-        let to_take = [take_limit, current_value.dogma, to_distribute]
+        let to_take = [take_limit, current_value.modified_l1, to_distribute]
             .into_iter()
             .min()
             .unwrap();
         to_distribute -= to_take;
-        let new_value = (current_value.dogma - to_take).sig_rounded(SIG_ROUND_DIGITS);
+        let new_value = (current_value.modified_l1 - to_take).sig_rounded(SIG_ROUND_DIGITS);
         resonances[*index] = CalcAttrVals {
             base: current_value.base,
-            dogma: new_value,
-            extra: new_value,
+            modified_l1: new_value,
+            modified_l2: new_value,
         };
         if to_distribute <= Value::ZERO {
             break;
@@ -493,10 +488,10 @@ fn estimate_initial_adaptation_ticks(
     let mut exhaustion_cycles = ItemDataVec::with_capacity(item_datas.len());
     for item_data in item_datas.iter() {
         let min_reso = [
-            item_data.info.resos.em.dogma,
-            item_data.info.resos.thermal.dogma,
-            item_data.info.resos.kinetic.dogma,
-            item_data.info.resos.explosive.dogma,
+            item_data.info.resos.em.modified_l1,
+            item_data.info.resos.thermal.modified_l1,
+            item_data.info.resos.kinetic.modified_l1,
+            item_data.info.resos.explosive.modified_l1,
         ]
         .into_iter()
         .min()

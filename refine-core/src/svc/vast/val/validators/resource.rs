@@ -320,7 +320,7 @@ fn validate_fast_rounded(
     let mut total_use = Value::ZERO;
     let mut force_pass = true;
     for item_uid in items {
-        let item_use = calc.get_item_oattr_ffb_extra(ctx, item_uid, use_attr_rid, Value::ZERO);
+        let item_use = calc.get_item_oattr_ffb_l2(ctx, item_uid, use_attr_rid, Value::ZERO);
         if force_pass && item_use > Value::FLOAT_TOLERANCE && !kfs.contains(&item_uid) {
             force_pass = false;
         }
@@ -378,7 +378,7 @@ fn validate_verbose_rounded(
     let mut total_use = Value::ZERO;
     let mut users = Vec::with_capacity(items.len());
     for item_uid in items {
-        let item_use = calc.get_item_oattr_ffb_extra(ctx, item_uid, use_attr_rid, Value::ZERO);
+        let item_use = calc.get_item_oattr_ffb_l2(ctx, item_uid, use_attr_rid, Value::ZERO);
         total_use += item_use;
         if item_use > Value::FLOAT_TOLERANCE && !kfs.contains(&item_uid) {
             let user = ValResourceItemInfo {

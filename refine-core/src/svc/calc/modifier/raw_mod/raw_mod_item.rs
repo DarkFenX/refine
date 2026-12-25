@@ -28,9 +28,11 @@ impl ItemModAffector {
     #[inline(always)]
     pub(in crate::svc::calc) fn get_mod_val(self, calc: &mut Calc, ctx: &SvcCtx) -> Option<Value> {
         match self.strength {
-            ModStrength::Attr(attr_rid) => {
-                Some(calc.get_item_attr_rfull(ctx, self.espec.item_uid, attr_rid).ok()?.dogma)
-            }
+            ModStrength::Attr(attr_rid) => Some(
+                calc.get_item_attr_rfull(ctx, self.espec.item_uid, attr_rid)
+                    .ok()?
+                    .modified_l1,
+            ),
             ModStrength::Hardcoded(strength) => Some(strength),
             ModStrength::Custom(custom_str) => custom_str.get_strength(calc, ctx, self.espec),
         }

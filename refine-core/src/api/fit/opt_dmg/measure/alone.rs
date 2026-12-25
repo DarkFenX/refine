@@ -109,7 +109,7 @@ impl SolCore {
             Some(attr_rid) if is_user => self
                 .svc
                 .get_item_attr_val_full(&self.u_data, item_uid, attr_rid)
-                .map_or(Value::ZERO, |cval| cval.extra),
+                .map_or(Value::ZERO, |cval| cval.modified_l2),
             _ => Value::ZERO,
         });
         OptDmgFitting { cpu, powergrid }
@@ -140,6 +140,6 @@ impl SolCore {
     pub(super) fn get_opt_dmg_attr_value(&mut self, item_uid: UItemId, attr_rid: RAttrId) -> Value {
         self.svc
             .get_item_attr_val_full(&self.u_data, item_uid, attr_rid)
-            .map_or(Value::ZERO, |cval| cval.dogma)
+            .map_or(Value::ZERO, |cval| cval.modified_l1)
     }
 }

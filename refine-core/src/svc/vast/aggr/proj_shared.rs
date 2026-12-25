@@ -61,7 +61,7 @@ impl<I> AggrProjInvData<I> {
                     projectee_uid,
                 );
                 // Remote limit
-                if let Some(remote_limit) = calc.get_item_oattr_oextra(ctx, projectee_uid, ospec.remote_limit_attr_id) {
+                if let Some(remote_limit) = calc.get_item_oattr_ol2(ctx, projectee_uid, ospec.remote_limit_attr_id) {
                     let remote_limit = PValue::from_finite_value_clamped(remote_limit);
                     match instance_limit {
                         Some(local_limit) => instance_limit = Some(local_limit.min(remote_limit)),
@@ -163,11 +163,11 @@ impl AggrSpoolInvData {
             return None;
         }
         let spool_attr_rids = effect.spool_attr_rids?;
-        let step = calc.get_item_attr_oextra(ctx, item_uid, spool_attr_rids.step_attr_rid)?;
+        let step = calc.get_item_attr_ol2(ctx, item_uid, spool_attr_rids.step_attr_rid)?;
         if step.abs() < PValue::FLOAT_TOLERANCE {
             return None;
         }
-        let max = calc.get_item_attr_oextra(ctx, item_uid, spool_attr_rids.max_attr_rid)?;
+        let max = calc.get_item_attr_ol2(ctx, item_uid, spool_attr_rids.max_attr_rid)?;
         if max.abs() < PValue::FLOAT_TOLERANCE {
             return None;
         }

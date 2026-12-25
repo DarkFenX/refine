@@ -16,16 +16,16 @@ impl ItemHistoryEntry {
     ) -> Self {
         let resonances = match round_resos {
             true => DmgKinds {
-                em: resonances.em.dogma.sig_rounded(SIG_ROUND_DIGITS),
-                thermal: resonances.thermal.dogma.sig_rounded(SIG_ROUND_DIGITS),
-                kinetic: resonances.kinetic.dogma.sig_rounded(SIG_ROUND_DIGITS),
-                explosive: resonances.explosive.dogma.sig_rounded(SIG_ROUND_DIGITS),
+                em: resonances.em.modified_l1.sig_rounded(SIG_ROUND_DIGITS),
+                thermal: resonances.thermal.modified_l1.sig_rounded(SIG_ROUND_DIGITS),
+                kinetic: resonances.kinetic.modified_l1.sig_rounded(SIG_ROUND_DIGITS),
+                explosive: resonances.explosive.modified_l1.sig_rounded(SIG_ROUND_DIGITS),
             },
             false => DmgKinds {
-                em: resonances.em.dogma,
-                thermal: resonances.thermal.dogma,
-                kinetic: resonances.kinetic.dogma,
-                explosive: resonances.explosive.dogma,
+                em: resonances.em.modified_l1,
+                thermal: resonances.thermal.modified_l1,
+                kinetic: resonances.kinetic.modified_l1,
+                explosive: resonances.explosive.modified_l1,
             },
         };
         Self {

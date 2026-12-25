@@ -30,8 +30,8 @@ impl Calc {
     }
     pub(super) fn postproc_override_fast(&self, aspec: AttrSpec, mut val: CalcAttrVals) -> CalcAttrVals {
         let value = self.get_value_override(aspec);
-        val.dogma = value;
-        val.extra = value;
+        val.modified_l1 = value;
+        val.modified_l2 = value;
         val
     }
     pub(super) fn postproc_override_info(&self, aspec: AttrSpec) -> AttrValInfo {

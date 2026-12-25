@@ -16,8 +16,8 @@ pub(super) fn fighter_count_postproc_fast(ctx: &SvcCtx, item_uid: UItemId, mut v
         .get_count_effective()
         .unwrap()
         .into_value();
-    val.dogma = count;
-    val.extra = count;
+    val.modified_l1 = count;
+    val.modified_l2 = count;
     val
 }
 

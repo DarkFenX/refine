@@ -80,7 +80,7 @@ pub(in crate::svc::calc) fn rsh_em_resonance_postproc_info(
     info.value = calc
         .get_reactive_resonances(ctx, ReactiveKind::Shield, item_uid)
         .em
-        .extra;
+        .modified_l2;
     info
 }
 pub(in crate::svc::calc) fn rsh_therm_resonance_postproc_info(
@@ -92,7 +92,7 @@ pub(in crate::svc::calc) fn rsh_therm_resonance_postproc_info(
     info.value = calc
         .get_reactive_resonances(ctx, ReactiveKind::Shield, item_uid)
         .thermal
-        .extra;
+        .modified_l2;
     info
 }
 pub(in crate::svc::calc) fn rsh_kin_resonance_postproc_info(
@@ -104,7 +104,7 @@ pub(in crate::svc::calc) fn rsh_kin_resonance_postproc_info(
     info.value = calc
         .get_reactive_resonances(ctx, ReactiveKind::Shield, item_uid)
         .kinetic
-        .extra;
+        .modified_l2;
     info
 }
 pub(in crate::svc::calc) fn rsh_expl_resonance_postproc_info(
@@ -116,7 +116,7 @@ pub(in crate::svc::calc) fn rsh_expl_resonance_postproc_info(
     info.value = calc
         .get_reactive_resonances(ctx, ReactiveKind::Shield, item_uid)
         .explosive
-        .extra;
+        .modified_l2;
     info
 }
 
@@ -162,7 +162,7 @@ pub(in crate::svc::calc) fn rah_em_resonance_postproc_info(
     info.value = calc
         .get_reactive_resonances(ctx, ReactiveKind::Armor, item_uid)
         .em
-        .extra;
+        .modified_l2;
     info
 }
 pub(in crate::svc::calc) fn rah_therm_resonance_postproc_info(
@@ -174,7 +174,7 @@ pub(in crate::svc::calc) fn rah_therm_resonance_postproc_info(
     info.value = calc
         .get_reactive_resonances(ctx, ReactiveKind::Armor, item_uid)
         .thermal
-        .extra;
+        .modified_l2;
     info
 }
 pub(in crate::svc::calc) fn rah_kin_resonance_postproc_info(
@@ -186,7 +186,7 @@ pub(in crate::svc::calc) fn rah_kin_resonance_postproc_info(
     info.value = calc
         .get_reactive_resonances(ctx, ReactiveKind::Armor, item_uid)
         .kinetic
-        .extra;
+        .modified_l2;
     info
 }
 pub(in crate::svc::calc) fn rah_expl_resonance_postproc_info(
@@ -198,6 +198,6 @@ pub(in crate::svc::calc) fn rah_expl_resonance_postproc_info(
     info.value = calc
         .get_reactive_resonances(ctx, ReactiveKind::Armor, item_uid)
         .explosive
-        .extra;
+        .modified_l2;
     info
 }

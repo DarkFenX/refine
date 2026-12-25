@@ -12,7 +12,7 @@ impl Vast {
     ) -> Result<PValue, IntStatItemError<!>> {
         check_character(ctx.u_data, item_uid)?;
         let drone_control_range =
-            calc.get_item_oattr_ffb_extra(ctx, item_uid, ctx.ac().drone_control_distance, Value::ZERO);
+            calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().drone_control_distance, Value::ZERO);
         Ok(PValue::from_finite_value_clamped(drone_control_range))
     }
 }

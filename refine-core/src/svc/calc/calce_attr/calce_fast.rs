@@ -23,101 +23,116 @@ use crate::{
 // Thin wrappers around core query methods
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl Calc {
-    /// - Extra value as an option
+    /// - Modified L1 value as an option
     #[inline]
-    pub(in crate::svc) fn get_item_attr_odogma(
+    pub(in crate::svc) fn get_item_attr_ol1(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,
         attr_rid: RAttrId,
     ) -> Option<Value> {
-        self.get_item_attr_rfull(ctx, item_uid, attr_rid).ok().map(|v| v.dogma)
+        self.get_item_attr_rfull(ctx, item_uid, attr_rid)
+            .ok()
+            .map(|v| v.modified_l1)
     }
+    /// - Modified L2 value as an option
     #[inline]
-    pub(in crate::svc) fn get_item_attr_oextra(
+    pub(in crate::svc) fn get_item_attr_ol2(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,
         attr_rid: RAttrId,
     ) -> Option<Value> {
-        self.get_item_attr_rfull(ctx, item_uid, attr_rid).ok().map(|v| v.extra)
+        self.get_item_attr_rfull(ctx, item_uid, attr_rid)
+            .ok()
+            .map(|v| v.modified_l2)
     }
     /// - Optional attribute
-    /// - Dogma value as an option
+    /// - Modified L1 value as an option
     #[inline]
-    pub(in crate::svc::calc) fn get_item_oattr_odogma(
+    pub(in crate::svc::calc) fn get_item_oattr_ol1(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,
         attr_rid: Option<RAttrId>,
     ) -> Option<Value> {
-        self.get_item_attr_rfull(ctx, item_uid, attr_rid?).ok().map(|v| v.dogma)
+        self.get_item_attr_rfull(ctx, item_uid, attr_rid?)
+            .ok()
+            .map(|v| v.modified_l1)
     }
     /// - Optional attribute
-    /// - Extra value as an option
+    /// - Modified L2 value as an option
     #[inline]
-    pub(crate) fn get_item_oattr_oextra(
+    pub(crate) fn get_item_oattr_ol2(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,
         attr_rid: Option<RAttrId>,
     ) -> Option<Value> {
-        self.get_item_attr_rfull(ctx, item_uid, attr_rid?).ok().map(|v| v.extra)
+        self.get_item_attr_rfull(ctx, item_uid, attr_rid?)
+            .ok()
+            .map(|v| v.modified_l2)
     }
     /// - Optional attribute
     /// - Fallback in case of missing attribute argument
-    /// - Extra value as an option
+    /// - Modified L2 value as an option
     #[inline]
-    pub(crate) fn get_item_oattr_afb_oextra(
+    pub(crate) fn get_item_oattr_afb_ol2(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,
         attr_rid: Option<RAttrId>,
         fallback: Value,
     ) -> Option<Value> {
-        match self.get_cached_oattr_val::<{ CalcValueKind::Extra }>(item_uid, attr_rid) {
+        match self.get_cached_oattr_val::<{ CalcValueKind::Level2 }>(item_uid, attr_rid) {
             Some(val) => Some(val),
-            None => self.get_item_oattr_afb_oval_slow::<{ CalcValueKind::Extra }>(ctx, item_uid, attr_rid, fallback),
+            None => {
+                self.get_item_oattr_afb_oval_slow::<{ CalcValueKind::Level2 }>(ctx, item_uid, attr_rid, fallback)
+            }
         }
     }
     /// - Optional attribute
     /// - Fallback for all cases
-    /// - Dogma value
+    /// - Modified L1 value
     #[inline]
-    pub(crate) fn get_item_oattr_ffb_dogma(
+    pub(crate) fn get_item_oattr_ffb_l1(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,
         attr_rid: Option<RAttrId>,
         fallback: Value,
     ) -> Value {
-        match self.get_cached_oattr_val::<{ CalcValueKind::Dogma }>(item_uid, attr_rid) {
+        match self.get_cached_oattr_val::<{ CalcValueKind::Level1 }>(item_uid, attr_rid) {
             Some(val) => val,
-            None => self.get_item_oattr_ffb_val_slow::<{ CalcValueKind::Dogma }>(ctx, item_uid, attr_rid, fallback),
+            None => {
+                self.get_item_oattr_ffb_val_slow::<{ CalcValueKind::Level1 }>(ctx, item_uid, attr_rid, fallback)
+            }
         }
     }
     /// - Optional attribute
     /// - Fallback for all cases
-    /// - Extra value
+    /// - Modified L2 value
     #[inline]
-    pub(crate) fn get_item_oattr_ffb_extra(
+    pub(crate) fn get_item_oattr_ffb_l2(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,
         attr_rid: Option<RAttrId>,
         fallback: Value,
     ) -> Value {
-        match self.get_cached_oattr_val::<{ CalcValueKind::Extra }>(item_uid, attr_rid) {
+        match self.get_cached_oattr_val::<{ CalcValueKind::Level2 }>(item_uid, attr_rid) {
             Some(val) => val,
-            None => self.get_item_oattr_ffb_val_slow::<{ CalcValueKind::Extra }>(ctx, item_uid, attr_rid, fallback),
+            None => {
+                self.get_item_oattr_ffb_val_slow::<{ CalcValueKind::Level2 }>(ctx, item_uid, attr_rid, fallback)
+            }
         }
     }
     /// - Optional item
     /// - Optional attribute
     /// - Fallback for missing attribute argument
-    /// - Extra value as an option
+    /// - Modified L2 value as an option
     #[inline]
-    pub(in crate::svc) fn get_oitem_oattr_afb_oextra(
+    pub(in crate::svc) fn get_oitem_oattr_afb_ol2(
         &mut self,
         ctx: &SvcCtx,
         item_uid: Option<UItemId>,
@@ -125,28 +140,28 @@ impl Calc {
         fallback: Value,
     ) -> Option<Value> {
         if let Some(item_uid) = item_uid
-            && let Some(val) = self.get_cached_oattr_val::<{ CalcValueKind::Extra }>(item_uid, attr_rid)
+            && let Some(val) = self.get_cached_oattr_val::<{ CalcValueKind::Level2 }>(item_uid, attr_rid)
         {
             return Some(val);
         }
-        self.get_oitem_oattr_afb_oextra_slow(ctx, item_uid, attr_rid, fallback)
+        self.get_oitem_oattr_afb_ol2_slow(ctx, item_uid, attr_rid, fallback)
     }
     #[cold]
     #[inline(never)]
-    fn get_oitem_oattr_afb_oextra_slow(
+    fn get_oitem_oattr_afb_ol2_slow(
         &mut self,
         ctx: &SvcCtx,
         item_uid: Option<UItemId>,
         attr_rid: Option<RAttrId>,
         fallback: Value,
     ) -> Option<Value> {
-        self.get_item_oattr_afb_oval_slow::<{ CalcValueKind::Extra }>(ctx, item_uid?, attr_rid, fallback)
+        self.get_item_oattr_afb_oval_slow::<{ CalcValueKind::Level2 }>(ctx, item_uid?, attr_rid, fallback)
     }
     /// - Modifiers are filtered
     /// - Optional attribute
     /// - Fallback for all cases
-    /// - Extra value
-    pub(crate) fn get_item_oattr_ffb_extra_filtered<F>(
+    /// - Modified L2 value
+    pub(crate) fn get_item_oattr_ffb_l2_filtered<F>(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,
@@ -168,15 +183,15 @@ impl Calc {
             mod_filter,
             NAttrRounding::round_default,
         ) {
-            Ok(full) => full.extra,
+            Ok(full) => full.modified_l2,
             Err(..) => fallback,
         }
     }
     /// - Pessimistic rounding
     /// - Optional attribute
     /// - Fallback for all cases
-    /// - Extra value
-    pub(in crate::svc) fn get_item_oattr_ffb_extra_pessimistic(
+    /// - Modified L2 value
+    pub(in crate::svc) fn get_item_oattr_ffb_l2_pessimistic(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,
@@ -194,7 +209,7 @@ impl Calc {
             |_| true,
             NAttrRounding::round_pessimistic,
         ) {
-            Ok(full) => full.extra,
+            Ok(full) => full.modified_l2,
             Err(..) => fallback,
         }
     }
@@ -522,29 +537,29 @@ impl Calc {
             .take()
             .unwrap_or_else(|| Box::new(ModAccumFast::new()));
         self.accumulate_modifications(ctx, &mut accumulator, item_uid, item, attr, mod_filter);
-        let mut dogma_val = accumulator.apply_dogma_mods(base_val, attr.hig);
+        let mut l1_val = accumulator.apply_dogma_mods(base_val, attr.hig);
         // Lower value limit
         if let Some(limiter_attr_rid) = attr.min_attr_rid
             && let Ok(limiter_cval) = self.get_item_attr_rfull(ctx, item_uid, limiter_attr_rid)
         {
-            dogma_val = Value::max(dogma_val, limiter_cval.dogma);
+            l1_val = Value::max(l1_val, limiter_cval.modified_l1);
         }
         // Upper value limit
         if let Some(limiter_attr_rid) = attr.max_attr_rid
             && let Ok(limiter_cval) = self.get_item_attr_rfull(ctx, item_uid, limiter_attr_rid)
         {
-            dogma_val = Value::min(dogma_val, limiter_cval.dogma);
+            l1_val = Value::min(l1_val, limiter_cval.modified_l1);
         }
         if let Some(rounding) = attr.rounding {
-            dogma_val = round(rounding, dogma_val);
+            l1_val = round(rounding, l1_val);
         }
         // Post-dogma calculations
-        let extra_val = accumulator.apply_extra_mods(dogma_val);
+        let l2_val = accumulator.apply_extra_mods(l1_val);
         self.reuse.accums.put(Some(accumulator));
         CalcAttrVals {
             base: ValueNiched::from_value(base_val),
-            dogma: dogma_val,
-            extra: extra_val,
+            modified_l1: l1_val,
+            modified_l2: l2_val,
         }
     }
     pub(in crate::svc::calc) fn calc_item_base_attr_value(
@@ -568,7 +583,7 @@ impl Calc {
             if let Some(security_attr_rid) = security_attr_rid
                 && let Ok(security_full_val) = self.get_item_attr_rfull(ctx, item_uid, security_attr_rid)
             {
-                return security_full_val.dogma;
+                return security_full_val.modified_l1;
             }
         }
         get_base_attr_value(item, attr)
