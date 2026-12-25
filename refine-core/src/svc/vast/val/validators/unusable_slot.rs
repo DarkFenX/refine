@@ -9,7 +9,7 @@ use crate::{
     },
     ud::{UFit, UItemId},
     util::RSet,
-    val::{ValFailItemIterator, ValResult},
+    val::{ValIssueItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -17,14 +17,14 @@ use crate::{
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 #[cfg_attr(feature = "serde", derive(serde_tuple::Serialize_tuple))]
 #[derive(Clone)]
-pub struct ValUnusableSlotFail {
+pub struct ValUnusableSlotIssue {
     /// How many slots available (when this validation fails, it's either None or 0).
     pub max: Option<Count>,
     /// IDs of items which would attempt to take those slots if you used them.
     pub users: Vec<ItemId>,
 }
 
-impl ValFailItemIterator for ValUnusableSlotFail {
+impl ValIssueItemIterator for ValUnusableSlotIssue {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.users.iter().copied()
     }
@@ -163,7 +163,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValUnusableSlotFail> {
+    ) -> ValResult<ValUnusableSlotIssue> {
         validate_verbose(
             &opts.kfs_items,
             ctx,
@@ -179,7 +179,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValUnusableSlotFail> {
+    ) -> ValResult<ValUnusableSlotIssue> {
         validate_verbose(&opts.kfs_items, ctx, calc, fit.ship, ctx.ac().ftr_tubes, &fit.fighters)
     }
     pub(in crate::svc::vast::val) fn validate_unlaunchable_heavy_fighter_verbose(
@@ -188,7 +188,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValUnusableSlotFail> {
+    ) -> ValResult<ValUnusableSlotIssue> {
         validate_verbose(
             &opts.kfs_items,
             ctx,
@@ -204,7 +204,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValUnusableSlotFail> {
+    ) -> ValResult<ValUnusableSlotIssue> {
         validate_verbose(
             &opts.kfs_items,
             ctx,
@@ -220,7 +220,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValUnusableSlotFail> {
+    ) -> ValResult<ValUnusableSlotIssue> {
         validate_verbose(
             &opts.kfs_items,
             ctx,
@@ -236,7 +236,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValUnusableSlotFail> {
+    ) -> ValResult<ValUnusableSlotIssue> {
         validate_verbose(
             &opts.kfs_items,
             ctx,
@@ -252,7 +252,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValUnusableSlotFail> {
+    ) -> ValResult<ValUnusableSlotIssue> {
         validate_verbose(
             &opts.kfs_items,
             ctx,
@@ -268,7 +268,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValUnusableSlotFail> {
+    ) -> ValResult<ValUnusableSlotIssue> {
         validate_verbose(
             &opts.kfs_items,
             ctx,
@@ -304,7 +304,7 @@ fn validate_verbose(
     max_item_uid: Option<UItemId>,
     max_attr_rid: Option<RAttrId>,
     users: &RSet<UItemId>,
-) -> ValResult<ValUnusableSlotFail> {
+) -> ValResult<ValUnusableSlotIssue> {
     if users.is_empty() {
         return ValResult::Passed;
     }
@@ -318,6 +318,6 @@ fn validate_verbose(
         .collect_vec();
     match users.is_empty() {
         true => ValResult::Passed,
-        false => ValResult::Failed(ValUnusableSlotFail { max, users }),
+        false => ValResult::Failed(ValUnusableSlotIssue { max, users }),
     }
 }

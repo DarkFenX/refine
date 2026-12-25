@@ -1,12 +1,13 @@
 use crate::{
     ItemId,
     val::{
-        ValActivationBlockedFail, ValCapitalModFail, ValChargeGroupFail, ValChargeSizeFail, ValChargeVolumeFail,
-        ValCloakingBlockedFail, ValDroneGroupFail, ValEffectSecZoneFail, ValEffectStopperFail, ValFailItemIterator,
-        ValFighterSquadSizeFail, ValItemKindFail, ValItemSecZoneFail, ValItemVsShipKindFail, ValKind, ValMaxGroupFail,
-        ValMaxTypeFail, ValModuleStateFail, ValNotLoadedItemFail, ValOverloadSkillFail, ValProjFilterFail,
-        ValProjImmunityFail, ValResourceFail, ValResult, ValRigSizeFail, ValShipLimitFail, ValShipStanceFail,
-        ValSlotCountFail, ValSlotIndexFail, ValSrqFail, ValUnusableCapFail, ValUnusableResFail, ValUnusableSlotFail,
+        ValActivationBlockedIssue, ValCapitalModIssue, ValChargeGroupIssue, ValChargeSizeIssue, ValChargeVolumeIssue,
+        ValCloakingBlockedIssue, ValDroneGroupIssue, ValEffectSecZoneIssue, ValEffectStopperIssue,
+        ValFighterSquadSizeIssue, ValIssueItemIterator, ValItemKindIssue, ValItemSecZoneIssue, ValItemVsShipKindIssue,
+        ValKind, ValMaxGroupIssue, ValMaxTypeIssue, ValModuleStateIssue, ValNotLoadedItemIssue, ValOverloadSkillIssue,
+        ValProjFilterIssue, ValProjImmunityIssue, ValResourceIssue, ValResult, ValRigSizeIssue, ValShipLimitIssue,
+        ValShipStanceIssue, ValSlotCountIssue, ValSlotIndexIssue, ValSrqIssue, ValUnusableCapIssue,
+        ValUnusableResIssue, ValUnusableSlotIssue,
     },
 };
 
@@ -19,155 +20,155 @@ use crate::{
 pub struct ValResultFit {
     // Generic
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub not_loaded_item: ValResult<ValNotLoadedItemFail> = ValResult::NotRequested,
+    pub not_loaded_item: ValResult<ValNotLoadedItemIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub item_kind: ValResult<ValItemKindFail> = ValResult::NotRequested,
+    pub item_kind: ValResult<ValItemKindIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub skill_reqs: ValResult<ValSrqFail> = ValResult::NotRequested,
+    pub skill_reqs: ValResult<ValSrqIssue> = ValResult::NotRequested,
     // Implants/boosters
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub implant_slot_index: ValResult<ValSlotIndexFail> = ValResult::NotRequested,
+    pub implant_slot_index: ValResult<ValSlotIndexIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub booster_slot_index: ValResult<ValSlotIndexFail> = ValResult::NotRequested,
+    pub booster_slot_index: ValResult<ValSlotIndexIssue> = ValResult::NotRequested,
     // Shared between mod-alike items
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub cpu: ValResult<ValResourceFail> = ValResult::NotRequested,
+    pub cpu: ValResult<ValResourceIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub powergrid: ValResult<ValResourceFail> = ValResult::NotRequested,
+    pub powergrid: ValResult<ValResourceIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub ship_limit: ValResult<ValShipLimitFail> = ValResult::NotRequested,
+    pub ship_limit: ValResult<ValShipLimitIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub max_group_fitted: ValResult<ValMaxGroupFail> = ValResult::NotRequested,
+    pub max_group_fitted: ValResult<ValMaxGroupIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub max_group_online: ValResult<ValMaxGroupFail> = ValResult::NotRequested,
+    pub max_group_online: ValResult<ValMaxGroupIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub max_group_active: ValResult<ValMaxGroupFail> = ValResult::NotRequested,
+    pub max_group_active: ValResult<ValMaxGroupIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub max_type_fitted: ValResult<ValMaxTypeFail> = ValResult::NotRequested,
+    pub max_type_fitted: ValResult<ValMaxTypeIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub item_vs_ship_kind: ValResult<ValItemVsShipKindFail> = ValResult::NotRequested,
+    pub item_vs_ship_kind: ValResult<ValItemVsShipKindIssue> = ValResult::NotRequested,
     // Modules
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub high_slot_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
+    pub high_slot_count: ValResult<ValSlotCountIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub mid_slot_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
+    pub mid_slot_count: ValResult<ValSlotCountIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub low_slot_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
+    pub low_slot_count: ValResult<ValSlotCountIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub turret_slot_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
+    pub turret_slot_count: ValResult<ValSlotCountIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub launcher_slot_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
+    pub launcher_slot_count: ValResult<ValSlotCountIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub module_state: ValResult<ValModuleStateFail> = ValResult::NotRequested,
+    pub module_state: ValResult<ValModuleStateIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub capital_module: ValResult<ValCapitalModFail> = ValResult::NotRequested,
+    pub capital_module: ValResult<ValCapitalModIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub overload_skill: ValResult<ValOverloadSkillFail> = ValResult::NotRequested,
+    pub overload_skill: ValResult<ValOverloadSkillIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub unusable_cap: ValResult<ValUnusableCapFail> = ValResult::NotRequested,
+    pub unusable_cap: ValResult<ValUnusableCapIssue> = ValResult::NotRequested,
     // Charges
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub charge_group: ValResult<ValChargeGroupFail> = ValResult::NotRequested,
+    pub charge_group: ValResult<ValChargeGroupIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub charge_size: ValResult<ValChargeSizeFail> = ValResult::NotRequested,
+    pub charge_size: ValResult<ValChargeSizeIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub charge_volume: ValResult<ValChargeVolumeFail> = ValResult::NotRequested,
+    pub charge_volume: ValResult<ValChargeVolumeIssue> = ValResult::NotRequested,
     // Rigs
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub rig_slot_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
+    pub rig_slot_count: ValResult<ValSlotCountIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub calibration: ValResult<ValResourceFail> = ValResult::NotRequested,
+    pub calibration: ValResult<ValResourceIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub rig_size: ValResult<ValRigSizeFail> = ValResult::NotRequested,
+    pub rig_size: ValResult<ValRigSizeIssue> = ValResult::NotRequested,
     // Services
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub service_slot_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
+    pub service_slot_count: ValResult<ValSlotCountIssue> = ValResult::NotRequested,
     // T3 subsystems/stances
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub subsystem_slot_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
+    pub subsystem_slot_count: ValResult<ValSlotCountIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub subsystem_slot_index: ValResult<ValSlotIndexFail> = ValResult::NotRequested,
+    pub subsystem_slot_index: ValResult<ValSlotIndexIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub ship_stance: ValResult<ValShipStanceFail> = ValResult::NotRequested,
+    pub ship_stance: ValResult<ValShipStanceIssue> = ValResult::NotRequested,
     // Drones
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub drone_bay: ValResult<ValResourceFail> = ValResult::NotRequested,
+    pub drone_bay: ValResult<ValResourceIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub launched_drone_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
+    pub launched_drone_count: ValResult<ValSlotCountIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub drone_bandwidth_current: ValResult<ValResourceFail> = ValResult::NotRequested,
+    pub drone_bandwidth_current: ValResult<ValResourceIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub drone_bandwidth_potential: ValResult<ValResourceFail> = ValResult::NotRequested,
+    pub drone_bandwidth_potential: ValResult<ValResourceIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub unlaunchable_drone_slot: ValResult<ValUnusableSlotFail> = ValResult::NotRequested,
+    pub unlaunchable_drone_slot: ValResult<ValUnusableSlotIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub unlaunchable_drone_bandwidth: ValResult<ValUnusableResFail> = ValResult::NotRequested,
+    pub unlaunchable_drone_bandwidth: ValResult<ValUnusableResIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub drone_group: ValResult<ValDroneGroupFail> = ValResult::NotRequested,
+    pub drone_group: ValResult<ValDroneGroupIssue> = ValResult::NotRequested,
     // Fighters
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub fighter_bay_all: ValResult<ValResourceFail> = ValResult::NotRequested,
+    pub fighter_bay_all: ValResult<ValResourceIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub fighter_bay_inbay: ValResult<ValResourceFail> = ValResult::NotRequested,
+    pub fighter_bay_inbay: ValResult<ValResourceIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub launched_fighter_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
+    pub launched_fighter_count: ValResult<ValSlotCountIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub launched_heavy_fighter_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
+    pub launched_heavy_fighter_count: ValResult<ValSlotCountIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub launched_light_fighter_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
+    pub launched_light_fighter_count: ValResult<ValSlotCountIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub launched_support_fighter_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
+    pub launched_support_fighter_count: ValResult<ValSlotCountIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub launched_st_heavy_fighter_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
+    pub launched_st_heavy_fighter_count: ValResult<ValSlotCountIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub launched_st_light_fighter_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
+    pub launched_st_light_fighter_count: ValResult<ValSlotCountIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub launched_st_support_fighter_count: ValResult<ValSlotCountFail> = ValResult::NotRequested,
+    pub launched_st_support_fighter_count: ValResult<ValSlotCountIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub unlaunchable_fighter: ValResult<ValUnusableSlotFail> = ValResult::NotRequested,
+    pub unlaunchable_fighter: ValResult<ValUnusableSlotIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub unlaunchable_heavy_fighter: ValResult<ValUnusableSlotFail> = ValResult::NotRequested,
+    pub unlaunchable_heavy_fighter: ValResult<ValUnusableSlotIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub unlaunchable_light_fighter: ValResult<ValUnusableSlotFail> = ValResult::NotRequested,
+    pub unlaunchable_light_fighter: ValResult<ValUnusableSlotIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub unlaunchable_support_fighter: ValResult<ValUnusableSlotFail> = ValResult::NotRequested,
+    pub unlaunchable_support_fighter: ValResult<ValUnusableSlotIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub unlaunchable_st_heavy_fighter: ValResult<ValUnusableSlotFail> = ValResult::NotRequested,
+    pub unlaunchable_st_heavy_fighter: ValResult<ValUnusableSlotIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub unlaunchable_st_light_fighter: ValResult<ValUnusableSlotFail> = ValResult::NotRequested,
+    pub unlaunchable_st_light_fighter: ValResult<ValUnusableSlotIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub unlaunchable_st_support_fighter: ValResult<ValUnusableSlotFail> = ValResult::NotRequested,
+    pub unlaunchable_st_support_fighter: ValResult<ValUnusableSlotIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub fighter_squad_size: ValResult<ValFighterSquadSizeFail> = ValResult::NotRequested,
+    pub fighter_squad_size: ValResult<ValFighterSquadSizeIssue> = ValResult::NotRequested,
     // Projection, destination side
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub activation_blocked: ValResult<ValActivationBlockedFail> = ValResult::NotRequested,
+    pub activation_blocked: ValResult<ValActivationBlockedIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub effect_stopper: ValResult<ValEffectStopperFail> = ValResult::NotRequested,
+    pub effect_stopper: ValResult<ValEffectStopperIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub cloaking_blocked: ValResult<ValCloakingBlockedFail> = ValResult::NotRequested,
+    pub cloaking_blocked: ValResult<ValCloakingBlockedIssue> = ValResult::NotRequested,
     // Projection, source side
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub projectee_filter: ValResult<ValProjFilterFail> = ValResult::NotRequested,
+    pub projectee_filter: ValResult<ValProjFilterIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub assist_immunity: ValResult<ValProjImmunityFail> = ValResult::NotRequested,
+    pub assist_immunity: ValResult<ValProjImmunityIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub offense_immunity: ValResult<ValProjImmunityFail> = ValResult::NotRequested,
+    pub offense_immunity: ValResult<ValProjImmunityIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub resist_immunity: ValResult<ValProjImmunityFail> = ValResult::NotRequested,
+    pub resist_immunity: ValResult<ValProjImmunityIssue> = ValResult::NotRequested,
     // Sec zone
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub sec_zone_fitted: ValResult<ValItemSecZoneFail> = ValResult::NotRequested,
+    pub sec_zone_fitted: ValResult<ValItemSecZoneIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub sec_zone_online: ValResult<ValItemSecZoneFail> = ValResult::NotRequested,
+    pub sec_zone_online: ValResult<ValItemSecZoneIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub sec_zone_active: ValResult<ValItemSecZoneFail> = ValResult::NotRequested,
+    pub sec_zone_active: ValResult<ValItemSecZoneIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub sec_zone_unonlineable: ValResult<ValItemSecZoneFail> = ValResult::NotRequested,
+    pub sec_zone_unonlineable: ValResult<ValItemSecZoneIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub sec_zone_unactivable: ValResult<ValItemSecZoneFail> = ValResult::NotRequested,
+    pub sec_zone_unactivable: ValResult<ValItemSecZoneIssue> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub sec_zone_effect: ValResult<ValEffectSecZoneFail> = ValResult::NotRequested,
+    pub sec_zone_effect: ValResult<ValEffectSecZoneIssue> = ValResult::NotRequested,
 }
 impl ValResultFit {
     pub fn all_passed(&self) -> bool {
@@ -372,7 +373,7 @@ trait AnyResult {
 }
 impl<T> AnyResult for ValResult<T>
 where
-    T: ValFailItemIterator,
+    T: ValIssueItemIterator,
 {
     fn is_failed(&self) -> bool {
         self.is_failed()

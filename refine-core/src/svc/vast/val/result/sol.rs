@@ -1,6 +1,6 @@
 use crate::{
     FitId,
-    val::{ValNotLoadedItemFail, ValResult, ValResultFit},
+    val::{ValNotLoadedItemIssue, ValResult, ValResultFit},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -24,7 +24,7 @@ pub struct ValResultSol {
     pub fits: Vec<(FitId, ValResultFit)>,
     /// Not loaded stand-alone items - i.e. items which do not belong to any fits.
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub not_loaded_item: ValResult<ValNotLoadedItemFail>,
+    pub not_loaded_item: ValResult<ValNotLoadedItemIssue>,
 }
 impl ValResultSol {
     pub fn all_passed(&self) -> bool {

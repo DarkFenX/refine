@@ -3,7 +3,7 @@ import typing
 from collections import UserDict
 
 
-class ValSrqFail(UserDict):
+class ValSrqIssue(UserDict):
 
     def __init__(self, *, data: dict) -> None:
         super().__init__({

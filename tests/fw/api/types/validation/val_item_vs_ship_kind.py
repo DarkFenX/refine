@@ -3,7 +3,7 @@ import typing
 
 
 @dataclasses.dataclass
-class ValItemVsShipKindFail:
+class ValItemVsShipKindIssue:
 
     ship_kind: str
     items: dict[str, str]

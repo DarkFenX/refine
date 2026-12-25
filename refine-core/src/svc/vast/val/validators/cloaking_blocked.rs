@@ -7,7 +7,7 @@ use crate::{
     },
     ud::{UFit, UItemId},
     util::RSet,
-    val::{ValFailItemIterator, ValResult},
+    val::{ValIssueItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -15,12 +15,12 @@ use crate::{
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 #[cfg_attr(feature = "serde", derive(serde::Serialize), serde(transparent))]
 #[derive(Clone)]
-pub struct ValCloakingBlockedFail {
+pub struct ValCloakingBlockedIssue {
     /// Cloaks which are active, but their activation is blocked by something.
     pub module_ids: Vec<ItemId>,
 }
 
-impl ValFailItemIterator for ValCloakingBlockedFail {
+impl ValIssueItemIterator for ValCloakingBlockedIssue {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.module_ids.iter().copied()
     }
@@ -54,7 +54,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValCloakingBlockedFail> {
+    ) -> ValResult<ValCloakingBlockedIssue> {
         let mut module_ids = RSet::new();
         if !self.mods_active_cloaks.is_empty() && !self.can_fit_activate_cloaks(ctx, calc, fit.ship) {
             for espec in self.mods_active_cloaks.iter() {
@@ -65,7 +65,7 @@ impl VastFitData {
         }
         match module_ids.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValCloakingBlockedFail {
+            false => ValResult::Failed(ValCloakingBlockedIssue {
                 module_ids: module_ids.into_iter().collect(),
             }),
         }

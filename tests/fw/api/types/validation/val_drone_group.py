@@ -3,7 +3,7 @@ import typing
 
 
 @dataclasses.dataclass
-class ValDroneGroupFail:
+class ValDroneGroupIssue:
 
     allowed_group_ids: list[int]
     drone_groups: dict[str, int]

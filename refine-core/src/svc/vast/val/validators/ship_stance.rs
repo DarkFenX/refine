@@ -6,7 +6,7 @@ use crate::{
         vast::{VastFitData, val::ValOptionEnabledInt},
     },
     ud::{UFit, UShip},
-    val::{ValFailItemIterator, ValResult},
+    val::{ValIssueItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -15,12 +15,12 @@ use crate::{
 /// Fails when a ship which can't have a stance but has one.
 #[cfg_attr(feature = "serde", derive(serde_tuple::Serialize_tuple))]
 #[derive(Copy, Clone)]
-pub struct ValShipStanceFail {
+pub struct ValShipStanceIssue {
     /// Stance item ID.
     pub stance_item_id: ItemId,
 }
 
-impl ValFailItemIterator for ValShipStanceFail {
+impl ValIssueItemIterator for ValShipStanceIssue {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         std::iter::once(self.stance_item_id)
     }
@@ -49,7 +49,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         fit: &UFit,
         ship: Option<&UShip>,
-    ) -> ValResult<ValShipStanceFail> {
+    ) -> ValResult<ValShipStanceIssue> {
         let Some(stance_uid) = fit.stance else {
             return ValResult::Passed;
         };
@@ -59,7 +59,7 @@ impl VastFitData {
         if opts.kfs_items.contains(&stance_uid) {
             return ValResult::Passed;
         }
-        ValResult::Failed(ValShipStanceFail {
+        ValResult::Failed(ValShipStanceIssue {
             stance_item_id: ctx.u_data.items.get_id_by_uid(stance_uid),
         })
     }

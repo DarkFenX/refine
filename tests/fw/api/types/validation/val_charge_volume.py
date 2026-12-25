@@ -3,7 +3,7 @@ import typing
 from collections import UserDict
 
 
-class ValChargeVolumeFail(UserDict):
+class ValChargeVolumeIssue(UserDict):
 
     def __init__(self, *, data: dict) -> None:
         super().__init__({k: ValChargeVolumeInfo(data=v) for k, v in data.items()})

@@ -3,7 +3,7 @@ import typing
 
 
 @dataclasses.dataclass
-class ValUnusableSlotFail:
+class ValUnusableSlotIssue:
 
     max: int | None
     users: list[str]

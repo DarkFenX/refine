@@ -3,7 +3,7 @@ import typing
 
 
 @dataclasses.dataclass
-class ValUnusableCapFail:
+class ValUnusableCapIssue:
 
     max_cap: float
     items: dict[str, float]

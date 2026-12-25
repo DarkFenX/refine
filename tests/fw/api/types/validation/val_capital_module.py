@@ -3,7 +3,7 @@ import typing
 
 
 @dataclasses.dataclass
-class ValCapModuleFail:
+class ValCapModuleIssue:
 
     max_subcap_volume: float
     module_volumes: dict[str, float]

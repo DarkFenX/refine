@@ -8,7 +8,7 @@ use crate::{
     },
     ud::{UFitId, UItemId},
     util::RSet,
-    val::{ValFailItemIterator, ValResult},
+    val::{ValIssueItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -16,12 +16,12 @@ use crate::{
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 #[cfg_attr(feature = "serde", derive(serde::Serialize), serde(transparent))]
 #[derive(Clone)]
-pub struct ValNotLoadedItemFail {
+pub struct ValNotLoadedItemIssue {
     /// Items which couldn't be loaded from current sol data source.
     pub item_ids: Vec<ItemId>,
 }
 
-impl ValFailItemIterator for ValNotLoadedItemFail {
+impl ValIssueItemIterator for ValNotLoadedItemIssue {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.item_ids.iter().copied()
     }
@@ -38,7 +38,7 @@ impl Vast {
         &self,
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
-    ) -> ValResult<ValNotLoadedItemFail> {
+    ) -> ValResult<ValNotLoadedItemIssue> {
         validate_verbose(&opts.kfs_items, &self.not_loaded, ctx)
     }
 }
@@ -61,7 +61,7 @@ impl VastFitData {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         fit_uid: UFitId,
-    ) -> ValResult<ValNotLoadedItemFail> {
+    ) -> ValResult<ValNotLoadedItemIssue> {
         let mut item_ids = collect_item_ids(&opts.kfs_items, &self.not_loaded_items, ctx);
         let fit_skills = &ctx.u_data.fits.get(fit_uid).skills;
         item_ids.extend(self.not_loaded_skills.iter().filter_map(
@@ -72,7 +72,7 @@ impl VastFitData {
         ));
         match item_ids.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValNotLoadedItemFail { item_ids }),
+            false => ValResult::Failed(ValNotLoadedItemIssue { item_ids }),
         }
     }
 }
@@ -94,10 +94,10 @@ fn collect_item_ids(kfs: &RSet<UItemId>, not_loaded: &RSet<UItemId>, ctx: &SvcCt
         .collect_vec()
 }
 
-fn validate_verbose(kfs: &RSet<UItemId>, not_loaded: &RSet<UItemId>, ctx: &SvcCtx) -> ValResult<ValNotLoadedItemFail> {
+fn validate_verbose(kfs: &RSet<UItemId>, not_loaded: &RSet<UItemId>, ctx: &SvcCtx) -> ValResult<ValNotLoadedItemIssue> {
     let item_ids = collect_item_ids(kfs, not_loaded, ctx);
     match item_ids.is_empty() {
         true => ValResult::Passed,
-        false => ValResult::Failed(ValNotLoadedItemFail { item_ids }),
+        false => ValResult::Failed(ValNotLoadedItemIssue { item_ids }),
     }
 }

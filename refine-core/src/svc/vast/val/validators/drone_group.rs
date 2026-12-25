@@ -8,7 +8,7 @@ use crate::{
         SvcCtx,
         vast::{VastFitData, val::ValOptionEnabledInt},
     },
-    val::{ValFailItemIterator, ValResult},
+    val::{ValIssueItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -21,7 +21,7 @@ use crate::{
     derive(serde_tuple::Serialize_tuple)
 )]
 #[derive(Clone)]
-pub struct ValDroneGroupFail {
+pub struct ValDroneGroupIssue {
     /// Drone item groups allowed by the ship.
     pub allowed_group_ids: Vec<ItemGrpId>,
     /// Drones breaking the validation and their groups.
@@ -39,7 +39,7 @@ pub struct ValDroneGroupInfo {
     pub group_id: ItemGrpId,
 }
 
-impl ValFailItemIterator for ValDroneGroupFail {
+impl ValIssueItemIterator for ValDroneGroupIssue {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.drone_groups.iter().map(|drone| drone.drone_id)
     }
@@ -61,7 +61,7 @@ impl VastFitData {
         &self,
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
-    ) -> ValResult<ValDroneGroupFail> {
+    ) -> ValResult<ValDroneGroupIssue> {
         if self.drone_groups.is_empty() {
             return ValResult::Passed;
         }
@@ -80,7 +80,7 @@ impl VastFitData {
             .collect_vec();
         match drone_groups.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValDroneGroupFail {
+            false => ValResult::Failed(ValDroneGroupIssue {
                 allowed_group_ids: self
                     .drone_group_limit
                     .iter()

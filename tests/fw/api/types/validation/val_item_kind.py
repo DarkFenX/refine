@@ -3,7 +3,7 @@ import typing
 from collections import UserDict
 
 
-class ValItemKindFail(UserDict):
+class ValItemKindIssue(UserDict):
 
     def __init__(self, *, data: dict) -> None:
         super().__init__({k: ValItemKindInfo(data=v) for k, v in data.items()})

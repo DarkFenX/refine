@@ -3,7 +3,7 @@ import typing
 from collections import UserDict
 
 
-class ValMaxGroupFail(UserDict):
+class ValMaxGroupIssue(UserDict):
 
     def __init__(self, *, data: dict) -> None:
         super().__init__({int(k): ValMaxGroupGroup(data=v) for k, v in data.items()})

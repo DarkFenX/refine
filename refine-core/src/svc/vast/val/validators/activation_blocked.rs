@@ -5,7 +5,7 @@ use crate::{
         funcs::is_attr_flag_set,
         vast::{VastFitData, val::ValOptionEnabledInt},
     },
-    val::{ValFailItemIterator, ValResult},
+    val::{ValIssueItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -13,12 +13,12 @@ use crate::{
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 #[cfg_attr(feature = "serde", derive(serde::Serialize), serde(transparent))]
 #[derive(Clone)]
-pub struct ValActivationBlockedFail {
+pub struct ValActivationBlockedIssue {
     /// Modules which are active, but their activation is blocked by something.
     pub module_ids: Vec<ItemId>,
 }
 
-impl ValFailItemIterator for ValActivationBlockedFail {
+impl ValIssueItemIterator for ValActivationBlockedIssue {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.module_ids.iter().copied()
     }
@@ -52,7 +52,7 @@ impl VastFitData {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
-    ) -> ValResult<ValActivationBlockedFail> {
+    ) -> ValResult<ValActivationBlockedIssue> {
         let mut module_ids = Vec::new();
         if let Some(block_attr_rid) = ctx.ac().activation_blocked {
             for &item_uid in self.mods_active.iter() {
@@ -65,7 +65,7 @@ impl VastFitData {
         }
         match module_ids.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValActivationBlockedFail { module_ids }),
+            false => ValResult::Failed(ValActivationBlockedIssue { module_ids }),
         }
     }
 }

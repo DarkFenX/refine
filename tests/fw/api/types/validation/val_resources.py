@@ -3,7 +3,7 @@ import typing
 
 
 @dataclasses.dataclass
-class ValResourceFail:
+class ValResourceIssue:
 
     used: float
     max: float | None

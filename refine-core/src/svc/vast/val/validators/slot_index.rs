@@ -8,7 +8,7 @@ use crate::{
     },
     ud::UItemId,
     util::{RMapRSet, RSet},
-    val::{ValFailItemIterator, ValResult},
+    val::{ValIssueItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -22,7 +22,7 @@ use crate::{
     serde(transparent)
 )]
 #[derive(Clone)]
-pub struct ValSlotIndexFail {
+pub struct ValSlotIndexIssue {
     /// Slot number and items trying to take it.
     #[cfg_attr(feature = "serde", serde_as(as = "refine_serde::VecAsMap"))]
     pub slot_users: Vec<ValSlotIndexSlotInfo>,
@@ -39,7 +39,7 @@ pub struct ValSlotIndexSlotInfo {
     pub item_ids: Vec<ItemId>,
 }
 
-impl ValFailItemIterator for ValSlotIndexFail {
+impl ValIssueItemIterator for ValSlotIndexIssue {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.slot_users
             .iter()
@@ -68,21 +68,21 @@ impl VastFitData {
         &self,
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
-    ) -> ValResult<ValSlotIndexFail> {
+    ) -> ValResult<ValSlotIndexIssue> {
         validate_slot_index_verbose(&opts.kfs_items, ctx, &self.slotted_implants)
     }
     pub(in crate::svc::vast::val) fn validate_booster_slot_index_verbose(
         &self,
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
-    ) -> ValResult<ValSlotIndexFail> {
+    ) -> ValResult<ValSlotIndexIssue> {
         validate_slot_index_verbose(&opts.kfs_items, ctx, &self.slotted_boosters)
     }
     pub(in crate::svc::vast::val) fn validate_subsystem_slot_index_verbose(
         &self,
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
-    ) -> ValResult<ValSlotIndexFail> {
+    ) -> ValResult<ValSlotIndexIssue> {
         validate_slot_index_verbose(&opts.kfs_items, ctx, &self.slotted_subsystems)
     }
 }
@@ -95,7 +95,7 @@ fn validate_slot_index_verbose(
     kfs: &RSet<UItemId>,
     ctx: &SvcCtx,
     data: &RMapRSet<SlotIndex, UItemId>,
-) -> ValResult<ValSlotIndexFail> {
+) -> ValResult<ValSlotIndexIssue> {
     let mut slot_users = Vec::new();
     for (&slot_index, users) in data.iter() {
         if users.len() >= 2 {
@@ -115,7 +115,7 @@ fn validate_slot_index_verbose(
     }
     match slot_users.is_empty() {
         true => ValResult::Passed,
-        false => ValResult::Failed(ValSlotIndexFail { slot_users }),
+        false => ValResult::Failed(ValSlotIndexIssue { slot_users }),
     }
 }
 

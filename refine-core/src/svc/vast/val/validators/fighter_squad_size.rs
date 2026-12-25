@@ -6,7 +6,7 @@ use crate::{
         SvcCtx,
         vast::{VastFitData, val::ValOptionEnabledInt},
     },
-    val::{ValFailItemIterator, ValResult},
+    val::{ValIssueItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -20,7 +20,7 @@ use crate::{
     serde(transparent)
 )]
 #[derive(Clone)]
-pub struct ValFighterSquadSizeFail {
+pub struct ValFighterSquadSizeIssue {
     /// Fighters and info about failed validation.
     #[cfg_attr(feature = "serde", serde_as(as = "serde_with::KeyValueMap<_>"))]
     pub fighters: Vec<ValFighterSquadSizeFighterInfo>,
@@ -36,7 +36,7 @@ pub struct ValFighterSquadSizeFighterInfo {
     pub max_size: CountNz,
 }
 
-impl ValFailItemIterator for ValFighterSquadSizeFail {
+impl ValIssueItemIterator for ValFighterSquadSizeIssue {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.fighters.iter().map(|fighter| fighter.fighter_id)
     }
@@ -58,7 +58,7 @@ impl VastFitData {
         &self,
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
-    ) -> ValResult<ValFighterSquadSizeFail> {
+    ) -> ValResult<ValFighterSquadSizeIssue> {
         let fighters = self
             .fighter_squad_size
             .iter()
@@ -75,7 +75,7 @@ impl VastFitData {
             .collect_vec();
         match fighters.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValFighterSquadSizeFail { fighters }),
+            false => ValResult::Failed(ValFighterSquadSizeIssue { fighters }),
         }
     }
 }

@@ -6,7 +6,7 @@ use crate::{
         vast::{VastFitData, val::ValOptionEnabledInt},
     },
     ud::UItemId,
-    val::{ValFailItemIterator, ValResult},
+    val::{ValIssueItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -20,7 +20,7 @@ use crate::{
     serde(transparent)
 )]
 #[derive(Clone)]
-pub struct ValChargeSizeFail {
+pub struct ValChargeSizeIssue {
     #[cfg_attr(feature = "serde", serde_as(as = "serde_with::KeyValueMap<_>"))]
     pub charges: Vec<ValChargeSizeChargeInfo>,
 }
@@ -38,7 +38,7 @@ pub struct ValChargeSizeChargeInfo {
     pub allowed_size: Value,
 }
 
-impl ValFailItemIterator for ValChargeSizeFail {
+impl ValIssueItemIterator for ValChargeSizeIssue {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.charges.iter().map(|charge| charge.charge_item_id)
     }
@@ -60,7 +60,7 @@ impl VastFitData {
         &self,
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
-    ) -> ValResult<ValChargeSizeFail> {
+    ) -> ValResult<ValChargeSizeIssue> {
         let mut charges = Vec::new();
         for (&charge_uid, &cont_uid) in self.charge_size.difference(&opts.kfs_items) {
             charges.push(ValChargeSizeChargeInfo {
@@ -79,7 +79,7 @@ impl VastFitData {
         }
         match charges.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValChargeSizeFail { charges }),
+            false => ValResult::Failed(ValChargeSizeIssue { charges }),
         }
     }
 }

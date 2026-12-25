@@ -3,7 +3,7 @@ import typing
 
 
 @dataclasses.dataclass
-class ValShipLimitFail:
+class ValShipLimitIssue:
 
     ship_type_id: int | None
     ship_group_id: int | None

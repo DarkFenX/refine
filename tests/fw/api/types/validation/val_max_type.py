@@ -3,7 +3,7 @@ import typing
 from collections import UserDict
 
 
-class ValMaxTypeFail(UserDict):
+class ValMaxTypeIssue(UserDict):
 
     def __init__(self, *, data: dict) -> None:
         super().__init__({int(k): ValMaxTypeType(data=v) for k, v in data.items()})

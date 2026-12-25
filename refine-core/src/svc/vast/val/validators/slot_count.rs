@@ -9,7 +9,7 @@ use crate::{
     },
     ud::{UFit, UItemId, UItemVec},
     util::{RMap, RSet},
-    val::{ValFailItemIterator, ValResult},
+    val::{ValIssueItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -17,7 +17,7 @@ use crate::{
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 #[cfg_attr(feature = "serde", derive(serde_tuple::Serialize_tuple))]
 #[derive(Clone)]
-pub struct ValSlotCountFail {
+pub struct ValSlotCountIssue {
     /// How many slots are taken by all the relevant items.
     pub used: Count,
     /// How many slots available.
@@ -27,7 +27,7 @@ pub struct ValSlotCountFail {
     pub users: Vec<ItemId>,
 }
 
-impl ValFailItemIterator for ValSlotCountFail {
+impl ValIssueItemIterator for ValSlotCountIssue {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.users.iter().copied()
     }
@@ -280,7 +280,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
+    ) -> ValResult<ValSlotCountIssue> {
         validate_verbose_ordered(&opts.kfs_items, ctx, calc, fit.ship, ctx.ac().hi_slots, &fit.mods_high)
     }
     pub(in crate::svc::vast::val) fn validate_mid_slot_count_verbose(
@@ -289,7 +289,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
+    ) -> ValResult<ValSlotCountIssue> {
         validate_verbose_ordered(&opts.kfs_items, ctx, calc, fit.ship, ctx.ac().med_slots, &fit.mods_mid)
     }
     pub(in crate::svc::vast::val) fn validate_low_slot_count_verbose(
@@ -298,7 +298,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
+    ) -> ValResult<ValSlotCountIssue> {
         validate_verbose_ordered(&opts.kfs_items, ctx, calc, fit.ship, ctx.ac().low_slots, &fit.mods_low)
     }
     pub(in crate::svc::vast::val) fn validate_turret_slot_count_verbose(
@@ -307,7 +307,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
+    ) -> ValResult<ValSlotCountIssue> {
         validate_verbose_unordered_set(
             &opts.kfs_items,
             ctx,
@@ -323,7 +323,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
+    ) -> ValResult<ValSlotCountIssue> {
         validate_verbose_unordered_set(
             &opts.kfs_items,
             ctx,
@@ -339,7 +339,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
+    ) -> ValResult<ValSlotCountIssue> {
         validate_verbose_ordered(
             &opts.kfs_items,
             ctx,
@@ -355,7 +355,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
+    ) -> ValResult<ValSlotCountIssue> {
         validate_verbose_ordered(
             &opts.kfs_items,
             ctx,
@@ -371,7 +371,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
+    ) -> ValResult<ValSlotCountIssue> {
         validate_verbose_unordered_set(
             &opts.kfs_items,
             ctx,
@@ -387,7 +387,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
+    ) -> ValResult<ValSlotCountIssue> {
         validate_verbose_unordered_map(
             &opts.kfs_items,
             ctx,
@@ -403,7 +403,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
+    ) -> ValResult<ValSlotCountIssue> {
         validate_verbose_unordered_set(
             &opts.kfs_items,
             ctx,
@@ -419,7 +419,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
+    ) -> ValResult<ValSlotCountIssue> {
         validate_verbose_unordered_set(
             &opts.kfs_items,
             ctx,
@@ -435,7 +435,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
+    ) -> ValResult<ValSlotCountIssue> {
         validate_verbose_unordered_set(
             &opts.kfs_items,
             ctx,
@@ -451,7 +451,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
+    ) -> ValResult<ValSlotCountIssue> {
         validate_verbose_unordered_set(
             &opts.kfs_items,
             ctx,
@@ -467,7 +467,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
+    ) -> ValResult<ValSlotCountIssue> {
         validate_verbose_unordered_set(
             &opts.kfs_items,
             ctx,
@@ -483,7 +483,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
+    ) -> ValResult<ValSlotCountIssue> {
         validate_verbose_unordered_set(
             &opts.kfs_items,
             ctx,
@@ -499,7 +499,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
+    ) -> ValResult<ValSlotCountIssue> {
         validate_verbose_unordered_set(
             &opts.kfs_items,
             ctx,
@@ -572,7 +572,7 @@ fn validate_verbose_unordered_set(
     max_item_uid: Option<UItemId>,
     max_attr_rid: Option<RAttrId>,
     users: &RSet<UItemId>,
-) -> ValResult<ValSlotCountFail> {
+) -> ValResult<ValSlotCountIssue> {
     let used = Count::from_usize_clamped(users.len());
     let max = get_attr_as_count(ctx, calc, max_item_uid, max_attr_rid);
     if used <= max.unwrap_or(Count::ZERO) {
@@ -584,7 +584,7 @@ fn validate_verbose_unordered_set(
         .collect_vec();
     match users.is_empty() {
         true => ValResult::Passed,
-        false => ValResult::Failed(ValSlotCountFail { used, max, users }),
+        false => ValResult::Failed(ValSlotCountIssue { used, max, users }),
     }
 }
 fn validate_verbose_unordered_map<T>(
@@ -594,7 +594,7 @@ fn validate_verbose_unordered_map<T>(
     max_item_uid: Option<UItemId>,
     max_attr_rid: Option<RAttrId>,
     users: &RMap<UItemId, T>,
-) -> ValResult<ValSlotCountFail> {
+) -> ValResult<ValSlotCountIssue> {
     let used = Count::from_usize_clamped(users.len());
     let max = get_attr_as_count(ctx, calc, max_item_uid, max_attr_rid);
     if used <= max.unwrap_or(Count::ZERO) {
@@ -606,7 +606,7 @@ fn validate_verbose_unordered_map<T>(
         .collect_vec();
     match users.is_empty() {
         true => ValResult::Passed,
-        false => ValResult::Failed(ValSlotCountFail { used, max, users }),
+        false => ValResult::Failed(ValSlotCountIssue { used, max, users }),
     }
 }
 fn validate_verbose_ordered(
@@ -616,7 +616,7 @@ fn validate_verbose_ordered(
     max_item_uid: Option<UItemId>,
     max_attr_rid: Option<RAttrId>,
     users: &UItemVec,
-) -> ValResult<ValSlotCountFail> {
+) -> ValResult<ValSlotCountIssue> {
     let used = Count::from_usize_clamped(users.slot_count());
     let max = get_attr_as_count(ctx, calc, max_item_uid, max_attr_rid);
     let effective_max = max.unwrap_or(Count::ZERO);
@@ -632,6 +632,6 @@ fn validate_verbose_ordered(
         .collect_vec();
     match users.is_empty() {
         true => ValResult::Passed,
-        false => ValResult::Failed(ValSlotCountFail { used, max, users }),
+        false => ValResult::Failed(ValSlotCountIssue { used, max, users }),
     }
 }

@@ -7,7 +7,7 @@ use crate::{
         vast::{VastFitData, val::ValOptionEnabledInt},
     },
     util::RMap,
-    val::{ValFailItemIterator, ValResult},
+    val::{ValIssueItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -21,7 +21,7 @@ use crate::{
     serde(transparent)
 )]
 #[derive(Clone)]
-pub struct ValMaxTypeFail {
+pub struct ValMaxTypeIssue {
     #[cfg_attr(feature = "serde", serde_as(as = "serde_with::KeyValueMap<_>"))]
     pub item_types: Vec<ValMaxTypeTypeInfo>,
 }
@@ -55,7 +55,7 @@ pub struct ValMaxTypeItemInfo {
     pub limit: Count,
 }
 
-impl ValFailItemIterator for ValMaxTypeFail {
+impl ValIssueItemIterator for ValMaxTypeIssue {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.item_types
             .iter()
@@ -89,7 +89,7 @@ impl VastFitData {
         &self,
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
-    ) -> ValResult<ValMaxTypeFail> {
+    ) -> ValResult<ValMaxTypeIssue> {
         let mut item_types = RMap::new();
         for (&item_aid, item_type_data) in self.mods_svcs_max_type_fitted.iter() {
             let fitted = Count::from_usize_clamped(item_type_data.len());
@@ -118,7 +118,7 @@ impl VastFitData {
         }
         match item_types.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValMaxTypeFail {
+            false => ValResult::Failed(ValMaxTypeIssue {
                 item_types: item_types.into_values().collect(),
             }),
         }

@@ -3,7 +3,7 @@ import typing
 
 
 @dataclasses.dataclass
-class ValOverloadSkillFail:
+class ValOverloadSkillIssue:
 
     td_lvl: int | None
     module_reqs: dict[str, int]

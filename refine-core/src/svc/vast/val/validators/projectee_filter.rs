@@ -7,7 +7,7 @@ use crate::{
     },
     ud::UItemId,
     util::{RMap, RSet},
-    val::{ValFailItemIterator, ValResult},
+    val::{ValIssueItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -21,7 +21,7 @@ use crate::{
     serde(transparent)
 )]
 #[derive(Clone)]
-pub struct ValProjFilterFail {
+pub struct ValProjFilterIssue {
     /// Projecting items and targets they can't be projected to.
     #[cfg_attr(feature = "serde", serde_as(as = "refine_serde::VecAsMap"))]
     pub items: Vec<ValProjFilterItemInfo>,
@@ -38,7 +38,7 @@ pub struct ValProjFilterItemInfo {
     pub projectee_item_ids: Vec<ItemId>,
 }
 
-impl ValFailItemIterator for ValProjFilterFail {
+impl ValIssueItemIterator for ValProjFilterIssue {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.items.iter().map(|item| item.item_id)
     }
@@ -74,7 +74,7 @@ impl VastFitData {
         &self,
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
-    ) -> ValResult<ValProjFilterFail> {
+    ) -> ValResult<ValProjFilterIssue> {
         let mut items = RMap::new();
         for (&projector_espec, projectee_data) in self.projectee_filter.iter() {
             for (&projectee_uid, &allowed_type_list_rid) in projectee_data.iter() {
@@ -96,7 +96,7 @@ impl VastFitData {
         }
         match items.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValProjFilterFail {
+            false => ValResult::Failed(ValProjFilterIssue {
                 items: items
                     .into_iter()
                     .map(|(projector_item_id, projectee_item_ids)| ValProjFilterItemInfo {

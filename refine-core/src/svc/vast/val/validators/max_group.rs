@@ -10,7 +10,7 @@ use crate::{
     },
     ud::UItemId,
     util::{RMapRMap, RSet},
-    val::{ValFailItemIterator, ValResult},
+    val::{ValIssueItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -24,7 +24,7 @@ use crate::{
     serde(transparent)
 )]
 #[derive(Clone)]
-pub struct ValMaxGroupFail {
+pub struct ValMaxGroupIssue {
     /// Map between group IDs which had failed items, and detailed group info.
     #[cfg_attr(feature = "serde", serde_as(as = "serde_with::KeyValueMap<_>"))]
     pub groups: Vec<ValMaxGroupGroupInfo>,
@@ -58,7 +58,7 @@ pub struct ValMaxGroupItemInfo {
     pub limit: Count,
 }
 
-impl ValFailItemIterator for ValMaxGroupFail {
+impl ValIssueItemIterator for ValMaxGroupIssue {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.groups
             .iter()
@@ -121,7 +121,7 @@ impl VastFitData {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
-    ) -> ValResult<ValMaxGroupFail> {
+    ) -> ValResult<ValMaxGroupIssue> {
         validate_verbose(
             &opts.kfs_items,
             ctx,
@@ -135,7 +135,7 @@ impl VastFitData {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
-    ) -> ValResult<ValMaxGroupFail> {
+    ) -> ValResult<ValMaxGroupIssue> {
         validate_verbose(
             &opts.kfs_items,
             ctx,
@@ -149,7 +149,7 @@ impl VastFitData {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
-    ) -> ValResult<ValMaxGroupFail> {
+    ) -> ValResult<ValMaxGroupIssue> {
         validate_verbose(
             &opts.kfs_items,
             ctx,
@@ -193,7 +193,7 @@ fn validate_verbose(
     calc: &mut Calc,
     max_group: &RMapRMap<AItemGrpId, UItemId, bool>,
     attr_rid: Option<RAttrId>,
-) -> ValResult<ValMaxGroupFail> {
+) -> ValResult<ValMaxGroupIssue> {
     let Some(attr_rid) = attr_rid else {
         return ValResult::Passed;
     };
@@ -228,7 +228,7 @@ fn validate_verbose(
     }
     match groups.is_empty() {
         true => ValResult::Passed,
-        false => ValResult::Failed(ValMaxGroupFail { groups }),
+        false => ValResult::Failed(ValMaxGroupIssue { groups }),
     }
 }
 

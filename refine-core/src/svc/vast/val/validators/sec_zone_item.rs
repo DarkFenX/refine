@@ -9,7 +9,7 @@ use crate::{
     },
     ud::UItemId,
     util::{RMap, RSet},
-    val::{ValFailItemIterator, ValResult},
+    val::{ValIssueItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -22,7 +22,7 @@ use crate::{
     derive(serde_tuple::Serialize_tuple)
 )]
 #[derive(Clone)]
-pub struct ValItemSecZoneFail {
+pub struct ValItemSecZoneIssue {
     /// Solar system security zone.
     pub zone: SecZone,
     #[cfg_attr(feature = "serde", serde_as(as = "refine_serde::VecAsMap"))]
@@ -40,7 +40,7 @@ pub struct ValItemSecZoneItemInfo {
     pub allowed_zones: Vec<SecZone>,
 }
 
-impl ValFailItemIterator for ValItemSecZoneFail {
+impl ValIssueItemIterator for ValItemSecZoneIssue {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.items.iter().map(|item| item.item_id)
     }
@@ -101,7 +101,7 @@ impl VastFitData {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
-    ) -> ValResult<ValItemSecZoneFail> {
+    ) -> ValResult<ValItemSecZoneIssue> {
         flags_check_verbose(
             &opts.kfs_items,
             ctx,
@@ -114,7 +114,7 @@ impl VastFitData {
         &self,
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
-    ) -> ValResult<ValItemSecZoneFail> {
+    ) -> ValResult<ValItemSecZoneIssue> {
         class_check_verbose(&opts.kfs_items, ctx, &self.sec_zone_online_class)
     }
     pub(in crate::svc::vast::val) fn validate_sec_zone_active_verbose(
@@ -122,14 +122,14 @@ impl VastFitData {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
-    ) -> ValResult<ValItemSecZoneFail> {
+    ) -> ValResult<ValItemSecZoneIssue> {
         flags_check_verbose(&opts.kfs_items, ctx, calc, &self.sec_zone_active, None)
     }
     pub(in crate::svc::vast::val) fn validate_sec_zone_unonlineable_verbose(
         &self,
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
-    ) -> ValResult<ValItemSecZoneFail> {
+    ) -> ValResult<ValItemSecZoneIssue> {
         class_check_verbose(&opts.kfs_items, ctx, &self.sec_zone_unonlineable_class)
     }
     pub(in crate::svc::vast::val) fn validate_sec_zone_unactivable_verbose(
@@ -137,7 +137,7 @@ impl VastFitData {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
-    ) -> ValResult<ValItemSecZoneFail> {
+    ) -> ValResult<ValItemSecZoneIssue> {
         flags_check_verbose(&opts.kfs_items, ctx, calc, &self.sec_zone_unactivable, None)
     }
 }
@@ -230,7 +230,7 @@ fn flags_check_verbose(
     calc: &mut Calc,
     items_main: &RSet<UItemId>,
     items_wspace_banned: Option<&RSet<UItemId>>,
-) -> ValResult<ValItemSecZoneFail> {
+) -> ValResult<ValItemSecZoneIssue> {
     let mut failed_item_uids = Vec::new();
     match ctx.u_data.sec_zone {
         SecZone::HiSec(corruption) => {
@@ -301,7 +301,7 @@ fn flags_check_verbose(
     };
     match failed_item_uids.is_empty() {
         true => ValResult::Passed,
-        false => ValResult::Failed(ValItemSecZoneFail {
+        false => ValResult::Failed(ValItemSecZoneIssue {
             zone: ctx.u_data.sec_zone,
             items: failed_item_uids
                 .iter()
@@ -372,7 +372,7 @@ fn class_check_verbose(
     kfs: &RSet<UItemId>,
     ctx: &SvcCtx,
     limitable_items: &RMap<UItemId, Value>,
-) -> ValResult<ValItemSecZoneFail> {
+) -> ValResult<ValItemSecZoneIssue> {
     if limitable_items.is_empty() {
         return ValResult::Passed;
     }
@@ -391,7 +391,7 @@ fn class_check_verbose(
         .collect_vec();
     match items.is_empty() {
         true => ValResult::Passed,
-        false => ValResult::Failed(ValItemSecZoneFail {
+        false => ValResult::Failed(ValItemSecZoneIssue {
             zone: ctx.u_data.sec_zone,
             items,
         }),

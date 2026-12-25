@@ -7,7 +7,7 @@ use crate::{
         vast::{VastFitData, val::ValOptionEnabledInt},
     },
     ud::{UFitId, UItemId, UModule},
-    val::{ValFailItemIterator, ValResult},
+    val::{ValIssueItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -21,7 +21,7 @@ use crate::{
     serde(transparent)
 )]
 #[derive(Clone)]
-pub struct ValItemKindFail {
+pub struct ValItemKindIssue {
     #[cfg_attr(feature = "serde", serde_as(as = "serde_with::KeyValueMap<_>"))]
     pub item_kinds: Vec<ValItemKindItemInfo>,
 }
@@ -37,7 +37,7 @@ pub struct ValItemKindItemInfo {
     pub expected_kind: DetectedItemKind,
 }
 
-impl ValFailItemIterator for ValItemKindFail {
+impl ValIssueItemIterator for ValItemKindIssue {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.item_kinds.iter().map(|item| item.item_id)
     }
@@ -69,7 +69,7 @@ impl VastFitData {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         fit_uid: UFitId,
-    ) -> ValResult<ValItemKindFail> {
+    ) -> ValResult<ValItemKindIssue> {
         let mut item_kinds = self
             .item_kind_items
             .iter()
@@ -96,7 +96,7 @@ impl VastFitData {
         }));
         match item_kinds.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValItemKindFail { item_kinds }),
+            false => ValResult::Failed(ValItemKindIssue { item_kinds }),
         }
     }
 }
