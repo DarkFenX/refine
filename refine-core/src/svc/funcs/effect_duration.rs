@@ -16,7 +16,7 @@ pub(crate) fn get_effect_duration_s(
     item_uid: UItemId,
     effect: &REffect,
 ) -> Option<PValue> {
-    let val = calc.get_item_oattr_ol2(ctx, item_uid, effect.duration_attr_rid)?;
+    let val = calc.get_item_oattr_l2o(ctx, item_uid, effect.duration_attr_rid)?;
     // Discard zero / negative cycle duration as invalid
     match val > Value::FLOAT_TOLERANCE {
         true => Some(PValue::from_f64_unchecked(val.into_f64() / 1000.0)),

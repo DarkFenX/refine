@@ -40,14 +40,14 @@ fn internal_cycle_count(ctx: &SvcCtx, calc: &mut Calc, module: &UModule) -> InfC
         return InfCount::Infinite;
     }
     // Damage or chance of 0 or not defined - can cycle infinitely
-    let dmg = match calc.get_item_oattr_ol2(ctx, charge_uid, ctx.ac().crystal_volatility_dmg) {
+    let dmg = match calc.get_item_oattr_l2o(ctx, charge_uid, ctx.ac().crystal_volatility_dmg) {
         Some(dmg) => match dmg < Value::FLOAT_TOLERANCE {
             true => return InfCount::Infinite,
             false => PValue::from_value_unchecked(dmg),
         },
         None => return InfCount::Infinite,
     };
-    let chance = match calc.get_item_oattr_ol2(ctx, charge_uid, ctx.ac().crystal_volatility_chance) {
+    let chance = match calc.get_item_oattr_l2o(ctx, charge_uid, ctx.ac().crystal_volatility_chance) {
         Some(chance) => match chance < Value::FLOAT_TOLERANCE {
             true => return InfCount::Infinite,
             false => UnitInterval::from_value_clamped(chance),

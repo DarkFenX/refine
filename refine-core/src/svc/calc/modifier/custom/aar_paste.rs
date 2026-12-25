@@ -39,7 +39,7 @@ pub(super) fn get_mod_val(calc: &mut Calc, ctx: &SvcCtx, espec: EffectSpec) -> O
     // Return multiplier only if everything could be fetched successfully
     if let Some(charge_uid) = ctx.u_data.items.get(espec.item_uid).get_charge_uid()
         && let AItemId::NANITE_REPAIR_PASTE = ctx.u_data.items.get(charge_uid).get_rendered_type_aid()
-        && let Some(val) = calc.get_item_oattr_ol1(ctx, espec.item_uid, ctx.ac().charged_armor_dmg_mult)
+        && let Some(val) = calc.get_item_oattr_l1o(ctx, espec.item_uid, ctx.ac().charged_armor_dmg_mult)
     {
         return Some(val);
     }

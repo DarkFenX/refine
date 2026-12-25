@@ -158,7 +158,7 @@ pub(in crate::nd::effect::specs::proj_mult_getter) fn get_fof_missile_range_mult
     proj_data: UProjData,
 ) -> PValue {
     // FoF missiles are limited by c2s range
-    if let Some(range_limit) = calc.get_item_oattr_ol2(ctx, projector_uid, ctx.ac().max_fof_tgt_range)
+    if let Some(range_limit) = calc.get_item_oattr_l2o(ctx, projector_uid, ctx.ac().max_fof_tgt_range)
         && proj_data.get_range_c2s() > PValue::from_finite_value_clamped(range_limit)
     {
         return PValue::ZERO;

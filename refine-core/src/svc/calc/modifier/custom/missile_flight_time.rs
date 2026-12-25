@@ -37,7 +37,7 @@ pub(super) fn make_rmod(attr_consts: &RAttrConsts, effect: &REffect) -> Option<R
 
 pub(super) fn get_mod_val(calc: &mut Calc, ctx: &SvcCtx, espec: EffectSpec) -> Option<Value> {
     let ship_uid = ctx.u_data.get_item_fit_ship_uid(espec.item_uid)?;
-    let missile_velocity = calc.get_item_oattr_ol1(ctx, espec.item_uid, ctx.ac().max_velocity)?;
+    let missile_velocity = calc.get_item_oattr_l1o(ctx, espec.item_uid, ctx.ac().max_velocity)?;
     let ship_radius = ctx.u_data.items.get(ship_uid).get_direct_radius();
     // Missile flight time is stored in milliseconds
     let val = ship_radius / missile_velocity * Value::THOUSAND;

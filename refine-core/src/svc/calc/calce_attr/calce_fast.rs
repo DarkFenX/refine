@@ -25,7 +25,7 @@ use crate::{
 impl Calc {
     /// - Modified L1 value as an option
     #[inline]
-    pub(in crate::svc) fn get_item_attr_ol1(
+    pub(in crate::svc) fn get_item_attr_l1o(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,
@@ -37,7 +37,7 @@ impl Calc {
     }
     /// - Modified L2 value as an option
     #[inline]
-    pub(in crate::svc) fn get_item_attr_ol2(
+    pub(in crate::svc) fn get_item_attr_l2o(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,
@@ -50,7 +50,7 @@ impl Calc {
     /// - Optional attribute
     /// - Modified L1 value as an option
     #[inline]
-    pub(in crate::svc::calc) fn get_item_oattr_ol1(
+    pub(in crate::svc::calc) fn get_item_oattr_l1o(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,
@@ -63,7 +63,7 @@ impl Calc {
     /// - Optional attribute
     /// - Modified L2 value as an option
     #[inline]
-    pub(crate) fn get_item_oattr_ol2(
+    pub(crate) fn get_item_oattr_l2o(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,
@@ -77,7 +77,7 @@ impl Calc {
     /// - Fallback in case of missing attribute argument
     /// - Modified L2 value as an option
     #[inline]
-    pub(crate) fn get_item_oattr_afb_ol2(
+    pub(crate) fn get_item_oattr_afb_l2o(
         &mut self,
         ctx: &SvcCtx,
         item_uid: UItemId,
@@ -126,7 +126,7 @@ impl Calc {
     /// - Fallback for missing attribute argument
     /// - Modified L2 value as an option
     #[inline]
-    pub(in crate::svc) fn get_oitem_oattr_afb_ol2(
+    pub(in crate::svc) fn get_oitem_oattr_afb_l2o(
         &mut self,
         ctx: &SvcCtx,
         item_uid: Option<UItemId>,
@@ -138,11 +138,11 @@ impl Calc {
         {
             return Some(val);
         }
-        self.get_oitem_oattr_afb_ol2_slow(ctx, item_uid, attr_rid, fallback)
+        self.get_oitem_oattr_afb_l2o_slow(ctx, item_uid, attr_rid, fallback)
     }
     #[cold]
     #[inline(never)]
-    fn get_oitem_oattr_afb_ol2_slow(
+    fn get_oitem_oattr_afb_l2o_slow(
         &mut self,
         ctx: &SvcCtx,
         item_uid: Option<UItemId>,

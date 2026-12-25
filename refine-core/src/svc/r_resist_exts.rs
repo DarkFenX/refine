@@ -42,7 +42,7 @@ impl REffectResist {
         calc: &mut Calc,
         projectee_aspec: AttrSpec,
     ) -> Option<UnitInterval> {
-        let mult = calc.get_item_attr_ol1(ctx, projectee_aspec.item_uid, projectee_aspec.attr_rid)?;
+        let mult = calc.get_item_attr_l1o(ctx, projectee_aspec.item_uid, projectee_aspec.attr_rid)?;
         Some(match mult <= Value::from_f64_unchecked(0.0001) {
             true => UnitInterval::ZERO,
             false => UnitInterval::from_value_clamped(mult),

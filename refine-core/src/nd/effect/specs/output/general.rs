@@ -131,7 +131,7 @@ fn get_cap_consumer_uncharged(
 fn get_neut_nosf(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId, effect: &REffect) -> Option<Output<PValue>> {
     // Not a blood raider ship - not considered as a neut
     if !calc
-        .get_item_oattr_ol2(ctx, item_uid, ctx.ac().nos_override)?
+        .get_item_oattr_l2o(ctx, item_uid, ctx.ac().nos_override)?
         .is_flag_set()
     {
         return None;

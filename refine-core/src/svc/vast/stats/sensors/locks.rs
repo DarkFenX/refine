@@ -23,7 +23,7 @@ impl Vast {
             // No limit when no character or it is not loaded
             if let Some(character_uid) = u_fit.character
                 && let Some(character_locks) =
-                    calc.get_item_oattr_afb_ol2(ctx, character_uid, attr_consts.max_locked_targets, Value::ZERO)
+                    calc.get_item_oattr_afb_l2o(ctx, character_uid, attr_consts.max_locked_targets, Value::ZERO)
             {
                 item_locks = item_locks.min(character_locks)
             }

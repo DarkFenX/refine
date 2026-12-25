@@ -11,6 +11,6 @@ pub(in crate::svc::vast) fn get_attr_as_count(
     max_item_uid: Option<UItemId>,
     max_attr_rid: Option<RAttrId>,
 ) -> Option<Count> {
-    calc.get_oitem_oattr_afb_ol2(ctx, max_item_uid, max_attr_rid, Value::ZERO)
+    calc.get_oitem_oattr_afb_l2o(ctx, max_item_uid, max_attr_rid, Value::ZERO)
         .map(Count::from_value_rounded)
 }

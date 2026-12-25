@@ -61,7 +61,7 @@ impl VastFitData {
             return true;
         }
         // Pass validation if ship is not loaded
-        let max_cap = match calc.get_item_oattr_afb_ol2(ctx, ship_uid, ctx.ac().capacitor_capacity, Value::ZERO) {
+        let max_cap = match calc.get_item_oattr_afb_l2o(ctx, ship_uid, ctx.ac().capacitor_capacity, Value::ZERO) {
             Some(max_cap) => PValue::from_finite_value_clamped(max_cap),
             None => return true,
         };
@@ -87,7 +87,7 @@ impl VastFitData {
             return ValResult::Passed;
         }
         // Pass validation if ship is not loaded
-        let max_cap = match calc.get_item_oattr_afb_ol2(ctx, ship_uid, ctx.ac().capacitor_capacity, Value::ZERO) {
+        let max_cap = match calc.get_item_oattr_afb_l2o(ctx, ship_uid, ctx.ac().capacitor_capacity, Value::ZERO) {
             Some(max_cap) => PValue::from_finite_value_clamped(max_cap),
             None => return ValResult::Passed,
         };
