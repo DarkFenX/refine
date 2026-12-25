@@ -25,7 +25,7 @@ impl OptDmgStat {
             item_kinds: options.item_kinds,
             time_options: options.time_options,
             smooth_time_options: match options.time_options {
-                StatTimeOptions::Sim(_) => StatTimeOptions::Burst(StatTimeOptionsBurst { .. }),
+                StatTimeOptions::Sim(..) => StatTimeOptions::Burst(StatTimeOptionsBurst { .. }),
                 burst => burst,
             },
             endless_time_options: match options.time_options {
@@ -37,7 +37,7 @@ impl OptDmgStat {
     }
     /// Checks if damage is over some time, limited or not.
     pub(in crate::api::fit::opt_dmg) fn is_over_time(&self) -> bool {
-        matches!(&self.time_options, StatTimeOptions::Sim(_))
+        matches!(&self.time_options, StatTimeOptions::Sim(..))
     }
 }
 

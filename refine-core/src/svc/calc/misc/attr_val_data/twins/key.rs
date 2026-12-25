@@ -66,7 +66,7 @@ impl TwinKey {
 fn pack_type(item: &UItem) -> Option<u64> {
     // Mutations change base attribute values
     match item.get_mutation_data() {
-        Some(_) => None,
+        Some(..) => None,
         None => Some(u64::from(item.get_rendered_type_aid().into_i32().cast_unsigned())),
     }
 }

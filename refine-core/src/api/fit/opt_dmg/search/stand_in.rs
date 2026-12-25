@@ -218,7 +218,7 @@ fn make_stand_ins(input: &SearchInput) -> Option<StandIns> {
             };
             match left.iter_mut().find(|attr| attr.attr == *type_attr) {
                 Some(attr) if (value - neutral).abs() > (attr.extreme - neutral).abs() => attr.extreme = value,
-                Some(_) => (),
+                Some(..) => (),
                 None => left.push(StandInAttr {
                     stand_in: 0,
                     attr: type_attr.clone(),

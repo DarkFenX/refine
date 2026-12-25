@@ -21,7 +21,7 @@ impl Task {
     /// for.
     pub(super) fn get_priority(&self) -> TaskPriority {
         let (stage, highest_dps) = match self {
-            Self::Set(_) => (4, Value::ZERO),
+            Self::Set(..) => (4, Value::ZERO),
             Self::AddedFitting(..) | Self::Search(_, SearchTask::Start) => (3, Value::ZERO),
             Self::Fitting(fitting_search) => (2, -PValue::from_usize(fitting_search.module_count)),
             Self::Search(_, SearchTask::Extend { highest_dps, .. }) => (1, highest_dps.into_value()),

@@ -255,7 +255,7 @@ impl<'p> Worker<'_, 'p> {
             })
             .peekable();
         match idle.peek() {
-            Some(_) => (self.measure(plan.free.list.clone(), idle, base), false),
+            Some(..) => (self.measure(plan.free.list.clone(), idle, base), false),
             None => (plan.free.clone(), set.indexes.is_empty()),
         }
     }

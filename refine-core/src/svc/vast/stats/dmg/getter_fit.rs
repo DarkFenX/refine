@@ -288,5 +288,5 @@ fn can_merge_with_twins(u_data: &UData, item: &UItem, projectee_uid: Option<UIte
         || (cycling_item
             .get_direct_physics()
             .is_none_or(|v| *v == UPhysics::default())
-            && !matches!(item.get_npc_prop_override(), Some(Some(_))))
+            && !matches!(item.get_npc_prop_override(), Some(Some(..))))
 }

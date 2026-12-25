@@ -50,7 +50,7 @@ impl SolCore {
     pub(in crate::api::fit::opt_dmg) fn remove_opt_dmg_item(&mut self, item_uid: UItemId) {
         self.reuse.merged_items_cache.clear();
         match self.u_data.items.get(item_uid) {
-            UItem::Rig(_) => self.internal_remove_rig(item_uid, RemoveMode::Free),
+            UItem::Rig(..) => self.internal_remove_rig(item_uid, RemoveMode::Free),
             _ => self.internal_remove_module(item_uid, RemoveMode::Free),
         }
     }

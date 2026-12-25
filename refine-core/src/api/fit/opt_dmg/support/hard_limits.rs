@@ -36,7 +36,7 @@ impl SolCore {
         // where every position is below it
         let fitted = match OrderedPos::from_usize_checked(total) {
             Ok(total_pos) => fit.mods_low.item_count_before(total_pos),
-            Err(_) => fit.mods_low.item_count(),
+            Err(..) => fit.mods_low.item_count(),
         };
         total.saturating_sub(fitted)
     }
