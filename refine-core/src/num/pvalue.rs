@@ -6,7 +6,7 @@ use crate::{
     Count, UnitInterval, Value,
     ad::AValue,
     def::{SERVER_TICK_HZ, SERVER_TICK_S},
-    util::{FLOAT_TOLERANCE, ceil_tick, ceil_unerr, floor_tick, floor_unerr, sig_round, sum_pai_owned},
+    util::{FLOAT_TOLERANCE, approx_le, ceil_tick, ceil_unerr, floor_tick, floor_unerr, sig_round, sum_pai_owned},
 };
 
 /// Positive float value.
@@ -167,6 +167,9 @@ impl PValue {
     }
     pub(crate) fn mul_add(self, a: Self, b: Self) -> Self {
         Self(self.0.mul_add(a.0, b.0))
+    }
+    pub(crate) fn approx_le(self, limit: Self) -> bool {
+        approx_le(self.0, limit.0, FLOAT_TOLERANCE, FLOAT_TOLERANCE)
     }
     pub(crate) fn is_nan(self) -> bool {
         self.0.is_nan()

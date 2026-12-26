@@ -411,11 +411,11 @@ fn sim_rearm_other_info_to_cseq(
         true => PValue::from_value_unchecked(in_space_duration_left),
         false => PValue::ZERO,
     };
-    let extra_cycle = if in_space_duration_left + PValue::FLOAT_TOLERANCE >= effect_info.active_duration {
+    let extra_cycle = if effect_info.active_duration.approx_le(in_space_duration_left) {
         ExtraCycle::ActiveFull(PValue::from_finite_value_clamped(
             in_space_duration_left - effect_info.active_duration,
         ))
-    } else if in_space_duration_left + PValue::FLOAT_TOLERANCE >= PValue::SERVER_TICK_S {
+    } else if PValue::SERVER_TICK_S.approx_le(in_space_duration_left) {
         ExtraCycle::ActivePartial(in_space_duration_left)
     } else {
         ExtraCycle::None(in_space_duration_left)

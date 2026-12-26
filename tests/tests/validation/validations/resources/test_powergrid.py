@@ -742,6 +742,53 @@ def test_sum_rounding(client, consts):
         assert len(api_val.details.powergrid_pessimistic.users) == i
 
 
+def test_float_tolerance(client, consts):
+    # Float errors make sums of use slightly higher than they should be; big numbers have bigger
+    # errors
+    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power)
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power_output)
+    eve_module1_id = client.mk_eve_item(attrs={eve_use_attr_id: 1600000.1})
+    eve_module2_id = client.mk_eve_item(attrs={eve_use_attr_id: 0.01})
+    eve_module3_id = client.mk_eve_item(attrs={eve_use_attr_id: 0.1})
+    eve_module4_id = client.mk_eve_item(attrs={eve_use_attr_id: 0.2})
+    eve_module5_id = client.mk_eve_item(attrs={eve_use_attr_id: -0.3})
+    eve_ship1_id = client.mk_eve_ship(attrs={eve_max_attr_id: 4800000.3})
+    eve_ship2_id = client.mk_eve_ship(attrs={eve_max_attr_id: 0})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit1 = api_sol.create_fit()
+    api_fit1.set_ship(type_id=eve_ship1_id)
+    api_modules = [
+        api_fit1.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.online)
+        for _ in range(3)]
+    api_fit2 = api_sol.create_fit()
+    api_fit2.set_ship(type_id=eve_ship2_id)
+    for eve_module_id in (eve_module3_id, eve_module4_id, eve_module5_id):
+        api_fit2.add_module(type_id=eve_module_id, state=consts.ApiModuleState.online)
+    # Verification
+    api_fit1_stats = api_fit1.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit1_stats.powergrid.one() == (4800000.3, 4800000.3)
+    api_val = api_fit1.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+    # Verification - it works around 0 as well
+    api_fit2_stats = api_fit2.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit2_stats.powergrid.one() == (0, 0)
+    api_val = api_fit2.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+    # Action
+    api_module = api_fit1.add_module(type_id=eve_module2_id, state=consts.ApiModuleState.online)
+    # Verification - the tolerance does not hide real excess
+    api_val = api_fit1.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
+    assert api_val.passed is False
+    users = {api_module.id: 0.01, **dict.fromkeys((v.id for v in api_modules), 1600000.1)}
+    assert api_val.details.powergrid_optimistic == (4800000.31, 4800000.3, users)
+    assert api_val.details.powergrid_pessimistic == (4800000.31, 4800000.3, users)
+
+
 def test_no_ship(client, consts):
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power)
     client.mk_eve_attr(id_=consts.EveAttr.power_output)

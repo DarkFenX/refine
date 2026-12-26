@@ -1,6 +1,6 @@
 use itertools::Itertools;
 
-use super::shared::{get_max_resource, is_use_within_max};
+use super::shared::get_max_resource;
 use crate::{
     ItemId, Value,
     svc::{
@@ -62,7 +62,7 @@ impl VastFitData {
         }
         let max = get_max_resource(ctx, calc, fit.ship, ctx.ac().drone_bandwidth).unwrap_or(Value::ZERO);
         for (&item_uid, &item_use) in self.drones_bandwidth.iter() {
-            if !is_use_within_max(item_use, max) && !opts.kfs_items.contains(&item_uid) {
+            if !item_use.approx_le(max) && !opts.kfs_items.contains(&item_uid) {
                 return false;
             }
         }
@@ -85,7 +85,7 @@ impl VastFitData {
             .drones_bandwidth
             .iter()
             .filter_map(|(&item_uid, &item_use)| {
-                match !is_use_within_max(item_use, effective_max) && !opts.kfs_items.contains(&item_uid) {
+                match !item_use.approx_le(effective_max) && !opts.kfs_items.contains(&item_uid) {
                     true => Some(ValUnusableResItemInfo {
                         item_id: ctx.u_data.items.get_id_by_uid(item_uid),
                         used: item_use,

@@ -6,6 +6,7 @@ use crate::{
 };
 
 // Getters of values which are rounded, return None if item is not loaded
+#[inline]
 pub(in crate::svc::vast) fn get_optimistic_val(
     ctx: &SvcCtx,
     calc: &mut Calc,
@@ -14,6 +15,7 @@ pub(in crate::svc::vast) fn get_optimistic_val(
 ) -> Option<Value> {
     calc.get_item_oattr_afb_ol2(ctx, item_uid, attr_rid, Value::ZERO)
 }
+#[inline]
 pub(in crate::svc::vast) fn get_pessimistic_val(
     ctx: &SvcCtx,
     calc: &mut Calc,

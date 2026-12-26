@@ -48,9 +48,9 @@ impl Vast {
         let range = match range {
             // If requested range was higher than item allows, exclude all the jump stats besides
             // basic ones
-            StatJumpRange::LightYears(range) => match range > max_range + PValue::FLOAT_TOLERANCE {
-                true => return Ok(stat),
-                false => range,
+            StatJumpRange::LightYears(range) => match range.approx_le(max_range) {
+                true => range,
+                false => return Ok(stat),
             },
             StatJumpRange::Max => max_range,
         };

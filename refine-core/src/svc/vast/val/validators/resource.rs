@@ -1,6 +1,6 @@
 use itertools::Itertools;
 
-use super::shared::{get_max_resource, is_use_within_max};
+use super::shared::get_max_resource;
 use crate::{
     ItemId, Value,
     rd::{RAttrId, RState},
@@ -386,7 +386,7 @@ fn validate_fast(
         return true;
     }
     let max = get_max_resource(ctx, calc, fit.ship, max_attr_rid).unwrap_or(Value::ZERO);
-    is_use_within_max(total_use, max)
+    total_use.approx_le(max)
 }
 fn validate_fast_rounded<G>(
     kfs: &RSet<UItemId>,
@@ -417,7 +417,7 @@ where
         .ship
         .and_then(|ship_uid| get_val(ctx, calc, ship_uid, max_attr_rid))
         .unwrap_or(Value::ZERO);
-    float_unerr_round(ctx, use_attr_rid, total_use) <= max
+    total_use.approx_le(max)
 }
 
 fn validate_verbose(
@@ -444,7 +444,7 @@ fn validate_verbose(
         return ValResult::Passed;
     }
     let max = get_max_resource(ctx, calc, fit.ship, max_attr_rid);
-    if is_use_within_max(total_use, max.unwrap_or(Value::ZERO)) {
+    if total_use.approx_le(max.unwrap_or(Value::ZERO)) {
         return ValResult::Passed;
     }
     ValResult::Failed(ValResourceFail {
@@ -482,13 +482,12 @@ where
     if users.is_empty() {
         return ValResult::Passed;
     }
-    let total_use = float_unerr_round(ctx, use_attr_rid, total_use);
     let max = fit.ship.and_then(|ship_uid| get_val(ctx, calc, ship_uid, max_attr_rid));
-    if total_use <= max.unwrap_or(Value::ZERO) {
+    if total_use.approx_le(max.unwrap_or(Value::ZERO)) {
         return ValResult::Passed;
     }
     ValResult::Failed(ValResourceFail {
-        used: total_use,
+        used: float_unerr_round(ctx, use_attr_rid, total_use),
         max,
         users,
     })

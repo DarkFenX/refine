@@ -49,7 +49,7 @@ impl Calc {
 mod debug {
     use super::*;
     use crate::{
-        Value,
+        PValue, Value,
         dbg::DebugResult,
         svc::{
             SvcCtx,
@@ -185,8 +185,7 @@ mod debug {
     // Modifiers of twins can be applied in another order, which changes the last bits
     fn are_cvals_close(cval1: CalcAttrVals, cval2: CalcAttrVals) -> bool {
         let is_close = |v1: Value, v2: Value| {
-            let (v1, v2) = (v1.into_f64(), v2.into_f64());
-            v1 == v2 || (v1 - v2).abs() <= 1e-9 * v1.abs().max(v2.abs())
+            v1 == v2 || v1.approx_eq(v2, PValue::from_f64_unchecked(1e-9), PValue::FLOAT_TOLERANCE)
         };
         is_close(cval1.base.into_value(), cval2.base.into_value())
             && is_close(cval1.modified_l1, cval2.modified_l1)

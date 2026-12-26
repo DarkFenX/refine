@@ -2,7 +2,7 @@
 
 pub(crate) use dmg_kinds::DmgKinds;
 pub(crate) use float::{
-    FLOAT_TOLERANCE, approx_eq, ceil_f64_to_u32, ceil_tick, ceil_unerr, floor_tick, floor_unerr, round,
+    FLOAT_TOLERANCE, approx_eq, approx_le, ceil_f64_to_u32, ceil_tick, ceil_unerr, floor_tick, floor_unerr, round,
     round_f64_to_i32, round_f64_to_u32, round_half_down, round_half_up, sig_round, sum_pai_owned, sum_pai_ref,
     trunc_f64_to_u32,
 };

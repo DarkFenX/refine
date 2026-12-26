@@ -40,11 +40,19 @@ fn round_half(val: f64, digits: i32, shift: f64) -> f64 {
 }
 
 /// Check if a number is close to an expected one.
-///
-/// The difference has to be within the relative tolerance of the expected number, or within the
-/// absolute tolerance, whichever is bigger.
 pub(crate) fn approx_eq(actual: f64, expected: f64, rel_tol: f64, abs_tol: f64) -> bool {
-    (actual - expected).abs() <= f64::max(rel_tol * expected.abs(), abs_tol)
+    (actual - expected).abs() <= get_tolerance(expected, rel_tol, abs_tol)
+}
+
+/// Check if a number is not above a limit, or is close to it.
+pub(crate) fn approx_le(actual: f64, limit: f64, rel_tol: f64, abs_tol: f64) -> bool {
+    actual <= limit + get_tolerance(limit, rel_tol, abs_tol)
+}
+
+/// Relative tolerance is needed for big numbers, since float errors scale with their magnitude;
+/// absolute one is needed for numbers around 0. Whichever is bigger is used.
+fn get_tolerance(expected: f64, rel_tol: f64, abs_tol: f64) -> f64 {
+    f64::max(rel_tol * expected.abs(), abs_tol)
 }
 
 // Precalculated powers of 10

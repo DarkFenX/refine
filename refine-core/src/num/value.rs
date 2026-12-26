@@ -6,7 +6,10 @@ use crate::{
     PValue,
     ad::AValue,
     def::AU,
-    util::{FLOAT_TOLERANCE, approx_eq, round, round_half_down, round_half_up, sig_round, sum_pai_owned, sum_pai_ref},
+    util::{
+        FLOAT_TOLERANCE, approx_eq, approx_le, round, round_half_down, round_half_up, sig_round, sum_pai_owned,
+        sum_pai_ref,
+    },
 };
 
 /// Float value.
@@ -167,6 +170,9 @@ impl Value {
     }
     pub(crate) fn approx_eq(self, expected: Self, rel_tol: PValue, abs_tol: PValue) -> bool {
         approx_eq(self.0, expected.0, rel_tol.into_f64(), abs_tol.into_f64())
+    }
+    pub(crate) fn approx_le(self, limit: Self) -> bool {
+        approx_le(self.0, limit.0, FLOAT_TOLERANCE, FLOAT_TOLERANCE)
     }
     pub(crate) fn mul_add(self, a: Self, b: Self) -> Self {
         Self(self.0.mul_add(a.0, b.0))
