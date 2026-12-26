@@ -18,6 +18,10 @@ pub(crate) struct ItemWithoutCharge {
 impl ItemWithoutCharge {
     pub(crate) fn try_new(ctx: &SvcCtx, item_uid: UItemId) -> Option<Self> {
         let charge_uid = ctx.u_data.items.get(item_uid).get_charge_uid()?;
+        // Charge which is not loaded does not modify anything, regular values can be used
+        if !ctx.u_data.items.get(charge_uid).is_loaded() {
+            return None;
+        }
         Some(Self { item_uid, charge_uid })
     }
     fn get_oattr(self, ctx: &SvcCtx, calc: &mut Calc, attr_rid: Option<RAttrId>) -> Option<CalcAttrVals> {

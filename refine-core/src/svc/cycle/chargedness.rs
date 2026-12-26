@@ -3,10 +3,10 @@ use crate::UnitInterval;
 /// Describes how charged a cycle is.
 #[derive(Copy, Clone)]
 pub(in crate::svc) enum Chargedness {
-    /// Effect does not use charges, or there is no charge
+    /// Effect does not use charges, or there is no loaded charge
     NotUsed,
     Charged(UnitInterval),
-    /// There is a charge, but not enough of it for this cycle
+    /// There is a loaded charge, but not enough of it for this cycle
     RanOut,
 }
 impl Chargedness {
