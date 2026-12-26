@@ -103,7 +103,7 @@ impl MergeKey {
         match iter_data {
             AggrIterData::Regular(..) => Some(Self {
                 start_delay: start_delay.sig_rounded(TIME_ROUND_DIGITS),
-                cseq: iter_data.extract_cseq_timing_key(),
+                cseq: iter_data.extract_merge_timing_key(),
             }),
             AggrIterData::Spool(..) => None,
         }

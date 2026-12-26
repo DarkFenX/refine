@@ -88,6 +88,57 @@ def test_similar(client, consts):
     assert api_tgt_ship_stats.cap_sim.one() == StatCapSim.time(value=approx(390))
 
 
+def test_different_charge_counts(client, consts):
+    # Modules with the same cycle time all the time, but they run out of charges at different
+    # moments. Numbers are of x-large ancillary shield boosters with cap boosters 400 and 800
+    eve_ship_amount_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacitor_capacity)
+    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacitor_need)
+    eve_cycle_time_attr_id = client.mk_eve_attr()
+    eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
+    eve_volume_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
+    eve_cap_bonus_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cap_need_bonus)
+    eve_effect_id = client.mk_eve_effect(
+        id_=consts.EveEffect.fueled_shield_boosting,
+        cat_id=consts.EveEffCat.active,
+        discharge_attr_id=eve_use_attr_id,
+        duration_attr_id=eve_cycle_time_attr_id)
+    eve_module_id = client.mk_eve_item(
+        attrs={eve_use_attr_id: 1320, eve_cycle_time_attr_id: 5000, eve_capacity_attr_id: 112},
+        eff_ids=[eve_effect_id],
+        defeff_id=eve_effect_id)
+    eve_charge_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.other,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_cap_bonus_attr_id,
+        affectee_attr_id=eve_use_attr_id)
+    eve_charge_effect_id = client.mk_eve_effect(mod_info=[eve_charge_mod])
+    eve_charge1_id = client.mk_eve_item(
+        attrs={eve_volume_attr_id: 12, eve_cap_bonus_attr_id: -100},
+        eff_ids=[eve_charge_effect_id])
+    eve_charge2_id = client.mk_eve_item(
+        attrs={eve_volume_attr_id: 32, eve_cap_bonus_attr_id: -100},
+        eff_ids=[eve_charge_effect_id])
+    eve_ship_id = client.mk_eve_ship(attrs={eve_ship_amount_attr_id: 6000})
+    client.create_sources()
+    api_sol = client.create_sol()
+    sim_options = [StatsOptionCapSim(optional_reloads=consts.ApiOptionalReload.disabled, stagger=False)]
+    # Verification - the first module starts to use cap after 9 cycles, the second one after 3
+    # cycles; order of modules does not matter
+    for eve_charge_ids in ([eve_charge1_id, eve_charge2_id], [eve_charge2_id, eve_charge1_id]):
+        api_fit = api_sol.create_fit()
+        api_ship = api_fit.set_ship(type_id=eve_ship_id)
+        for eve_charge_id in eve_charge_ids:
+            api_fit.add_module(
+                type_id=eve_module_id,
+                state=consts.ApiModuleState.active,
+                charge_type_id=eve_charge_id)
+        api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_sim=sim_options))
+        assert api_fit_stats.cap_sim.one() == StatCapSim.time(value=approx(35))
+        api_ship_stats = api_ship.get_stats(options=ItemStatsOptions(cap_sim=sim_options))
+        assert api_ship_stats.cap_sim.one() == StatCapSim.time(value=approx(35))
+
+
 def test_different_signs(client, consts):
     # Merging happens for positive changes and for negative changes separately. Here, we check that
     # positive and negative events are processed separately.

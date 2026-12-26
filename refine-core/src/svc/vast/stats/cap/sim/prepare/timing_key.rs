@@ -10,10 +10,19 @@ use crate::{
 pub(super) const TIME_ROUND_DIGITS: u32 = 10;
 
 impl AggrIterData<PValue> {
-    pub(super) fn extract_cseq_timing_key(&self) -> CycleSeq<CSeqPartTimingKey, CSeqHardDtTimingKey> {
+    pub(super) fn extract_stagger_timing_key(&self) -> CycleSeq<CSeqPartTimingKey, CSeqHardDtTimingKey> {
+        // Parts with equal timing are joined, even if their output amounts are different
         match self {
             Self::Regular(inner) => inner.get_cseq().convert_and_optimize(),
             Self::Spool(inner) => inner.get_cseq().convert_and_optimize(),
+        }
+    }
+    pub(super) fn extract_merge_timing_key(&self) -> CycleSeq<CSeqPartTimingKey, CSeqHardDtTimingKey> {
+        // Parts are never joined. Those with equal timing can have different output amounts, so it
+        // matters how many times each of them is repeated
+        match self {
+            Self::Regular(inner) => inner.get_cseq().convert(),
+            Self::Spool(inner) => inner.get_cseq().convert(),
         }
     }
 }

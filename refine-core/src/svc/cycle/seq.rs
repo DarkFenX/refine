@@ -83,6 +83,19 @@ impl<D, HDT> CycleSeq<D, HDT> {
             Self::LoopLimSin(inner) => inner.split_lim_loop(),
         }
     }
+    pub(in crate::svc) fn convert<D2, HDT2>(self) -> CycleSeq<D2, HDT2>
+    where
+        D2: From<D>,
+        HDT2: From<HDT>,
+    {
+        match self {
+            Self::Lim(inner) => CycleSeq::Lim(inner.convert()),
+            Self::LimInf(inner) => CycleSeq::LimInf(inner.convert()),
+            Self::LimSinInf(inner) => CycleSeq::LimSinInf(inner.convert()),
+            Self::LoopSin(inner) => CycleSeq::LoopSin(inner.convert()),
+            Self::LoopLimSin(inner) => CycleSeq::LoopLimSin(inner.convert()),
+        }
+    }
     pub(in crate::svc) fn convert_and_optimize<D2, HDT2>(self) -> CycleSeq<D2, HDT2>
     where
         D2: From<D> + Eq,

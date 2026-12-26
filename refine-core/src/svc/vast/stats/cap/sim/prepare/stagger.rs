@@ -87,7 +87,7 @@ pub(super) struct StaggerKey {
 impl StaggerKey {
     pub(super) fn new(iter_data: &AggrIterData<PValue>) -> Self {
         Self {
-            cseq: iter_data.extract_cseq_timing_key(),
+            cseq: iter_data.extract_stagger_timing_key(),
         }
     }
 }

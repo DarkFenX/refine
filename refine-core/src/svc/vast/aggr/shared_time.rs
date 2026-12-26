@@ -178,9 +178,10 @@ fn atime_process_output_for_lls_cseq_regular<I, IA>(
 {
     let mut time = ptime.into_value();
     // Data format implies that completion duration of outputs in different parts can be different,
-    // but here we assume that it's the same. This assumption upholds, since part outputs are just
-    // strength-multiplied copies of base output. If this assumption is broken, need to consider
-    // tail of the first part (which could be longer than main duration + tail of the second part).
+    // but here we assume that it's the same. This assumption upholds, since this kind of sequence
+    // never mixes cycles with and without charges, and then part outputs are just copies of base
+    // output multiplied by strength. If this assumption is broken, need to consider tail of the
+    // first part (which could be longer than main duration + tail of the second part).
     let loop_tail_duration = get_cycle_tail_duration(
         cseq.p2_data.cycle_main_duration,
         cseq.p2_data.output.get_completion_duration(),
