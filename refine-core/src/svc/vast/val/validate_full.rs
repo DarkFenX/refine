@@ -19,7 +19,7 @@ use crate::{
         },
     },
     ud::{UFit, UFitId},
-    val::{ValResultFit, ValResultSol},
+    val::{ValResult, ValResultFit, ValResultSol},
 };
 
 impl Vast {
@@ -225,9 +225,10 @@ impl Vast {
         }
         // Very expensive resource checks related to modules/services. PG over CPU since it is more
         // likely to break validation (modules of bigger sizes usually instantly take more PG than a
-        // ship provides)
-        // When pessimistic validation passes, the optimistic one passes as well, and is skipped.
-        // With known failures it can pass without fitting, so the skip needs it to have none
+        // ship provides).
+        // Having both pessimistic and optimistic validations enabled is not really smart, but
+        // support an optimization for this case anyway: when pessimistic one passes without KFs,
+        // the optimistic one is skipped.
         let check_powergrid_optimistic = match options.get(ValKind::PowergridPessimistic) {
             ValOptionInt::Enabled(opts) => {
                 if !fit_data.validate_powergrid_pessimistic_fast(opts, ctx, calc, fit) {
@@ -643,17 +644,27 @@ impl Vast {
         ////////////////////////////////////////////////////////////////////////////////////////////
         // Shared between mod-alike items
         ////////////////////////////////////////////////////////////////////////////////////////////
-        if let ValOptionInt::Enabled(opts) = options.get(ValKind::CpuOptimistic) {
-            *cpu_optimistic = fit_data.validate_cpu_optimistic_verbose(opts, ctx, calc, fit);
-        }
+        // Having both pessimistic and optimistic validations enabled is not really smart, but
+        // support an optimization for this case anyway: when pessimistic one passes without KFs,
+        // the optimistic one is skipped.
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::CpuPessimistic) {
             *cpu_pessimistic = fit_data.validate_cpu_pessimistic_verbose(opts, ctx, calc, fit);
         }
-        if let ValOptionInt::Enabled(opts) = options.get(ValKind::PowergridOptimistic) {
-            *powergrid_optimistic = fit_data.validate_powergrid_optimistic_verbose(opts, ctx, calc, fit);
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::CpuOptimistic) {
+            *cpu_optimistic = match is_passed_without_kfs(options.get(ValKind::CpuPessimistic), cpu_pessimistic) {
+                true => ValResult::Passed,
+                false => fit_data.validate_cpu_optimistic_verbose(opts, ctx, calc, fit),
+            };
         }
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::PowergridPessimistic) {
             *powergrid_pessimistic = fit_data.validate_powergrid_pessimistic_verbose(opts, ctx, calc, fit);
+        }
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::PowergridOptimistic) {
+            *powergrid_optimistic =
+                match is_passed_without_kfs(options.get(ValKind::PowergridPessimistic), powergrid_pessimistic) {
+                    true => ValResult::Passed,
+                    false => fit_data.validate_powergrid_optimistic_verbose(opts, ctx, calc, fit),
+                };
         }
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::ShipLimit) {
             *ship_limit = fit_data.validate_ship_limit_verbose(opts, ctx, ship);
@@ -769,8 +780,12 @@ impl Vast {
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::FighterBayAll) {
             *fighter_bay_all = fit_data.validate_fighter_bay_all_verbose(opts, ctx, calc, fit);
         }
+        // When all fighters fit into the bay, in-bay ones do too, and are not checked
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::FighterBayInbay) {
-            *fighter_bay_inbay = fit_data.validate_fighter_bay_inbay_verbose(opts, ctx, calc, fit);
+            *fighter_bay_inbay = match is_passed_without_kfs(options.get(ValKind::FighterBayAll), fighter_bay_all) {
+                true => ValResult::Passed,
+                false => fit_data.validate_fighter_bay_inbay_verbose(opts, ctx, calc, fit),
+            };
         }
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::LaunchedFighterCount) {
             *launched_fighter_count = fit_data.validate_launched_fighter_count_verbose(opts, ctx, calc, fit);
@@ -877,6 +892,11 @@ impl Vast {
         }
         result
     }
+}
+
+fn is_passed_without_kfs<T>(option: &ValOptionInt, result: &ValResult<T>) -> bool {
+    // With known failures, validation can pass even if there is not enough of what it checks
+    matches!(option, ValOptionInt::Enabled(opts) if opts.kfs_items.is_empty()) && matches!(result, ValResult::Passed)
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
