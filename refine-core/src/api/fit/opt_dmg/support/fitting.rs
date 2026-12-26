@@ -23,17 +23,18 @@ impl OptDmgFitting {
 
 impl SolCore {
     /// Get CPU and powergrid which are not used.
-    pub(in crate::api::fit::opt_dmg) fn get_opt_dmg_fitting(&mut self, fit_uid: UFitId) -> OptDmgFitting {
+    pub(in crate::api::fit::opt_dmg) fn get_opt_dmg_fitting(
+        &mut self,
+        fit_uid: UFitId,
+        fitting_rounding: StatRounding,
+    ) -> OptDmgFitting {
         let fit = self.u_data.fits.get(fit_uid);
         let get_free = |stat: StatResource| stat.output.unwrap_or(Value::ZERO) - stat.used;
         OptDmgFitting {
-            cpu: get_free(
-                self.svc
-                    .get_stat_fit_cpu(&self.u_data, fit_uid, fit, StatRounding::Optimistic),
-            ),
+            cpu: get_free(self.svc.get_stat_fit_cpu(&self.u_data, fit_uid, fit, fitting_rounding)),
             powergrid: get_free(
                 self.svc
-                    .get_stat_fit_powergrid(&self.u_data, fit_uid, fit, StatRounding::Optimistic),
+                    .get_stat_fit_powergrid(&self.u_data, fit_uid, fit, fitting_rounding),
             ),
         }
     }

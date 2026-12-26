@@ -234,7 +234,7 @@ impl Worker<'_, '_> {
             .filter(|index| !related.contains(index))
         {
             if self.fit(&set.set.indexes, &[index]) {
-                let fitting = self.sol.get_opt_dmg_fitting(self.fit_uid);
+                let fitting = self.sol.get_opt_dmg_fitting(self.fit_uid, plan.fitting_rounding);
                 let get_given = |old: Value, new: Value| match (new - old).abs() > FITTING_TOLERANCE {
                     true => new - old,
                     false => Value::ZERO,
@@ -282,7 +282,7 @@ fn check_fitting(
     added: &mut Vec<AddedFitting>,
 ) -> bool {
     let slot_count = sol.get_opt_dmg_slot_count(fit_uid);
-    let fitting = sol.get_opt_dmg_fitting(fit_uid);
+    let fitting = sol.get_opt_dmg_fitting(fit_uid, plan.fitting_rounding);
     if fitting.is_enough() && !indexes.is_empty() {
         added.push(AddedFitting {
             indexes: indexes.to_vec(),

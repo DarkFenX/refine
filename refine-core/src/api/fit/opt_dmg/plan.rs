@@ -6,7 +6,7 @@ use super::{
     search::SearchCandidates,
     support::{OptDmgSet, OptDmgStat, OptDmgValidation},
 };
-use crate::PValue;
+use crate::{PValue, stats::StatRounding};
 
 // Relative difference which can come from the order of calculations
 const PRICE_TOLERANCE: PValue = PValue::from_finite_f64_clamped(1e-12);
@@ -16,6 +16,7 @@ const PRICE_TOLERANCE: PValue = PValue::from_finite_f64_clamped(1e-12);
 /// A plan made on a solar system can be run on its clones, e.g. one per thread.
 pub struct OptDmgPlan {
     pub(super) stat: OptDmgStat,
+    pub(super) fitting_rounding: StatRounding,
     pub(super) validation: OptDmgValidation,
     pub(super) budget: PValue,
     // Everything else refers to candidates by their positions here

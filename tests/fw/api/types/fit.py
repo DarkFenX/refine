@@ -46,7 +46,7 @@ if typing.TYPE_CHECKING:
     from fw.api.types.opt import OptDmgCandidateMutated
     from fw.api.types.stats import FitStatsOptions, StatDmgItemKinds, StatTime
     from fw.api.types.validation import ValOptions
-    from fw.consts import ApiEffMode, ApiNpcProp, ApiOptionalReload, ApiRearmMinion, ApiStatCrits
+    from fw.consts import ApiEffMode, ApiNpcProp, ApiOptionalReload, ApiRearmMinion, ApiStatCrits, ApiStatRounding
     from fw.response import Response
 
 
@@ -287,6 +287,7 @@ class Fit(AttrDict):
             budget: float,
             candidates_unlimited: dict[int, float] | type[Absent] = Absent,
             candidates_mutated: list[OptDmgCandidateMutated] | type[Absent] = Absent,
+            fitting_rounding: ApiStatRounding | type[Absent] = Absent,
             stat_item_kinds: StatDmgItemKinds | type[Absent] = Absent,
             stat_time: StatTime | type[Absent] = Absent,
             stat_crits: ApiStatCrits | type[Absent] = Absent,
@@ -300,6 +301,7 @@ class Fit(AttrDict):
             candidates_unlimited=candidates_unlimited,
             candidates_mutated=candidates_mutated,
             budget=budget,
+            fitting_rounding=fitting_rounding,
             stat_item_kinds=stat_item_kinds,
             stat_time=stat_time,
             stat_crits=stat_crits,

@@ -3,6 +3,7 @@ use crate::{
     api::fit::opt_dmg::support::{FITTING_TOLERANCE, OptDmgFitting, OptDmgHardLimits, OptDmgItem, OptDmgStat},
     rd::{RAttrId, RState},
     sol::SolCore,
+    stats::StatRounding,
     svc::calc::CalcAffectorAttr,
     ud::{UFitId, UItem, UItemId},
 };
@@ -60,13 +61,18 @@ impl OptDmgAlone {
 }
 
 impl SolCore {
-    pub(in crate::api::fit::opt_dmg) fn get_opt_dmg_base(&mut self, fit_uid: UFitId, stat: &OptDmgStat) -> OptDmgBase {
+    pub(in crate::api::fit::opt_dmg) fn get_opt_dmg_base(
+        &mut self,
+        fit_uid: UFitId,
+        stat: &OptDmgStat,
+        fitting_rounding: StatRounding,
+    ) -> OptDmgBase {
         self.reuse.merged_items_cache.clear();
         OptDmgBase {
             dps: self.get_opt_dmg_stat(fit_uid, stat),
             smooth_dps: self.get_opt_dmg_smooth_stat(fit_uid, stat),
             endless_dps: self.get_opt_dmg_endless_stat(fit_uid, stat),
-            fitting: self.get_opt_dmg_fitting(fit_uid),
+            fitting: self.get_opt_dmg_fitting(fit_uid, fitting_rounding),
             hard_limits: self.get_opt_dmg_hard_limits(fit_uid),
         }
     }
@@ -75,13 +81,14 @@ impl SolCore {
         &mut self,
         fit_uid: UFitId,
         stat: &OptDmgStat,
+        fitting_rounding: StatRounding,
         base: &OptDmgBase,
         type_attrs: &[CalcAffectorAttr],
         item_uid: UItemId,
     ) -> OptDmgAlone {
         let dps = self.get_opt_dmg_smooth_stat(fit_uid, stat);
-        let taken = self.get_opt_dmg_item_use(item_uid);
-        let fitting = self.get_opt_dmg_fitting(fit_uid);
+        let taken = self.get_opt_dmg_item_use(item_uid, fitting_rounding);
+        let fitting = self.get_opt_dmg_fitting(fit_uid, fitting_rounding);
         OptDmgAlone {
             dps,
             has_hidden_gain: dps <= base.smooth_dps
@@ -98,21 +105,26 @@ impl SolCore {
                 .collect(),
         }
     }
-    fn get_opt_dmg_item_use(&mut self, item_uid: UItemId) -> OptDmgFitting {
+    fn get_opt_dmg_item_use(&mut self, item_uid: UItemId, fitting_rounding: StatRounding) -> OptDmgFitting {
         // Rigs do not take any
         let is_user = match self.u_data.items.get(item_uid) {
             UItem::Module(module) => module.get_state() >= RState::Online,
             _ => false,
         };
-        let attr_consts = self.u_data.get_rd().get_attr_consts();
-        let [cpu, powergrid] = [attr_consts.cpu, attr_consts.power].map(|attr_rid| match attr_rid {
-            Some(attr_rid) if is_user => self
-                .svc
-                .get_item_attr_val_full(&self.u_data, item_uid, attr_rid)
-                .map_or(Value::ZERO, |cval| cval.modified_l2),
-            _ => Value::ZERO,
-        });
-        OptDmgFitting { cpu, powergrid }
+        if !is_user {
+            return OptDmgFitting {
+                cpu: Value::ZERO,
+                powergrid: Value::ZERO,
+            };
+        }
+        let cpu = self.svc.get_stat_item_cpu_use(&self.u_data, item_uid, fitting_rounding);
+        let powergrid = self
+            .svc
+            .get_stat_item_powergrid_use(&self.u_data, item_uid, fitting_rounding);
+        OptDmgFitting {
+            cpu: cpu.unwrap_or(Value::ZERO),
+            powergrid: powergrid.unwrap_or(Value::ZERO),
+        }
     }
     /// Get items which change passed attributes of an item.
     pub(super) fn get_opt_dmg_affectors(

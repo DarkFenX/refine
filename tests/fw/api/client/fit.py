@@ -16,6 +16,7 @@ if typing.TYPE_CHECKING:
         ApiMinionState,
         ApiModuleState,
         ApiStatCrits,
+        ApiStatRounding,
         ApiValResultMode,
     )
 
@@ -111,6 +112,7 @@ class ApiClientFit(ApiClientBase):
             candidates_unlimited: dict[int, float] | type[Absent],
             candidates_mutated: list[OptDmgCandidateMutated] | type[Absent],
             budget: float,
+            fitting_rounding: ApiStatRounding | type[Absent],
             stat_item_kinds: StatDmgItemKinds | type[Absent],
             stat_time: StatTime | type[Absent],
             stat_crits: ApiStatCrits | type[Absent],
@@ -120,6 +122,7 @@ class ApiClientFit(ApiClientBase):
         conditional_insert(container=body, path=['candidates_unlimited'], value=candidates_unlimited)
         if candidates_mutated is not Absent:
             body['candidates_mutated'] = [candidate.to_dict() for candidate in candidates_mutated]
+        conditional_insert(container=body, path=['fitting_rounding'], value=fitting_rounding)
         if stat_item_kinds is not Absent:
             body['stat_item_kinds'] = dc_to_dict(stat_item_kinds)
         if stat_time is not Absent:

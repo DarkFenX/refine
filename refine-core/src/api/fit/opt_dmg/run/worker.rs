@@ -72,7 +72,9 @@ impl<'p> Worker<'_, 'p> {
         if !self.fit(&set.indexes, &[]) {
             return;
         }
-        let base = self.sol.get_opt_dmg_base(self.fit_uid, &self.plan.stat);
+        let base = self
+            .sol
+            .get_opt_dmg_base(self.fit_uid, &self.plan.stat, self.plan.fitting_rounding);
         if set.related_fitting.is_none() {
             // These candidates have to be fixed too
             let related = self.find_related_fitting(&set, &base);
@@ -276,9 +278,14 @@ impl<'p> Worker<'_, 'p> {
                 .sol
                 .is_opt_dmg_fit_within_count_limits(self.fit_uid, &plan.validation)
             {
-                let alone =
-                    self.sol
-                        .measure_opt_dmg_alone(self.fit_uid, &plan.stat, base, &candidate_type.attrs, item_uid);
+                let alone = self.sol.measure_opt_dmg_alone(
+                    self.fit_uid,
+                    &plan.stat,
+                    plan.fitting_rounding,
+                    base,
+                    &candidate_type.attrs,
+                    item_uid,
+                );
                 if candidate_type.needs_others || alone.raises_damage(base) {
                     list.push(SearchCandidate { index, alone });
                 }

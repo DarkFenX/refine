@@ -10,7 +10,7 @@ use super::{
     stat_options::OptDmgStatOptions,
     support::OptDmgStat,
 };
-use crate::{Fit, PValue, sol::SolCore, ud::UFitId};
+use crate::{Fit, PValue, sol::SolCore, stats::StatRounding, ud::UFitId};
 
 // Different values of attributes are counted with 16-bit numbers by the search
 const MAX_CANDIDATES: usize = 65_000;
@@ -25,10 +25,17 @@ impl<'sol> Fit<'sol> {
         candidates_unlimited: &[OptDmgCandidateUnlimited],
         candidates_mutated: &[OptDmgCandidateMutated],
         budget: PValue,
+        fitting_rounding: StatRounding,
         stat_options: &OptDmgStatOptions,
     ) -> Result<OptDmgPlan, OptDmgError> {
-        self.sol
-            .internal_plan_opt_dmg(self.uid, candidates_unlimited, candidates_mutated, budget, stat_options)
+        self.sol.internal_plan_opt_dmg(
+            self.uid,
+            candidates_unlimited,
+            candidates_mutated,
+            budget,
+            fitting_rounding,
+            stat_options,
+        )
     }
 }
 
@@ -42,15 +49,17 @@ impl SolCore {
         candidates_unlimited: &[OptDmgCandidateUnlimited],
         candidates_mutated: &[OptDmgCandidateMutated],
         budget: PValue,
+        fitting_rounding: StatRounding,
         stat_options: &OptDmgStatOptions,
     ) -> Result<OptDmgPlan, OptDmgError> {
         let stat = OptDmgStat::new(stat_options);
-        let validation = self.make_opt_dmg_validation(fit_uid);
+        let validation = self.make_opt_dmg_validation(fit_uid, fitting_rounding);
         self.internal_with_unrecorded_changes(|sol| {
-            let base = sol.get_opt_dmg_base(fit_uid, &stat);
+            let base = sol.get_opt_dmg_base(fit_uid, &stat, fitting_rounding);
             let inputs = sol.measure_opt_dmg_inputs(
                 fit_uid,
                 &stat,
+                fitting_rounding,
                 &validation,
                 &base,
                 budget,
@@ -75,6 +84,7 @@ impl SolCore {
                 .collect();
             let mut plan = OptDmgPlan {
                 stat,
+                fitting_rounding,
                 validation,
                 budget,
                 candidates: inputs.candidates,

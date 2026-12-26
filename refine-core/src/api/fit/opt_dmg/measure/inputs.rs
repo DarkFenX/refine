@@ -11,6 +11,7 @@ use crate::{
     },
     rd::{RItemBase, RState},
     sol::SolCore,
+    stats::StatRounding,
     svc::calc::CalcAffectorAttr,
     ud::{UAttrMutationRequest, UFitId, UItemMutationRequest},
 };
@@ -60,6 +61,7 @@ impl SolCore {
         &mut self,
         fit_uid: UFitId,
         stat: &OptDmgStat,
+        fitting_rounding: StatRounding,
         validation: &OptDmgValidation,
         base: &OptDmgBase,
         budget: PValue,
@@ -110,7 +112,16 @@ impl SolCore {
                 mutation,
             };
             let rendered_type_aid = r_item_base.aid;
-            self.measure_opt_dmg_input(fit_uid, stat, validation, base, &mut inputs, rendered_type_aid, item);
+            self.measure_opt_dmg_input(
+                fit_uid,
+                stat,
+                fitting_rounding,
+                validation,
+                base,
+                &mut inputs,
+                rendered_type_aid,
+                item,
+            );
         }
         inputs
     }
@@ -136,6 +147,7 @@ impl SolCore {
         &mut self,
         fit_uid: UFitId,
         stat: &OptDmgStat,
+        fitting_rounding: StatRounding,
         validation: &OptDmgValidation,
         base: &OptDmgBase,
         inputs: &mut OptDmgInputs,
@@ -165,7 +177,7 @@ impl SolCore {
                 inputs.types.len() - 1
             });
             let input_type = &mut inputs.types[type_index];
-            let alone = self.measure_opt_dmg_alone(fit_uid, stat, base, &input_type.attrs, item_uid);
+            let alone = self.measure_opt_dmg_alone(fit_uid, stat, fitting_rounding, base, &input_type.attrs, item_uid);
             let get_change = |alone: &OptDmgAlone| (alone.dps - base.smooth_dps).abs();
             if let Some(example) = inputs.candidates.get(input_type.example)
                 && get_change(&alone) > get_change(&example.alone)

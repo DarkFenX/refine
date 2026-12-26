@@ -212,3 +212,136 @@ def test_damage_and_resource_use(client, consts):
             # Verification
             assert sorted(api_result.type_ids) == sorted([eve_mod_id, eve_mod_id, eve_saver_id])
             assert api_result.dps == approx(dps)
+
+
+def test_rounding(client, consts):
+    # Halves of CPU and powergrid are rounded in favor of a fit or against it
+    eve_basic_info = setup_opt_dmg_basics(client=client, consts=consts)
+    eve_pg_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power)
+    eve_pg_output_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power_output)
+    # Strong modules take a bit more than weak ones
+    eve_mod1_id = make_eve_dmg_mod(
+        client=client, basic_info=eve_basic_info, consts=consts, bonus=1.2, cpu=10.395, attrs={eve_pg_attr_id: 1.005})
+    eve_mod2_id = make_eve_dmg_mod(
+        client=client, basic_info=eve_basic_info, consts=consts, bonus=1.15, cpu=10.39, attrs={eve_pg_attr_id: 1})
+    eve_ship1_id = make_eve_ship(
+        client=client,
+        basic_info=eve_basic_info,
+        low_slots=2,
+        cpu_output=20.79,
+        attrs={eve_pg_output_attr_id: 100})
+    eve_ship2_id = make_eve_ship(
+        client=client,
+        basic_info=eve_basic_info,
+        low_slots=2,
+        cpu_output=20.785,
+        attrs={eve_pg_output_attr_id: 100})
+    eve_ship3_id = make_eve_ship(
+        client=client,
+        basic_info=eve_basic_info,
+        low_slots=2,
+        cpu_output=100,
+        attrs={eve_pg_output_attr_id: 2.01})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship1_id)
+    eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
+    # Verification - it is optimistic by default, 2 strong modules take 20.78 of 20.79
+    api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod1_id: 1, eve_mod2_id: 1}, budget=10)
+    assert api_result.type_ids == [eve_mod1_id, eve_mod1_id]
+    api_result = api_fit.opt_fit_dmg(
+        candidates_unlimited={eve_mod1_id: 1, eve_mod2_id: 1},
+        budget=10,
+        fitting_rounding=consts.ApiStatRounding.optimistic)
+    assert api_result.type_ids == [eve_mod1_id, eve_mod1_id]
+    # Verification - 2 strong modules take 20.8, with a weak one it is 20.79 of 20.79
+    api_result = api_fit.opt_fit_dmg(
+        candidates_unlimited={eve_mod1_id: 1, eve_mod2_id: 1},
+        budget=10,
+        fitting_rounding=consts.ApiStatRounding.pessimistic)
+    assert sorted(api_result.type_ids) == sorted([eve_mod1_id, eve_mod2_id])
+    # Action
+    api_fit.set_ship(type_id=eve_ship2_id)
+    # Verification - output is rounded too, 20.78 of 20.79
+    api_result = api_fit.opt_fit_dmg(
+        candidates_unlimited={eve_mod1_id: 1, eve_mod2_id: 1},
+        budget=10,
+        fitting_rounding=consts.ApiStatRounding.optimistic)
+    assert api_result.type_ids == [eve_mod1_id, eve_mod1_id]
+    # Verification - 20.78 of 20.78
+    api_result = api_fit.opt_fit_dmg(
+        candidates_unlimited={eve_mod1_id: 1, eve_mod2_id: 1},
+        budget=10,
+        fitting_rounding=consts.ApiStatRounding.pessimistic)
+    assert api_result.type_ids == [eve_mod2_id, eve_mod2_id]
+    # Action
+    api_fit.set_ship(type_id=eve_ship3_id)
+    # Verification - 2 of 2.01 powergrid
+    api_result = api_fit.opt_fit_dmg(
+        candidates_unlimited={eve_mod1_id: 1, eve_mod2_id: 1},
+        budget=10,
+        fitting_rounding=consts.ApiStatRounding.optimistic)
+    assert api_result.type_ids == [eve_mod1_id, eve_mod1_id]
+    # Verification - 2.01 of 2.01 powergrid
+    api_result = api_fit.opt_fit_dmg(
+        candidates_unlimited={eve_mod1_id: 1, eve_mod2_id: 1},
+        budget=10,
+        fitting_rounding=consts.ApiStatRounding.pessimistic)
+    assert sorted(api_result.type_ids) == sorted([eve_mod1_id, eve_mod2_id])
+
+
+def test_rounding_fitting_items(client, consts):
+    # Rounding can decide how many items which give CPU are needed
+    eve_basic_info = setup_opt_dmg_basics(client=client, consts=consts)
+    eve_mod_id = make_eve_dmg_mod(client=client, basic_info=eve_basic_info, consts=consts, bonus=1.2, cpu=10.395)
+    eve_cpu_rig_id = make_eve_cpu_item(
+        client=client, basic_info=eve_basic_info, consts=consts, cpu_output=20, is_rig=True)
+    eve_ship_id = make_eve_ship(
+        client=client, basic_info=eve_basic_info, low_slots=5, rig_slots=2, cpu_output=31.98)
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
+    # Verification - 5 modules take 51.95 of 51.98
+    api_result = api_fit.opt_fit_dmg(
+        candidates_unlimited={eve_mod_id: 1, eve_cpu_rig_id: 1},
+        budget=10,
+        fitting_rounding=consts.ApiStatRounding.optimistic)
+    assert sorted(api_result.type_ids) == sorted([eve_mod_id] * 5 + [eve_cpu_rig_id])
+    # Verification - 5 modules take 52 of 71.98
+    api_result = api_fit.opt_fit_dmg(
+        candidates_unlimited={eve_mod_id: 1, eve_cpu_rig_id: 1},
+        budget=10,
+        fitting_rounding=consts.ApiStatRounding.pessimistic)
+    assert sorted(api_result.type_ids) == sorted([eve_mod_id] * 5 + [eve_cpu_rig_id] * 2)
+
+
+def test_rounding_fit_over_limit(client, consts):
+    # What is fitted takes too much CPU only with pessimistic rounding, but it can be fixed
+    eve_basic_info = setup_opt_dmg_basics(client=client, consts=consts)
+    eve_dmg_rig_id = make_eve_dmg_rig(client=client, basic_info=eve_basic_info, consts=consts, bonus=1.1)
+    eve_cpu_mod_id = make_eve_cpu_item(client=client, basic_info=eve_basic_info, consts=consts, cpu_output=50)
+    eve_other_id = client.mk_eve_module(attrs={eve_basic_info.cpu_attr_id: 10.395})
+    eve_ship_id = make_eve_ship(
+        client=client, basic_info=eve_basic_info, low_slots=1, rig_slots=1, cpu_output=20.78)
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
+    for _ in range(2):
+        api_fit.add_module(type_id=eve_other_id, state=consts.ApiModuleState.online)
+    # Verification - 20.78 of 20.78
+    api_result = api_fit.opt_fit_dmg(
+        candidates_unlimited={eve_dmg_rig_id: 1, eve_cpu_mod_id: 1},
+        budget=10,
+        fitting_rounding=consts.ApiStatRounding.optimistic)
+    assert api_result.type_ids == [eve_dmg_rig_id]
+    # Verification - 20.8 of 20.78, or of 70.78 with the module
+    api_result = api_fit.opt_fit_dmg(
+        candidates_unlimited={eve_dmg_rig_id: 1, eve_cpu_mod_id: 1},
+        budget=10,
+        fitting_rounding=consts.ApiStatRounding.pessimistic)
+    assert sorted(api_result.type_ids) == sorted([eve_dmg_rig_id, eve_cpu_mod_id])

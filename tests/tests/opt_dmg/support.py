@@ -77,6 +77,7 @@ def make_eve_dmg_mod(
         cpu: float | type[Absent] = Absent,
         rack: Rack | type[Absent] = Absent,
         op: EveModOp | type[Absent] = Absent,
+        attrs: dict[int, float] | type[Absent] = Absent,
 ) -> int:
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.loc,
@@ -85,10 +86,12 @@ def make_eve_dmg_mod(
         affector_attr_id=basic_info.bonus_attr_id,
         affectee_attr_id=basic_info.dmg_basic_info.dmg_mult_attr_id)
     eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
-    attrs = {basic_info.bonus_attr_id: bonus}
-    conditional_insert(container=attrs, path=[basic_info.cpu_attr_id], value=cpu)
+    mod_attrs = {basic_info.bonus_attr_id: bonus}
+    conditional_insert(container=mod_attrs, path=[basic_info.cpu_attr_id], value=cpu)
+    if attrs is not Absent:
+        mod_attrs.update(attrs)
     return client.mk_eve_module(
-        attrs=attrs,
+        attrs=mod_attrs,
         eff_ids=[eve_effect_id],
         rack=consts.Rack.low if rack is Absent else rack)
 

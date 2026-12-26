@@ -4,6 +4,7 @@ use crate::{
     ItemId, OptionExt,
     ad::AItemId,
     sol::SolCore,
+    stats::StatRounding,
     svc::vast::ValOptionsInt,
     ud::UFitId,
     val::{ValEnabled, ValKind, ValOptions},
@@ -24,7 +25,8 @@ const ITEM_KINDS: [ValKind; 6] = [
 const COUNT_LIMIT_KINDS: [ValKind; 3] = [ValKind::MaxGroupFitted, ValKind::MaxGroupOnline, ValKind::MaxTypeFitted];
 const SHIP_LIMIT_KINDS: [ValKind; 3] = [ValKind::LowSlotCount, ValKind::RigSlotCount, ValKind::Calibration];
 // Lack of these can be fixed at any point, by items which give more
-const FITTING_KINDS: [ValKind; 2] = [ValKind::CpuOptimistic, ValKind::PowergridOptimistic];
+const FITTING_OPTIMISTIC_KINDS: [ValKind; 2] = [ValKind::CpuOptimistic, ValKind::PowergridOptimistic];
+const FITTING_PESSIMISTIC_KINDS: [ValKind; 2] = [ValKind::CpuPessimistic, ValKind::PowergridPessimistic];
 
 /// Validations of what can be fitted.
 ///
@@ -39,17 +41,25 @@ pub(in crate::api::fit::opt_dmg) struct OptDmgValidation {
 
 impl SolCore {
     /// Fit should have no candidates.
-    pub(in crate::api::fit::opt_dmg) fn make_opt_dmg_validation(&mut self, fit_uid: UFitId) -> OptDmgValidation {
+    pub(in crate::api::fit::opt_dmg) fn make_opt_dmg_validation(
+        &mut self,
+        fit_uid: UFitId,
+        fitting_rounding: StatRounding,
+    ) -> OptDmgValidation {
         let item_and_hard_limit_kinds = [&ITEM_KINDS[..], &COUNT_LIMIT_KINDS, &SHIP_LIMIT_KINDS].concat();
         let options = self.make_opt_dmg_val_options(&item_and_hard_limit_kinds, &[]);
         let result = self.internal_validate_fit_verbose(fit_uid, &options);
         // Lack of fitting is not requested, so it is never known
         let known_fails = result.iter_failed_item_ids().collect_vec();
+        let fitting_kinds = match fitting_rounding {
+            StatRounding::Optimistic => FITTING_OPTIMISTIC_KINDS,
+            StatRounding::Pessimistic => FITTING_PESSIMISTIC_KINDS,
+        };
         OptDmgValidation {
             item: self.make_opt_dmg_val_options(&ITEM_KINDS, &known_fails),
             count_limits: self.make_opt_dmg_val_options(&COUNT_LIMIT_KINDS, &known_fails),
             item_and_hard_limits: self.make_opt_dmg_val_options(&item_and_hard_limit_kinds, &known_fails),
-            fitting: self.make_opt_dmg_val_options(&FITTING_KINDS, &known_fails),
+            fitting: self.make_opt_dmg_val_options(&fitting_kinds, &known_fails),
         }
     }
     fn make_opt_dmg_val_options(&self, kinds: &[ValKind], known_fails: &[(ValKind, Vec<ItemId>)]) -> ValOptionsInt {

@@ -5,7 +5,7 @@ use crate::{
     ctl::AttrMutation,
     err::core::OptDmgError,
     opt::{FitOptDmgCandidateMutated, FitOptDmgResp},
-    stats::{StatCritOptions, StatDmgItemKinds, StatTimeOptions},
+    stats::{StatCritOptions, StatDmgItemKinds, StatRounding, StatTimeOptions},
     util::SolCloner,
 };
 
@@ -17,6 +17,8 @@ pub struct FitOptDmgCmd {
     #[cfg_attr(feature = "serde", serde(default))]
     candidates_mutated: Vec<FitOptDmgCandidateMutated>,
     budget: PValue,
+    #[cfg_attr(feature = "serde", serde(default))]
+    fitting_rounding: StatRounding,
     #[cfg_attr(feature = "serde", serde(default))]
     stat_item_kinds: StatDmgItemKinds,
     #[cfg_attr(feature = "serde", serde(default))]
@@ -36,6 +38,7 @@ impl FitOptDmgCmd {
             candidates_unlimited: Vec::new(),
             candidates_mutated: Vec::new(),
             budget,
+            fitting_rounding: StatRounding::default(),
             stat_item_kinds: StatDmgItemKinds::default(),
             stat_time: StatTimeOptions::default(),
             stat_crits: StatCritOptions::default(),
@@ -58,6 +61,13 @@ impl FitOptDmgCmd {
         candidates_mutated: impl IntoIterator<Item = FitOptDmgCandidateMutated>,
     ) -> Self {
         self.candidates_mutated.extend(candidates_mutated);
+        self
+    }
+    /// How CPU and powergrid are rounded when checking if there is enough of them.
+    ///
+    /// With pessimistic rounding, found items pass both optimistic and pessimistic validations.
+    pub const fn with_fitting_rounding(mut self, fitting_rounding: StatRounding) -> Self {
+        self.fitting_rounding = fitting_rounding;
         self
     }
     pub const fn with_stat_item_kinds(mut self, stat_item_kinds: StatDmgItemKinds) -> Self {
@@ -101,6 +111,7 @@ impl FitOptDmgCmd {
             &candidates_unlimited,
             &candidates_mutated,
             self.budget,
+            self.fitting_rounding,
             &core_stat_options,
         )?;
         let search = plan.make_search();
