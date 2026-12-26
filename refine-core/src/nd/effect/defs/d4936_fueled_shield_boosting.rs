@@ -22,11 +22,6 @@ pub(in crate::nd::effect) fn mk_n_effect() -> NEffect {
             limit_attr_id: Some(AAttrId::SHIELD_CAPACITY),
             ..
         }),
-        cap_consume: Some(NEffectLocalOpcSpec {
-            base: NEffectGeneralOutputGetter::CapConsumer,
-            base_uncharged: Some(NEffectGeneralOutputGetter::CapConsumerUncharged),
-            ..
-        }),
         ..
     }
 }

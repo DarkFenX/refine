@@ -6,8 +6,8 @@ use crate::{
     svc::{
         Svc, SvcCtx,
         cycle::{
-            CSeqHardDtFull, CseqCache, CycleDataFull, CycleOptionsSim, CycleSeq, CyclingOptions, get_item_cseq_map,
-            select_item_cseqs,
+            CSeqHardDtFull, Chargedness, CseqCache, CycleDataFull, CycleOptionsSim, CycleSeq, CyclingOptions,
+            get_item_cseq_map, select_item_cseqs,
         },
         spool::ResolvedSpool,
     },
@@ -69,7 +69,7 @@ fn get_charged_cycle_count(cseq: &CycleSeq<CycleDataFull, CSeqHardDtFull>) -> In
     let cycle_parts = cseq.get_parts();
     for cycle_part in cycle_parts.iter() {
         // Current part uncharged means item is empty by this point
-        if cycle_part.data.active.chargedness.is_none() {
+        if !matches!(cycle_part.data.active.chargedness, Chargedness::Charged(..)) {
             return InfCount::Count(charged_cycles);
         }
         let repeat_count = match cycle_part.repeat_count {

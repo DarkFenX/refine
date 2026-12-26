@@ -424,6 +424,186 @@ def test_time_chargeable(client, consts):
     assert api_module_stats.mps.one().ore == [approx(2.126077), approx(57.316985)]
 
 
+def test_time_charge_mods(client, consts):
+    # Charge changes how module mines, but only until it is destroyed. Numbers are of modulated
+    # strip miner II and simple asteroid mining crystal type B II
+    eve_yield_attr_id = client.mk_eve_attr(id_=consts.EveAttr.mining_amount)
+    eve_yield_mod_attr_id = client.mk_eve_attr()
+    eve_crit_chance_attr_id = client.mk_eve_attr(id_=consts.EveAttr.mining_crit_chance)
+    eve_crit_bonus_attr_id = client.mk_eve_attr(id_=consts.EveAttr.mining_crit_bonus_yield)
+    eve_waste_chance_attr_id = client.mk_eve_attr(id_=consts.EveAttr.mining_waste_probability)
+    eve_waste_chance_mod_attr_id = client.mk_eve_attr()
+    eve_waste_mult_attr_id = client.mk_eve_attr(id_=consts.EveAttr.mining_wasted_volume_mult)
+    eve_cycle_time_attr_id = client.mk_eve_attr()
+    eve_cycle_time_mod_attr_id = client.mk_eve_attr()
+    eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
+    eve_volume_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
+    eve_reload_attr_id = client.mk_eve_attr(id_=consts.EveAttr.reload_time)
+    eve_hp_attr_id = client.mk_eve_attr(id_=consts.EveAttr.hp)
+    eve_dmg_flag_attr_id = client.mk_eve_attr(id_=consts.EveAttr.crystals_get_damaged)
+    eve_chance_attr_id = client.mk_eve_attr(id_=consts.EveAttr.crystal_volatility_chance)
+    eve_dmg_attr_id = client.mk_eve_attr(id_=consts.EveAttr.crystal_volatility_damage)
+    eve_effect_id = client.mk_eve_effect(
+        id_=consts.EveEffect.mining_laser,
+        cat_id=consts.EveEffCat.target,
+        duration_attr_id=eve_cycle_time_attr_id)
+    eve_module_id = client.mk_eve_item(
+        attrs={
+            eve_yield_attr_id: 120,
+            eve_cycle_time_attr_id: 45000,
+            eve_crit_chance_attr_id: 0.01,
+            eve_crit_bonus_attr_id: 2,
+            eve_waste_chance_attr_id: 34,
+            eve_waste_mult_attr_id: 1,
+            eve_capacity_attr_id: 10,
+            eve_reload_attr_id: 0.01},
+        eff_ids=[eve_effect_id],
+        defeff_id=eve_effect_id)
+    eve_yield_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.other,
+        op=consts.EveModOp.pre_mul,
+        affector_attr_id=eve_yield_mod_attr_id,
+        affectee_attr_id=eve_yield_attr_id)
+    eve_waste_chance_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.other,
+        op=consts.EveModOp.mod_add,
+        affector_attr_id=eve_waste_chance_mod_attr_id,
+        affectee_attr_id=eve_waste_chance_attr_id)
+    eve_cycle_time_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.other,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=eve_cycle_time_mod_attr_id,
+        affectee_attr_id=eve_cycle_time_attr_id)
+    eve_charge_effect_id = client.mk_eve_effect(mod_info=[eve_yield_mod, eve_waste_chance_mod, eve_cycle_time_mod])
+    # Charge survives for 400 cycles
+    eve_charge_id = client.mk_eve_item(
+        attrs={
+            eve_volume_attr_id: 10,
+            eve_hp_attr_id: 1,
+            eve_dmg_flag_attr_id: 1,
+            eve_chance_attr_id: 0.05,
+            eve_dmg_attr_id: 0.05,
+            eve_yield_mod_attr_id: 1.8,
+            eve_waste_chance_mod_attr_id: 30,
+            eve_cycle_time_mod_attr_id: 0.8},
+        eff_ids=[eve_charge_effect_id])
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_module = api_fit.add_module(
+        type_id=eve_module_id,
+        state=consts.ApiModuleState.active,
+        charge_type_id=eve_charge_id)
+    stat_options = FitStatsOptions(mps=[
+        StatsOptionFitMining(time=StatTime.burst()),
+        StatsOptionFitMining(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.on_empty)),
+        StatsOptionFitMining(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionFitMining(time=StatTime.sim(time=21620, optional_reloads=consts.ApiOptionalReload.disabled))])
+    # Verification - with charge cycle takes 36 seconds, without it 45 seconds. Limited time is
+    # enough for 400 cycles with charge and 160 cycles without it
+    api_stats = api_fit.get_stats(options=stat_options)
+    assert [mps.ore for mps in api_stats.mps] == [
+        [approx(6.12), approx(9.84)],
+        [approx(6.119575), approx(9.839317)],
+        [approx(2.72), approx(3.573333)],
+        [approx(4.982054), approx(7.743941)]]
+    # Action
+    api_module.change_module(charge_type_id=None)
+    # Verification
+    api_stats = api_fit.get_stats(options=stat_options)
+    assert [mps.ore for mps in api_stats.mps] == [
+        [approx(2.72), approx(3.573333)],
+        [approx(2.72), approx(3.573333)],
+        [approx(2.72), approx(3.573333)],
+        [approx(2.717484), approx(3.570028)]]
+
+
+def test_time_charge_too_big(client, consts):
+    # Charge which does not fit into module changes nothing about how it mines. Numbers are of
+    # modulated strip miner II and simple asteroid mining crystal type B II, except for volume
+    eve_yield_attr_id = client.mk_eve_attr(id_=consts.EveAttr.mining_amount)
+    eve_yield_mod_attr_id = client.mk_eve_attr()
+    eve_crit_chance_attr_id = client.mk_eve_attr(id_=consts.EveAttr.mining_crit_chance)
+    eve_crit_bonus_attr_id = client.mk_eve_attr(id_=consts.EveAttr.mining_crit_bonus_yield)
+    eve_waste_chance_attr_id = client.mk_eve_attr(id_=consts.EveAttr.mining_waste_probability)
+    eve_waste_chance_mod_attr_id = client.mk_eve_attr()
+    eve_waste_mult_attr_id = client.mk_eve_attr(id_=consts.EveAttr.mining_wasted_volume_mult)
+    eve_cycle_time_attr_id = client.mk_eve_attr()
+    eve_cycle_time_mod_attr_id = client.mk_eve_attr()
+    eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
+    eve_volume_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
+    eve_reload_attr_id = client.mk_eve_attr(id_=consts.EveAttr.reload_time)
+    eve_hp_attr_id = client.mk_eve_attr(id_=consts.EveAttr.hp)
+    eve_dmg_flag_attr_id = client.mk_eve_attr(id_=consts.EveAttr.crystals_get_damaged)
+    eve_chance_attr_id = client.mk_eve_attr(id_=consts.EveAttr.crystal_volatility_chance)
+    eve_dmg_attr_id = client.mk_eve_attr(id_=consts.EveAttr.crystal_volatility_damage)
+    eve_effect_id = client.mk_eve_effect(
+        id_=consts.EveEffect.mining_laser,
+        cat_id=consts.EveEffCat.target,
+        duration_attr_id=eve_cycle_time_attr_id)
+    eve_module_id = client.mk_eve_item(
+        attrs={
+            eve_yield_attr_id: 120,
+            eve_cycle_time_attr_id: 45000,
+            eve_crit_chance_attr_id: 0.01,
+            eve_crit_bonus_attr_id: 2,
+            eve_waste_chance_attr_id: 34,
+            eve_waste_mult_attr_id: 1,
+            eve_capacity_attr_id: 10,
+            eve_reload_attr_id: 0.01},
+        eff_ids=[eve_effect_id],
+        defeff_id=eve_effect_id)
+    eve_yield_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.other,
+        op=consts.EveModOp.pre_mul,
+        affector_attr_id=eve_yield_mod_attr_id,
+        affectee_attr_id=eve_yield_attr_id)
+    eve_waste_chance_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.other,
+        op=consts.EveModOp.mod_add,
+        affector_attr_id=eve_waste_chance_mod_attr_id,
+        affectee_attr_id=eve_waste_chance_attr_id)
+    eve_cycle_time_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.other,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=eve_cycle_time_mod_attr_id,
+        affectee_attr_id=eve_cycle_time_attr_id)
+    eve_charge_effect_id = client.mk_eve_effect(mod_info=[eve_yield_mod, eve_waste_chance_mod, eve_cycle_time_mod])
+    eve_charge_id = client.mk_eve_item(
+        attrs={
+            eve_volume_attr_id: 15,
+            eve_hp_attr_id: 1,
+            eve_dmg_flag_attr_id: 1,
+            eve_chance_attr_id: 0.05,
+            eve_dmg_attr_id: 0.05,
+            eve_yield_mod_attr_id: 1.8,
+            eve_waste_chance_mod_attr_id: 30,
+            eve_cycle_time_mod_attr_id: 0.8},
+        eff_ids=[eve_charge_effect_id])
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.add_module(
+        type_id=eve_module_id,
+        state=consts.ApiModuleState.active,
+        charge_type_id=eve_charge_id)
+    # Verification
+    api_stats = api_fit.get_stats(options=FitStatsOptions(mps=[
+        StatsOptionFitMining(time=StatTime.burst()),
+        StatsOptionFitMining(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.on_empty)),
+        StatsOptionFitMining(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.disabled))]))
+    assert [mps.ore for mps in api_stats.mps] == [
+        [approx(2.72), approx(3.573333)],
+        [approx(2.72), approx(3.573333)],
+        [approx(2.72), approx(3.573333)]]
+
+
 def test_time_unchargeable(client, consts):
     eve_yield_attr_id = client.mk_eve_attr(id_=consts.EveAttr.mining_amount)
     eve_crit_chance_attr_id = client.mk_eve_attr(id_=consts.EveAttr.mining_crit_chance)

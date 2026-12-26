@@ -4,7 +4,7 @@ use crate::{
     rd::{RAttrConsts, RAttrId, REffect},
     svc::{
         SvcCtx,
-        calc::Calc,
+        calc::{Calc, CalcItemView},
         funcs,
         output::{Output, OutputSimple},
     },
@@ -69,14 +69,18 @@ impl NEffectOutputGetter for NEffectEcmOutputGetter {
     type Instance = NEffectEcmAmount;
     type XArgs = ();
 
-    fn get(
+    fn get<V>(
         self,
         ctx: &SvcCtx,
         calc: &mut Calc,
-        item_uid: UItemId,
+        view: V,
         effect: &REffect,
         _xargs: Self::XArgs,
-    ) -> Option<Output<Self::Instance>> {
+    ) -> Option<Output<Self::Instance>>
+    where
+        V: CalcItemView,
+    {
+        let item_uid = view.expect_regular();
         match self {
             Self::Direct => get_direct(ctx, calc, item_uid, effect),
             Self::Burst => get_burst(ctx, calc, item_uid),

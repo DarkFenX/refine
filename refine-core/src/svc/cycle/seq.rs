@@ -7,8 +7,34 @@ use crate::{
     util::LibConverter,
 };
 
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Full data
+////////////////////////////////////////////////////////////////////////////////////////////////////
 pub(in crate::svc) type CseqFull = CycleSeq<CycleDataFull, CSeqHardDtFull>;
+impl CseqFull {
+    /// If there are cycles after item ran out of charges.
+    pub(in crate::svc) fn is_running_out_of_charges(&self) -> bool {
+        match self {
+            Self::Lim(inner) => inner.data.active.chargedness.is_ran_out(),
+            Self::LimInf(inner) => {
+                inner.p1_data.active.chargedness.is_ran_out() || inner.p2_data.active.chargedness.is_ran_out()
+            }
+            Self::LimSinInf(inner) => {
+                inner.p1_data.active.chargedness.is_ran_out()
+                    || inner.p2_data.active.chargedness.is_ran_out()
+                    || inner.p3_data.active.chargedness.is_ran_out()
+            }
+            Self::LoopSin(inner) => inner.data.active.chargedness.is_ran_out(),
+            Self::LoopLimSin(inner) => {
+                inner.p1_data.active.chargedness.is_ran_out() || inner.p2_data.active.chargedness.is_ran_out()
+            }
+        }
+    }
+}
 
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Generic
+////////////////////////////////////////////////////////////////////////////////////////////////////
 #[derive(Copy, Clone, Eq, PartialEq, Hash)]
 pub(in crate::svc) enum CycleSeq<D, HDT> {
     Lim(CSeqLim<D>),

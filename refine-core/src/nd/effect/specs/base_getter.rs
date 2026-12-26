@@ -1,19 +1,24 @@
 use crate::{
     rd::REffect,
-    svc::{SvcCtx, calc::Calc, output::Output},
-    ud::UItemId,
+    svc::{
+        SvcCtx,
+        calc::{Calc, CalcItemView},
+        output::Output,
+    },
 };
 
 pub(crate) trait NEffectOutputGetter: Copy {
     type Instance: Copy;
     type XArgs: Copy;
 
-    fn get(
+    fn get<V>(
         self,
         ctx: &SvcCtx,
         calc: &mut Calc,
-        item_uid: UItemId,
+        view: V,
         effect: &REffect,
         xargs: Self::XArgs,
-    ) -> Option<Output<Self::Instance>>;
+    ) -> Option<Output<Self::Instance>>
+    where
+        V: CalcItemView;
 }

@@ -1,7 +1,7 @@
 use super::{
     accum::{SeqAccum, SeqInstanceAccum},
     proj_shared::{
-        AggrPartDataSpool, AggrPartDataSpoolTail, AggrProjInvData, AggrSpoolInvData, ProjConverter,
+        AggrPartDataSpool, AggrPartDataSpoolTail, AggrProjInvData, AggrProjInvDatas, AggrSpoolInvData, ProjConverter,
         atime_process_output_for_part_limited_spool, atime_process_output_for_part_single_spool,
         get_proj_spool_cycle_output, process_output_for_lls_cseq_spool_hard_dt,
     },
@@ -44,19 +44,22 @@ where
     I: Copy + Eq + std::ops::MulAssign<PValue> + HasImpact + InstanceDuration + InstanceLimit,
     IA: SeqInstanceAccum<I>,
 {
+    let is_running_out = cseq.is_running_out_of_charges();
     let cseq = cseq.split_lim_loop().looped?;
-    let inv_proj = AggrProjInvData::try_make(
+    let inv_datas = AggrProjInvDatas::try_make(
         ctx,
         calc,
         projector_uid,
         effect,
+        is_running_out,
         ospec,
         base_xargs,
         crit_options,
         projectee_uid,
     )?;
+    let inv_proj = inv_datas.regular;
     let inv_spool = AggrSpoolInvData::try_make(ctx, calc, projector_uid, effect, ospec);
-    let mut converter = ProjConverter::new(ctx, calc, projector_uid, ospec, &inv_proj);
+    let mut converter = ProjConverter::new(ctx, calc, projector_uid, ospec, &inv_datas);
     alooped_route_for_looped_cseq(cseq, inv_proj, inv_spool, &mut accum, &mut converter);
     Some(accum)
 }
@@ -83,11 +86,13 @@ where
     IAL: SeqInstanceAccum<I>,
 {
     let mut accums = SplitAccums::new();
-    let Some(inv_proj) = AggrProjInvData::try_make(
+    let is_running_out = cseq.is_running_out_of_charges();
+    let Some(inv_datas) = AggrProjInvDatas::try_make(
         ctx,
         calc,
         projector_uid,
         effect,
+        is_running_out,
         ospec,
         base_xargs,
         crit_options,
@@ -95,8 +100,9 @@ where
     ) else {
         return accums;
     };
+    let inv_proj = inv_datas.regular;
     let inv_spool = AggrSpoolInvData::try_make(ctx, calc, projector_uid, effect, ospec);
-    let mut converter = ProjConverter::new(ctx, calc, projector_uid, ospec, &inv_proj);
+    let mut converter = ProjConverter::new(ctx, calc, projector_uid, ospec, &inv_datas);
     let cseq = cseq.split_lim_loop();
     if let Some(cseq_limited) = cseq.limited {
         alooped_route_for_limited_cseq(

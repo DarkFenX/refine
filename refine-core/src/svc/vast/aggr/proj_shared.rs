@@ -13,8 +13,8 @@ use crate::{
     stats::StatCritOptions,
     svc::{
         EffectSpec, SvcCtx,
-        calc::Calc,
-        cycle::{CSeqLoopLimSin, CycleDataFull, GetMainDuration},
+        calc::{Calc, CalcItemView, ItemWithoutCharge},
+        cycle::{CSeqLoopLimSin, Chargedness, CycleDataFull, GetMainDuration},
         output::Output,
     },
     ud::UItemId,
@@ -32,21 +32,23 @@ pub(super) struct AggrProjInvData<I> {
     pub(super) chance_mult: Option<PValue>,
 }
 impl<I> AggrProjInvData<I> {
-    pub(super) fn try_make<BG, BX>(
+    fn try_make<V, BG>(
         ctx: &SvcCtx,
         calc: &mut Calc,
-        projector_uid: UItemId,
+        view: V,
         effect: &REffect,
         ospec: &REffectProjOpcSpec<BG>,
-        base_xargs: BX,
+        base_xargs: BG::XArgs,
         crit_options: StatCritOptions,
         projectee_uid: Option<UItemId>,
     ) -> Option<Self>
     where
+        V: CalcItemView,
         I: std::ops::MulAssign<PValue> + HasImpact,
-        BG: NEffectOutputGetter<Instance = I, XArgs = BX>,
+        BG: NEffectOutputGetter<Instance = I>,
     {
-        let base_output = ospec.base.get(ctx, calc, projector_uid, effect, base_xargs)?;
+        let projector_uid = view.get_item_uid();
+        let base_output = ospec.base.get(ctx, calc, view, effect, base_xargs)?;
         if !base_output.has_impact() || base_output.get_instance_count() == Count::ZERO {
             return None;
         }
@@ -70,15 +72,8 @@ impl<I> AggrProjInvData<I> {
                 }
                 // Strength-modifying projection
                 if let Some(proj_mult_getter) = ospec.proj_mult_str {
-                    let proj_mult = proj_mult_getter.get_proj_mult(
-                        ctx,
-                        calc,
-                        projector_uid,
-                        effect,
-                        projectee_uid,
-                        proj_data,
-                        crit_options,
-                    );
+                    let proj_mult =
+                        proj_mult_getter.get_proj_mult(ctx, calc, view, effect, projectee_uid, proj_data, crit_options);
                     if proj_mult == PValue::ZERO {
                         return None;
                     }
@@ -86,15 +81,8 @@ impl<I> AggrProjInvData<I> {
                 }
                 // Chance-modifying projection
                 if let Some(proj_mult_getter) = ospec.proj_mult_chance {
-                    let proj_mult = proj_mult_getter.get_proj_mult(
-                        ctx,
-                        calc,
-                        projector_uid,
-                        effect,
-                        projectee_uid,
-                        proj_data,
-                        crit_options,
-                    );
+                    let proj_mult =
+                        proj_mult_getter.get_proj_mult(ctx, calc, view, effect, projectee_uid, proj_data, crit_options);
                     if proj_mult == PValue::ZERO {
                         return None;
                     }
@@ -136,6 +124,108 @@ impl<I> AggrProjInvData<I> {
             instance_limit,
             chance_mult: process_mult(chance_mult),
         })
+    }
+    fn without_impact(mut self) -> Self {
+        self.str_mult = PValue::ZERO;
+        self
+    }
+}
+
+/// Regular data, and data for cycles after projector ran out of charges, if there are any.
+pub(super) struct AggrProjInvDatas<I> {
+    pub(super) regular: AggrProjInvData<I>,
+    pub(super) uncharged: Option<AggrProjInvData<I>>,
+}
+impl<I> AggrProjInvDatas<I> {
+    #[inline]
+    pub(super) fn try_make<BG>(
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        projector_uid: UItemId,
+        effect: &REffect,
+        is_running_out: bool,
+        ospec: &REffectProjOpcSpec<BG>,
+        base_xargs: BG::XArgs,
+        crit_options: StatCritOptions,
+        projectee_uid: Option<UItemId>,
+    ) -> Option<Self>
+    where
+        I: Copy + std::ops::MulAssign<PValue> + HasImpact,
+        BG: NEffectOutputGetter<Instance = I>,
+    {
+        if is_running_out {
+            return Self::try_make_with_uncharged(
+                ctx,
+                calc,
+                projector_uid,
+                effect,
+                ospec,
+                base_xargs,
+                crit_options,
+                projectee_uid,
+            );
+        }
+        Some(Self {
+            regular: AggrProjInvData::try_make(
+                ctx,
+                calc,
+                projector_uid,
+                effect,
+                ospec,
+                base_xargs,
+                crit_options,
+                projectee_uid,
+            )?,
+            uncharged: None,
+        })
+    }
+    #[cold]
+    #[inline(never)]
+    fn try_make_with_uncharged<BG>(
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        projector_uid: UItemId,
+        effect: &REffect,
+        ospec: &REffectProjOpcSpec<BG>,
+        base_xargs: BG::XArgs,
+        crit_options: StatCritOptions,
+        projectee_uid: Option<UItemId>,
+    ) -> Option<Self>
+    where
+        I: Copy + std::ops::MulAssign<PValue> + HasImpact,
+        BG: NEffectOutputGetter<Instance = I>,
+    {
+        let regular = AggrProjInvData::try_make(
+            ctx,
+            calc,
+            projector_uid,
+            effect,
+            ospec,
+            base_xargs,
+            crit_options,
+            projectee_uid,
+        );
+        // There can be cycles after charges ran out only if there is a charge
+        let view = ItemWithoutCharge::try_new(ctx, projector_uid).unwrap();
+        let uncharged =
+            AggrProjInvData::try_make(ctx, calc, view, effect, ospec, base_xargs, crit_options, projectee_uid);
+        // One of those having no impact does not mean the other has none
+        let (regular, uncharged) = match (regular, uncharged) {
+            (Some(regular), Some(uncharged)) => (regular, uncharged),
+            (Some(regular), None) => (regular, regular.without_impact()),
+            (None, Some(uncharged)) => (uncharged.without_impact(), uncharged),
+            (None, None) => return None,
+        };
+        Some(Self {
+            regular,
+            uncharged: Some(uncharged),
+        })
+    }
+    pub(super) fn get_inv_data(&self, chargedness: Chargedness) -> &AggrProjInvData<I> {
+        match &self.uncharged {
+            Some(uncharged) if chargedness.is_ran_out() => uncharged,
+            _ => &self.regular,
+        }
     }
 }
 
@@ -226,7 +316,7 @@ where
     calc: &'calc mut Calc,
     projector_uid: UItemId,
     ospec: &'ospec REffectProjOpcSpec<BG>,
-    inv_proj: &'ip AggrProjInvData<I>,
+    inv_datas: &'ip AggrProjInvDatas<I>,
 }
 impl<'sc, 'calc, 'ospec, 'ip, BG, I> ProjConverter<'sc, 'calc, 'ospec, 'ip, BG, I>
 where
@@ -237,14 +327,14 @@ where
         calc: &'calc mut Calc,
         projector_uid: UItemId,
         ospec: &'ospec REffectProjOpcSpec<BG>,
-        inv_proj: &'ip AggrProjInvData<I>,
+        inv_datas: &'ip AggrProjInvDatas<I>,
     ) -> Self {
         Self {
             ctx,
             calc,
             projector_uid,
             ospec,
-            inv_proj,
+            inv_datas,
         }
     }
 }
@@ -254,12 +344,13 @@ where
     I: Copy + std::ops::MulAssign<PValue> + InstanceDuration + InstanceLimit,
 {
     fn lib_convert(&mut self, input: CycleDataFull) -> AggrPartData<I> {
+        let inv_proj = self.inv_datas.get_inv_data(input.active.chargedness);
         let output = get_proj_regular_output(
             self.ctx,
             self.calc,
             self.projector_uid,
             self.ospec,
-            self.inv_proj,
+            inv_proj,
             input.active.chargedness,
         );
         AggrPartData {
@@ -274,12 +365,13 @@ where
     I: Copy + std::ops::MulAssign<PValue> + InstanceDuration + InstanceLimit,
 {
     fn lib_convert(&mut self, input: CycleDataFull) -> AggrPartDataTail<I> {
+        let inv_proj = self.inv_datas.get_inv_data(input.active.chargedness);
         let output = get_proj_regular_output(
             self.ctx,
             self.calc,
             self.projector_uid,
             self.ospec,
-            self.inv_proj,
+            inv_proj,
             input.active.chargedness,
         );
         let cycle_main_duration = input.get_main_duration();
@@ -296,12 +388,13 @@ where
     I: Copy + std::ops::MulAssign<PValue> + InstanceDuration + InstanceLimit,
 {
     fn lib_convert(&mut self, input: CycleDataFull) -> AggrPartDataSpool {
+        let inv_proj = self.inv_datas.get_inv_data(input.active.chargedness);
         let str_mult = get_proj_spool_part_str_mult(
             self.ctx,
             self.calc,
             self.projector_uid,
             self.ospec,
-            self.inv_proj,
+            inv_proj,
             input.active.chargedness,
         );
         AggrPartDataSpool {
@@ -317,16 +410,17 @@ where
     I: Copy + std::ops::MulAssign<PValue> + InstanceDuration + InstanceLimit,
 {
     fn lib_convert(&mut self, input: CycleDataFull) -> AggrPartDataSpoolTail {
+        let inv_proj = self.inv_datas.get_inv_data(input.active.chargedness);
         let str_mult = get_proj_spool_part_str_mult(
             self.ctx,
             self.calc,
             self.projector_uid,
             self.ospec,
-            self.inv_proj,
+            inv_proj,
             input.active.chargedness,
         );
         let cycle_main_duration = input.get_main_duration();
-        let output_completion_duration = self.inv_proj.base_output.get_completion_duration();
+        let output_completion_duration = inv_proj.base_output.get_completion_duration();
         AggrPartDataSpoolTail {
             cycle_main_duration,
             cycle_completion_duration: cycle_main_duration.max(output_completion_duration).into_value(),
@@ -533,7 +627,7 @@ pub(super) fn get_proj_regular_output<BG, I>(
     item_uid: UItemId,
     ospec: &REffectProjOpcSpec<BG>,
     inv_proj: &AggrProjInvData<I>,
-    chargedness: Option<UnitInterval>,
+    chargedness: Chargedness,
 ) -> Output<I>
 where
     BG: NEffectOutputGetter,
@@ -543,7 +637,7 @@ where
     let mut str_mult = inv_proj.str_mult;
     // Chargedness
     if let Some(charge_mult_getter) = ospec.charge_mult
-        && let Some(chargedness) = chargedness
+        && let Chargedness::Charged(chargedness) = chargedness
         && let Some(charge_mult) = charge_mult_getter.get(ctx, calc, item_uid, chargedness)
     {
         str_mult *= charge_mult;
@@ -564,7 +658,7 @@ pub(super) fn get_proj_spool_part_str_mult<BG, I>(
     item_uid: UItemId,
     ospec: &REffectProjOpcSpec<BG>,
     inv_proj: &AggrProjInvData<I>,
-    chargedness: Option<UnitInterval>,
+    chargedness: Chargedness,
 ) -> PValue
 where
     BG: NEffectOutputGetter,
@@ -572,7 +666,7 @@ where
     let mut str_mult = inv_proj.str_mult;
     // Chargedness
     if let Some(charge_mult_getter) = ospec.charge_mult
-        && let Some(chargedness) = chargedness
+        && let Chargedness::Charged(chargedness) = chargedness
         && let Some(charge_mult) = charge_mult_getter.get(ctx, calc, item_uid, chargedness)
     {
         str_mult *= charge_mult;

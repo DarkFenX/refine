@@ -351,6 +351,113 @@ def test_time_ancil_shield(client, consts):
     assert api_ship_stats.cap_delta == [approx(-277.894737), approx(-277.894737)]
 
 
+def test_time_ancil_shield_charge_too_big(client, consts):
+    # Charge which does not fit into module is never used up, module cycles as if it had no charge.
+    # Numbers are of x-large ancillary shield booster and cap booster 3200
+    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacitor_need)
+    eve_cycle_time_attr_id = client.mk_eve_attr()
+    eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
+    eve_volume_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
+    eve_reload_attr_id = client.mk_eve_attr(id_=consts.EveAttr.reload_time)
+    eve_cap_bonus_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cap_need_bonus)
+    eve_effect_id = client.mk_eve_effect(
+        id_=consts.EveEffect.fueled_shield_boosting,
+        cat_id=consts.EveEffCat.active,
+        discharge_attr_id=eve_use_attr_id,
+        duration_attr_id=eve_cycle_time_attr_id)
+    eve_module_id = client.mk_eve_item(
+        attrs={
+            eve_use_attr_id: 1320,
+            eve_cycle_time_attr_id: 5000,
+            eve_reload_attr_id: 60000,
+            eve_capacity_attr_id: 112},
+        eff_ids=[eve_effect_id],
+        defeff_id=eve_effect_id)
+    eve_charge_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.other,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_cap_bonus_attr_id,
+        affectee_attr_id=eve_use_attr_id)
+    eve_charge_effect_id = client.mk_eve_effect(mod_info=[eve_charge_mod])
+    eve_charge_id = client.mk_eve_item(
+        grp_id=consts.EveItemGrp.capacitor_booster_charge,
+        attrs={eve_volume_attr_id: 128, eve_cap_bonus_attr_id: -100},
+        eff_ids=[eve_charge_effect_id])
+    eve_ship_id = client.mk_eve_ship()
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_fit.add_module(
+        type_id=eve_module_id,
+        state=consts.ApiModuleState.active,
+        charge_type_id=eve_charge_id)
+    # Verification
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=[
+        StatsOptionCapDelta(time=StatTime.burst()),
+        StatsOptionCapDelta(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.on_empty)),
+        StatsOptionCapDelta(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.disabled))]))
+    assert api_fit_stats.cap_delta == [approx(-264), approx(-264), approx(-264)]
+
+
+def test_time_crystal(client, consts):
+    # Crystal changes cap use and cycle time, but only until it is destroyed. Numbers are of
+    # modulated strip miner II and simple asteroid mining crystal type B II
+    eve_use_attr_id = client.mk_eve_attr()
+    eve_cycle_time_attr_id = client.mk_eve_attr()
+    eve_use_mod_attr_id = client.mk_eve_attr()
+    eve_cycle_time_mod_attr_id = client.mk_eve_attr()
+    eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
+    eve_volume_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
+    eve_hp_attr_id = client.mk_eve_attr(id_=consts.EveAttr.hp)
+    eve_dmg_flag_attr_id = client.mk_eve_attr(id_=consts.EveAttr.crystals_get_damaged)
+    eve_chance_attr_id = client.mk_eve_attr(id_=consts.EveAttr.crystal_volatility_chance)
+    eve_dmg_attr_id = client.mk_eve_attr(id_=consts.EveAttr.crystal_volatility_damage)
+    eve_effect_id = client.mk_eve_effect(
+        id_=consts.EveEffect.mining_laser,
+        cat_id=consts.EveEffCat.target,
+        discharge_attr_id=eve_use_attr_id,
+        duration_attr_id=eve_cycle_time_attr_id)
+    eve_module_id = client.mk_eve_item(
+        attrs={eve_use_attr_id: 30, eve_cycle_time_attr_id: 45000, eve_capacity_attr_id: 10},
+        eff_ids=[eve_effect_id],
+        defeff_id=eve_effect_id)
+    eve_use_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.other,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_use_mod_attr_id,
+        affectee_attr_id=eve_use_attr_id)
+    eve_cycle_time_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.other,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=eve_cycle_time_mod_attr_id,
+        affectee_attr_id=eve_cycle_time_attr_id)
+    eve_charge_effect_id = client.mk_eve_effect(mod_info=[eve_use_mod, eve_cycle_time_mod])
+    # Charge survives for 400 cycles
+    eve_charge_id = client.mk_eve_item(
+        attrs={
+            eve_volume_attr_id: 10, eve_hp_attr_id: 1, eve_dmg_flag_attr_id: 1,
+            eve_chance_attr_id: 0.05, eve_dmg_attr_id: 0.05,
+            eve_use_mod_attr_id: 20, eve_cycle_time_mod_attr_id: 0.8},
+        eff_ids=[eve_charge_effect_id])
+    eve_ship_id = client.mk_eve_ship()
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.active, charge_type_id=eve_charge_id)
+    # Verification - 36 GJ per 36 seconds with charge, 30 GJ per 45 seconds without it. In limited
+    # time 400 cycles with charge and 161 cycles without it are started
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=[
+        StatsOptionCapDelta(time=StatTime.burst()),
+        StatsOptionCapDelta(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionCapDelta(time=StatTime.sim(time=21620, optional_reloads=consts.ApiOptionalReload.disabled))]))
+    assert api_fit_stats.cap_delta == [approx(-1), approx(-0.66666667), approx(-0.88945421)]
+
+
 def test_time_no_autorepeat(client, consts):
     # Some modules like ship scanners have "cannot autorepeat" set; for those, extra delay of one
     # tick/second is added between cycles

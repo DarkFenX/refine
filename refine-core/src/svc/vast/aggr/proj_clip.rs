@@ -1,7 +1,7 @@
 use super::{
     accum::{SeqAccum, SeqInstanceAccum},
     proj_shared::{
-        AggrPartDataSpool, AggrPartDataSpoolTail, AggrProjInvData, AggrSpoolInvData, ProjConverter,
+        AggrPartDataSpool, AggrPartDataSpoolTail, AggrProjInvData, AggrProjInvDatas, AggrSpoolInvData, ProjConverter,
         get_proj_spool_cycle_output, process_output_for_lls_cseq_spool_hard_dt,
     },
     shared::{AggrPartData, AggrPartDataTail},
@@ -39,18 +39,21 @@ where
     I: Copy + std::ops::MulAssign<PValue> + HasImpact + InstanceDuration + InstanceLimit,
     IA: SeqInstanceAccum<I>,
 {
-    let inv_proj = AggrProjInvData::try_make(
+    let is_running_out = cseq.is_running_out_of_charges();
+    let inv_datas = AggrProjInvDatas::try_make(
         ctx,
         calc,
         projector_uid,
         effect,
+        is_running_out,
         ospec,
         base_xargs,
         crit_options,
         projectee_uid,
     )?;
+    let inv_proj = inv_datas.regular;
     let inv_spool = AggrSpoolInvData::try_make(ctx, calc, projector_uid, effect, ospec);
-    let converter = ProjConverter::new(ctx, calc, projector_uid, ospec, &inv_proj);
+    let converter = ProjConverter::new(ctx, calc, projector_uid, ospec, &inv_datas);
     match (inv_spool, cseq.get_hard_dt_seq()) {
         (Some(inv_spool), Some(hard_dt_cseq)) => {
             aclip_process_both_for_cseq_spool_hard_dt(hard_dt_cseq, &inv_proj, &inv_spool, accum, converter)

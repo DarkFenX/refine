@@ -4,7 +4,7 @@ use crate::{
     rd::{RAttrId, REffect},
     svc::{
         SvcCtx,
-        calc::{Calc, ModSource},
+        calc::{Calc, CalcItemView},
         funcs,
         output::{Output, OutputSimple},
     },
@@ -18,7 +18,6 @@ use crate::{
 #[derive(Copy, Clone)]
 pub(crate) enum NEffectGeneralOutputGetter {
     CapConsumer,
-    CapConsumerUncharged,
     RepShield,
     RepArmor,
     RepHull,
@@ -37,31 +36,33 @@ impl NEffectOutputGetter for NEffectGeneralOutputGetter {
     type Instance = PValue;
     type XArgs = ();
 
-    fn get(
+    fn get<V>(
         self,
         ctx: &SvcCtx,
         calc: &mut Calc,
-        item_uid: UItemId,
+        view: V,
         effect: &REffect,
         _xargs: Self::XArgs,
-    ) -> Option<Output<Self::Instance>> {
+    ) -> Option<Output<Self::Instance>>
+    where
+        V: CalcItemView,
+    {
         match self {
-            Self::CapConsumer => get_attr_l2(ctx, calc, item_uid, effect, effect.discharge_attr_rid, true),
-            Self::CapConsumerUncharged => get_cap_consumer_uncharged(ctx, calc, item_uid, effect),
-            Self::RepShield => get_attr_l2(ctx, calc, item_uid, effect, ctx.ac().shield_bonus, true),
+            Self::CapConsumer => get_attr_l2(ctx, calc, view, effect, effect.discharge_attr_rid, true),
+            Self::RepShield => get_attr_l2(ctx, calc, view, effect, ctx.ac().shield_bonus, true),
             // Use L1 getter because of AARs, they need pre-multiplication value to work with
-            Self::RepArmor => get_attr_l1(ctx, calc, item_uid, effect, ctx.ac().armor_dmg_amount, false),
-            Self::RepHull => get_attr_l2(ctx, calc, item_uid, effect, ctx.ac().struct_dmg_amount, false),
-            Self::PowerTransfer => get_attr_l2(ctx, calc, item_uid, effect, ctx.ac().power_transfer_amount, false),
+            Self::RepArmor => get_attr_l1(ctx, calc, view, effect, ctx.ac().armor_dmg_amount, false),
+            Self::RepHull => get_attr_l2(ctx, calc, view, effect, ctx.ac().struct_dmg_amount, false),
+            Self::PowerTransfer => get_attr_l2(ctx, calc, view, effect, ctx.ac().power_transfer_amount, false),
             // Neut-related
-            Self::Neut => get_attr_l2(ctx, calc, item_uid, effect, ctx.ac().energy_neut_amount, true),
-            Self::NeutNosf => get_neut_nosf(ctx, calc, item_uid, effect),
-            Self::NeutAoe => get_neut_aoe(ctx, calc, item_uid),
-            Self::NeutBomb => get_neut_bomb(ctx, calc, item_uid),
-            Self::NeutDdWarmup => get_attr_l2(ctx, calc, item_uid, effect, ctx.ac().doomsday_energy_neut_amount, true),
-            Self::NeutFtrAbil => get_neut_ftr_abil(ctx, calc, item_uid),
+            Self::Neut => get_attr_l2(ctx, calc, view, effect, ctx.ac().energy_neut_amount, true),
+            Self::NeutNosf => get_neut_nosf(ctx, calc, view.expect_regular(), effect),
+            Self::NeutAoe => get_neut_aoe(ctx, calc, view.expect_regular()),
+            Self::NeutBomb => get_neut_bomb(ctx, calc, view.expect_regular()),
+            Self::NeutDdWarmup => get_attr_l2(ctx, calc, view, effect, ctx.ac().doomsday_energy_neut_amount, true),
+            Self::NeutFtrAbil => get_neut_ftr_abil(ctx, calc, view.expect_regular()),
             // Variants specific to a single effect
-            Self::PowerBooster => get_power_booster(ctx, calc, item_uid),
+            Self::PowerBooster => get_power_booster(ctx, calc, view.expect_regular()),
         }
     }
 }
@@ -69,62 +70,43 @@ impl NEffectOutputGetter for NEffectGeneralOutputGetter {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Getter-related private functions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-fn get_attr_l1(
+fn get_attr_l1<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    item_uid: UItemId,
+    view: V,
     effect: &REffect,
     attr_rid: Option<RAttrId>,
     applied_at_start: bool,
-) -> Option<Output<PValue>> {
+) -> Option<Output<PValue>>
+where
+    V: CalcItemView,
+{
     Some(Output::Simple(OutputSimple {
-        instance: PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l1(ctx, item_uid, attr_rid, Value::ZERO)),
+        instance: PValue::from_finite_value_clamped(view.get_oattr_ffb_l1(ctx, calc, attr_rid, Value::ZERO)),
         delay: match applied_at_start {
             true => PValue::ZERO,
-            false => funcs::get_effect_duration_s(ctx, calc, item_uid, effect)?,
+            false => funcs::get_effect_duration_s(ctx, calc, view, effect)?,
         },
     }))
 }
 
-fn get_attr_l2(
+fn get_attr_l2<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    item_uid: UItemId,
+    view: V,
     effect: &REffect,
     attr_rid: Option<RAttrId>,
     applied_at_start: bool,
-) -> Option<Output<PValue>> {
+) -> Option<Output<PValue>>
+where
+    V: CalcItemView,
+{
     Some(Output::Simple(OutputSimple {
-        instance: PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(ctx, item_uid, attr_rid, Value::ZERO)),
+        instance: PValue::from_finite_value_clamped(view.get_oattr_ffb_l2(ctx, calc, attr_rid, Value::ZERO)),
         delay: match applied_at_start {
             true => PValue::ZERO,
-            false => funcs::get_effect_duration_s(ctx, calc, item_uid, effect)?,
+            false => funcs::get_effect_duration_s(ctx, calc, view, effect)?,
         },
-    }))
-}
-
-#[cold]
-#[inline(never)]
-fn get_cap_consumer_uncharged(
-    ctx: &SvcCtx,
-    calc: &mut Calc,
-    item_uid: UItemId,
-    effect: &REffect,
-) -> Option<Output<PValue>> {
-    let Some(charge_uid) = ctx.u_data.items.get(item_uid).get_charge_uid() else {
-        // Use regular getter when there is no charge
-        return get_attr_l2(ctx, calc, item_uid, effect, effect.discharge_attr_rid, true);
-    };
-    let not_from_charge = |src: &ModSource| !matches!(src, ModSource::Item(espec) if espec.item_uid == charge_uid);
-    Some(Output::Simple(OutputSimple {
-        instance: PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2_filtered(
-            ctx,
-            item_uid,
-            effect.discharge_attr_rid,
-            not_from_charge,
-            Value::ZERO,
-        )),
-        delay: PValue::ZERO,
     }))
 }
 

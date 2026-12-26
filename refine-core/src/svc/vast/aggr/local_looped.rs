@@ -1,6 +1,6 @@
 use super::{
     accum::{SeqAccum, SeqInstanceAccum},
-    local_shared::{AggrLocalInvData, LocalConverter},
+    local_shared::{AggrLocalInvDatas, LocalConverter},
     shared_looped::{SplitAccums, alooped_route_for_limited_cseq_nonspool, alooped_route_for_looped_cseq_nonspool},
     traits::{HasImpact, InstanceDuration, InstanceLimit},
 };
@@ -32,8 +32,9 @@ where
     I: Copy + Eq + std::ops::MulAssign<PValue> + HasImpact + InstanceDuration + InstanceLimit,
     IA: SeqInstanceAccum<I>,
 {
+    let is_running_out = cseq.is_running_out_of_charges();
     let cseq = cseq.split_lim_loop().looped?;
-    let inv_local = AggrLocalInvData::try_make(ctx, calc, item_uid, effect, ospec, base_xargs)?;
+    let inv_local = AggrLocalInvDatas::try_make(ctx, calc, item_uid, effect, is_running_out, ospec, base_xargs)?;
     let mut converter = LocalConverter::new(ctx, calc, item_uid, ospec, &inv_local);
     alooped_route_for_looped_cseq_nonspool(cseq, None, &mut accum, &mut converter);
     Some(accum)
@@ -63,7 +64,9 @@ where
     IAL: SeqInstanceAccum<I>,
 {
     let mut accums = SplitAccums::new();
-    let Some(inv_local) = AggrLocalInvData::try_make(ctx, calc, item_uid, effect, ospec, base_xargs) else {
+    let is_running_out = cseq.is_running_out_of_charges();
+    let Some(inv_local) = AggrLocalInvDatas::try_make(ctx, calc, item_uid, effect, is_running_out, ospec, base_xargs)
+    else {
         return accums;
     };
     let mut converter = LocalConverter::new(ctx, calc, item_uid, ospec, &inv_local);

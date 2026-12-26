@@ -1,57 +1,72 @@
 use crate::{
     PValue, Value,
     rd::{RAttrId, REffect},
-    svc::{SvcCtx, calc::Calc},
+    svc::{
+        SvcCtx,
+        calc::{Calc, CalcItemView},
+    },
     ud::{UItemId, UProjData},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Regular optimal/falloff range calculation
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_std_simple_c2s_range_mult(
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_std_simple_c2s_range_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     effect: &REffect,
     proj_data: UProjData,
-) -> PValue {
-    let affector_optimal = get_effect_range(ctx, calc, projector_uid, effect.range_attr_rid);
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let affector_optimal = get_effect_range(ctx, calc, projector, effect.range_attr_rid);
     match proj_data.get_range_c2s() <= affector_optimal {
         true => PValue::ONE,
         false => PValue::ZERO,
     }
 }
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_std_simple_s2s_range_mult(
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_std_simple_s2s_range_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     effect: &REffect,
     proj_data: UProjData,
-) -> PValue {
-    get_simple_s2s_range_mult(ctx, calc, projector_uid, proj_data, effect.range_attr_rid)
+) -> PValue
+where
+    V: CalcItemView,
+{
+    get_simple_s2s_range_mult(ctx, calc, projector, proj_data, effect.range_attr_rid)
 }
-pub(super) fn get_simple_s2s_range_mult(
+pub(super) fn get_simple_s2s_range_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     proj_data: UProjData,
     range_attr_rid: Option<RAttrId>,
-) -> PValue {
-    let affector_optimal = get_effect_range(ctx, calc, projector_uid, range_attr_rid);
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let affector_optimal = get_effect_range(ctx, calc, projector, range_attr_rid);
     match proj_data.get_range_s2s() <= affector_optimal {
         true => PValue::ONE,
         false => PValue::ZERO,
     }
 }
 
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_std_full_restricted_range_mult(
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_std_full_restricted_range_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     effect: &REffect,
     proj_data: UProjData,
-) -> PValue {
-    get_std_full_range_mult(ctx, calc, projector_uid, effect, proj_data.get_range_s2s(), true)
+) -> PValue
+where
+    V: CalcItemView,
+{
+    get_std_full_range_mult(ctx, calc, projector, effect, proj_data.get_range_s2s(), true)
 }
 pub(super) fn get_std_full_unrestricted_range_mult(
     ctx: &SvcCtx,
@@ -62,16 +77,19 @@ pub(super) fn get_std_full_unrestricted_range_mult(
 ) -> PValue {
     get_std_full_range_mult(ctx, calc, projector_uid, effect, proj_data.get_range_s2s(), false)
 }
-fn get_std_full_range_mult(
+fn get_std_full_range_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     effect: &REffect,
     proj_range: PValue,
     restricted: bool,
-) -> PValue {
-    let affector_optimal = get_effect_range(ctx, calc, projector_uid, effect.range_attr_rid);
-    let affector_falloff = get_effect_range(ctx, calc, projector_uid, effect.falloff_attr_rid);
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let affector_optimal = get_effect_range(ctx, calc, projector, effect.range_attr_rid);
+    let affector_falloff = get_effect_range(ctx, calc, projector, effect.falloff_attr_rid);
     // Calculate actual range multiplier after collecting all the data
     match affector_falloff > PValue::FLOAT_TOLERANCE {
         true => {
@@ -319,12 +337,9 @@ pub(super) fn get_dd_neut_range_mult(
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Utility
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-fn get_effect_range(ctx: &SvcCtx, calc: &mut Calc, projector_uid: UItemId, attr_rid: Option<RAttrId>) -> PValue {
-    match attr_rid {
-        Some(attr_rid) => match calc.get_item_attr_rfull(ctx, projector_uid, attr_rid) {
-            Ok(val) => PValue::from_finite_value_clamped(val.modified_l2),
-            _ => PValue::ZERO,
-        },
-        None => PValue::ZERO,
-    }
+fn get_effect_range<V>(ctx: &SvcCtx, calc: &mut Calc, projector: V, attr_rid: Option<RAttrId>) -> PValue
+where
+    V: CalcItemView,
+{
+    PValue::from_finite_value_clamped(projector.get_oattr_ffb_l2(ctx, calc, attr_rid, Value::ZERO))
 }

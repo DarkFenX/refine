@@ -3,7 +3,7 @@ use crate::{
     svc::{
         SvcCtx,
         calc::Calc,
-        cycle::{CycleActive, CycleDataFull, CycleFailureReason, CycleSeq, seq_var_loop_sin::CSeqLoopSin},
+        cycle::{Chargedness, CycleActive, CycleDataFull, CycleFailureReason, CycleSeq, seq_var_loop_sin::CSeqLoopSin},
         funcs,
     },
     ud::{UDrone, UItemId},
@@ -40,7 +40,7 @@ pub(super) fn make_drone_cseq_map(
                 data: CycleDataFull {
                     active: CycleActive {
                         duration,
-                        chargedness: None,
+                        chargedness: Chargedness::NotUsed,
                     },
                     soft_dt: None,
                 },

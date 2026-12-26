@@ -1,4 +1,5 @@
-use crate::{PValue, UnitInterval};
+use super::chargedness::Chargedness;
+use crate::PValue;
 
 pub(in crate::svc) trait GetDuration {
     fn get_duration(&self) -> PValue;
@@ -36,7 +37,7 @@ pub(in crate::svc) struct CycleActive {
     /// Duration of effect cycle
     pub(in crate::svc) duration: PValue,
     /// How charged cycle is
-    pub(in crate::svc) chargedness: Option<UnitInterval>,
+    pub(in crate::svc) chargedness: Chargedness,
 }
 
 /// Info about soft downtime between cycles (during which effects can apply their instances)

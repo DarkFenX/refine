@@ -1,7 +1,7 @@
 use super::{
     accum::{SeqAccum, SeqInstanceAccum},
     proj_shared::{
-        AggrPartDataSpoolTail, AggrProjInvData, AggrSpoolInvData, ProjConverter,
+        AggrPartDataSpoolTail, AggrProjInvData, AggrProjInvDatas, AggrSpoolInvData, ProjConverter,
         atime_process_output_for_part_infinite_spool, atime_process_output_for_part_limited_spool,
         atime_process_output_for_part_single_spool, process_output_for_lls_cseq_spool_hard_dt,
     },
@@ -44,18 +44,21 @@ where
     I: Copy + Eq + std::ops::MulAssign<PValue> + HasImpact + InstanceDuration + InstanceLimit,
     IA: SeqInstanceAccum<I>,
 {
-    let inv_proj = AggrProjInvData::try_make(
+    let is_running_out = cseq.is_running_out_of_charges();
+    let inv_datas = AggrProjInvDatas::try_make(
         ctx,
         calc,
         projector_uid,
         effect,
+        is_running_out,
         ospec,
         base_xargs,
         crit_options,
         projectee_uid,
     )?;
+    let inv_proj = inv_datas.regular;
     let inv_spool = AggrSpoolInvData::try_make(ctx, calc, projector_uid, effect, ospec);
-    let mut converter = ProjConverter::new(ctx, calc, projector_uid, ospec, &inv_proj);
+    let mut converter = ProjConverter::new(ctx, calc, projector_uid, ospec, &inv_datas);
     match inv_spool {
         Some(inv_spool) => {
             atime_process_output_for_cseq_spool(cseq, inv_proj, &mut accum.instances, time, inv_spool, &mut converter)

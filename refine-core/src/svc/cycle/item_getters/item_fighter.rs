@@ -4,14 +4,14 @@ use super::{
     self_killers::{SelfKillerEffectInfo, SelfKillerItemInfo},
 };
 use crate::{
-    Count, PValue, RearmMinion, UnitInterval, Value,
+    Count, PValue, RearmMinion, Value,
     rd::REffectId,
     svc::{
         SvcCtx,
         calc::Calc,
         cycle::{
-            CSeqHardDtFull, CSeqLim, CSeqLoopLimSin, CSeqLoopSin, CycleActive, CycleDataFull, CycleFailureReason,
-            CycleSeq, CycleSoftDtFull, CycleSoftDtReasons,
+            CSeqHardDtFull, CSeqLim, CSeqLoopLimSin, CSeqLoopSin, Chargedness, CycleActive, CycleDataFull,
+            CycleFailureReason, CycleSeq, CycleSoftDtFull, CycleSoftDtReasons,
         },
         funcs,
     },
@@ -73,8 +73,11 @@ struct EffectInfo {
     charge_rearm_duration: PValue,
 }
 impl EffectInfo {
-    fn get_chargedness(&self) -> Option<UnitInterval> {
-        self.charge_count.map(|_| UnitInterval::ONE)
+    fn get_chargedness(&self) -> Chargedness {
+        match self.charge_count {
+            Some(..) => Chargedness::FULL,
+            None => Chargedness::NotUsed,
+        }
     }
 }
 

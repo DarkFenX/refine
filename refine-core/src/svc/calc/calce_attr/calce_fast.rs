@@ -153,6 +153,29 @@ impl Calc {
     }
     /// - Modifiers are filtered
     /// - Optional attribute
+    /// - All values as an option
+    pub(in crate::svc::calc) fn get_item_oattr_ofull_filtered<F>(
+        &mut self,
+        ctx: &SvcCtx,
+        item_uid: UItemId,
+        attr_rid: Option<RAttrId>,
+        mod_filter: F,
+    ) -> Option<CalcAttrVals>
+    where
+        F: Fn(&ModSource) -> bool,
+    {
+        // Not cached, recalculated on every request
+        self.checked_calc_uncached_value_and_postproc(
+            ctx,
+            item_uid,
+            attr_rid?,
+            mod_filter,
+            NAttrRounding::round_default,
+        )
+        .ok()
+    }
+    /// - Modifiers are filtered
+    /// - Optional attribute
     /// - Fallback for all cases
     /// - Modified L2 value
     pub(crate) fn get_item_oattr_ffb_l2_filtered<F>(

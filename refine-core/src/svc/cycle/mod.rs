@@ -1,3 +1,4 @@
+pub(in crate::svc) use chargedness::Chargedness;
 pub(in crate::svc) use data::{
     CSeqHardDtFull, CycleActive, CycleDataFull, CycleSoftDtFull, CycleSoftDtReasons, GetDuration, GetMainDuration,
 };
@@ -17,6 +18,7 @@ pub(in crate::svc) use seq_var_lim_sin_inf::CSeqLimSinInf;
 pub(in crate::svc) use seq_var_loop_lim_sin::CSeqLoopLimSin;
 pub(in crate::svc) use seq_var_loop_sin::CSeqLoopSin;
 
+mod chargedness;
 mod data;
 mod effect_charge_info;
 mod item_getters;

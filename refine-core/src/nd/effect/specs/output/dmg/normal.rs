@@ -4,7 +4,7 @@ use crate::{
     rd::{RAttrId, REffect},
     svc::{
         SvcCtx,
-        calc::Calc,
+        calc::{Calc, CalcItemView},
         output::{Output, OutputComplex, OutputSimple},
     },
     ud::UItemId,
@@ -32,14 +32,18 @@ impl NEffectOutputGetter for NEffectDmgOutputGetter {
     type Instance = DmgKinds<PValue>;
     type XArgs = ();
 
-    fn get(
+    fn get<V>(
         self,
         ctx: &SvcCtx,
         calc: &mut Calc,
-        item_uid: UItemId,
+        view: V,
         _effect: &REffect,
         _xargs: Self::XArgs,
-    ) -> Option<Output<Self::Instance>> {
+    ) -> Option<Output<Self::Instance>>
+    where
+        V: CalcItemView,
+    {
+        let item_uid = view.expect_regular();
         match self {
             Self::Regular => get_regular(ctx, calc, item_uid),
             Self::MultCharge => get_mult_charge(ctx, calc, item_uid),

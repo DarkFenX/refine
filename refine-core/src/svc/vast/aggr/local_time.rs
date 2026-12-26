@@ -1,6 +1,6 @@
 use super::{
     accum::{SeqAccum, SeqInstanceAccum},
-    local_shared::{AggrLocalInvData, LocalConverter},
+    local_shared::{AggrLocalInvDatas, LocalConverter},
     shared_time::atime_process_output_for_cseq_regular,
     traits::{HasImpact, InstanceDuration, InstanceLimit},
 };
@@ -33,7 +33,8 @@ where
     I: Copy + Eq + std::ops::MulAssign<PValue> + HasImpact + InstanceDuration + InstanceLimit,
     IA: SeqInstanceAccum<I>,
 {
-    let inv_local = AggrLocalInvData::try_make(ctx, calc, item_uid, effect, ospec, base_xargs)?;
+    let is_running_out = cseq.is_running_out_of_charges();
+    let inv_local = AggrLocalInvDatas::try_make(ctx, calc, item_uid, effect, is_running_out, ospec, base_xargs)?;
     let mut converter = LocalConverter::new(ctx, calc, item_uid, ospec, &inv_local);
     atime_process_output_for_cseq_regular(
         cseq.convert_with_and_optimize(&mut converter),

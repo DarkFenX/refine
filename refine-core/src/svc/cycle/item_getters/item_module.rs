@@ -9,9 +9,9 @@ use crate::{
     rd::{REffect, REffectChargeLoc, REffectId},
     svc::{
         SvcCtx,
-        calc::Calc,
+        calc::{Calc, CalcItemView, ItemWithoutCharge},
         cycle::{
-            CSeqHardDtFull, CycleActive, CycleDataFull, CycleFailureReason, CycleSeq, CycleSoftDtFull,
+            CSeqHardDtFull, Chargedness, CycleActive, CycleDataFull, CycleFailureReason, CycleSeq, CycleSoftDtFull,
             CycleSoftDtReasons,
             effect_charge_info::{
                 EffectChargeInfo, get_eci_autocharge, get_eci_charge_rate, get_eci_crystal, get_eci_uncharged,
@@ -116,7 +116,10 @@ fn fill_module_effect_info(
                 data: CycleDataFull {
                     active: CycleActive {
                         duration: active_duration,
-                        chargedness: charge_info.get_first_cycle_chargedness(),
+                        chargedness: match charge_info.get_first_cycle_chargedness() {
+                            Some(chargedness) => Chargedness::Charged(chargedness),
+                            None => Chargedness::NotUsed,
+                        },
                     },
                     soft_dt: None,
                 },
@@ -133,12 +136,15 @@ fn fill_module_effect_info(
             cseq_build.cseq_insert(
                 effect_rid,
                 CycleSeq::LoopSin(CSeqLoopSin {
-                    data: CycleDataFull {
-                        active: CycleActive {
-                            duration: active_duration,
-                            chargedness: charge_info.get_first_cycle_chargedness(),
+                    data: match charge_info.get_first_cycle_chargedness() {
+                        Some(chargedness) => CycleDataFull {
+                            active: CycleActive {
+                                duration: active_duration,
+                                chargedness: Chargedness::Charged(chargedness),
+                            },
+                            soft_dt: CycleSoftDtFull::try_new_for_module_regular(ctx, calc, item_uid, module),
                         },
-                        soft_dt: CycleSoftDtFull::try_new_for_module_regular(ctx, calc, item_uid, module),
+                        None => get_uncharged_cycle(ctx, calc, item_uid, module, effect, active_duration),
                     },
                     hard_dt: None,
                 }),
@@ -155,7 +161,7 @@ fn fill_module_effect_info(
                     data: CycleDataFull {
                         active: CycleActive {
                             duration: active_duration,
-                            chargedness: Some(UnitInterval::ONE),
+                            chargedness: Chargedness::FULL,
                         },
                         soft_dt: CycleSoftDtFull::try_new_for_module_regular(ctx, calc, item_uid, module),
                     },
@@ -167,52 +173,42 @@ fn fill_module_effect_info(
     };
     let cseq = match (
         full_count > Count::ZERO,
-        charge_info.part_charged.is_some(),
+        charge_info.part_charged,
         charge_info.can_run_uncharged,
     ) {
         // Can't cycle at all, should've been handled earlier
-        (false, false, false) => return,
+        (false, None, false) => return,
         // Infinitely cycling modules without charge
-        (false, false, true) => CycleSeq::LoopSin(CSeqLoopSin {
-            data: CycleDataFull {
-                active: CycleActive {
-                    duration: active_duration,
-                    chargedness: None,
-                },
-                soft_dt: CycleSoftDtFull::try_new_for_module_regular(ctx, calc, item_uid, module),
-            },
+        (false, None, true) => CycleSeq::LoopSin(CSeqLoopSin {
+            data: get_uncharged_cycle(ctx, calc, item_uid, module, effect, active_duration),
             hard_dt: None,
         }),
         // Only partially charged, has to reload every cycle
-        (false, true, false) => part_r(ctx, calc, item_uid, module, active_duration, charge_info.part_charged),
+        (false, Some(part_charged), false) => part_r(ctx, calc, item_uid, module, active_duration, part_charged),
         // Only partially charged cycle, but can cycle without charges
-        (false, true, true) => match ctx.u_data.get_item_optional_reload_resolved(item_uid, optional_reloads) {
-            OptionalReload::OnEmpty => part_r(ctx, calc, item_uid, module, active_duration, charge_info.part_charged),
-            OptionalReload::Disabled => {
-                let soft_dt = CycleSoftDtFull::try_new_for_module_regular(ctx, calc, item_uid, module);
-                CycleSeq::LimInf(CSeqLimInf {
-                    p1_data: CycleDataFull {
-                        active: CycleActive {
-                            duration: active_duration,
-                            chargedness: charge_info.part_charged,
+        (false, Some(part_charged), true) => {
+            match ctx.u_data.get_item_optional_reload_resolved(item_uid, optional_reloads) {
+                OptionalReload::OnEmpty => part_r(ctx, calc, item_uid, module, active_duration, part_charged),
+                OptionalReload::Disabled => {
+                    let soft_dt = CycleSoftDtFull::try_new_for_module_regular(ctx, calc, item_uid, module);
+                    CycleSeq::LimInf(CSeqLimInf {
+                        p1_data: CycleDataFull {
+                            active: CycleActive {
+                                duration: active_duration,
+                                chargedness: Chargedness::Charged(part_charged),
+                            },
+                            soft_dt,
                         },
-                        soft_dt,
-                    },
-                    p1_repeat_count: Count::ONE,
-                    p2_data: CycleDataFull {
-                        active: CycleActive {
-                            duration: active_duration,
-                            chargedness: None,
-                        },
-                        soft_dt,
-                    },
-                })
+                        p1_repeat_count: Count::ONE,
+                        p2_data: get_uncharged_cycle(ctx, calc, item_uid, module, effect, active_duration),
+                    })
+                }
             }
-        },
+        }
         // Only fully charged, has to reload after charges are out
-        (true, false, false) => full_r(ctx, calc, item_uid, module, active_duration, full_count),
+        (true, None, false) => full_r(ctx, calc, item_uid, module, active_duration, full_count),
         // Only fully charged, but can cycle without charges
-        (true, false, true) => match ctx.u_data.get_item_optional_reload_resolved(item_uid, optional_reloads) {
+        (true, None, true) => match ctx.u_data.get_item_optional_reload_resolved(item_uid, optional_reloads) {
             OptionalReload::OnEmpty => full_r(ctx, calc, item_uid, module, active_duration, full_count),
             OptionalReload::Disabled => {
                 let soft_dt = CycleSoftDtFull::try_new_for_module_regular(ctx, calc, item_uid, module);
@@ -220,72 +216,77 @@ fn fill_module_effect_info(
                     p1_data: CycleDataFull {
                         active: CycleActive {
                             duration: active_duration,
-                            chargedness: Some(UnitInterval::ONE),
+                            chargedness: Chargedness::FULL,
                         },
                         soft_dt,
                     },
                     p1_repeat_count: full_count,
-                    p2_data: CycleDataFull {
-                        active: CycleActive {
-                            duration: active_duration,
-                            chargedness: None,
-                        },
-                        soft_dt,
-                    },
+                    p2_data: get_uncharged_cycle(ctx, calc, item_uid, module, effect, active_duration),
                 })
             }
         },
         // Fully charged + partially charged + can't run uncharged
-        (true, true, false) => both_r(
-            ctx,
-            calc,
-            item_uid,
-            module,
-            active_duration,
-            full_count,
-            charge_info.part_charged,
-        ),
+        (true, Some(part_charged), false) => {
+            both_r(ctx, calc, item_uid, module, active_duration, full_count, part_charged)
+        }
         // Fully charged + partially charged + can cycle uncharged
-        (true, true, true) => match ctx.u_data.get_item_optional_reload_resolved(item_uid, optional_reloads) {
-            OptionalReload::OnEmpty => both_r(
-                ctx,
-                calc,
-                item_uid,
-                module,
-                active_duration,
-                full_count,
-                charge_info.part_charged,
-            ),
-            OptionalReload::Disabled => {
-                let soft_dt = CycleSoftDtFull::try_new_for_module_regular(ctx, calc, item_uid, module);
-                CycleSeq::LimSinInf(CSeqLimSinInf {
-                    p1_data: CycleDataFull {
-                        active: CycleActive {
-                            duration: active_duration,
-                            chargedness: Some(UnitInterval::ONE),
+        (true, Some(part_charged), true) => {
+            match ctx.u_data.get_item_optional_reload_resolved(item_uid, optional_reloads) {
+                OptionalReload::OnEmpty => {
+                    both_r(ctx, calc, item_uid, module, active_duration, full_count, part_charged)
+                }
+                OptionalReload::Disabled => {
+                    let soft_dt = CycleSoftDtFull::try_new_for_module_regular(ctx, calc, item_uid, module);
+                    CycleSeq::LimSinInf(CSeqLimSinInf {
+                        p1_data: CycleDataFull {
+                            active: CycleActive {
+                                duration: active_duration,
+                                chargedness: Chargedness::FULL,
+                            },
+                            soft_dt,
                         },
-                        soft_dt,
-                    },
-                    p1_repeat_count: full_count,
-                    p2_data: CycleDataFull {
-                        active: CycleActive {
-                            duration: active_duration,
-                            chargedness: charge_info.part_charged,
+                        p1_repeat_count: full_count,
+                        p2_data: CycleDataFull {
+                            active: CycleActive {
+                                duration: active_duration,
+                                chargedness: Chargedness::Charged(part_charged),
+                            },
+                            soft_dt,
                         },
-                        soft_dt,
-                    },
-                    p3_data: CycleDataFull {
-                        active: CycleActive {
-                            duration: active_duration,
-                            chargedness: None,
-                        },
-                        soft_dt,
-                    },
-                })
+                        p3_data: get_uncharged_cycle(ctx, calc, item_uid, module, effect, active_duration),
+                    })
+                }
             }
-        },
+        }
     };
     cseq_build.cseq_insert(effect_rid, cseq);
+}
+
+fn get_uncharged_cycle(
+    ctx: &SvcCtx,
+    calc: &mut Calc,
+    item_uid: UItemId,
+    module: &UModule,
+    effect: &REffect,
+    regular_duration: PValue,
+) -> CycleDataFull {
+    match ItemWithoutCharge::try_new(ctx, item_uid) {
+        Some(view) if effect.charge.is_some() => CycleDataFull {
+            active: CycleActive {
+                // If there is no valid duration without charge, use the one there is
+                duration: get_effect_duration_s(ctx, calc, view, effect).unwrap_or(regular_duration),
+                chargedness: Chargedness::RanOut,
+            },
+            soft_dt: CycleSoftDtFull::try_new_for_module_regular(ctx, calc, view, module),
+        },
+        _ => CycleDataFull {
+            active: CycleActive {
+                duration: regular_duration,
+                chargedness: Chargedness::NotUsed,
+            },
+            soft_dt: CycleSoftDtFull::try_new_for_module_regular(ctx, calc, item_uid, module),
+        },
+    }
 }
 
 fn get_reload_duration(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> PValue {
@@ -301,13 +302,13 @@ fn part_r(
     item_uid: UItemId,
     module: &UModule,
     active_duration: PValue,
-    chargedness: Option<UnitInterval>,
+    part_charged: UnitInterval,
 ) -> CycleSeq<CycleDataFull, CSeqHardDtFull> {
     CycleSeq::LoopSin(CSeqLoopSin {
         data: CycleDataFull {
             active: CycleActive {
                 duration: active_duration,
-                chargedness,
+                chargedness: Chargedness::Charged(part_charged),
             },
             soft_dt: Some(CycleSoftDtFull::new_for_module_reload(ctx, calc, item_uid, module)),
         },
@@ -328,7 +329,7 @@ fn full_r(
             data: CycleDataFull {
                 active: CycleActive {
                     duration: active_duration,
-                    chargedness: Some(UnitInterval::ONE),
+                    chargedness: Chargedness::FULL,
                 },
                 soft_dt: Some(CycleSoftDtFull::new_for_module_reload(ctx, calc, item_uid, module)),
             },
@@ -340,7 +341,7 @@ fn full_r(
                 p1_data: CycleDataFull {
                     active: CycleActive {
                         duration: active_duration,
-                        chargedness: Some(UnitInterval::ONE),
+                        chargedness: Chargedness::FULL,
                     },
                     soft_dt: soft_dts.regular,
                 },
@@ -348,7 +349,7 @@ fn full_r(
                 p2_data: CycleDataFull {
                     active: CycleActive {
                         duration: active_duration,
-                        chargedness: Some(UnitInterval::ONE),
+                        chargedness: Chargedness::FULL,
                     },
                     soft_dt: Some(soft_dts.reload),
                 },
@@ -365,14 +366,14 @@ fn both_r(
     module: &UModule,
     active_duration: PValue,
     full_count: Count,
-    chargedness: Option<UnitInterval>,
+    part_charged: UnitInterval,
 ) -> CycleSeq<CycleDataFull, CSeqHardDtFull> {
     let soft_dts = SoftDts::new_for_module(ctx, calc, item_uid, module);
     CycleSeq::LoopLimSin(CSeqLoopLimSin {
         p1_data: CycleDataFull {
             active: CycleActive {
                 duration: active_duration,
-                chargedness: Some(UnitInterval::ONE),
+                chargedness: Chargedness::FULL,
             },
             soft_dt: soft_dts.regular,
         },
@@ -380,7 +381,7 @@ fn both_r(
         p2_data: CycleDataFull {
             active: CycleActive {
                 duration: active_duration,
-                chargedness,
+                chargedness: Chargedness::Charged(part_charged),
             },
             soft_dt: Some(soft_dts.reload),
         },
@@ -392,12 +393,17 @@ fn both_r(
 // Soft downtime constructors
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl CycleSoftDtFull {
-    fn try_new_for_module_regular(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId, module: &UModule) -> Option<Self> {
+    fn try_new_for_module_regular<V>(ctx: &SvcCtx, calc: &mut Calc, view: V, module: &UModule) -> Option<Self>
+    where
+        V: CalcItemView,
+    {
         let rifd = module.get_r_item_flex_data().unwrap();
         // If auto-repeats are allowed - there should be no downtime for non-reload cycles (since
         // reactivation delay kicks in only when cycling stops, as seen on e.g. cynos/cloaks)
         if !(rifd.specs_disallow_repeats
-            && is_oattr_flag_set(ctx, calc, item_uid, ctx.ac().disallow_repeating_activation).unwrap_or(false))
+            && view
+                .get_oattr_ol2(ctx, calc, ctx.ac().disallow_repeating_activation)
+                .is_some_and(|v| v.is_flag_set()))
         {
             return None;
         }
@@ -412,7 +418,7 @@ impl CycleSoftDtFull {
             });
         }
         let reactivation_delay = PValue::from_finite_value_clamped(
-            calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().mod_reactivation_delay, Value::ZERO) / Value::THOUSAND,
+            view.get_oattr_ffb_l2(ctx, calc, ctx.ac().mod_reactivation_delay, Value::ZERO) / Value::THOUSAND,
         );
         if reactivation_delay > total_duration {
             total_duration = reactivation_delay;

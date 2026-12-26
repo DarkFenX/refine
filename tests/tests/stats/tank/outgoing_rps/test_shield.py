@@ -277,6 +277,59 @@ def test_time(client, consts):
     assert api_module_ancil_stats.outgoing_rps.map(lambda i: i.shield) == [approx(121.078431), approx(83.823529)]
 
 
+def test_time_charge_range(client, consts):
+    # Charge changes range, but only for as long as there is any
+    eve_basic_info = setup_tank_basics(client=client, consts=consts)
+    eve_range_bonus_attr_id = client.mk_eve_attr()
+    eve_ship_id = make_eve_tankable(client=client, basic_info=eve_basic_info, hps=(1000, 1000, 1000))
+    eve_module_id = make_eve_remote_asb(
+        client=client, basic_info=eve_basic_info, rep_amount=100, cycle_time=10000, capacity=50, optimal_range=10000)
+    eve_charge_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.other,
+        op=consts.EveModOp.mod_add,
+        affector_attr_id=eve_range_bonus_attr_id,
+        affectee_attr_id=eve_basic_info.rr_optimal_attr_id)
+    eve_charge_effect_id = client.mk_eve_effect(mod_info=[eve_charge_mod])
+    eve_charge_long_id = client.mk_eve_item(
+        attrs={eve_basic_info.volume_attr_id: 10, eve_range_bonus_attr_id: 10000},
+        eff_ids=[eve_charge_effect_id])
+    eve_charge_short_id = client.mk_eve_item(
+        attrs={eve_basic_info.volume_attr_id: 10, eve_range_bonus_attr_id: -5000},
+        eff_ids=[eve_charge_effect_id])
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_src_fit = api_sol.create_fit()
+    api_src_fit.set_ship(type_id=eve_ship_id, coordinates=(0, 0, 0))
+    api_src_module = api_src_fit.add_module(
+        type_id=eve_module_id,
+        state=consts.ApiModuleState.active,
+        charge_type_id=eve_charge_long_id)
+    api_tgt_fit = api_sol.create_fit()
+    api_tgt_ship = api_tgt_fit.set_ship(type_id=eve_ship_id, coordinates=(0, 15000, 0))
+    stat_options = FitStatsOptions(outgoing_rps=[
+        StatsOptionFitOutRps(projectee_item_id=api_tgt_ship.id, time=StatTime.burst()),
+        StatsOptionFitOutRps(
+            projectee_item_id=api_tgt_ship.id,
+            time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.disabled)),
+        StatsOptionFitOutRps(
+            projectee_item_id=api_tgt_ship.id,
+            time=StatTime.sim(time=95, optional_reloads=consts.ApiOptionalReload.disabled))])
+    # Verification - only the first 5 cycles reach the target, since they have charge
+    api_stats = api_src_fit.get_stats(options=stat_options)
+    assert [rps.shield for rps in api_stats.outgoing_rps] == [approx(10), 0, approx(5.263158)]
+    # Action
+    api_tgt_ship.change_ship(coordinates=(0, 7500, 0))
+    # Verification - in range regardless of charge
+    api_stats = api_src_fit.get_stats(options=stat_options)
+    assert [rps.shield for rps in api_stats.outgoing_rps] == [approx(10), approx(10), approx(10.526316)]
+    # Action
+    api_src_module.change_module(charge_type_id=eve_charge_short_id)
+    # Verification - the first 5 cycles do not reach the target because of charge, but the rest do
+    api_stats = api_src_fit.get_stats(options=stat_options)
+    assert [rps.shield for rps in api_stats.outgoing_rps] == [0, approx(10), approx(5.263158)]
+
+
 def test_zero_cycle_time(client, consts):
     eve_basic_info = setup_tank_basics(client=client, consts=consts)
     eve_module_normal_id = make_eve_remote_sb(client=client, basic_info=eve_basic_info, rep_amount=508, cycle_time=0)

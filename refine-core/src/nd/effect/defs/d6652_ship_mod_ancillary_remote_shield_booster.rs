@@ -2,7 +2,7 @@ use crate::{
     ad::{AAttrId, AEffectId},
     nd::{
         NEffect, NEffectCharge, NEffectChargeDepl, NEffectChargeDeplChargeRate, NEffectChargeLoc,
-        NEffectGeneralOutputGetter, NEffectLocalOpcSpec, NEffectProjMultGetter, NEffectProjOpcSpec, NEffectResist,
+        NEffectGeneralOutputGetter, NEffectProjMultGetter, NEffectProjOpcSpec, NEffectResist,
     },
 };
 
@@ -22,11 +22,6 @@ pub(in crate::nd::effect) fn mk_n_effect() -> NEffect {
             proj_mult_str: Some(NEffectProjMultGetter::GenericRangeFullStsRestricted),
             resist: Some(NEffectResist::Standard),
             remote_limit_attr_id: Some(AAttrId::SHIELD_CAPACITY),
-            ..
-        }),
-        cap_consume: Some(NEffectLocalOpcSpec {
-            base: NEffectGeneralOutputGetter::CapConsumer,
-            base_uncharged: Some(NEffectGeneralOutputGetter::CapConsumerUncharged),
             ..
         }),
         ..

@@ -3,13 +3,13 @@ use super::{
     traits::{HasImpact, InstanceDuration, InstanceLimit},
 };
 use crate::{
-    Count, PValue, UnitInterval,
+    Count, PValue,
     nd::NEffectOutputGetter,
     rd::{REffect, REffectLocalOpcSpec},
     svc::{
         SvcCtx,
-        calc::Calc,
-        cycle::{CycleDataFull, GetMainDuration},
+        calc::{Calc, CalcItemView, ItemWithoutCharge},
+        cycle::{Chargedness, CycleDataFull, GetMainDuration},
         output::Output,
     },
     ud::UItemId,
@@ -19,16 +19,77 @@ use crate::{
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Data which stays the same through local effect cycles
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+#[derive(Copy, Clone)]
 pub(super) struct AggrLocalInvData<I> {
     // Fields are private intentionally; they are supposed to be processed to get an output usable
     // elsewhere
     output: Output<I>,
-    output_uncharged: Option<Output<I>>,
     instance_limit: Option<PValue>,
 }
 impl<I> AggrLocalInvData<I> {
     #[inline]
+    fn try_make<V, BG>(
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        view: V,
+        effect: &REffect,
+        ospec: &REffectLocalOpcSpec<BG>,
+        base_xargs: BG::XArgs,
+    ) -> Option<Self>
+    where
+        V: CalcItemView,
+        I: HasImpact,
+        BG: NEffectOutputGetter<Instance = I>,
+    {
+        let output = ospec.base.get(ctx, calc, view, effect, base_xargs)?;
+        if !output.has_impact() || output.get_instance_count() == Count::ZERO {
+            return None;
+        }
+        Some(AggrLocalInvData {
+            output,
+            instance_limit: get_item_ship_limit(ctx, calc, view.get_item_uid(), ospec.limit_attr_rid),
+        })
+    }
+    fn without_impact(mut self) -> Self
+    where
+        I: Copy + std::ops::MulAssign<PValue>,
+    {
+        self.output.instance_mul_assign(PValue::ZERO);
+        self
+    }
+}
+
+/// Regular data, and data for cycles after item ran out of charges, if there are any.
+pub(super) struct AggrLocalInvDatas<I> {
+    regular: AggrLocalInvData<I>,
+    uncharged: Option<AggrLocalInvData<I>>,
+}
+impl<I> AggrLocalInvDatas<I> {
+    #[inline]
     pub(super) fn try_make<BG>(
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        item_uid: UItemId,
+        effect: &REffect,
+        is_running_out: bool,
+        ospec: &REffectLocalOpcSpec<BG>,
+        base_xargs: BG::XArgs,
+    ) -> Option<Self>
+    where
+        I: Copy + std::ops::MulAssign<PValue> + HasImpact,
+        BG: NEffectOutputGetter<Instance = I>,
+    {
+        if is_running_out {
+            return Self::try_make_with_uncharged(ctx, calc, item_uid, effect, ospec, base_xargs);
+        }
+        Some(Self {
+            regular: AggrLocalInvData::try_make(ctx, calc, item_uid, effect, ospec, base_xargs)?,
+            uncharged: None,
+        })
+    }
+    #[cold]
+    #[inline(never)]
+    fn try_make_with_uncharged<BG>(
         ctx: &SvcCtx,
         calc: &mut Calc,
         item_uid: UItemId,
@@ -37,23 +98,30 @@ impl<I> AggrLocalInvData<I> {
         base_xargs: BG::XArgs,
     ) -> Option<Self>
     where
-        I: HasImpact,
+        I: Copy + std::ops::MulAssign<PValue> + HasImpact,
         BG: NEffectOutputGetter<Instance = I>,
     {
-        let output = ospec.base.get(ctx, calc, item_uid, effect, base_xargs)?;
-        let output_uncharged = match ospec.base_uncharged {
-            Some(base_uncharged) => Some(base_uncharged.get(ctx, calc, item_uid, effect, base_xargs)?),
-            None => None,
+        let regular = AggrLocalInvData::try_make(ctx, calc, item_uid, effect, ospec, base_xargs);
+        // There can be cycles after charges ran out only if there is a charge
+        let view = ItemWithoutCharge::try_new(ctx, item_uid).unwrap();
+        let uncharged = AggrLocalInvData::try_make(ctx, calc, view, effect, ospec, base_xargs);
+        // One of those having no impact does not mean the other has none
+        let (regular, uncharged) = match (regular, uncharged) {
+            (Some(regular), Some(uncharged)) => (regular, uncharged),
+            (Some(regular), None) => (regular, regular.without_impact()),
+            (None, Some(uncharged)) => (uncharged.without_impact(), uncharged),
+            (None, None) => return None,
         };
-        let has_impact = output.has_impact() || output_uncharged.as_ref().is_some_and(|v| v.has_impact());
-        if !has_impact || output.get_instance_count() == Count::ZERO {
-            return None;
-        }
-        Some(AggrLocalInvData {
-            output,
-            output_uncharged,
-            instance_limit: get_item_ship_limit(ctx, calc, item_uid, ospec.limit_attr_rid),
+        Some(Self {
+            regular,
+            uncharged: Some(uncharged),
         })
+    }
+    fn get_inv_data(&self, chargedness: Chargedness) -> &AggrLocalInvData<I> {
+        match &self.uncharged {
+            Some(uncharged) if chargedness.is_ran_out() => uncharged,
+            _ => &self.regular,
+        }
     }
 }
 
@@ -68,7 +136,7 @@ where
     calc: &'c mut Calc,
     item_uid: UItemId,
     ospec: &'o REffectLocalOpcSpec<BG>,
-    inv_local: &'i AggrLocalInvData<I>,
+    inv_local: &'i AggrLocalInvDatas<I>,
 }
 impl<'s, 'c, 'o, 'i, BG, I> LocalConverter<'s, 'c, 'o, 'i, BG, I>
 where
@@ -79,7 +147,7 @@ where
         calc: &'c mut Calc,
         item_uid: UItemId,
         ospec: &'o REffectLocalOpcSpec<BG>,
-        inv_local: &'i AggrLocalInvData<I>,
+        inv_local: &'i AggrLocalInvDatas<I>,
     ) -> Self {
         Self {
             ctx,
@@ -142,20 +210,18 @@ fn get_local_output<BG, I>(
     calc: &mut Calc,
     item_uid: UItemId,
     ospec: &REffectLocalOpcSpec<BG>,
-    inv_local: &AggrLocalInvData<I>,
-    chargeness: Option<UnitInterval>,
+    inv_local: &AggrLocalInvDatas<I>,
+    chargedness: Chargedness,
 ) -> Output<I>
 where
     BG: NEffectOutputGetter,
     I: Copy + std::ops::MulAssign<PValue> + InstanceLimit,
 {
+    let inv_local = inv_local.get_inv_data(chargedness);
+    let mut output = inv_local.output;
     // Chargedness
-    let mut output = match inv_local.output_uncharged {
-        Some(output_uncharged) if chargeness.is_none() => output_uncharged,
-        _ => inv_local.output,
-    };
     if let Some(charge_mult_getter) = ospec.charge_mult
-        && let Some(chargedness) = chargeness
+        && let Chargedness::Charged(chargedness) = chargedness
         && let Some(charge_mult) = charge_mult_getter.get(ctx, calc, item_uid, chargedness)
     {
         output.instance_mul_assign(charge_mult);

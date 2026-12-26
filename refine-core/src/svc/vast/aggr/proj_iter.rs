@@ -1,5 +1,5 @@
 use super::{
-    proj_shared::{AggrProjInvData, AggrSpoolInvData, ProjConverter, get_proj_spool_part_str_mult},
+    proj_shared::{AggrProjInvData, AggrProjInvDatas, AggrSpoolInvData, ProjConverter, get_proj_spool_part_str_mult},
     shared_iter::{AggrIterData, AggrIterDataRegular, AggrIterDataSpool, AggrPartDataSpoolIter},
     traits::{HasImpact, InstanceDuration, InstanceLimit},
 };
@@ -33,19 +33,22 @@ where
     BG: NEffectOutputGetter<Instance = I, XArgs = BX>,
     I: Copy + Eq + std::ops::MulAssign<PValue> + HasImpact + InstanceDuration + InstanceLimit,
 {
-    let inv_proj = AggrProjInvData::try_make(
+    let is_running_out = cseq.is_running_out_of_charges();
+    let inv_datas = AggrProjInvDatas::try_make(
         ctx,
         calc,
         projector_uid,
         effect,
+        is_running_out,
         ospec,
         base_xargs,
         crit_options,
         projectee_uid,
     )?;
+    let inv_proj = inv_datas.regular;
     let aggr_iter = match AggrSpoolInvData::try_make(ctx, calc, projector_uid, effect, ospec) {
         Some(inv_spool) => aggr_spool(ctx, calc, projector_uid, cseq, ospec, inv_proj, inv_spool),
-        None => aggr_regular(ctx, calc, projector_uid, cseq, ospec, inv_proj),
+        None => aggr_regular(ctx, calc, projector_uid, cseq, ospec, inv_datas),
     };
     Some(aggr_iter)
 }
@@ -59,13 +62,13 @@ fn aggr_regular<BG, I>(
     projector_uid: UItemId,
     cseq: &CycleSeq<CycleDataFull, CSeqHardDtFull>,
     ospec: &REffectProjOpcSpec<BG>,
-    inv_proj: AggrProjInvData<I>,
+    inv_datas: AggrProjInvDatas<I>,
 ) -> AggrIterData<I>
 where
     BG: NEffectOutputGetter,
     I: Copy + Eq + std::ops::MulAssign<PValue> + InstanceDuration + InstanceLimit,
 {
-    let mut converter = ProjConverter::new(ctx, calc, projector_uid, ospec, &inv_proj);
+    let mut converter = ProjConverter::new(ctx, calc, projector_uid, ospec, &inv_datas);
     let cseq_conv = cseq.convert_with_and_optimize(&mut converter);
     AggrIterData::Regular(AggrIterDataRegular::new(cseq_conv))
 }

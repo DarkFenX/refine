@@ -4,10 +4,12 @@ use crate::{
     rd::REffect,
     stats::StatMiningResourceKind,
     svc::{
-        Calc, SvcCtx, funcs,
+        Calc, SvcCtx,
+        calc::CalcItemView,
+        funcs,
         output::{Output, OutputSimple},
     },
-    ud::{UItem, UItemId},
+    ud::UItem,
 };
 
 pub(crate) struct NEffectMining {
@@ -69,53 +71,60 @@ impl NEffectOutputGetter for NEffectMiningOutputGetter {
     type Instance = NEffectMiningAmount;
     type XArgs = NEffectMiningXargs;
 
-    fn get(
+    fn get<V>(
         self,
         ctx: &SvcCtx,
         calc: &mut Calc,
-        item_uid: UItemId,
+        view: V,
         effect: &REffect,
         xargs: Self::XArgs,
-    ) -> Option<Output<Self::Instance>> {
+    ) -> Option<Output<Self::Instance>>
+    where
+        V: CalcItemView,
+    {
         match self {
-            Self::Regular => get_regular(ctx, calc, item_uid, effect, xargs),
-            Self::Crit => get_crit(ctx, calc, item_uid, effect, xargs),
+            Self::Regular => get_regular(ctx, calc, view, effect, xargs),
+            Self::Crit => get_crit(ctx, calc, view, effect, xargs),
         }
     }
 }
 
-fn get_regular(
+fn get_regular<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    item_uid: UItemId,
+    view: V,
     effect: &REffect,
     xargs: NEffectMiningXargs,
-) -> Option<Output<NEffectMiningAmount>> {
-    let (delay, yield_, drain) = get_mining_values(ctx, calc, item_uid, effect, xargs)?;
+) -> Option<Output<NEffectMiningAmount>>
+where
+    V: CalcItemView,
+{
+    let (delay, yield_, drain) = get_mining_values(ctx, calc, view, effect, xargs)?;
     Some(Output::Simple(OutputSimple {
         instance: NEffectMiningAmount { yield_, drain },
         delay,
     }))
 }
 
-fn get_crit(
+fn get_crit<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    item_uid: UItemId,
+    view: V,
     effect: &REffect,
     xargs: NEffectMiningXargs,
-) -> Option<Output<NEffectMiningAmount>> {
-    let (delay, yield_, drain) = get_mining_values(ctx, calc, item_uid, effect, xargs)?;
+) -> Option<Output<NEffectMiningAmount>>
+where
+    V: CalcItemView,
+{
+    let (delay, yield_, drain) = get_mining_values(ctx, calc, view, effect, xargs)?;
     // Mission ore is immune to crits
     let crit_chance = match xargs.resource_kind {
-        StatMiningResourceKind::Regular => {
-            calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().mining_crit_chance, Value::ZERO)
-        }
+        StatMiningResourceKind::Regular => view.get_oattr_ffb_l2(ctx, calc, ctx.ac().mining_crit_chance, Value::ZERO),
         StatMiningResourceKind::Mission => Value::ZERO,
     };
     let yield_ = match crit_chance > Value::FLOAT_TOLERANCE {
         true => {
-            let crit_bonus = calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().mining_crit_bonus_yield, Value::ZERO);
+            let crit_bonus = view.get_oattr_ffb_l2(ctx, calc, ctx.ac().mining_crit_bonus_yield, Value::ZERO);
             let crit_chance = UnitInterval::from_value_clamped(crit_chance);
             PValue::from_finite_value_clamped(yield_ * (crit_chance.into_value().mul_add(crit_bonus, Value::ONE)))
         }
@@ -127,32 +136,31 @@ fn get_crit(
     }))
 }
 
-fn get_mining_values(
+fn get_mining_values<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    item_uid: UItemId,
+    view: V,
     effect: &REffect,
     xargs: NEffectMiningXargs,
-) -> Option<(PValue, PValue, PValue)> {
-    let delay = funcs::get_effect_duration_s(ctx, calc, item_uid, effect)?;
-    let yield_ = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
-        ctx,
-        item_uid,
-        ctx.ac().mining_amount,
-        Value::ZERO,
-    ));
+) -> Option<(PValue, PValue, PValue)>
+where
+    V: CalcItemView,
+{
+    let delay = funcs::get_effect_duration_s(ctx, calc, view, effect)?;
+    let yield_ =
+        PValue::from_finite_value_clamped(view.get_oattr_ffb_l2(ctx, calc, ctx.ac().mining_amount, Value::ZERO));
     // Mission ore is immune to waste
     let waste_chance_perc = match xargs.resource_kind {
         StatMiningResourceKind::Regular => {
-            calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().mining_waste_probability, Value::ZERO)
+            view.get_oattr_ffb_l2(ctx, calc, ctx.ac().mining_waste_probability, Value::ZERO)
         }
         StatMiningResourceKind::Mission => Value::ZERO,
     };
     let waste = match waste_chance_perc > Value::FLOAT_TOLERANCE {
         true => {
-            let waste_mult = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
+            let waste_mult = PValue::from_finite_value_clamped(view.get_oattr_ffb_l2(
                 ctx,
-                item_uid,
+                calc,
                 ctx.ac().mining_wasted_volume_mult,
                 Value::ZERO,
             ));
