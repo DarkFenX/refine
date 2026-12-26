@@ -90,9 +90,9 @@ fn get_dot_delay(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Out
     let delay = PValue::from_finite_value_clamped(
         calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().doomsday_warning_duration, Value::ZERO) / Value::THOUSAND,
     );
-    if let Some(interval_ms) = calc.get_item_oattr_l2o(ctx, item_uid, ctx.ac().doomsday_dmg_cycle_time)
+    if let Some(interval_ms) = calc.get_item_oattr_ol2(ctx, item_uid, ctx.ac().doomsday_dmg_cycle_time)
         && interval_ms > Value::FLOAT_TOLERANCE
-        && let Some(duration_ms) = calc.get_item_oattr_l2o(ctx, item_uid, ctx.ac().doomsday_dmg_duration)
+        && let Some(duration_ms) = calc.get_item_oattr_ol2(ctx, item_uid, ctx.ac().doomsday_dmg_duration)
     {
         let repeats = Count::from_value_trunced(duration_ms / interval_ms);
         if repeats > Count::ONE {
@@ -266,7 +266,7 @@ fn get_dmg_values(
 ) -> Option<DmgKinds<PValue>> {
     Some(DmgKinds {
         // When item is not loaded, return None on attempt to fetch EM damage
-        em: PValue::from_finite_value_clamped(calc.get_item_oattr_afb_l2o(ctx, item_uid, em_attr_rid, Value::ZERO)?),
+        em: PValue::from_finite_value_clamped(calc.get_item_oattr_afb_ol2(ctx, item_uid, em_attr_rid, Value::ZERO)?),
         thermal: PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
             ctx,
             item_uid,

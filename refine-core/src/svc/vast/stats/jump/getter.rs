@@ -208,7 +208,7 @@ fn get_psg_check(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId, ref_attr_rid:
         return PassengerCheck::Allow;
     };
     // Unwrap, since we already checked that ship is loaded
-    let ref_val = calc.get_item_attr_l2o(ctx, item_uid, ref_attr_rid).unwrap();
+    let ref_val = calc.get_item_attr_ol2(ctx, item_uid, ref_attr_rid).unwrap();
     // Cannot build reference - no requirement - allow all passengers
     let Some(psg_attr_aid) = AAttrId::try_eve_from_f64_rounded(ref_val.into_f64()) else {
         return PassengerCheck::Allow;

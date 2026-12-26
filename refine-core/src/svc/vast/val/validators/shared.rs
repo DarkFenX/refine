@@ -11,7 +11,7 @@ pub(super) fn get_max_resource(
     max_item_uid: Option<UItemId>,
     max_attr_rid: Option<RAttrId>,
 ) -> Option<Value> {
-    calc.get_item_oattr_afb_l2o(ctx, max_item_uid?, max_attr_rid, Value::ZERO)
+    calc.get_item_oattr_afb_ol2(ctx, max_item_uid?, max_attr_rid, Value::ZERO)
 }
 
 pub(super) fn is_use_within_max(used: Value, max: Value) -> bool {

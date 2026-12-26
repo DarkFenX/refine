@@ -29,7 +29,7 @@ impl Vast {
             return Ok(false);
         }
         // Do not block by velocity requirement if attribute is not defined
-        if let Some(max_speed) = calc.get_item_oattr_l2o(ctx, item_uid, ctx.ac().max_velocity)
+        if let Some(max_speed) = calc.get_item_oattr_ol2(ctx, item_uid, ctx.ac().max_velocity)
             && max_speed < Value::FLOAT_TOLERANCE
         {
             return Ok(false);

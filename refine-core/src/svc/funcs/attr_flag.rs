@@ -19,5 +19,5 @@ pub(in crate::svc) fn is_attr_flag_set(
     item_uid: UItemId,
     attr_rid: RAttrId,
 ) -> Option<bool> {
-    calc.get_item_attr_l2o(ctx, item_uid, attr_rid).map(|v| v.is_flag_set())
+    calc.get_item_attr_ol2(ctx, item_uid, attr_rid).map(|v| v.is_flag_set())
 }

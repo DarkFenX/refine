@@ -56,7 +56,7 @@ impl VastFitData {
         )
     }
     pub(in crate::svc) fn get_stat_fighter_bay(&self, ctx: &SvcCtx, calc: &mut Calc, fit: &UFit) -> StatFighterBay {
-        let output = calc.get_oitem_oattr_afb_l2o(ctx, fit.ship, ctx.ac().ftr_capacity, Value::ZERO);
+        let output = calc.get_oitem_oattr_afb_ol2(ctx, fit.ship, ctx.ac().ftr_capacity, Value::ZERO);
         let mut used_inbay = Value::ZERO;
         let mut used_all = Value::ZERO;
         for (&fighter_uid, volume) in self.fighters_volume.iter() {
@@ -83,9 +83,9 @@ fn get_resource_stats_fitting(
     use_attr_rid: Option<RAttrId>,
     output_attr_rid: Option<RAttrId>,
 ) -> StatResource {
-    let output = calc.get_oitem_oattr_afb_l2o(ctx, fit.ship, output_attr_rid, Value::ZERO);
+    let output = calc.get_oitem_oattr_afb_ol2(ctx, fit.ship, output_attr_rid, Value::ZERO);
     let used: Value = items
-        .filter_map(|item_uid| calc.get_item_oattr_l2o(ctx, item_uid, use_attr_rid))
+        .filter_map(|item_uid| calc.get_item_oattr_ol2(ctx, item_uid, use_attr_rid))
         .sum();
     // Round possible float errors despite individual use values being rounded
     StatResource {
@@ -100,7 +100,7 @@ fn get_resource_stats_other(
     items_use: impl Iterator<Item = Value>,
     output_attr_rid: Option<RAttrId>,
 ) -> StatResource {
-    let output = calc.get_oitem_oattr_afb_l2o(ctx, fit.ship, output_attr_rid, Value::ZERO);
+    let output = calc.get_oitem_oattr_afb_ol2(ctx, fit.ship, output_attr_rid, Value::ZERO);
     let used = items_use.sum();
     StatResource { used, output }
 }

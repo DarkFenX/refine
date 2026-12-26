@@ -236,7 +236,7 @@ fn validate_verbose(
 // Helpers
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 fn get_max_allowed_item_count(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId, attr_rid: RAttrId) -> Option<Count> {
-    let limit = Count::from_value_rounded(calc.get_item_attr_l2o(ctx, item_uid, attr_rid).unwrap());
+    let limit = Count::from_value_rounded(calc.get_item_attr_ol2(ctx, item_uid, attr_rid).unwrap());
     // Limit of 0 means no limit
     match limit > Count::ZERO {
         true => Some(limit),

@@ -157,13 +157,13 @@ impl Calc {
         let attr_consts = ctx.ac();
         let reso_attr_rids = kind.get_reso_attr_rids(ctx);
         // Fail if ship is not loaded, or any of resonance attributes are not available
-        let em_reso = PValue::from_finite_value_clamped(self.get_item_oattr_l1o(ctx, ship_uid, reso_attr_rids.em)?);
+        let em_reso = PValue::from_finite_value_clamped(self.get_item_oattr_ol1(ctx, ship_uid, reso_attr_rids.em)?);
         let therm_reso =
-            PValue::from_finite_value_clamped(self.get_item_oattr_l1o(ctx, ship_uid, reso_attr_rids.thermal)?);
+            PValue::from_finite_value_clamped(self.get_item_oattr_ol1(ctx, ship_uid, reso_attr_rids.thermal)?);
         let kin_reso =
-            PValue::from_finite_value_clamped(self.get_item_oattr_l1o(ctx, ship_uid, reso_attr_rids.kinetic)?);
+            PValue::from_finite_value_clamped(self.get_item_oattr_ol1(ctx, ship_uid, reso_attr_rids.kinetic)?);
         let expl_reso =
-            PValue::from_finite_value_clamped(self.get_item_oattr_l1o(ctx, ship_uid, reso_attr_rids.explosive)?);
+            PValue::from_finite_value_clamped(self.get_item_oattr_ol1(ctx, ship_uid, reso_attr_rids.explosive)?);
         // Do not require breacher resist and HP attributes
         let breach_reso = PValue::from_finite_value_clamped(self.get_item_oattr_ffb_l2(
             ctx,
@@ -239,7 +239,7 @@ impl Calc {
         // Other attributes using regular getters
         // Divide by 100 for convenience - raw form of shift amount is defined in percentages, while
         // resonances are in absolute form
-        let shift_amount = self.get_item_oattr_l1o(ctx, item_uid, ctx.ac().resist_shift_amount)? / Value::HUNDRED;
+        let shift_amount = self.get_item_oattr_ol1(ctx, item_uid, ctx.ac().resist_shift_amount)? / Value::HUNDRED;
         if shift_amount <= Value::ZERO {
             return None;
         }
