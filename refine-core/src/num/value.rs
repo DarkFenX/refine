@@ -162,9 +162,6 @@ impl Value {
     pub(crate) fn rounded_half_up(self, digits: i32) -> Self {
         Self(round_half_up(self.0, digits))
     }
-    pub(crate) fn round_to_digits(&mut self, digits: i32) {
-        self.0 = round(self.0, digits);
-    }
     pub(crate) fn is_finite(self) -> bool {
         self.0.is_finite()
     }

@@ -26,6 +26,18 @@ pub(crate) struct RAttr {
     // directly, not via modifiers
     pub(crate) dependent_attr_rids: Box<[RAttrId]>,
 }
+impl RAttr {
+    /// Removes float error from a value which should already have precision of the attribute, e.g.
+    /// from a sum of rounded values.
+    ///
+    /// Ignores rounding mode of the attribute, so it is not suitable for rounding its values.
+    pub(crate) fn float_unerr_round(&self, value: Value) -> Value {
+        match self.rounding {
+            Some(rounding) => value.rounded_to_digits(rounding.digits),
+            None => value,
+        }
+    }
+}
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Conversions

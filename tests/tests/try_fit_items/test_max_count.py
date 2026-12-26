@@ -40,7 +40,7 @@ def test_resource(client, consts):
     # Verification - 75 CPU is left
     api_counts = api_fit.try_fit_items(
         type_ids=[eve_module1_id, eve_module2_id, eve_module3_id],
-        val_options=ValOptions(cpu=True),
+        val_options=ValOptions(cpu_optimistic=True),
         max_count=5)
     assert api_counts == {eve_module1_id: 1, eve_module2_id: 2}
 
@@ -65,7 +65,7 @@ def test_lowest_limit(client, consts):
     # Verification - the first module is limited by its group, the second by CPU, the third by slots
     api_counts = api_fit.try_fit_items(
         type_ids=[eve_module1_id, eve_module2_id, eve_module3_id],
-        val_options=ValOptions(cpu=True, high_slot_count=True, max_group_fitted=True),
+        val_options=ValOptions(cpu_optimistic=True, high_slot_count=True, max_group_fitted=True),
         max_count=5)
     assert api_counts == {eve_module1_id: 3, eve_module2_id: 3, eve_module3_id: 4}
 

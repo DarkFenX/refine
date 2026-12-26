@@ -11,24 +11,27 @@ def test_add_module_max_below_online(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification - by default modules are tried at most online, where they use CPU
-    api_counts = api_fit.try_fit_items(type_ids=[eve_module_id], val_options=ValOptions(cpu=True), max_count=5)
+    api_counts = api_fit.try_fit_items(
+        type_ids=[eve_module_id],
+        val_options=ValOptions(cpu_optimistic=True),
+        max_count=5)
     assert api_counts == {eve_module_id: 2}
     api_counts = api_fit.try_fit_items(
         type_ids=[eve_module_id],
-        val_options=ValOptions(cpu=True),
+        val_options=ValOptions(cpu_optimistic=True),
         max_count=5,
         state_add_module_max=consts.ApiModuleState.online)
     assert api_counts == {eve_module_id: 2}
     # Verification - modules which are tried below online use no CPU
     api_counts = api_fit.try_fit_items(
         type_ids=[eve_module_id],
-        val_options=ValOptions(cpu=True),
+        val_options=ValOptions(cpu_optimistic=True),
         max_count=5,
         state_add_module_max=consts.ApiModuleState.offline)
     assert api_counts == {eve_module_id: 5}
     api_counts = api_fit.try_fit_items(
         type_ids=[eve_module_id],
-        val_options=ValOptions(cpu=True),
+        val_options=ValOptions(cpu_optimistic=True),
         max_count=5,
         state_add_module_max=consts.ApiModuleState.disabled)
     assert api_counts == {eve_module_id: 5}

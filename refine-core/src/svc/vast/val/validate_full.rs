@@ -226,13 +226,35 @@ impl Vast {
         // Very expensive resource checks related to modules/services. PG over CPU since it is more
         // likely to break validation (modules of bigger sizes usually instantly take more PG than a
         // ship provides)
-        if let ValOptionInt::Enabled(opts) = options.get(ValKind::Powergrid)
-            && !fit_data.validate_powergrid_fast(opts, ctx, calc, fit)
+        // When pessimistic validation passes, the optimistic one passes as well, and is skipped.
+        // With known failures it can pass without fitting, so the skip needs it to have none
+        let check_powergrid_optimistic = match options.get(ValKind::PowergridPessimistic) {
+            ValOptionInt::Enabled(opts) => {
+                if !fit_data.validate_powergrid_pessimistic_fast(opts, ctx, calc, fit) {
+                    return false;
+                }
+                !opts.kfs_items.is_empty()
+            }
+            ValOptionInt::Disabled => true,
+        };
+        if check_powergrid_optimistic
+            && let ValOptionInt::Enabled(opts) = options.get(ValKind::PowergridOptimistic)
+            && !fit_data.validate_powergrid_optimistic_fast(opts, ctx, calc, fit)
         {
             return false;
         }
-        if let ValOptionInt::Enabled(opts) = options.get(ValKind::Cpu)
-            && !fit_data.validate_cpu_fast(opts, ctx, calc, fit)
+        let check_cpu_optimistic = match options.get(ValKind::CpuPessimistic) {
+            ValOptionInt::Enabled(opts) => {
+                if !fit_data.validate_cpu_pessimistic_fast(opts, ctx, calc, fit) {
+                    return false;
+                }
+                !opts.kfs_items.is_empty()
+            }
+            ValOptionInt::Disabled => true,
+        };
+        if check_cpu_optimistic
+            && let ValOptionInt::Enabled(opts) = options.get(ValKind::CpuOptimistic)
+            && !fit_data.validate_cpu_optimistic_fast(opts, ctx, calc, fit)
         {
             return false;
         }
@@ -520,8 +542,10 @@ impl Vast {
             implant_slot_index,
             booster_slot_index,
             // Shared between mod-alike items
-            cpu,
-            powergrid,
+            cpu_optimistic,
+            cpu_pessimistic,
+            powergrid_optimistic,
+            powergrid_pessimistic,
             ship_limit,
             max_group_fitted,
             max_group_online,
@@ -619,11 +643,17 @@ impl Vast {
         ////////////////////////////////////////////////////////////////////////////////////////////
         // Shared between mod-alike items
         ////////////////////////////////////////////////////////////////////////////////////////////
-        if let ValOptionInt::Enabled(opts) = options.get(ValKind::Cpu) {
-            *cpu = fit_data.validate_cpu_verbose(opts, ctx, calc, fit);
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::CpuOptimistic) {
+            *cpu_optimistic = fit_data.validate_cpu_optimistic_verbose(opts, ctx, calc, fit);
         }
-        if let ValOptionInt::Enabled(opts) = options.get(ValKind::Powergrid) {
-            *powergrid = fit_data.validate_powergrid_verbose(opts, ctx, calc, fit);
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::CpuPessimistic) {
+            *cpu_pessimistic = fit_data.validate_cpu_pessimistic_verbose(opts, ctx, calc, fit);
+        }
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::PowergridOptimistic) {
+            *powergrid_optimistic = fit_data.validate_powergrid_optimistic_verbose(opts, ctx, calc, fit);
+        }
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::PowergridPessimistic) {
+            *powergrid_pessimistic = fit_data.validate_powergrid_pessimistic_verbose(opts, ctx, calc, fit);
         }
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::ShipLimit) {
             *ship_limit = fit_data.validate_ship_limit_verbose(opts, ctx, ship);

@@ -31,9 +31,13 @@ pub struct ValResultFit {
     pub booster_slot_index: ValResult<ValSlotIndexFail> = ValResult::NotRequested,
     // Shared between mod-alike items
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub cpu: ValResult<ValResourceFail> = ValResult::NotRequested,
+    pub cpu_optimistic: ValResult<ValResourceFail> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
-    pub powergrid: ValResult<ValResourceFail> = ValResult::NotRequested,
+    pub cpu_pessimistic: ValResult<ValResourceFail> = ValResult::NotRequested,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
+    pub powergrid_optimistic: ValResult<ValResourceFail> = ValResult::NotRequested,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
+    pub powergrid_pessimistic: ValResult<ValResourceFail> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
     pub ship_limit: ValResult<ValShipLimitFail> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
@@ -195,8 +199,10 @@ impl ValResultFit {
             implant_slot_index,
             booster_slot_index,
             // Shared between mod-alike items
-            cpu,
-            powergrid,
+            cpu_optimistic,
+            cpu_pessimistic,
+            powergrid_optimistic,
+            powergrid_pessimistic,
             ship_limit,
             max_group_fitted,
             max_group_online,
@@ -279,8 +285,10 @@ impl ValResultFit {
             (ValKind::ImplantSlotIndex, implant_slot_index),
             (ValKind::BoosterSlotIndex, booster_slot_index),
             // Shared between mod-alike items
-            (ValKind::Cpu, cpu),
-            (ValKind::Powergrid, powergrid),
+            (ValKind::CpuOptimistic, cpu_optimistic),
+            (ValKind::CpuPessimistic, cpu_pessimistic),
+            (ValKind::PowergridOptimistic, powergrid_optimistic),
+            (ValKind::PowergridPessimistic, powergrid_pessimistic),
             (ValKind::ShipLimit, ship_limit),
             (ValKind::MaxGroupFitted, max_group_fitted),
             (ValKind::MaxGroupOnline, max_group_online),

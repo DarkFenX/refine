@@ -17,8 +17,10 @@ class ValOptions:
     implant_slot_index: ValOption = Absent
     booster_slot_index: ValOption = Absent
     # Shared between mod-alike items
-    cpu: ValOption = Absent
-    powergrid: ValOption = Absent
+    cpu_optimistic: ValOption = Absent
+    cpu_pessimistic: ValOption = Absent
+    powergrid_optimistic: ValOption = Absent
+    powergrid_pessimistic: ValOption = Absent
     ship_limit: ValOption = Absent
     max_group_fitted: ValOption = Absent
     max_group_online: ValOption = Absent

@@ -55,7 +55,7 @@ impl ValFailItemIterator for ValResourceFail {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl VastFitData {
     // Fast validations
-    pub(in crate::svc::vast::val) fn validate_cpu_fast(
+    pub(in crate::svc::vast::val) fn validate_cpu_optimistic_fast(
         &self,
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
@@ -70,9 +70,28 @@ impl VastFitData {
             self.mods_svcs_online.iter().copied(),
             ctx.ac().cpu,
             ctx.ac().cpu_output,
+            get_optimistic_val,
         )
     }
-    pub(in crate::svc::vast::val) fn validate_powergrid_fast(
+    pub(in crate::svc::vast::val) fn validate_cpu_pessimistic_fast(
+        &self,
+        opts: &ValOptionEnabledInt,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> bool {
+        validate_fast_rounded(
+            &opts.kfs_items,
+            ctx,
+            calc,
+            fit,
+            self.mods_svcs_online.iter().copied(),
+            ctx.ac().cpu,
+            ctx.ac().cpu_output,
+            get_pessimistic_val,
+        )
+    }
+    pub(in crate::svc::vast::val) fn validate_powergrid_optimistic_fast(
         &self,
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
@@ -87,6 +106,25 @@ impl VastFitData {
             self.mods_svcs_online.iter().copied(),
             ctx.ac().power,
             ctx.ac().power_output,
+            get_optimistic_val,
+        )
+    }
+    pub(in crate::svc::vast::val) fn validate_powergrid_pessimistic_fast(
+        &self,
+        opts: &ValOptionEnabledInt,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> bool {
+        validate_fast_rounded(
+            &opts.kfs_items,
+            ctx,
+            calc,
+            fit,
+            self.mods_svcs_online.iter().copied(),
+            ctx.ac().power,
+            ctx.ac().power_output,
+            get_pessimistic_val,
         )
     }
     pub(in crate::svc::vast::val) fn validate_calibration_fast(
@@ -170,7 +208,7 @@ impl VastFitData {
         )
     }
     // Verbose validations
-    pub(in crate::svc::vast::val) fn validate_cpu_verbose(
+    pub(in crate::svc::vast::val) fn validate_cpu_optimistic_verbose(
         &self,
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
@@ -185,9 +223,28 @@ impl VastFitData {
             self.mods_svcs_online.iter().copied(),
             ctx.ac().cpu,
             ctx.ac().cpu_output,
+            get_optimistic_val,
         )
     }
-    pub(in crate::svc::vast::val) fn validate_powergrid_verbose(
+    pub(in crate::svc::vast::val) fn validate_cpu_pessimistic_verbose(
+        &self,
+        opts: &ValOptionEnabledInt,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> ValResult<ValResourceFail> {
+        validate_verbose_rounded(
+            &opts.kfs_items,
+            ctx,
+            calc,
+            fit,
+            self.mods_svcs_online.iter().copied(),
+            ctx.ac().cpu,
+            ctx.ac().cpu_output,
+            get_pessimistic_val,
+        )
+    }
+    pub(in crate::svc::vast::val) fn validate_powergrid_optimistic_verbose(
         &self,
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
@@ -202,6 +259,25 @@ impl VastFitData {
             self.mods_svcs_online.iter().copied(),
             ctx.ac().power,
             ctx.ac().power_output,
+            get_optimistic_val,
+        )
+    }
+    pub(in crate::svc::vast::val) fn validate_powergrid_pessimistic_verbose(
+        &self,
+        opts: &ValOptionEnabledInt,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> ValResult<ValResourceFail> {
+        validate_verbose_rounded(
+            &opts.kfs_items,
+            ctx,
+            calc,
+            fit,
+            self.mods_svcs_online.iter().copied(),
+            ctx.ac().power,
+            ctx.ac().power_output,
+            get_pessimistic_val,
         )
     }
     pub(in crate::svc::vast::val) fn validate_calibration_verbose(
@@ -308,7 +384,7 @@ fn validate_fast(
     let max = get_max_resource(ctx, calc, fit.ship, max_attr_rid).unwrap_or(Value::ZERO);
     is_use_within_max(total_use, max)
 }
-fn validate_fast_rounded(
+fn validate_fast_rounded<G>(
     kfs: &RSet<UItemId>,
     ctx: &SvcCtx,
     calc: &mut Calc,
@@ -316,11 +392,15 @@ fn validate_fast_rounded(
     items: impl Iterator<Item = UItemId>,
     use_attr_rid: Option<RAttrId>,
     max_attr_rid: Option<RAttrId>,
-) -> bool {
+    get_val: G,
+) -> bool
+where
+    G: Fn(&SvcCtx, &mut Calc, UItemId, Option<RAttrId>) -> Option<Value>,
+{
     let mut total_use = Value::ZERO;
     let mut force_pass = true;
     for item_uid in items {
-        let item_use = calc.get_item_oattr_ffb_l2(ctx, item_uid, use_attr_rid, Value::ZERO);
+        let item_use = get_val(ctx, calc, item_uid, use_attr_rid).unwrap_or(Value::ZERO);
         if force_pass && item_use > Value::FLOAT_TOLERANCE && !kfs.contains(&item_uid) {
             force_pass = false;
         }
@@ -329,8 +409,11 @@ fn validate_fast_rounded(
     if force_pass {
         return true;
     }
-    let max = get_max_resource(ctx, calc, fit.ship, max_attr_rid).unwrap_or(Value::ZERO);
-    total_use.rounded_to_digits(2) <= max
+    let max = fit
+        .ship
+        .and_then(|ship_uid| get_val(ctx, calc, ship_uid, max_attr_rid))
+        .unwrap_or(Value::ZERO);
+    float_unerr_round(ctx, use_attr_rid, total_use) <= max
 }
 
 fn validate_verbose(
@@ -366,7 +449,7 @@ fn validate_verbose(
         users,
     })
 }
-fn validate_verbose_rounded(
+fn validate_verbose_rounded<G>(
     kfs: &RSet<UItemId>,
     ctx: &SvcCtx,
     calc: &mut Calc,
@@ -374,11 +457,15 @@ fn validate_verbose_rounded(
     items: impl ExactSizeIterator<Item = UItemId>,
     use_attr_rid: Option<RAttrId>,
     max_attr_rid: Option<RAttrId>,
-) -> ValResult<ValResourceFail> {
+    get_val: G,
+) -> ValResult<ValResourceFail>
+where
+    G: Fn(&SvcCtx, &mut Calc, UItemId, Option<RAttrId>) -> Option<Value>,
+{
     let mut total_use = Value::ZERO;
     let mut users = Vec::with_capacity(items.len());
     for item_uid in items {
-        let item_use = calc.get_item_oattr_ffb_l2(ctx, item_uid, use_attr_rid, Value::ZERO);
+        let item_use = get_val(ctx, calc, item_uid, use_attr_rid).unwrap_or(Value::ZERO);
         total_use += item_use;
         if item_use > Value::FLOAT_TOLERANCE && !kfs.contains(&item_uid) {
             let user = ValResourceItemInfo {
@@ -391,8 +478,8 @@ fn validate_verbose_rounded(
     if users.is_empty() {
         return ValResult::Passed;
     }
-    total_use.round_to_digits(2);
-    let max = get_max_resource(ctx, calc, fit.ship, max_attr_rid);
+    let total_use = float_unerr_round(ctx, use_attr_rid, total_use);
+    let max = fit.ship.and_then(|ship_uid| get_val(ctx, calc, ship_uid, max_attr_rid));
     if total_use <= max.unwrap_or(Value::ZERO) {
         return ValResult::Passed;
     }
@@ -401,6 +488,29 @@ fn validate_verbose_rounded(
         max,
         users,
     })
+}
+
+// Getters of values which are rounded, return None if item is not loaded
+fn get_optimistic_val(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId, attr_rid: Option<RAttrId>) -> Option<Value> {
+    calc.get_item_oattr_afb_ol2(ctx, item_uid, attr_rid, Value::ZERO)
+}
+fn get_pessimistic_val(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId, attr_rid: Option<RAttrId>) -> Option<Value> {
+    let Some(attr_rid) = attr_rid else {
+        return get_optimistic_val(ctx, calc, item_uid, attr_rid);
+    };
+    let cval = calc.get_item_attr_rfull(ctx, item_uid, attr_rid).ok()?;
+    Some(match ctx.u_data.get_rd().get_attr_by_rid(attr_rid).rounding {
+        // Nothing is applied after L1 value, dev checks ensure that
+        Some(rounding) => rounding.round_pessimistic(cval.modified_l1),
+        None => cval.modified_l2,
+    })
+}
+
+fn float_unerr_round(ctx: &SvcCtx, attr_rid: Option<RAttrId>, value: Value) -> Value {
+    match attr_rid {
+        Some(attr_rid) => ctx.u_data.get_rd().get_attr_by_rid(attr_rid).float_unerr_round(value),
+        None => value,
+    }
 }
 
 fn iter_fighters_inbay_volume(ctx: &SvcCtx, fit_data: &VastFitData) -> impl Iterator<Item = (UItemId, Value)> {

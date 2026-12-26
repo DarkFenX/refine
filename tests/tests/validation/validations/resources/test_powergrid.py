@@ -17,11 +17,14 @@ def test_fail_single(client, consts):
     assert api_stats.powergrid.one() == (150, 125)
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_module_stats.powergrid_use.one() == 150
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 150
-    assert api_val.details.powergrid.max == 125
-    assert api_val.details.powergrid.users == {api_module.id: 150}
+    assert api_val.details.powergrid_optimistic.used == 150
+    assert api_val.details.powergrid_optimistic.max == 125
+    assert api_val.details.powergrid_optimistic.users == {api_module.id: 150}
+    assert api_val.details.powergrid_pessimistic.used == 150
+    assert api_val.details.powergrid_pessimistic.max == 125
+    assert api_val.details.powergrid_pessimistic.users == {api_module.id: 150}
 
 
 def test_fail_multiple_ship(client, consts):
@@ -39,11 +42,14 @@ def test_fail_multiple_ship(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
     assert api_stats.powergrid.one() == (150, 125)
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 150
-    assert api_val.details.powergrid.max == 125
-    assert api_val.details.powergrid.users == {api_module1.id: 50, api_module2.id: 100}
+    assert api_val.details.powergrid_optimistic.used == 150
+    assert api_val.details.powergrid_optimistic.max == 125
+    assert api_val.details.powergrid_optimistic.users == {api_module1.id: 50, api_module2.id: 100}
+    assert api_val.details.powergrid_pessimistic.used == 150
+    assert api_val.details.powergrid_pessimistic.max == 125
+    assert api_val.details.powergrid_pessimistic.users == {api_module1.id: 50, api_module2.id: 100}
 
 
 def test_fail_multiple_struct(client, consts):
@@ -66,11 +72,14 @@ def test_fail_multiple_struct(client, consts):
     assert api_module_stats.powergrid_use.one() == 50
     api_service_stats = api_service.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_service_stats.powergrid_use.one() == 100
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 150
-    assert api_val.details.powergrid.max == 125
-    assert api_val.details.powergrid.users == {api_module.id: 50, api_service.id: 100}
+    assert api_val.details.powergrid_optimistic.used == 150
+    assert api_val.details.powergrid_optimistic.max == 125
+    assert api_val.details.powergrid_optimistic.users == {api_module.id: 50, api_service.id: 100}
+    assert api_val.details.powergrid_pessimistic.used == 150
+    assert api_val.details.powergrid_pessimistic.max == 125
+    assert api_val.details.powergrid_pessimistic.users == {api_module.id: 50, api_service.id: 100}
 
 
 def test_equal(client, consts):
@@ -86,7 +95,7 @@ def test_equal(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
     assert api_stats.powergrid.one() == (150, 150)
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
@@ -100,18 +109,22 @@ def test_known_failures(client, consts):
     eve_module3_id = client.mk_eve_item(attrs={eve_use_attr_id: -10})
     eve_module4_id = client.mk_eve_item(attrs={eve_use_attr_id: 0})
     eve_module5_id = client.mk_eve_item(attrs={eve_use_attr_id: 0.5})
-    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 125})
+    eve_module6_id = client.mk_eve_item(attrs={eve_use_attr_id: 10.395})
+    eve_ship1_id = client.mk_eve_ship(attrs={eve_max_attr_id: 125})
+    eve_ship2_id = client.mk_eve_ship(attrs={eve_max_attr_id: 20.78})
     eve_other_id = client.mk_eve_item()
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_other = api_fit.add_implant(type_id=eve_other_id)
-    api_fit.set_ship(type_id=eve_ship_id)
+    api_fit.set_ship(type_id=eve_ship1_id)
     api_module1 = api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.online)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
     assert api_stats.powergrid.one() == (150, 125)
-    api_val = api_fit.validate(options=ValOptions(powergrid=[api_module1.id]))
+    api_val = api_fit.validate(options=ValOptions(
+        powergrid_optimistic=[api_module1.id],
+        powergrid_pessimistic=[api_module1.id]))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
@@ -120,21 +133,35 @@ def test_known_failures(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
     assert api_stats.powergrid.one() == (250, 125)
-    api_val = api_fit.validate(options=ValOptions(powergrid=[api_module1.id]))
+    api_val = api_fit.validate(options=ValOptions(
+        powergrid_optimistic=[api_module1.id],
+        powergrid_pessimistic=[api_module1.id]))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 250
-    assert api_val.details.powergrid.max == 125
-    assert api_val.details.powergrid.users == {api_module2.id: 100}
-    api_val = api_fit.validate(options=ValOptions(powergrid=[api_module2.id]))
+    assert api_val.details.powergrid_optimistic.used == 250
+    assert api_val.details.powergrid_optimistic.max == 125
+    assert api_val.details.powergrid_optimistic.users == {api_module2.id: 100}
+    assert api_val.details.powergrid_pessimistic.used == 250
+    assert api_val.details.powergrid_pessimistic.max == 125
+    assert api_val.details.powergrid_pessimistic.users == {api_module2.id: 100}
+    api_val = api_fit.validate(options=ValOptions(
+        powergrid_optimistic=[api_module2.id],
+        powergrid_pessimistic=[api_module2.id]))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 250
-    assert api_val.details.powergrid.max == 125
-    assert api_val.details.powergrid.users == {api_module1.id: 150}
-    api_val = api_fit.validate(options=ValOptions(powergrid=[api_module1.id, api_module2.id]))
+    assert api_val.details.powergrid_optimistic.used == 250
+    assert api_val.details.powergrid_optimistic.max == 125
+    assert api_val.details.powergrid_optimistic.users == {api_module1.id: 150}
+    assert api_val.details.powergrid_pessimistic.used == 250
+    assert api_val.details.powergrid_pessimistic.max == 125
+    assert api_val.details.powergrid_pessimistic.users == {api_module1.id: 150}
+    api_val = api_fit.validate(options=ValOptions(
+        powergrid_optimistic=[api_module1.id, api_module2.id],
+        powergrid_pessimistic=[api_module1.id, api_module2.id]))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
-    api_val = api_fit.validate(options=ValOptions(powergrid=[api_module1.id, api_other.id, api_module2.id]))
+    api_val = api_fit.validate(options=ValOptions(
+        powergrid_optimistic=[api_module1.id, api_other.id, api_module2.id],
+        powergrid_pessimistic=[api_module1.id, api_other.id, api_module2.id]))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
@@ -143,7 +170,9 @@ def test_known_failures(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
     assert api_stats.powergrid.one() == (240, 125)
-    api_val = api_fit.validate(options=ValOptions(powergrid=[api_module1.id, api_module2.id]))
+    api_val = api_fit.validate(options=ValOptions(
+        powergrid_optimistic=[api_module1.id, api_module2.id],
+        powergrid_pessimistic=[api_module1.id, api_module2.id]))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
@@ -153,7 +182,9 @@ def test_known_failures(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
     assert api_stats.powergrid.one() == (250, 125)
-    api_val = api_fit.validate(options=ValOptions(powergrid=[api_module1.id, api_module2.id]))
+    api_val = api_fit.validate(options=ValOptions(
+        powergrid_optimistic=[api_module1.id, api_module2.id],
+        powergrid_pessimistic=[api_module1.id, api_module2.id]))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
@@ -163,11 +194,50 @@ def test_known_failures(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
     assert api_stats.powergrid.one() == (250.5, 125)
-    api_val = api_fit.validate(options=ValOptions(powergrid=[api_module1.id, api_module2.id]))
+    api_val = api_fit.validate(options=ValOptions(
+        powergrid_optimistic=[api_module1.id, api_module2.id],
+        powergrid_pessimistic=[api_module1.id, api_module2.id]))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 250.5
-    assert api_val.details.powergrid.max == 125
-    assert api_val.details.powergrid.users == {api_module5.id: 0.5}
+    assert api_val.details.powergrid_optimistic.used == 250.5
+    assert api_val.details.powergrid_optimistic.max == 125
+    assert api_val.details.powergrid_optimistic.users == {api_module5.id: 0.5}
+    assert api_val.details.powergrid_pessimistic.used == 250.5
+    assert api_val.details.powergrid_pessimistic.max == 125
+    assert api_val.details.powergrid_pessimistic.users == {api_module5.id: 0.5}
+    # Known failures of one validation do not affect the other one
+    api_val = api_fit.validate(options=ValOptions(
+        powergrid_optimistic=[api_module1.id, api_module2.id, api_module5.id],
+        powergrid_pessimistic=[api_module1.id]))
+    assert api_val.passed is False
+    with check_no_field():
+        api_val.details.powergrid_optimistic  # ruff:ignore[useless-expression]
+    assert api_val.details.powergrid_pessimistic == (250.5, 125, {api_module2.id: 100, api_module5.id: 0.5})
+    api_val = api_fit.validate(options=ValOptions(
+        powergrid_optimistic=[api_module1.id],
+        powergrid_pessimistic=[api_module1.id, api_module2.id, api_module5.id]))
+    assert api_val.passed is False
+    assert api_val.details.powergrid_optimistic == (250.5, 125, {api_module2.id: 100, api_module5.id: 0.5})
+    with check_no_field():
+        api_val.details.powergrid_pessimistic  # ruff:ignore[useless-expression]
+    # Action
+    api_module5.remove()
+    api_module1.change_module(type_id=eve_module6_id)
+    api_module2.change_module(type_id=eve_module6_id)
+    api_fit.set_ship(type_id=eve_ship2_id)
+    # Verification - use is within the limit only if it is rounded down
+    api_val = api_fit.validate(options=ValOptions(
+        powergrid_optimistic=[api_module1.id],
+        powergrid_pessimistic=[api_module1.id]))
+    assert api_val.passed is False
+    with check_no_field():
+        api_val.details.powergrid_optimistic  # ruff:ignore[useless-expression]
+    assert api_val.details.powergrid_pessimistic == (20.8, 20.78, {api_module2.id: 10.4})
+    api_val = api_fit.validate(options=ValOptions(
+        powergrid_optimistic=[api_module1.id, api_module2.id],
+        powergrid_pessimistic=[api_module1.id, api_module2.id]))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
 
 
 def test_modified_use(client, consts):
@@ -213,11 +283,14 @@ def test_modified_use(client, consts):
     assert api_stats.powergrid.one() == (approx(250), approx(100))
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_module_stats.powergrid_use.one() == approx(250)
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == approx(250)
-    assert api_val.details.powergrid.max == approx(100)
-    assert api_val.details.powergrid.users == {api_module.id: approx(250)}
+    assert api_val.details.powergrid_optimistic.used == approx(250)
+    assert api_val.details.powergrid_optimistic.max == approx(100)
+    assert api_val.details.powergrid_optimistic.users == {api_module.id: approx(250)}
+    assert api_val.details.powergrid_pessimistic.used == approx(250)
+    assert api_val.details.powergrid_pessimistic.max == approx(100)
+    assert api_val.details.powergrid_pessimistic.users == {api_module.id: approx(250)}
     # Action
     api_fit.add_implant(type_id=eve_implant_id)
     # Verification
@@ -226,17 +299,21 @@ def test_modified_use(client, consts):
     assert api_stats.powergrid.one() == (approx(125), approx(100))
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_module_stats.powergrid_use.one() == approx(125)
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == approx(125)
-    assert api_val.details.powergrid.max == approx(100)
-    assert api_val.details.powergrid.users == {api_module.id: approx(125)}
+    assert api_val.details.powergrid_optimistic.used == approx(125)
+    assert api_val.details.powergrid_optimistic.max == approx(100)
+    assert api_val.details.powergrid_optimistic.users == {api_module.id: approx(125)}
+    assert api_val.details.powergrid_pessimistic.used == approx(125)
+    assert api_val.details.powergrid_pessimistic.max == approx(100)
+    assert api_val.details.powergrid_pessimistic.users == {api_module.id: approx(125)}
     # Action
     api_skill = api_fit.add_skill(type_id=eve_skill_id, level=1)
     # Verification
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == approx(112.5)
+    assert api_val.details.powergrid_optimistic.used == approx(112.5)
+    assert api_val.details.powergrid_pessimistic.used == approx(112.5)
     # Action
     api_skill.change_skill(level=3)
     # Verification
@@ -245,35 +322,38 @@ def test_modified_use(client, consts):
     assert api_stats.powergrid.one() == (approx(87.5), approx(100))
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_module_stats.powergrid_use.one() == approx(87.5)
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
     # Action
     api_skill.change_skill(state=False)
     # Verification
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == approx(125)
+    assert api_val.details.powergrid_optimistic.used == approx(125)
+    assert api_val.details.powergrid_pessimistic.used == approx(125)
     # Action
     api_skill.change_skill(state=True, effect_modes={eve_skill_effect_id: consts.ApiEffMode.force_stop})
     # Verification
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == approx(125)
+    assert api_val.details.powergrid_optimistic.used == approx(125)
+    assert api_val.details.powergrid_pessimistic.used == approx(125)
     # Action
     api_skill.change_skill(effect_modes={eve_skill_effect_id: consts.ApiEffMode.full_compliance})
     # Verification
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
     # Action
     api_skill.remove()
     # Verification
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == approx(125)
+    assert api_val.details.powergrid_optimistic.used == approx(125)
+    assert api_val.details.powergrid_pessimistic.used == approx(125)
 
 
 def test_modified_max(client, consts):
@@ -299,18 +379,21 @@ def test_modified_max(client, consts):
     assert api_ship.update().attrs[eve_max_attr_id].modified == 120
     api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
     assert api_stats.powergrid.one() == (150, 120)
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 150
-    assert api_val.details.powergrid.max == 120
-    assert api_val.details.powergrid.users == {api_module.id: 150}
+    assert api_val.details.powergrid_optimistic.used == 150
+    assert api_val.details.powergrid_optimistic.max == 120
+    assert api_val.details.powergrid_optimistic.users == {api_module.id: 150}
+    assert api_val.details.powergrid_pessimistic.used == 150
+    assert api_val.details.powergrid_pessimistic.max == 120
+    assert api_val.details.powergrid_pessimistic.users == {api_module.id: 150}
     # Action
     api_fit.add_implant(type_id=eve_implant_id)
     # Verification
     assert api_ship.update().attrs[eve_max_attr_id].modified == 180
     api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
     assert api_stats.powergrid.one() == (150, 180)
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
@@ -336,7 +419,7 @@ def test_mutation_use(client, consts):
     assert api_stats.powergrid.one() == (120, 125)
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_module_stats.powergrid_use.one() == 120
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
@@ -348,11 +431,14 @@ def test_mutation_use(client, consts):
     assert api_stats.powergrid.one() == (129.6, 125)
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_module_stats.powergrid_use.one() == 129.6
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 129.6
-    assert api_val.details.powergrid.max == 125
-    assert api_val.details.powergrid.users == {api_module.id: 129.6}
+    assert api_val.details.powergrid_optimistic.used == 129.6
+    assert api_val.details.powergrid_optimistic.max == 125
+    assert api_val.details.powergrid_optimistic.users == {api_module.id: 129.6}
+    assert api_val.details.powergrid_pessimistic.used == 129.6
+    assert api_val.details.powergrid_pessimistic.max == 125
+    assert api_val.details.powergrid_pessimistic.users == {api_module.id: 129.6}
     # Action
     api_module.change_module(mutation={eve_use_attr_id: Muta.roll_to_api(val=0.8)})
     # Verification
@@ -361,11 +447,14 @@ def test_mutation_use(client, consts):
     assert api_stats.powergrid.one() == (134.4, 125)
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_module_stats.powergrid_use.one() == 134.4
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 134.4
-    assert api_val.details.powergrid.max == 125
-    assert api_val.details.powergrid.users == {api_module.id: 134.4}
+    assert api_val.details.powergrid_optimistic.used == 134.4
+    assert api_val.details.powergrid_optimistic.max == 125
+    assert api_val.details.powergrid_optimistic.users == {api_module.id: 134.4}
+    assert api_val.details.powergrid_pessimistic.used == 134.4
+    assert api_val.details.powergrid_pessimistic.max == 125
+    assert api_val.details.powergrid_pessimistic.users == {api_module.id: 134.4}
     # Action
     api_module.change_module(mutation=None)
     # Verification
@@ -374,7 +463,7 @@ def test_mutation_use(client, consts):
     assert api_stats.powergrid.one() == (120, 125)
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_module_stats.powergrid_use.one() == 120
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
@@ -399,15 +488,19 @@ def test_rounding(client, consts):
     assert api_module1_stats.powergrid_use.one() == 0.01
     api_module2_stats = api_module2.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_module2_stats.powergrid_use.one() == 5.23
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 5.24
-    assert api_val.details.powergrid.max == 5.23
-    assert api_val.details.powergrid.users == {api_module1.id: 0.01, api_module2.id: 5.23}
+    assert api_val.details.powergrid_optimistic.used == 5.24
+    assert api_val.details.powergrid_optimistic.max == 5.23
+    assert api_val.details.powergrid_optimistic.users == {api_module1.id: 0.01, api_module2.id: 5.23}
+    assert api_val.details.powergrid_pessimistic.used == 5.24
+    assert api_val.details.powergrid_pessimistic.max == 5.23
+    assert api_val.details.powergrid_pessimistic.users == {api_module1.id: 0.01, api_module2.id: 5.23}
 
 
 def test_rounding_half(client, consts):
-    # Halves are rounded in favor of the fit, so that it is not invalid when EVE can allow it
+    # Halves are rounded in favor of the fit in the optimistic validation, so that it is not invalid
+    # when EVE can allow it, and against the fit in the pessimistic one
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power)
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power_output)
     eve_module_id = client.mk_eve_item(attrs={eve_use_attr_id: 10.395})
@@ -422,20 +515,152 @@ def test_rounding_half(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
     assert api_stats.powergrid.one() == (20.78, 20.78)
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
-    assert api_val.passed is True
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
+    assert api_val.passed is False
     with check_no_field():
-        api_val.details  # ruff:ignore[useless-expression]
+        api_val.details.powergrid_optimistic  # ruff:ignore[useless-expression]
+    assert api_val.details.powergrid_pessimistic.used == 20.8
+    assert api_val.details.powergrid_pessimistic.max == 20.77
+    assert api_val.details.powergrid_pessimistic.users == {api_module1.id: 10.4, api_module2.id: 10.4}
     # Action
     api_fit.set_ship(type_id=eve_ship2_id)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
     assert api_stats.powergrid.one() == (20.78, 20.77)
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 20.78
-    assert api_val.details.powergrid.max == 20.77
-    assert api_val.details.powergrid.users == {api_module1.id: 10.39, api_module2.id: 10.39}
+    assert api_val.details.powergrid_optimistic.used == 20.78
+    assert api_val.details.powergrid_optimistic.max == 20.77
+    assert api_val.details.powergrid_optimistic.users == {api_module1.id: 10.39, api_module2.id: 10.39}
+    assert api_val.details.powergrid_pessimistic.used == 20.8
+    assert api_val.details.powergrid_pessimistic.max == 20.77
+    assert api_val.details.powergrid_pessimistic.users == {api_module1.id: 10.4, api_module2.id: 10.4}
+
+
+def test_rounding_half_limit(client, consts):
+    # Only one of items is on a half, so difference between validations is 0.01
+    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power)
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power_output)
+    eve_module1_id = client.mk_eve_item(attrs={eve_use_attr_id: 10.395})
+    eve_module2_id = client.mk_eve_item(attrs={eve_use_attr_id: 10.39})
+    eve_ship1_id = client.mk_eve_ship(attrs={eve_max_attr_id: 20.79})
+    eve_ship2_id = client.mk_eve_ship(attrs={eve_max_attr_id: 20.78})
+    eve_ship3_id = client.mk_eve_ship(attrs={eve_max_attr_id: 20.785})
+    eve_ship4_id = client.mk_eve_ship(attrs={eve_max_attr_id: 20.77})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship1_id)
+    api_module1 = api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.online)
+    api_module2 = api_fit.add_module(type_id=eve_module2_id, state=consts.ApiModuleState.online)
+    # Verification - 20.79 out of 20.79
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+    # Action
+    api_fit.set_ship(type_id=eve_ship2_id)
+    # Verification - 20.79 out of 20.78
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
+    assert api_val.passed is False
+    with check_no_field():
+        api_val.details.powergrid_optimistic  # ruff:ignore[useless-expression]
+    assert api_val.details.powergrid_pessimistic.used == 20.79
+    assert api_val.details.powergrid_pessimistic.max == 20.78
+    assert api_val.details.powergrid_pessimistic.users == {api_module1.id: 10.4, api_module2.id: 10.39}
+    # Action
+    api_module1.change_module(type_id=eve_module2_id)
+    # Verification - nothing is on a half
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
+    assert api_val.passed is True
+    # Action
+    api_module1.change_module(type_id=eve_module1_id)
+    api_fit.set_ship(type_id=eve_ship3_id)
+    # Verification - output is rounded against the fit as well
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
+    assert api_val.passed is False
+    with check_no_field():
+        api_val.details.powergrid_optimistic  # ruff:ignore[useless-expression]
+    assert api_val.details.powergrid_pessimistic == (20.79, 20.78, {api_module1.id: 10.4, api_module2.id: 10.39})
+    # Action
+    api_fit.set_ship(type_id=eve_ship4_id)
+    # Verification - over the limit regardless of rounding
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
+    assert api_val.passed is False
+    assert api_val.details.powergrid_optimistic == (20.78, 20.77, {api_module1.id: 10.39, api_module2.id: 10.39})
+    assert api_val.details.powergrid_pessimistic == (20.79, 20.77, {api_module1.id: 10.4, api_module2.id: 10.39})
+
+
+def test_rounding_half_modified(client, consts):
+    # Validations use modified values, and do not affect values which are used everywhere else
+    eve_affector_attr_id = client.mk_eve_attr()
+    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power)
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power_output)
+    eve_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc,
+        loc=consts.EveModLoc.ship,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_affector_attr_id,
+        affectee_attr_id=eve_use_attr_id)
+    eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
+    eve_implant1_id = client.mk_eve_item(attrs={eve_affector_attr_id: -10}, eff_ids=[eve_effect_id])
+    eve_implant2_id = client.mk_eve_item(attrs={eve_affector_attr_id: 5}, eff_ids=[eve_effect_id])
+    # Thrasher from pyfa issue 1962: it has 7 modules with use of 10.395, and EVE shows it as valid
+    eve_module1_id = client.mk_eve_item(attrs={eve_use_attr_id: 11})
+    eve_module2_id = client.mk_eve_item(attrs={eve_use_attr_id: 14.75 / 0.945})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 87.5})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_fit.add_implant(type_id=eve_implant1_id)
+    api_fit.add_implant(type_id=eve_implant2_id)
+    api_modules = [
+        api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.online)
+        for _ in range(7)]
+    api_module = api_fit.add_module(type_id=eve_module2_id, state=consts.ApiModuleState.online)
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
+    assert api_val.passed is False
+    with check_no_field():
+        api_val.details.powergrid_optimistic  # ruff:ignore[useless-expression]
+    assert api_val.details.powergrid_pessimistic.used == 87.55
+    assert api_val.details.powergrid_pessimistic.max == 87.5
+    assert api_val.details.powergrid_pessimistic.users == {
+        api_module.id: 14.75,
+        **dict.fromkeys((v.id for v in api_modules), 10.4)}
+    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_stats.powergrid.one() == (87.48, 87.5)
+    assert api_modules[0].update().attrs[eve_use_attr_id].modified == 10.39
+
+
+def test_rounding_half_no_max(client, consts):
+    # Use which is seen only when it is rounded up, and no resource at all
+    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power)
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power_output)
+    eve_module_id = client.mk_eve_item(attrs={eve_use_attr_id: 0.005})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 0})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_module = api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.online)
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
+    assert api_val.passed is False
+    assert api_val.details.powergrid_pessimistic == (0.01, None, {api_module.id: 0.01})
+    # Action
+    api_fit.set_ship(type_id=eve_ship_id)
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
+    assert api_val.passed is False
+    assert api_val.details.powergrid_pessimistic == (0.01, 0, {api_module.id: 0.01})
+    # Action
+    api_module.change_module(state=consts.ApiModuleState.offline)
+    # Verification
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
 
 
 def test_sum_rounding(client, consts):
@@ -458,11 +683,14 @@ def test_sum_rounding(client, consts):
         # Verification
         api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
         assert api_stats.powergrid.one() == (round(i / 10, 1), 0.15)
-        api_val = api_fit.validate(options=ValOptions(powergrid=True))
+        api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
         assert api_val.passed is False
-        assert api_val.details.powergrid.used == round(i / 10, 1)
-        assert api_val.details.powergrid.max == 0.15
-        assert len(api_val.details.powergrid.users) == i
+        assert api_val.details.powergrid_optimistic.used == round(i / 10, 1)
+        assert api_val.details.powergrid_optimistic.max == 0.15
+        assert len(api_val.details.powergrid_optimistic.users) == i
+        assert api_val.details.powergrid_pessimistic.used == round(i / 10, 1)
+        assert api_val.details.powergrid_pessimistic.max == 0.15
+        assert len(api_val.details.powergrid_pessimistic.users) == i
 
 
 def test_no_ship(client, consts):
@@ -476,11 +704,14 @@ def test_no_ship(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
     assert api_stats.powergrid.one() == (5, None)
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 5
-    assert api_val.details.powergrid.max is None
-    assert api_val.details.powergrid.users == {api_module.id: 5}
+    assert api_val.details.powergrid_optimistic.used == 5
+    assert api_val.details.powergrid_optimistic.max is None
+    assert api_val.details.powergrid_optimistic.users == {api_module.id: 5}
+    assert api_val.details.powergrid_pessimistic.used == 5
+    assert api_val.details.powergrid_pessimistic.max is None
+    assert api_val.details.powergrid_pessimistic.users == {api_module.id: 5}
 
 
 def test_not_loaded_ship(client, consts):
@@ -496,11 +727,14 @@ def test_not_loaded_ship(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
     assert api_stats.powergrid.one() == (5, None)
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 5
-    assert api_val.details.powergrid.max is None
-    assert api_val.details.powergrid.users == {api_module.id: 5}
+    assert api_val.details.powergrid_optimistic.used == 5
+    assert api_val.details.powergrid_optimistic.max is None
+    assert api_val.details.powergrid_optimistic.users == {api_module.id: 5}
+    assert api_val.details.powergrid_pessimistic.used == 5
+    assert api_val.details.powergrid_pessimistic.max is None
+    assert api_val.details.powergrid_pessimistic.users == {api_module.id: 5}
 
 
 def test_not_loaded_user(client, consts):
@@ -519,7 +753,7 @@ def test_not_loaded_user(client, consts):
     assert api_stats.powergrid.one() == (0, 125)
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_module_stats.powergrid_use is None
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
@@ -540,7 +774,7 @@ def test_not_loaded_user_service(client, consts):
     assert api_stats.powergrid.one() == (0, 125)
     api_service_stats = api_service.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_service_stats.powergrid_use is None
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
@@ -569,11 +803,14 @@ def test_non_positive(client, consts):
     assert api_module2_stats.powergrid_use.one() == 150
     api_module3_stats = api_module3.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_module3_stats.powergrid_use.one() == -10
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 140
-    assert api_val.details.powergrid.max == 125
-    assert api_val.details.powergrid.users == {api_module2.id: 150}
+    assert api_val.details.powergrid_optimistic.used == 140
+    assert api_val.details.powergrid_optimistic.max == 125
+    assert api_val.details.powergrid_optimistic.users == {api_module2.id: 150}
+    assert api_val.details.powergrid_pessimistic.used == 140
+    assert api_val.details.powergrid_pessimistic.max == 125
+    assert api_val.details.powergrid_pessimistic.users == {api_module2.id: 150}
 
 
 def test_no_value_use(client, consts):
@@ -595,11 +832,14 @@ def test_no_value_use(client, consts):
     assert api_module1_stats.powergrid_use.one() == 150
     api_module2_stats = api_module2.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_module2_stats.powergrid_use.one() == 0
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 150
-    assert api_val.details.powergrid.max == 125
-    assert api_val.details.powergrid.users == {api_module1.id: 150}
+    assert api_val.details.powergrid_optimistic.used == 150
+    assert api_val.details.powergrid_optimistic.max == 125
+    assert api_val.details.powergrid_optimistic.users == {api_module1.id: 150}
+    assert api_val.details.powergrid_pessimistic.used == 150
+    assert api_val.details.powergrid_pessimistic.max == 125
+    assert api_val.details.powergrid_pessimistic.users == {api_module1.id: 150}
 
 
 def test_no_value_max(client, consts):
@@ -615,11 +855,14 @@ def test_no_value_max(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
     assert api_stats.powergrid.one() == (150, 0)
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 150
-    assert api_val.details.powergrid.max == 0
-    assert api_val.details.powergrid.users == {api_module.id: 150}
+    assert api_val.details.powergrid_optimistic.used == 150
+    assert api_val.details.powergrid_optimistic.max == 0
+    assert api_val.details.powergrid_optimistic.users == {api_module.id: 150}
+    assert api_val.details.powergrid_pessimistic.used == 150
+    assert api_val.details.powergrid_pessimistic.max == 0
+    assert api_val.details.powergrid_pessimistic.users == {api_module.id: 150}
 
 
 def test_no_attr_use(client, consts):
@@ -635,7 +878,7 @@ def test_no_attr_use(client, consts):
     # Verification - users are assumed to take no resource when attribute does not exist
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_module_stats.powergrid_use.one() == 0
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
@@ -652,11 +895,14 @@ def test_no_attr_max(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     api_module = api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.online)
     # Verification - when output attr does not exist, it is assumed to be 0
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 50
-    assert api_val.details.powergrid.max == 0
-    assert api_val.details.powergrid.users == {api_module.id: 50}
+    assert api_val.details.powergrid_optimistic.used == 50
+    assert api_val.details.powergrid_optimistic.max == 0
+    assert api_val.details.powergrid_optimistic.users == {api_module.id: 50}
+    assert api_val.details.powergrid_pessimistic.used == 50
+    assert api_val.details.powergrid_pessimistic.max == 0
+    assert api_val.details.powergrid_pessimistic.users == {api_module.id: 50}
 
 
 def test_criterion_module_state(client, consts):
@@ -675,7 +921,7 @@ def test_criterion_module_state(client, consts):
     assert api_stats.powergrid.one() == (0, 125)
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_module_stats.powergrid_use.one() == 150
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
@@ -686,11 +932,14 @@ def test_criterion_module_state(client, consts):
     assert api_stats.powergrid.one() == (150, 125)
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_module_stats.powergrid_use.one() == 150
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 150
-    assert api_val.details.powergrid.max == 125
-    assert api_val.details.powergrid.users == {api_module.id: 150}
+    assert api_val.details.powergrid_optimistic.used == 150
+    assert api_val.details.powergrid_optimistic.max == 125
+    assert api_val.details.powergrid_optimistic.users == {api_module.id: 150}
+    assert api_val.details.powergrid_pessimistic.used == 150
+    assert api_val.details.powergrid_pessimistic.max == 125
+    assert api_val.details.powergrid_pessimistic.users == {api_module.id: 150}
     # Action
     api_module.change_module(state=consts.ApiModuleState.offline)
     # Verification
@@ -698,7 +947,7 @@ def test_criterion_module_state(client, consts):
     assert api_stats.powergrid.one() == (0, 125)
     api_module_stats = api_module.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_module_stats.powergrid_use.one() == 150
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
@@ -720,7 +969,7 @@ def test_criterion_service_state(client, consts):
     assert api_stats.powergrid.one() == (0, 125)
     api_service_stats = api_service.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_service_stats.powergrid_use.one() == 150
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
@@ -731,11 +980,14 @@ def test_criterion_service_state(client, consts):
     assert api_stats.powergrid.one() == (150, 125)
     api_service_stats = api_service.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_service_stats.powergrid_use.one() == 150
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.powergrid.used == 150
-    assert api_val.details.powergrid.max == 125
-    assert api_val.details.powergrid.users == {api_service.id: 150}
+    assert api_val.details.powergrid_optimistic.used == 150
+    assert api_val.details.powergrid_optimistic.max == 125
+    assert api_val.details.powergrid_optimistic.users == {api_service.id: 150}
+    assert api_val.details.powergrid_pessimistic.used == 150
+    assert api_val.details.powergrid_pessimistic.max == 125
+    assert api_val.details.powergrid_pessimistic.users == {api_service.id: 150}
     # Action
     api_service.change_service(state=consts.ApiServiceState.offline)
     # Verification
@@ -743,7 +995,7 @@ def test_criterion_service_state(client, consts):
     assert api_stats.powergrid.one() == (0, 125)
     api_service_stats = api_service.get_stats(options=ItemStatsOptions(powergrid_use=True))
     assert api_service_stats.powergrid_use.one() == 150
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
@@ -793,7 +1045,7 @@ def test_criterion_item_kind(client, consts):
     for api_other in api_others:
         api_other_stats = api_other.get_stats(options=ItemStatsOptions(powergrid_use=True))
         assert api_other_stats.powergrid_use is None
-    api_val = api_fit.validate(options=ValOptions(powergrid=True))
+    api_val = api_fit.validate(options=ValOptions(powergrid_optimistic=True, powergrid_pessimistic=True))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]

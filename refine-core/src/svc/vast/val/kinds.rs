@@ -21,9 +21,23 @@ pub enum ValKind {
     BoosterSlotIndex,
     // Shared between mod-alike items
     /// Fails when items take more CPU than ship can produce.
-    Cpu,
+    ///
+    /// EVE rounds use and output of every item, and halves (e.g. 10.395) can go either way. This
+    /// validation rounds all of them in favor of a fit: use is rounded down, output is rounded up.
+    CpuOptimistic,
+    /// Fails when items can take more CPU than ship can produce, depending on rounding.
+    ///
+    /// Unlike the optimistic validation, this one rounds all the halves against a fit.
+    CpuPessimistic,
     /// Fails when items take more PG than ship can produce.
-    Powergrid,
+    ///
+    /// EVE rounds use and output of every item, and halves (e.g. 10.395) can go either way. This
+    /// validation rounds all of them in favor of a fit: use is rounded down, output is rounded up.
+    PowergridOptimistic,
+    /// Fails when items can take more PG than ship can produce, depending on rounding.
+    ///
+    /// Unlike the optimistic validation, this one rounds all the halves against a fit.
+    PowergridPessimistic,
     /// When a fit has any items which can be fit to specific set of ships (identified by ship list
     /// and ship group list), and ship does not fall into it, this validation is failed for those
     /// items.
@@ -199,8 +213,10 @@ impl ValKind {
         Self::ImplantSlotIndex,
         Self::BoosterSlotIndex,
         // Shared between mod-alike items
-        Self::Cpu,
-        Self::Powergrid,
+        Self::CpuOptimistic,
+        Self::CpuPessimistic,
+        Self::PowergridOptimistic,
+        Self::PowergridPessimistic,
         Self::ShipLimit,
         Self::MaxGroupFitted,
         Self::MaxGroupOnline,

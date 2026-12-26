@@ -87,11 +87,15 @@ fn get_resource_stats_fitting(
     let used: Value = items
         .filter_map(|item_uid| calc.get_item_oattr_ol2(ctx, item_uid, use_attr_rid))
         .sum();
-    // Round possible float errors despite individual use values being rounded
-    StatResource {
-        used: used.rounded_to_digits(2),
-        output,
-    }
+    let used = match use_attr_rid {
+        Some(use_attr_rid) => ctx
+            .u_data
+            .get_rd()
+            .get_attr_by_rid(use_attr_rid)
+            .float_unerr_round(used),
+        None => used,
+    };
+    StatResource { used, output }
 }
 fn get_resource_stats_other(
     ctx: &SvcCtx,

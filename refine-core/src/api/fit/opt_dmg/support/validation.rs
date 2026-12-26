@@ -24,7 +24,7 @@ const ITEM_KINDS: [ValKind; 6] = [
 const COUNT_LIMIT_KINDS: [ValKind; 3] = [ValKind::MaxGroupFitted, ValKind::MaxGroupOnline, ValKind::MaxTypeFitted];
 const SHIP_LIMIT_KINDS: [ValKind; 3] = [ValKind::LowSlotCount, ValKind::RigSlotCount, ValKind::Calibration];
 // Lack of these can be fixed at any point, by items which give more
-const FITTING_KINDS: [ValKind; 2] = [ValKind::Cpu, ValKind::Powergrid];
+const FITTING_KINDS: [ValKind; 2] = [ValKind::CpuOptimistic, ValKind::PowergridOptimistic];
 
 /// Validations of what can be fitted.
 ///

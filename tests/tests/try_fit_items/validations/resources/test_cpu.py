@@ -15,7 +15,14 @@ def test_fail_single(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (0, 125)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id], failing=[eve_module1_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
 
 
 def test_fail_multiple_ship(client, consts):
@@ -33,7 +40,14 @@ def test_fail_multiple_ship(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (50, 125)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module3_id], failing=[eve_module2_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module3_id],
+        failing=[eve_module2_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_module3_id],
+        failing=[eve_module2_id])
 
 
 def test_fail_multiple_struct(client, consts):
@@ -52,7 +66,14 @@ def test_fail_multiple_struct(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (50, 125)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_service2_id], failing=[eve_service1_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_service2_id],
+        failing=[eve_service1_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_service2_id],
+        failing=[eve_service1_id])
 
 
 def test_equal(client, consts):
@@ -67,7 +88,8 @@ def test_equal(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (0, 150)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module_id], failing=[])
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu_optimistic=True), passing=[eve_module_id], failing=[])
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu_pessimistic=True), passing=[eve_module_id], failing=[])
 
 
 def test_known_failures(client, consts):
@@ -89,15 +111,42 @@ def test_known_failures(client, consts):
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (250, 125)
     api_fit.check_try_fit_items(
-        val_options=ValOptions(cpu=[api_module1.id]),
+        val_options=ValOptions(cpu_optimistic=[api_module1.id]),
         passing=[],
         failing=[eve_module3_id, eve_module4_id, eve_module2_id, eve_module5_id])
     api_fit.check_try_fit_items(
-        val_options=ValOptions(cpu=[api_module2.id]),
+        val_options=ValOptions(cpu_pessimistic=[api_module1.id]),
         passing=[],
         failing=[eve_module3_id, eve_module4_id, eve_module2_id, eve_module5_id])
     api_fit.check_try_fit_items(
-        val_options=ValOptions(cpu=[api_module1.id, api_module2.id]),
+        val_options=ValOptions(cpu_optimistic=[api_module2.id]),
+        passing=[],
+        failing=[eve_module3_id, eve_module4_id, eve_module2_id, eve_module5_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=[api_module2.id]),
+        passing=[],
+        failing=[eve_module3_id, eve_module4_id, eve_module2_id, eve_module5_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=[api_module1.id, api_module2.id]),
+        passing=[eve_module3_id, eve_module4_id],
+        failing=[eve_module2_id, eve_module5_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=[api_module1.id, api_module2.id]),
+        passing=[eve_module3_id, eve_module4_id],
+        failing=[eve_module2_id, eve_module5_id])
+    # Known failures of one validation do not affect the other one
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True, cpu_pessimistic=[api_module1.id, api_module2.id]),
+        passing=[],
+        failing=[eve_module3_id, eve_module4_id, eve_module2_id, eve_module5_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=[api_module1.id, api_module2.id], cpu_pessimistic=True),
+        passing=[],
+        failing=[eve_module3_id, eve_module4_id, eve_module2_id, eve_module5_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(
+            cpu_optimistic=[api_module1.id, api_module2.id],
+            cpu_pessimistic=[api_module1.id, api_module2.id]),
         passing=[eve_module3_id, eve_module4_id],
         failing=[eve_module2_id, eve_module5_id])
 
@@ -119,7 +168,12 @@ def test_ignore_current_fails(client, consts):
     api_fit.add_module(type_id=eve_module2_id, state=consts.ApiModuleState.online)
     # Verification - items failing before the try are known failures of the validation
     api_fit.check_try_fit_items(
-        val_options=ValOptions(cpu=True),
+        val_options=ValOptions(cpu_optimistic=True),
+        ignore_current_fails=True,
+        passing=[eve_module3_id, eve_module4_id],
+        failing=[eve_module2_id, eve_module5_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
         ignore_current_fails=True,
         passing=[eve_module3_id, eve_module4_id],
         failing=[eve_module2_id, eve_module5_id])
@@ -168,41 +222,97 @@ def test_modified_use(client, consts):
     assert api_module.update().attrs[eve_use_attr_id].modified == 20
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (20, 100)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[], failing=[eve_module2_id, eve_module3_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[],
+        failing=[eve_module2_id, eve_module3_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[],
+        failing=[eve_module2_id, eve_module3_id])
     # Action
     api_fit.add_implant(type_id=eve_implant_id)
     # Verification
     assert api_module.update().attrs[eve_use_attr_id].modified == 10
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (10, 100)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id], failing=[eve_module3_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module3_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module3_id])
     # Action
     api_skill = api_fit.add_skill(type_id=eve_skill_id, level=2)
     # Verification
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id], failing=[eve_module3_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module3_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module3_id])
     # Action
     api_skill.change_skill(level=3)
     # Verification
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id, eve_module3_id], failing=[])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module2_id, eve_module3_id],
+        failing=[])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_module2_id, eve_module3_id],
+        failing=[])
     assert api_module.update().attrs[eve_use_attr_id].modified == 10
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (10, 100)
     # Action
     api_skill.change_skill(state=False)
     # Verification
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id], failing=[eve_module3_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module3_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module3_id])
     # Action
     api_skill.change_skill(state=True, effect_modes={eve_skill_effect_id: consts.ApiEffMode.force_stop})
     # Verification
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id], failing=[eve_module3_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module3_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module3_id])
     # Action
     api_skill.change_skill(effect_modes={eve_skill_effect_id: consts.ApiEffMode.full_compliance})
     # Verification
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id, eve_module3_id], failing=[])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module2_id, eve_module3_id],
+        failing=[])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_module2_id, eve_module3_id],
+        failing=[])
     # Action
     api_skill.remove()
     # Verification
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id], failing=[eve_module3_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module3_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module3_id])
 
 
 def test_modified_max(client, consts):
@@ -227,14 +337,16 @@ def test_modified_max(client, consts):
     assert api_ship.update().attrs[eve_max_attr_id].modified == 120
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (0, 120)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[], failing=[eve_module_id])
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu_optimistic=True), passing=[], failing=[eve_module_id])
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu_pessimistic=True), passing=[], failing=[eve_module_id])
     # Action
     api_fit.add_implant(type_id=eve_implant_id)
     # Verification
     assert api_ship.update().attrs[eve_max_attr_id].modified == 180
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (0, 180)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module_id], failing=[])
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu_optimistic=True), passing=[eve_module_id], failing=[])
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu_pessimistic=True), passing=[eve_module_id], failing=[])
 
 
 def test_mutation_use(client, consts):
@@ -260,14 +372,28 @@ def test_mutation_use(client, consts):
     assert api_module.update().attrs[eve_use_attr_id].modified == 108
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (108, 125)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module1_id], failing=[eve_module2_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module1_id],
+        failing=[eve_module2_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_module1_id],
+        failing=[eve_module2_id])
     # Action
     api_module.change_module(mutation=None)
     # Verification
     assert api_module.update().attrs[eve_use_attr_id].modified == 120
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (120, 125)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[], failing=[eve_module1_id, eve_module2_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[],
+        failing=[eve_module1_id, eve_module2_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[],
+        failing=[eve_module1_id, eve_module2_id])
 
 
 def test_rounding(client, consts):
@@ -285,7 +411,43 @@ def test_rounding(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (0.01, 5.23)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module3_id], failing=[eve_module2_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module3_id],
+        failing=[eve_module2_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_module3_id],
+        failing=[eve_module2_id])
+
+
+def test_rounding_half(client, consts):
+    # Module which fits only if its use is rounded down passes just the optimistic validation
+    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu)
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu_output)
+    eve_module1_id = client.mk_eve_module(attrs={eve_use_attr_id: 10.39})
+    eve_module2_id = client.mk_eve_module(attrs={eve_use_attr_id: 10.395})
+    eve_module3_id = client.mk_eve_module(attrs={eve_use_attr_id: 10.396})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 10.39})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    # Verification
+    api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
+    assert api_stats.cpu.one() == (0, 10.39)
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module1_id, eve_module2_id],
+        failing=[eve_module3_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_module1_id],
+        failing=[eve_module2_id, eve_module3_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True, cpu_pessimistic=True),
+        passing=[eve_module1_id],
+        failing=[eve_module2_id, eve_module3_id])
 
 
 def test_sum_rounding(client, consts):
@@ -305,7 +467,8 @@ def test_sum_rounding(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (0.2, 0.3)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module_id], failing=[])
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu_optimistic=True), passing=[eve_module_id], failing=[])
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu_pessimistic=True), passing=[eve_module_id], failing=[])
 
 
 def test_no_ship(client, consts):
@@ -319,7 +482,14 @@ def test_no_ship(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (0, None)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id], failing=[eve_module1_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
 
 
 def test_not_loaded_ship(client, consts):
@@ -335,7 +505,14 @@ def test_not_loaded_ship(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (0, None)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id], failing=[eve_module1_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
 
 
 def test_non_positive(client, consts):
@@ -355,7 +532,11 @@ def test_non_positive(client, consts):
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (-10, 125)
     api_fit.check_try_fit_items(
-        val_options=ValOptions(cpu=True),
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module1_id, eve_module3_id, eve_module4_id],
+        failing=[eve_module2_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
         passing=[eve_module1_id, eve_module3_id, eve_module4_id],
         failing=[eve_module2_id])
 
@@ -373,7 +554,14 @@ def test_no_value_use(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (0, 125)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id], failing=[eve_module1_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
 
 
 def test_no_value_max(client, consts):
@@ -389,7 +577,14 @@ def test_no_value_max(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (0, 0)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id], failing=[eve_module1_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
 
 
 def test_no_attr_use(client, consts):
@@ -402,7 +597,8 @@ def test_no_attr_use(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification - users are assumed to take no resource when attribute does not exist
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module_id], failing=[])
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu_optimistic=True), passing=[eve_module_id], failing=[])
+    api_fit.check_try_fit_items(val_options=ValOptions(cpu_pessimistic=True), passing=[eve_module_id], failing=[])
 
 
 def test_no_attr_max(client, consts):
@@ -416,7 +612,14 @@ def test_no_attr_max(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification - when output attr does not exist, it is assumed to be 0
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id], failing=[eve_module1_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
 
 
 def test_criterion_module_state(client, consts):
@@ -433,7 +636,14 @@ def test_criterion_module_state(client, consts):
     # Verification - offline modules do not use the resource
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (0, 125)
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module2_id], failing=[eve_module1_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
+        passing=[eve_module2_id],
+        failing=[eve_module1_id])
 
 
 def test_criterion_item_kind(client, consts):
@@ -463,7 +673,18 @@ def test_criterion_item_kind(client, consts):
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (0, 125)
     api_fit.check_try_fit_items(
-        val_options=ValOptions(cpu=True),
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[
+            eve_booster_id,
+            eve_charge_id,
+            eve_drone_id,
+            eve_fighter_id,
+            eve_implant_id,
+            eve_rig_id,
+            eve_subsystem_id],
+        failing=[eve_module_id, eve_service_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_pessimistic=True),
         passing=[
             eve_booster_id,
             eve_charge_id,

@@ -154,10 +154,10 @@ where
                 l1_val = Value::min(l1_val, self.calc_vals(limiter_attr_rid, depth + 1).modified_l1);
             }
         }
+        let mut l2_val = accumulator.apply_l2_mods(l1_val);
         if let Some(rounding) = attr.rounding {
-            l1_val = rounding.round_default(l1_val);
+            l2_val = rounding.round_default(l2_val);
         }
-        let l2_val = accumulator.apply_l2_mods(l1_val);
         let mut cval = CalcAttrVals {
             base: ValueNiched::from_value(base_val),
             modified_l1: l1_val,

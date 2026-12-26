@@ -185,7 +185,10 @@ def test_same_type_fitted(client, consts):
     api_module1 = api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.online)
     api_module2 = api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.online)
     # Verification - 3 * 20 fits into 100, 40 + 70 does not
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[eve_module1_id], failing=[eve_module2_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[eve_module1_id],
+        failing=[eve_module2_id])
     assert api_module1.update().attrs[eve_use_attr_id].modified == approx(20)
     assert api_module2.update().attrs[eve_use_attr_id].modified == approx(20)
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
@@ -197,4 +200,7 @@ def test_same_type_fitted(client, consts):
     assert api_module2.update().attrs[eve_use_attr_id].modified == approx(40)
     api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
     assert api_stats.cpu.one() == (approx(80), approx(100))
-    api_fit.check_try_fit_items(val_options=ValOptions(cpu=True), passing=[], failing=[eve_module1_id, eve_module2_id])
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(cpu_optimistic=True),
+        passing=[],
+        failing=[eve_module1_id, eve_module2_id])

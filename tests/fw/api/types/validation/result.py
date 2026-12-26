@@ -67,8 +67,10 @@ class FitValDetails(AttrDict):
             'implant_slot_index': AttrHookDef(func=lambda d: ValSlotIndexFail(data=d)),
             'booster_slot_index': AttrHookDef(func=lambda d: ValSlotIndexFail(data=d)),
             # Shared between mod-alike items
-            'cpu': AttrHookDef(func=lambda d: ValResourceFail(data=d)),
-            'powergrid': AttrHookDef(func=lambda d: ValResourceFail(data=d)),
+            'cpu_optimistic': AttrHookDef(func=lambda d: ValResourceFail(data=d)),
+            'cpu_pessimistic': AttrHookDef(func=lambda d: ValResourceFail(data=d)),
+            'powergrid_optimistic': AttrHookDef(func=lambda d: ValResourceFail(data=d)),
+            'powergrid_pessimistic': AttrHookDef(func=lambda d: ValResourceFail(data=d)),
             'ship_limit': AttrHookDef(func=lambda d: ValShipLimitFail(data=d)),
             'max_group_fitted': AttrHookDef(func=lambda d: ValMaxGroupFail(data=d)),
             'max_group_online': AttrHookDef(func=lambda d: ValMaxGroupFail(data=d)),

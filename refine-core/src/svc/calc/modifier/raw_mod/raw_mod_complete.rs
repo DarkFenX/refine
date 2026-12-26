@@ -99,7 +99,11 @@ impl RawModifier {
 #[cfg(feature = "dev")]
 mod debug {
     use super::*;
-    use crate::{dbg::DebugResult, svc::calc::RawModBody, ud::UData};
+    use crate::{
+        dbg::DebugResult,
+        svc::calc::{CalcOp, RawModBody},
+        ud::UData,
+    };
 
     impl RawModifier {
         pub(in crate::svc::calc) fn consistency_check(&self, u_data: &UData) -> DebugResult {
@@ -109,9 +113,9 @@ mod debug {
                 buff_type_attr_rid,
                 proj_spec,
                 resist_attr_rid,
+                op,
                 // Not checked
                 kind: _,
-                op: _,
                 aggr_mode: _,
                 affectee_filter: _,
             } = body;
@@ -128,6 +132,14 @@ mod debug {
                 }
             }
             affectee_attr_rid.consistency_check(u_data)?;
+            // Rounded attributes can be rounded in several ways using their L1 value, it is
+            // possible only if nothing is applied after it
+            if matches!(op, CalcOp::L2Add | CalcOp::L2Mul)
+                && let affectee_attr = u_data.get_rd().get_attr_by_rid(*affectee_attr_rid)
+                && affectee_attr.rounding.is_some()
+            {
+                return Err(Default::default());
+            }
             if let Some(attr_rid) = *buff_type_attr_rid {
                 attr_rid.consistency_check(u_data)?;
             }

@@ -177,11 +177,11 @@ impl Calc {
                 )],
             })
         }
-        if let Some(rounding) = attr.rounding {
-            l1_attr_info.value = rounding.round_default(l1_attr_info.value);
-        }
         // L2 calculations
-        let l2_attr_info = accumulator.apply_l2_mods(l1_attr_info);
+        let mut l2_attr_info = accumulator.apply_l2_mods(l1_attr_info);
+        if let Some(rounding) = attr.rounding {
+            l2_attr_info.value = rounding.round_default(l2_attr_info.value);
+        }
         // Custom post-processing functions - since infos are not cached, it's fine to have it here
         match self.attrs.get_item_attr_data(item_uid).unwrap().get(attr_rid) {
             Some(attr_entry) if let Some(postproc) = attr_entry.postproc => {
