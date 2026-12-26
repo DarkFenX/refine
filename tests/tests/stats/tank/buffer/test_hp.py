@@ -1137,8 +1137,8 @@ def test_no_ship(client, consts):
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(hp=True))
-    assert api_stats.hp is None
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(hp=True))
+    assert api_fit_stats.hp is None
 
 
 def test_item_not_loaded(client, consts):

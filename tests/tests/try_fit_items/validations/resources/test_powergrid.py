@@ -13,8 +13,8 @@ def test_fail_single(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (0, 125)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (0, 125)
     api_fit.check_try_fit_items(
         val_options=ValOptions(powergrid_optimistic=True),
         passing=[eve_module2_id],
@@ -38,8 +38,8 @@ def test_fail_multiple_ship(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.online)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (50, 125)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (50, 125)
     api_fit.check_try_fit_items(
         val_options=ValOptions(powergrid_optimistic=True),
         passing=[eve_module3_id],
@@ -64,8 +64,8 @@ def test_fail_multiple_struct(client, consts):
     api_fit.set_ship(type_id=eve_struct_id)
     api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.online)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (50, 125)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (50, 125)
     api_fit.check_try_fit_items(
         val_options=ValOptions(powergrid_optimistic=True),
         passing=[eve_service2_id],
@@ -86,8 +86,8 @@ def test_equal(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (0, 150)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (0, 150)
     api_fit.check_try_fit_items(val_options=ValOptions(powergrid_optimistic=True), passing=[eve_module_id], failing=[])
     api_fit.check_try_fit_items(val_options=ValOptions(powergrid_pessimistic=True), passing=[eve_module_id], failing=[])
 
@@ -108,8 +108,8 @@ def test_known_failures(client, consts):
     api_module1 = api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.online)
     api_module2 = api_fit.add_module(type_id=eve_module2_id, state=consts.ApiModuleState.online)
     # Verification - items which do not use the resource do not fail it
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (250, 125)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (250, 125)
     api_fit.check_try_fit_items(
         val_options=ValOptions(powergrid_optimistic=[api_module1.id]),
         passing=[],
@@ -220,8 +220,8 @@ def test_modified_use(client, consts):
     api_module = api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.online)
     # Verification
     assert api_module.update().attrs[eve_use_attr_id].modified == 20
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (20, 100)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (20, 100)
     api_fit.check_try_fit_items(
         val_options=ValOptions(powergrid_optimistic=True),
         passing=[],
@@ -234,8 +234,8 @@ def test_modified_use(client, consts):
     api_fit.add_implant(type_id=eve_implant_id)
     # Verification
     assert api_module.update().attrs[eve_use_attr_id].modified == 10
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (10, 100)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (10, 100)
     api_fit.check_try_fit_items(
         val_options=ValOptions(powergrid_optimistic=True),
         passing=[eve_module2_id],
@@ -267,8 +267,8 @@ def test_modified_use(client, consts):
         passing=[eve_module2_id, eve_module3_id],
         failing=[])
     assert api_module.update().attrs[eve_use_attr_id].modified == 10
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (10, 100)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (10, 100)
     # Action
     api_skill.change_skill(state=False)
     # Verification
@@ -335,16 +335,16 @@ def test_modified_max(client, consts):
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     # Verification
     assert api_ship.update().attrs[eve_max_attr_id].modified == 120
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (0, 120)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (0, 120)
     api_fit.check_try_fit_items(val_options=ValOptions(powergrid_optimistic=True), passing=[], failing=[eve_module_id])
     api_fit.check_try_fit_items(val_options=ValOptions(powergrid_pessimistic=True), passing=[], failing=[eve_module_id])
     # Action
     api_fit.add_implant(type_id=eve_implant_id)
     # Verification
     assert api_ship.update().attrs[eve_max_attr_id].modified == 180
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (0, 180)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (0, 180)
     api_fit.check_try_fit_items(val_options=ValOptions(powergrid_optimistic=True), passing=[eve_module_id], failing=[])
     api_fit.check_try_fit_items(val_options=ValOptions(powergrid_pessimistic=True), passing=[eve_module_id], failing=[])
 
@@ -370,8 +370,8 @@ def test_mutation_use(client, consts):
         mutation=(eve_mutator_id, {eve_use_attr_id: Muta.roll_to_api(val=0.25)}))
     # Verification
     assert api_module.update().attrs[eve_use_attr_id].modified == 108
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (108, 125)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (108, 125)
     api_fit.check_try_fit_items(
         val_options=ValOptions(powergrid_optimistic=True),
         passing=[eve_module1_id],
@@ -384,8 +384,8 @@ def test_mutation_use(client, consts):
     api_module.change_module(mutation=None)
     # Verification
     assert api_module.update().attrs[eve_use_attr_id].modified == 120
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (120, 125)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (120, 125)
     api_fit.check_try_fit_items(
         val_options=ValOptions(powergrid_optimistic=True),
         passing=[],
@@ -409,8 +409,8 @@ def test_rounding(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.online)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (0.01, 5.23)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (0.01, 5.23)
     api_fit.check_try_fit_items(
         val_options=ValOptions(powergrid_optimistic=True),
         passing=[eve_module3_id],
@@ -434,8 +434,8 @@ def test_rounding_half(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (0, 10.39)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (0, 10.39)
     api_fit.check_try_fit_items(
         val_options=ValOptions(powergrid_optimistic=True),
         passing=[eve_module1_id, eve_module2_id],
@@ -465,8 +465,8 @@ def test_sum_rounding(client, consts):
     api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.online)
     api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.online)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (0.2, 0.3)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (0.2, 0.3)
     api_fit.check_try_fit_items(val_options=ValOptions(powergrid_optimistic=True), passing=[eve_module_id], failing=[])
     api_fit.check_try_fit_items(val_options=ValOptions(powergrid_pessimistic=True), passing=[eve_module_id], failing=[])
 
@@ -480,8 +480,8 @@ def test_no_ship(client, consts):
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (0, None)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (0, None)
     api_fit.check_try_fit_items(
         val_options=ValOptions(powergrid_optimistic=True),
         passing=[eve_module2_id],
@@ -503,8 +503,8 @@ def test_not_loaded_ship(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (0, None)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (0, None)
     api_fit.check_try_fit_items(
         val_options=ValOptions(powergrid_optimistic=True),
         passing=[eve_module2_id],
@@ -529,8 +529,8 @@ def test_non_positive(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_module3_id, state=consts.ApiModuleState.online)
     # Verification - items with negative use reduce total use
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (-10, 125)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (-10, 125)
     api_fit.check_try_fit_items(
         val_options=ValOptions(powergrid_optimistic=True),
         passing=[eve_module1_id, eve_module3_id, eve_module4_id],
@@ -552,8 +552,8 @@ def test_no_value_use(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (0, 125)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (0, 125)
     api_fit.check_try_fit_items(
         val_options=ValOptions(powergrid_optimistic=True),
         passing=[eve_module2_id],
@@ -575,8 +575,8 @@ def test_no_value_max(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (0, 0)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (0, 0)
     api_fit.check_try_fit_items(
         val_options=ValOptions(powergrid_optimistic=True),
         passing=[eve_module2_id],
@@ -634,8 +634,8 @@ def test_criterion_module_state(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.offline)
     # Verification - offline modules do not use the resource
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (0, 125)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (0, 125)
     api_fit.check_try_fit_items(
         val_options=ValOptions(powergrid_optimistic=True),
         passing=[eve_module2_id],
@@ -670,8 +670,8 @@ def test_criterion_item_kind(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_launcher_id, state=consts.ApiModuleState.online)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
-    assert api_stats.powergrid.one() == (0, 125)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(powergrid=True))
+    assert api_fit_stats.powergrid.one() == (0, 125)
     api_fit.check_try_fit_items(
         val_options=ValOptions(powergrid_optimistic=True),
         passing=[

@@ -4,8 +4,8 @@ use crate::{
     stats::{
         StatOptionCapDeltaGen, StatOptionCapSimGen, StatOptionEhp, StatOptionErps, StatOptionExt,
         StatOptionIncomingJam, StatOptionInt, StatOptionItemDmgGen, StatOptionItemMining, StatOptionItemOutCpsGen,
-        StatOptionItemOutNpsGen, StatOptionItemOutRpsGen, StatOptionJumpGen, StatOptionMass, StatOptionRps,
-        item::ItemStatsOptionsResolved,
+        StatOptionItemOutNpsGen, StatOptionItemOutRpsGen, StatOptionJumpGen, StatOptionMass, StatOptionRounding,
+        StatOptionRps, item::ItemStatsOptionsResolved,
     },
 };
 
@@ -31,8 +31,8 @@ enum ItemStatOption<F, I> {
     OutgoingRps(StatOptionInt<StatOptionItemOutRpsGen<I>>),
     OutgoingCps(StatOptionInt<StatOptionItemOutCpsGen<I>>),
     // Resources
-    CpuUse(bool),
-    PowergridUse(bool),
+    CpuUse(StatOptionExt<StatOptionRounding>),
+    PowergridUse(StatOptionExt<StatOptionRounding>),
     CalibrationUse(bool),
     DroneBayUse(bool),
     DroneBandwidthUse(bool),
@@ -118,12 +118,12 @@ impl<F, I> ItemStatsOptionsGen<F, I> {
         self.overrides.push(ItemStatOption::OutgoingCps(option.into_internal()));
         self
     }
-    pub fn with_cpu_use(mut self, enabled: bool) -> Self {
-        self.overrides.push(ItemStatOption::CpuUse(enabled));
+    pub fn with_cpu_use(mut self, option: StatOptionExt<StatOptionRounding>) -> Self {
+        self.overrides.push(ItemStatOption::CpuUse(option));
         self
     }
-    pub fn with_powergrid_use(mut self, enabled: bool) -> Self {
-        self.overrides.push(ItemStatOption::PowergridUse(enabled));
+    pub fn with_powergrid_use(mut self, option: StatOptionExt<StatOptionRounding>) -> Self {
+        self.overrides.push(ItemStatOption::PowergridUse(option));
         self
     }
     pub fn with_calibration_use(mut self, enabled: bool) -> Self {
@@ -365,8 +365,8 @@ impl ItemStatsOptions {
                 ItemStatOption::OutgoingRps(option) => resolved.outgoing_rps = option.into_resolved(),
                 ItemStatOption::OutgoingCps(option) => resolved.outgoing_cps = option.into_resolved(),
                 // Resources
-                ItemStatOption::CpuUse(option) => resolved.cpu_use = option,
-                ItemStatOption::PowergridUse(option) => resolved.powergrid_use = option,
+                ItemStatOption::CpuUse(option) => resolved.cpu_use = option.into_resolved(),
+                ItemStatOption::PowergridUse(option) => resolved.powergrid_use = option.into_resolved(),
                 ItemStatOption::CalibrationUse(option) => resolved.calibration_use = option,
                 ItemStatOption::DroneBayUse(option) => resolved.drone_bay_use = option,
                 ItemStatOption::DroneBandwidthUse(option) => resolved.drone_bandwidth_use = option,

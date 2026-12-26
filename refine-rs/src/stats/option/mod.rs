@@ -17,6 +17,7 @@ pub use out_nps::{StatOptionFitOutNps, StatOptionFitOutNpsBr, StatOptionItemOutN
 pub(crate) use out_nps::{StatOptionFitOutNpsGen, StatOptionItemOutNpsGen};
 pub use out_rps::{StatOptionFitOutRps, StatOptionFitOutRpsBr, StatOptionItemOutRps, StatOptionItemOutRpsBr};
 pub(crate) use out_rps::{StatOptionFitOutRpsGen, StatOptionItemOutRpsGen};
+pub use rounding::StatOptionRounding;
 pub use support::StatOptionExt;
 pub(in crate::stats) use support::StatOptionInt;
 pub use tank_ehp::StatOptionEhp;
@@ -35,6 +36,7 @@ mod mining;
 mod out_cps;
 mod out_nps;
 mod out_rps;
+mod rounding;
 mod support;
 mod tank_ehp;
 mod tank_erps;

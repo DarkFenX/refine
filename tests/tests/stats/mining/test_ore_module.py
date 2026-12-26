@@ -504,8 +504,8 @@ def test_time_charge_mods(client, consts):
         StatsOptionFitMining(time=StatTime.sim(time=21620, optional_reloads=consts.ApiOptionalReload.disabled))])
     # Verification - with charge cycle takes 36 seconds, without it 45 seconds. Limited time is
     # enough for 400 cycles with charge and 160 cycles without it
-    api_stats = api_fit.get_stats(options=stat_options)
-    assert [mps.ore for mps in api_stats.mps] == [
+    api_fit_stats = api_fit.get_stats(options=stat_options)
+    assert [mps.ore for mps in api_fit_stats.mps] == [
         [approx(6.12), approx(9.84)],
         [approx(6.119575), approx(9.839317)],
         [approx(2.72), approx(3.573333)],
@@ -513,8 +513,8 @@ def test_time_charge_mods(client, consts):
     # Action
     api_module.change_module(charge_type_id=None)
     # Verification
-    api_stats = api_fit.get_stats(options=stat_options)
-    assert [mps.ore for mps in api_stats.mps] == [
+    api_fit_stats = api_fit.get_stats(options=stat_options)
+    assert [mps.ore for mps in api_fit_stats.mps] == [
         [approx(2.72), approx(3.573333)],
         [approx(2.72), approx(3.573333)],
         [approx(2.72), approx(3.573333)],
@@ -594,11 +594,11 @@ def test_time_charge_too_big(client, consts):
         state=consts.ApiModuleState.active,
         charge_type_id=eve_charge_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(mps=[
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(mps=[
         StatsOptionFitMining(time=StatTime.burst()),
         StatsOptionFitMining(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.on_empty)),
         StatsOptionFitMining(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.disabled))]))
-    assert [mps.ore for mps in api_stats.mps] == [
+    assert [mps.ore for mps in api_fit_stats.mps] == [
         [approx(2.72), approx(3.573333)],
         [approx(2.72), approx(3.573333)],
         [approx(2.72), approx(3.573333)]]

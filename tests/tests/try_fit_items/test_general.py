@@ -191,15 +191,15 @@ def test_same_type_fitted(client, consts):
         failing=[eve_module2_id])
     assert api_module1.update().attrs[eve_use_attr_id].modified == approx(20)
     assert api_module2.update().attrs[eve_use_attr_id].modified == approx(20)
-    api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
-    assert api_stats.cpu.one() == (approx(40), approx(100))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
+    assert api_fit_stats.cpu.one() == (approx(40), approx(100))
     # Action
     api_rig.remove()
     # Verification
     assert api_module1.update().attrs[eve_use_attr_id].modified == approx(40)
     assert api_module2.update().attrs[eve_use_attr_id].modified == approx(40)
-    api_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
-    assert api_stats.cpu.one() == (approx(80), approx(100))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
+    assert api_fit_stats.cpu.one() == (approx(80), approx(100))
     api_fit.check_try_fit_items(
         val_options=ValOptions(cpu_optimistic=True),
         passing=[],

@@ -7,9 +7,9 @@ pub use crate::{
         StatEhpLayer, StatErps, StatErpsLayer, StatErpsLayerRegen, StatFighterBay, StatHp, StatHpLayer, StatInJam,
         StatItemChargeOptions, StatJump, StatJumpConduit, StatJumpPassenger, StatJumpPortal, StatJumpRange,
         StatJumpSelf, StatMining, StatMiningEntry, StatMiningItemKinds, StatMiningResourceKind, StatNeutItemKinds,
-        StatOutRepItemKinds, StatOutReps, StatResists, StatResistsLayer, StatResource, StatRps, StatRpsLayer,
-        StatRpsLayerRegen, StatSensors, StatSensorsKind, StatSlotOrdered, StatSlotUnordered, StatTime, StatTimeOptions,
-        StatTimeOptionsBurst, StatTimeOptionsSim,
+        StatOutRepItemKinds, StatOutReps, StatResists, StatResistsLayer, StatResource, StatRounding, StatRps,
+        StatRpsLayer, StatRpsLayerRegen, StatSensors, StatSensorsKind, StatSlotOrdered, StatSlotUnordered, StatTime,
+        StatTimeOptions, StatTimeOptionsBurst, StatTimeOptionsSim,
     },
 };
 

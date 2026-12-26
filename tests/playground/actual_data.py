@@ -466,8 +466,8 @@ def test_benchmark_opt_dmg_crusader(client, consts):
     delta = after - before
     # ruff:ignore[print]
     print(f'{iterations} iterations done in {delta:.3f} seconds, {iterations / delta:.2f} iterations per second')
-    api_stats = api_fit.get_stats(options=FitStatsOptions(dmg=True))
-    api_dps = api_stats.dmg.one().dps
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(dmg=True))
+    api_dps = api_fit_stats.dmg.one().dps
     # ruff:ignore[print]
     print(
         f'dps {api_dps.em + api_dps.thermal + api_dps.kinetic + api_dps.explosive:.2f}'
@@ -593,8 +593,8 @@ def test_benchmark_opt_dmg_leshak(client, consts):
     delta = after - before
     # ruff:ignore[print]
     print(f'{iterations} iterations done in {delta:.3f} seconds, {iterations / delta:.2f} iterations per second')
-    api_stats = api_fit.get_stats(options=FitStatsOptions(dmg=True))
-    api_dps = api_stats.dmg.one().dps
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(dmg=True))
+    api_dps = api_fit_stats.dmg.one().dps
     # ruff:ignore[print]
     print(
         f'dps {api_dps.em + api_dps.thermal + api_dps.kinetic + api_dps.explosive:.2f}'
@@ -712,8 +712,8 @@ def test_benchmark_opt_dmg_rattlesnake(client, consts):
     delta = after - before
     # ruff:ignore[print]
     print(f'{iterations} iterations done in {delta:.3f} seconds, {iterations / delta:.2f} iterations per second')
-    api_stats = api_fit.get_stats(options=FitStatsOptions(dmg=True))
-    api_dps = api_stats.dmg.one().dps
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(dmg=True))
+    api_dps = api_fit_stats.dmg.one().dps
     # ruff:ignore[print]
     print(
         f'dps {api_dps.em + api_dps.thermal + api_dps.kinetic + api_dps.explosive:.2f}'
@@ -888,8 +888,8 @@ def test_benchmark_opt_dmg_nphoon(client, consts):
     delta = after - before
     # ruff:ignore[print]
     print(f'{iterations} iterations done in {delta:.3f} seconds, {iterations / delta:.2f} iterations per second')
-    api_stats = api_fit.get_stats(options=FitStatsOptions(dmg=True))
-    api_dps = api_stats.dmg.one().dps
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(dmg=True))
+    api_dps = api_fit_stats.dmg.one().dps
     # ruff:ignore[print]
     print(
         f'dps {api_dps.em + api_dps.thermal + api_dps.kinetic + api_dps.explosive:.2f}'

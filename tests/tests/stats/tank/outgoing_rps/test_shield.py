@@ -316,18 +316,18 @@ def test_time_charge_range(client, consts):
             projectee_item_id=api_tgt_ship.id,
             time=StatTime.sim(time=95, optional_reloads=consts.ApiOptionalReload.disabled))])
     # Verification - only the first 5 cycles reach the target, since they have charge
-    api_stats = api_src_fit.get_stats(options=stat_options)
-    assert [rps.shield for rps in api_stats.outgoing_rps] == [approx(10), 0, approx(5.263158)]
+    api_src_fit_stats = api_src_fit.get_stats(options=stat_options)
+    assert [rps.shield for rps in api_src_fit_stats.outgoing_rps] == [approx(10), 0, approx(5.263158)]
     # Action
     api_tgt_ship.change_ship(coordinates=(0, 7500, 0))
     # Verification - in range regardless of charge
-    api_stats = api_src_fit.get_stats(options=stat_options)
-    assert [rps.shield for rps in api_stats.outgoing_rps] == [approx(10), approx(10), approx(10.526316)]
+    api_src_fit_stats = api_src_fit.get_stats(options=stat_options)
+    assert [rps.shield for rps in api_src_fit_stats.outgoing_rps] == [approx(10), approx(10), approx(10.526316)]
     # Action
     api_src_module.change_module(charge_type_id=eve_charge_short_id)
     # Verification - the first 5 cycles do not reach the target because of charge, but the rest do
-    api_stats = api_src_fit.get_stats(options=stat_options)
-    assert [rps.shield for rps in api_stats.outgoing_rps] == [0, approx(10), approx(5.263158)]
+    api_src_fit_stats = api_src_fit.get_stats(options=stat_options)
+    assert [rps.shield for rps in api_src_fit_stats.outgoing_rps] == [0, approx(10), approx(5.263158)]
 
 
 def test_zero_cycle_time(client, consts):

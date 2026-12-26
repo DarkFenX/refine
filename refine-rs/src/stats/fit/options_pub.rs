@@ -4,8 +4,8 @@ use crate::{
     stats::{
         StatOptionCapDeltaGen, StatOptionCapSimGen, StatOptionDroneBandwidth, StatOptionEhp, StatOptionErps,
         StatOptionExt, StatOptionFitDmgGen, StatOptionFitMining, StatOptionFitOutCpsGen, StatOptionFitOutNpsGen,
-        StatOptionFitOutRpsGen, StatOptionIncomingJam, StatOptionInt, StatOptionJumpGen, StatOptionMass, StatOptionRps,
-        fit::FitStatsOptionsResolved,
+        StatOptionFitOutRpsGen, StatOptionIncomingJam, StatOptionInt, StatOptionJumpGen, StatOptionMass,
+        StatOptionRounding, StatOptionRps, fit::FitStatsOptionsResolved,
     },
 };
 
@@ -31,8 +31,8 @@ enum FitStatOption<F, I> {
     OutgoingRps(StatOptionInt<StatOptionFitOutRpsGen<I>>),
     OutgoingCps(StatOptionInt<StatOptionFitOutCpsGen<I>>),
     // Fit resources
-    Cpu(bool),
-    Powergrid(bool),
+    Cpu(StatOptionExt<StatOptionRounding>),
+    Powergrid(StatOptionExt<StatOptionRounding>),
     Calibration(bool),
     DroneBay(bool),
     DroneBandwidth(StatOptionExt<StatOptionDroneBandwidth>),
@@ -137,12 +137,12 @@ impl<F, I> FitStatsOptionsGen<F, I> {
         self
     }
     // Fit resources
-    pub fn with_cpu(mut self, enabled: bool) -> Self {
-        self.overrides.push(FitStatOption::Cpu(enabled));
+    pub fn with_cpu(mut self, option: StatOptionExt<StatOptionRounding>) -> Self {
+        self.overrides.push(FitStatOption::Cpu(option));
         self
     }
-    pub fn with_powergrid(mut self, enabled: bool) -> Self {
-        self.overrides.push(FitStatOption::Powergrid(enabled));
+    pub fn with_powergrid(mut self, option: StatOptionExt<StatOptionRounding>) -> Self {
+        self.overrides.push(FitStatOption::Powergrid(option));
         self
     }
     pub fn with_calibration(mut self, enabled: bool) -> Self {
@@ -471,8 +471,8 @@ impl FitStatsOptions {
                 FitStatOption::OutgoingRps(option) => resolved.outgoing_rps = option.into_resolved(),
                 FitStatOption::OutgoingCps(option) => resolved.outgoing_cps = option.into_resolved(),
                 // Fit resources
-                FitStatOption::Cpu(option) => resolved.cpu = option,
-                FitStatOption::Powergrid(option) => resolved.powergrid = option,
+                FitStatOption::Cpu(option) => resolved.cpu = option.into_resolved(),
+                FitStatOption::Powergrid(option) => resolved.powergrid = option.into_resolved(),
                 FitStatOption::Calibration(option) => resolved.calibration = option,
                 FitStatOption::DroneBay(option) => resolved.drone_bay = option,
                 FitStatOption::DroneBandwidth(option) => resolved.drone_bandwidth = option.into_resolved(),

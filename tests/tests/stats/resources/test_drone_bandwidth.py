@@ -44,8 +44,8 @@ def test_ship_decreasers(client, consts):
         StatsOptionDroneBandwidth(decreasers=consts.ApiCtlAffectors.offline),
         StatsOptionDroneBandwidth(decreasers=consts.ApiCtlAffectors.deactivate),
         StatsOptionDroneBandwidth(decreasers=consts.ApiCtlAffectors.unmodified)]
-    api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=api_options))
-    assert api_stats.drone_bandwidth == [
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=api_options))
+    assert api_fit_stats.drone_bandwidth == [
         (approx(25), approx(18.75)),
         (approx(25), approx(150)),
         (approx(25), approx(75)),
@@ -55,8 +55,8 @@ def test_ship_decreasers(client, consts):
     assert api_active_module.update().state == consts.ApiModuleState.active
     assert api_overload_module.update().state == consts.ApiModuleState.overload
     assert api_bonus_module.update().state == consts.ApiModuleState.online
-    api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
-    assert api_stats.drone_bandwidth.one() == (approx(25), approx(18.75))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
+    assert api_fit_stats.drone_bandwidth.one() == (approx(25), approx(18.75))
 
 
 def test_ship_decreasers_stacking_penalty(client, consts):
@@ -88,8 +88,8 @@ def test_ship_decreasers_stacking_penalty(client, consts):
     api_options = [
         StatsOptionDroneBandwidth(),
         StatsOptionDroneBandwidth(decreasers=consts.ApiCtlAffectors.offline)]
-    api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=api_options))
-    assert api_stats.drone_bandwidth == [(0, approx(74.219587)), (0, approx(100))]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=api_options))
+    assert api_fit_stats.drone_bandwidth == [(0, approx(74.219587)), (0, approx(100))]
     for api_module in api_modules:
         assert api_module.update().state == consts.ApiModuleState.online
 
@@ -120,8 +120,8 @@ def test_ship_decreasers_zero_multiplier(client, consts):
     api_options = [
         StatsOptionDroneBandwidth(),
         StatsOptionDroneBandwidth(decreasers=consts.ApiCtlAffectors.offline)]
-    api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=api_options))
-    assert api_stats.drone_bandwidth == [(0, 0), (0, approx(100))]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=api_options))
+    assert api_fit_stats.drone_bandwidth == [(0, 0), (0, approx(100))]
     assert api_module1.update().state == consts.ApiModuleState.online
     assert api_module2.update().state == consts.ApiModuleState.online
 
@@ -157,8 +157,8 @@ def test_ship_decreasers_overlapping(client, consts):
         StatsOptionDroneBandwidth(),
         StatsOptionDroneBandwidth(decreasers=consts.ApiCtlAffectors.offline),
         StatsOptionDroneBandwidth(decreasers=consts.ApiCtlAffectors.deactivate)]
-    api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=api_options))
-    assert api_stats.drone_bandwidth == [(0, approx(50)), (0, approx(100)), (0, approx(50))]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=api_options))
+    assert api_fit_stats.drone_bandwidth == [(0, approx(50)), (0, approx(100)), (0, approx(50))]
     assert api_module.update().state == consts.ApiModuleState.active
 
 
@@ -193,8 +193,8 @@ def test_ship_decreasers_aggregation(client, consts):
     api_options = [
         StatsOptionDroneBandwidth(),
         StatsOptionDroneBandwidth(decreasers=consts.ApiCtlAffectors.deactivate)]
-    api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=api_options))
-    assert api_stats.drone_bandwidth == [(0, approx(50)), (0, approx(100))]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=api_options))
+    assert api_fit_stats.drone_bandwidth == [(0, approx(50)), (0, approx(100))]
     assert api_module1.update().state == consts.ApiModuleState.active
     assert api_module2.update().state == consts.ApiModuleState.active
 
@@ -222,8 +222,8 @@ def test_ship_absent(client, consts):
     api_fit.add_drone(type_id=eve_drone_id, state=consts.ApiMinionState.in_space)
     # Verification
     api_options = [StatsOptionDroneBandwidth(), StatsOptionDroneBandwidth(decreasers=consts.ApiCtlAffectors.offline)]
-    api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=api_options))
-    assert api_stats.drone_bandwidth == [(approx(25), None), (approx(25), None)]
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=api_options))
+    assert api_fit_stats.drone_bandwidth == [(approx(25), None), (approx(25), None)]
     assert api_module.update().state == consts.ApiModuleState.online
 
 
@@ -235,6 +235,6 @@ def test_not_requested(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=False))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=False))
     with check_no_field():
-        api_stats.drone_bandwidth  # ruff:ignore[useless-expression]
+        api_fit_stats.drone_bandwidth  # ruff:ignore[useless-expression]

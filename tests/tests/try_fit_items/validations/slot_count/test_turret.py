@@ -12,8 +12,8 @@ def test_fail_single(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
-    assert api_stats.turret_slots.one() == (0, 0)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
+    assert api_fit_stats.turret_slots.one() == (0, 0)
     api_fit.check_try_fit_items(val_options=ValOptions(turret_slot_count=True), passing=[], failing=[eve_module_id])
 
 
@@ -28,8 +28,8 @@ def test_fail_multiple_ship(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.offline)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
-    assert api_stats.turret_slots.one() == (1, 1)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
+    assert api_fit_stats.turret_slots.one() == (1, 1)
     api_fit.check_try_fit_items(val_options=ValOptions(turret_slot_count=True), passing=[], failing=[eve_module_id])
 
 
@@ -44,8 +44,8 @@ def test_fail_multiple_struct(client, consts):
     api_fit.set_ship(type_id=eve_struct_id)
     api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.offline)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
-    assert api_stats.turret_slots.one() == (1, 1)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
+    assert api_fit_stats.turret_slots.one() == (1, 1)
     api_fit.check_try_fit_items(val_options=ValOptions(turret_slot_count=True), passing=[], failing=[eve_module_id])
 
 
@@ -59,8 +59,8 @@ def test_equal(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
-    assert api_stats.turret_slots.one() == (0, 1)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
+    assert api_fit_stats.turret_slots.one() == (0, 1)
     api_fit.check_try_fit_items(val_options=ValOptions(turret_slot_count=True), passing=[eve_module_id], failing=[])
 
 
@@ -77,8 +77,8 @@ def test_known_failures(client, consts):
     api_module1 = api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.offline)
     api_module2 = api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.offline)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
-    assert api_stats.turret_slots.one() == (2, 1)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
+    assert api_fit_stats.turret_slots.one() == (2, 1)
     api_fit.check_try_fit_items(
         val_options=ValOptions(turret_slot_count=[api_module1.id]),
         passing=[],
@@ -133,15 +133,15 @@ def test_modified_max(client, consts):
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     # Verification
     assert api_ship.update().attrs[eve_max_attr_id].modified == approx(0)
-    api_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
-    assert api_stats.turret_slots.one() == (0, 0)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
+    assert api_fit_stats.turret_slots.one() == (0, 0)
     api_fit.check_try_fit_items(val_options=ValOptions(turret_slot_count=True), passing=[], failing=[eve_module_id])
     # Action
     api_fit.add_implant(type_id=eve_implant_id)
     # Verification
     assert api_ship.update().attrs[eve_max_attr_id].modified == approx(1)
-    api_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
-    assert api_stats.turret_slots.one() == (0, 1)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
+    assert api_fit_stats.turret_slots.one() == (0, 1)
     api_fit.check_try_fit_items(val_options=ValOptions(turret_slot_count=True), passing=[eve_module_id], failing=[])
 
 
@@ -156,14 +156,14 @@ def test_fractional_max(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship1_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
-    assert api_stats.turret_slots.one() == (0, 0)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
+    assert api_fit_stats.turret_slots.one() == (0, 0)
     api_fit.check_try_fit_items(val_options=ValOptions(turret_slot_count=True), passing=[], failing=[eve_module_id])
     # Action
     api_fit.set_ship(type_id=eve_ship2_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
-    assert api_stats.turret_slots.one() == (0, 1)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
+    assert api_fit_stats.turret_slots.one() == (0, 1)
     api_fit.check_try_fit_items(val_options=ValOptions(turret_slot_count=True), passing=[eve_module_id], failing=[])
 
 
@@ -175,8 +175,8 @@ def test_no_ship(client, consts):
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
-    assert api_stats.turret_slots.one() == (0, None)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
+    assert api_fit_stats.turret_slots.one() == (0, None)
     api_fit.check_try_fit_items(val_options=ValOptions(turret_slot_count=True), passing=[], failing=[eve_module_id])
 
 
@@ -190,8 +190,8 @@ def test_no_value_max(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
-    assert api_stats.turret_slots.one() == (0, 0)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
+    assert api_fit_stats.turret_slots.one() == (0, 0)
     api_fit.check_try_fit_items(val_options=ValOptions(turret_slot_count=True), passing=[], failing=[eve_module_id])
 
 
@@ -220,8 +220,8 @@ def test_not_loaded_user(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.offline)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
-    assert api_stats.turret_slots.one() == (0, 1)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
+    assert api_fit_stats.turret_slots.one() == (0, 1)
     api_fit.check_try_fit_items(val_options=ValOptions(turret_slot_count=True), passing=[eve_module2_id], failing=[])
 
 
@@ -235,8 +235,8 @@ def test_not_loaded_ship(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
-    assert api_stats.turret_slots.one() == (0, None)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
+    assert api_fit_stats.turret_slots.one() == (0, None)
     api_fit.check_try_fit_items(val_options=ValOptions(turret_slot_count=True), passing=[], failing=[eve_module_id])
 
 
@@ -252,20 +252,20 @@ def test_criterion_module_state(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     api_module = api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.offline)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
-    assert api_stats.turret_slots.one() == (1, 1)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
+    assert api_fit_stats.turret_slots.one() == (1, 1)
     api_fit.check_try_fit_items(val_options=ValOptions(turret_slot_count=True), passing=[], failing=[eve_module_id])
     # Action
     api_module.change_module(state=consts.ApiModuleState.disabled)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
-    assert api_stats.turret_slots.one() == (1, 1)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
+    assert api_fit_stats.turret_slots.one() == (1, 1)
     api_fit.check_try_fit_items(val_options=ValOptions(turret_slot_count=True), passing=[], failing=[eve_module_id])
     # Action
     api_module.change_module(state=consts.ApiModuleState.offline)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
-    assert api_stats.turret_slots.one() == (1, 1)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
+    assert api_fit_stats.turret_slots.one() == (1, 1)
     api_fit.check_try_fit_items(val_options=ValOptions(turret_slot_count=True), passing=[], failing=[eve_module_id])
 
 
@@ -281,8 +281,8 @@ def test_criterion_effect(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.offline)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
-    assert api_stats.turret_slots.one() == (0, 0)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
+    assert api_fit_stats.turret_slots.one() == (0, 0)
     api_fit.check_try_fit_items(
         val_options=ValOptions(turret_slot_count=True),
         passing=[eve_module1_id],
@@ -312,8 +312,8 @@ def test_criterion_item_kind(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_launcher_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
-    assert api_stats.turret_slots.one() == (0, 0)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(turret_slots=True))
+    assert api_fit_stats.turret_slots.one() == (0, 0)
     api_fit.check_try_fit_items(
         val_options=ValOptions(turret_slot_count=True),
         passing=[

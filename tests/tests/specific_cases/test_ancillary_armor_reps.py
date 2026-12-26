@@ -49,21 +49,21 @@ def test_chargedness_local(client, consts):
         state=consts.ApiModuleState.active,
         charge_type_id=eve_paste_id)
     # Verification - rep has 7 full cycles, and 3/4-charged 8th
-    api_stats = api_fit.get_stats(options=FitStatsOptions(hp=True, rps=[
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(hp=True, rps=[
         StatsOptionRps(time=StatTime.burst()),
         StatsOptionRps(time=StatTime.sim(optional_reloads=consts.ApiOptionalReload.on_empty)),
         StatsOptionRps(time=StatTime.sim(optional_reloads=consts.ApiOptionalReload.disabled))]))
-    assert api_stats.hp.one().armor.ancil_local == approx(4864.5)
-    assert api_stats.rps.map(lambda i: i.armor.local) == [approx(69), approx(36.852273), approx(23)]
+    assert api_fit_stats.hp.one().armor.ancil_local == approx(4864.5)
+    assert api_fit_stats.rps.map(lambda i: i.armor.local) == [approx(69), approx(36.852273), approx(23)]
     # Action
     api_module.change_module(type_id=eve_module2_id)
     # Verification - rep has only one 3/4-charged cycle
-    api_stats = api_fit.get_stats(options=FitStatsOptions(hp=True, rps=[
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(hp=True, rps=[
         StatsOptionRps(time=StatTime.burst()),
         StatsOptionRps(time=StatTime.sim(optional_reloads=consts.ApiOptionalReload.on_empty)),
         StatsOptionRps(time=StatTime.sim(optional_reloads=consts.ApiOptionalReload.disabled))]))
-    assert api_stats.hp.one().armor.ancil_local == approx(517.5)
-    assert api_stats.rps.map(lambda i: i.armor.local) == [approx(57.5), approx(7.5), approx(23)]
+    assert api_fit_stats.hp.one().armor.ancil_local == approx(517.5)
+    assert api_fit_stats.rps.map(lambda i: i.armor.local) == [approx(57.5), approx(7.5), approx(23)]
 
 
 def test_chargedness_remote(client, consts):

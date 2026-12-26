@@ -13,8 +13,8 @@ def test_fail_single(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(0), approx(125))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_fit_stats.calibration.one() == (approx(0), approx(125))
     api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[eve_rig2_id], failing=[eve_rig1_id])
 
 
@@ -31,8 +31,8 @@ def test_fail_multiple_ship(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_rig(type_id=eve_rig1_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(50), approx(125))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_fit_stats.calibration.one() == (approx(50), approx(125))
     api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[eve_rig3_id], failing=[eve_rig2_id])
 
 
@@ -49,8 +49,8 @@ def test_fail_multiple_struct(client, consts):
     api_fit.set_ship(type_id=eve_struct_id)
     api_fit.add_rig(type_id=eve_rig1_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(50), approx(125))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_fit_stats.calibration.one() == (approx(50), approx(125))
     api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[eve_rig3_id], failing=[eve_rig2_id])
 
 
@@ -64,8 +64,8 @@ def test_equal(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(0), approx(150))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_fit_stats.calibration.one() == (approx(0), approx(150))
     api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[eve_rig_id], failing=[])
 
 
@@ -85,8 +85,8 @@ def test_known_failures(client, consts):
     api_rig1 = api_fit.add_rig(type_id=eve_rig1_id)
     api_rig2 = api_fit.add_rig(type_id=eve_rig2_id)
     # Verification - items which do not use the resource do not fail it
-    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(250), approx(125))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_fit_stats.calibration.one() == (approx(250), approx(125))
     api_fit.check_try_fit_items(
         val_options=ValOptions(calibration=[api_rig1.id]),
         passing=[],
@@ -152,22 +152,22 @@ def test_modified_use(client, consts):
     api_rig = api_fit.add_rig(type_id=eve_rig1_id)
     # Verification
     assert api_rig.update().attrs[eve_use_attr_id].modified == approx(5)
-    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(20), approx(125))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_fit_stats.calibration.one() == (approx(20), approx(125))
     api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[eve_rig3_id], failing=[eve_rig2_id])
     # Action
     api_implant.remove()
     # Verification
     assert api_rig.update().attrs[eve_use_attr_id].modified == approx(10)
-    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(20), approx(125))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_fit_stats.calibration.one() == (approx(20), approx(125))
     api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[eve_rig3_id], failing=[eve_rig2_id])
     # Action
     api_skill.remove()
     # Verification
     assert api_rig.update().attrs[eve_use_attr_id].modified == approx(20)
-    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(20), approx(125))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_fit_stats.calibration.one() == (approx(20), approx(125))
     api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[eve_rig3_id], failing=[eve_rig2_id])
 
 
@@ -191,15 +191,15 @@ def test_modified_max(client, consts):
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     # Verification
     assert api_ship.update().attrs[eve_max_attr_id].modified == approx(120)
-    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(0), approx(120))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_fit_stats.calibration.one() == (approx(0), approx(120))
     api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[], failing=[eve_rig_id])
     # Action
     api_fit.add_implant(type_id=eve_implant_id)
     # Verification
     assert api_ship.update().attrs[eve_max_attr_id].modified == approx(180)
-    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(0), approx(180))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_fit_stats.calibration.one() == (approx(0), approx(180))
     api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[eve_rig_id], failing=[])
 
 
@@ -217,8 +217,8 @@ def test_rounding(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_rig(type_id=eve_rig1_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(0.002), approx(5.223))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_fit_stats.calibration.one() == (approx(0.002), approx(5.223))
     api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[eve_rig3_id], failing=[eve_rig2_id])
 
 
@@ -231,8 +231,8 @@ def test_no_ship(client, consts):
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(0), None)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_fit_stats.calibration.one() == (approx(0), None)
     api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[eve_rig2_id], failing=[eve_rig1_id])
 
 
@@ -247,8 +247,8 @@ def test_not_loaded_ship(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(0), None)
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_fit_stats.calibration.one() == (approx(0), None)
     api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[eve_rig2_id], failing=[eve_rig1_id])
 
 
@@ -266,8 +266,8 @@ def test_non_positive(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_rig(type_id=eve_rig3_id)
     # Verification - items with negative use reduce total use
-    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(-10), approx(125))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_fit_stats.calibration.one() == (approx(-10), approx(125))
     api_fit.check_try_fit_items(
         val_options=ValOptions(calibration=True),
         passing=[eve_rig1_id, eve_rig3_id, eve_rig4_id],
@@ -285,8 +285,8 @@ def test_no_value_use(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(0), approx(125))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_fit_stats.calibration.one() == (approx(0), approx(125))
     api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[eve_rig2_id], failing=[eve_rig1_id])
 
 
@@ -301,8 +301,8 @@ def test_no_value_max(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(0), approx(0))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_fit_stats.calibration.one() == (approx(0), approx(0))
     api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[eve_rig2_id], failing=[eve_rig1_id])
 
 
@@ -346,8 +346,8 @@ def test_criterion_rig_state(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_rig(type_id=eve_rig1_id, state=False)
     # Verification - disabled rigs use the resource as well
-    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(50), approx(125))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_fit_stats.calibration.one() == (approx(50), approx(125))
     api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[eve_rig3_id], failing=[eve_rig2_id])
 
 
@@ -375,8 +375,8 @@ def test_criterion_item_kind(client, consts):
     api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_module(type_id=eve_launcher_id)
     # Verification
-    api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(0), approx(125))
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
+    assert api_fit_stats.calibration.one() == (approx(0), approx(125))
     api_fit.check_try_fit_items(
         val_options=ValOptions(calibration=True),
         passing=[

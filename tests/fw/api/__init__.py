@@ -33,6 +33,7 @@ from .types import (
     StatsOptionItemOutRps,
     StatsOptionJump,
     StatsOptionMass,
+    StatsOptionRounding,
     StatsOptionRps,
     StatTime,
     ValOptions,

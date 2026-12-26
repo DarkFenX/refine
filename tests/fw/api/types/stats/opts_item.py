@@ -14,6 +14,7 @@ if typing.TYPE_CHECKING:
     from .opt_outgoing_cps import StatsOptionItemOutCps
     from .opt_outgoing_nps import StatsOptionItemOutNps
     from .opt_outgoing_rps import StatsOptionItemOutRps
+    from .opt_rounding import StatsOptionRounding
     from .opt_rps import StatsOptionErps, StatsOptionRps
 
 
@@ -28,8 +29,8 @@ class ItemStatsOptions:
     outgoing_rps: bool | list[StatsOptionItemOutRps] | type[Absent] = Absent
     outgoing_cps: bool | list[StatsOptionItemOutCps] | type[Absent] = Absent
     # Resources
-    cpu_use: bool | type[Absent] = Absent
-    powergrid_use: bool | type[Absent] = Absent
+    cpu_use: bool | list[StatsOptionRounding] | type[Absent] = Absent
+    powergrid_use: bool | list[StatsOptionRounding] | type[Absent] = Absent
     calibration_use: bool | type[Absent] = Absent
     drone_bay_use: bool | type[Absent] = Absent
     drone_bandwidth_use: bool | type[Absent] = Absent

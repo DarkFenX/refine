@@ -5,8 +5,8 @@ use crate::{
         FitStats, StatBrFallibleError, StatCapSim, StatDmg, StatEhp, StatErps, StatInJam, StatJump, StatMining,
         StatOptionCapDelta, StatOptionCapSim, StatOptionDroneBandwidth, StatOptionEhp, StatOptionErps,
         StatOptionFitDmg, StatOptionFitMining, StatOptionFitOutCps, StatOptionFitOutNps, StatOptionFitOutRps,
-        StatOptionIncomingJam, StatOptionJump, StatOptionMass, StatOptionRps, StatOutReps, StatResource, StatResult,
-        StatRps,
+        StatOptionIncomingJam, StatOptionJump, StatOptionMass, StatOptionRounding, StatOptionRps, StatOutReps,
+        StatResource, StatResult, StatRps,
         err::core::{StatFitAppliedError, StatFitShipAppliedError, StatFitShipError, StatJumpError},
         exec_shared::{collect_stats_err_both_br, collect_stats_err_inner, collect_stats_err_outer_br},
         fit::FitStatsOptionsResolved,
@@ -99,11 +99,11 @@ impl FitStatsOptionsResolved {
             stats.outgoing_rps = get_outgoing_rps_stats(core_fit_stats, options);
         }
         // Fit resources
-        if *cpu {
-            stats.cpu = StatResult::from_stat(core_fit_stats.get_stat_cpu());
+        if let Some(options) = cpu {
+            stats.cpu = get_cpu_stats(core_fit_stats, options);
         }
-        if *powergrid {
-            stats.powergrid = StatResult::from_stat(core_fit_stats.get_stat_powergrid());
+        if let Some(options) = powergrid {
+            stats.powergrid = get_powergrid_stats(core_fit_stats, options);
         }
         if *calibration {
             stats.calibration = StatResult::from_stat(core_fit_stats.get_stat_calibration());
@@ -345,6 +345,20 @@ fn get_outgoing_cps_stats(
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Fit resources
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+fn get_cpu_stats(
+    core_fit_stats: &mut rc::stats::FitStats,
+    options: &[StatOptionRounding],
+) -> StatResult<StatResource, !, !> {
+    collect_stats_err_inner(options, |option| Ok(core_fit_stats.get_stat_cpu(option.rounding)))
+}
+
+fn get_powergrid_stats(
+    core_fit_stats: &mut rc::stats::FitStats,
+    options: &[StatOptionRounding],
+) -> StatResult<StatResource, !, !> {
+    collect_stats_err_inner(options, |option| Ok(core_fit_stats.get_stat_powergrid(option.rounding)))
+}
+
 fn get_drone_bandwidth_stats(
     core_fit_stats: &mut rc::stats::FitStats,
     options: &[StatOptionDroneBandwidth],

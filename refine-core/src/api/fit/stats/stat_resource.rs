@@ -1,6 +1,6 @@
 use crate::{
     api::AffectionDir,
-    stats::{FitStats, StatCtlAffectors, StatFighterBay, StatResource},
+    stats::{FitStats, StatCtlAffectors, StatFighterBay, StatResource, StatRounding},
     util::RMap,
 };
 
@@ -8,13 +8,15 @@ use crate::{
 // Public
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl<'sol> FitStats<'sol> {
-    pub fn get_stat_cpu(&mut self) -> StatResource {
+    pub fn get_stat_cpu(&mut self, rounding: StatRounding) -> StatResource {
         let fit = self.sol.u_data.fits.get(self.uid);
-        self.sol.svc.get_stat_fit_cpu(&self.sol.u_data, self.uid, fit)
+        self.sol.svc.get_stat_fit_cpu(&self.sol.u_data, self.uid, fit, rounding)
     }
-    pub fn get_stat_powergrid(&mut self) -> StatResource {
+    pub fn get_stat_powergrid(&mut self, rounding: StatRounding) -> StatResource {
         let fit = self.sol.u_data.fits.get(self.uid);
-        self.sol.svc.get_stat_fit_powergrid(&self.sol.u_data, self.uid, fit)
+        self.sol
+            .svc
+            .get_stat_fit_powergrid(&self.sol.u_data, self.uid, fit, rounding)
     }
     pub fn get_stat_calibration(&mut self) -> StatResource {
         let fit = self.sol.u_data.fits.get(self.uid);

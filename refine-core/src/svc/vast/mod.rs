@@ -9,9 +9,9 @@ pub use stats::{
     StatHpLayer, StatInJam, StatItemChargeOptions, StatJump, StatJumpConduit, StatJumpError, StatJumpPassenger,
     StatJumpPortal, StatJumpRange, StatJumpSelf, StatMaxWarpRangeError, StatMining, StatMiningEntry,
     StatMiningItemKinds, StatMiningResourceKind, StatNeutItemKinds, StatOutRepItemKinds, StatOutReps,
-    StatProbingSizeError, StatResists, StatResistsLayer, StatResource, StatRps, StatRpsLayer, StatRpsLayerRegen,
-    StatSensors, StatSensorsKind, StatSlotOrdered, StatSlotUnordered, StatTime, StatTimeError, StatTimeOptions,
-    StatTimeOptionsBurst, StatTimeOptionsSim, StatWarpSpeedError,
+    StatProbingSizeError, StatResists, StatResistsLayer, StatResource, StatRounding, StatRps, StatRpsLayer,
+    StatRpsLayerRegen, StatSensors, StatSensorsKind, StatSlotOrdered, StatSlotUnordered, StatTime, StatTimeError,
+    StatTimeOptions, StatTimeOptionsBurst, StatTimeOptionsSim, StatWarpSpeedError,
 };
 pub(crate) use stats::{StatCapDeltaSrcKindsInt, StatCapSimStaggerInt};
 pub use val::{

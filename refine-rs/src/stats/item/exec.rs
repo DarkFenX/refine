@@ -7,7 +7,8 @@ use crate::{
         ItemStats, StatBrFallibleError, StatCapSim, StatDmg, StatEhp, StatErps, StatInJam, StatItemStateOptions,
         StatJump, StatMining, StatOptionCapDelta, StatOptionCapSim, StatOptionEhp, StatOptionErps,
         StatOptionIncomingJam, StatOptionItemDmg, StatOptionItemMining, StatOptionItemOutCps, StatOptionItemOutNps,
-        StatOptionItemOutRps, StatOptionJump, StatOptionMass, StatOptionRps, StatOutReps, StatResult, StatRps,
+        StatOptionItemOutRps, StatOptionJump, StatOptionMass, StatOptionRounding, StatOptionRps, StatOutReps,
+        StatResult, StatRps,
         err::core::{StatItemAppliedError, StatItemError, StatJumpError},
         exec_shared::{collect_stats_err_both, collect_stats_err_both_br, collect_stats_err_inner},
         item::ItemStatsOptionsResolved,
@@ -130,11 +131,11 @@ impl ItemStatsOptionsResolved {
             );
         }
         // Resources
-        if *cpu_use {
-            stats.cpu_use = StatResult::from_result_outer(core_item_stats.get_stat_cpu_use());
+        if let Some(options) = cpu_use {
+            stats.cpu_use = get_cpu_use_stats(core_item_stats, options);
         }
-        if *powergrid_use {
-            stats.powergrid_use = StatResult::from_result_outer(core_item_stats.get_stat_powergrid_use());
+        if let Some(options) = powergrid_use {
+            stats.powergrid_use = get_powergrid_use_stats(core_item_stats, options);
         }
         if *calibration_use {
             stats.calibration_use = StatResult::from_result_outer(core_item_stats.get_stat_calibration_use());
@@ -373,6 +374,25 @@ fn is_outgoing_cps_error_fatal(error: &StatItemAppliedError<!>) -> bool {
         StatItemAppliedError::ProjecteeNotFound(..) => false,
         StatItemAppliedError::ProjecteeCantTakeProjs(..) => false,
     }
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Resources
+////////////////////////////////////////////////////////////////////////////////////////////////////
+fn get_cpu_use_stats(
+    core_item_stats: &mut rc::stats::ItemStats,
+    options: &[StatOptionRounding],
+) -> StatResult<Value, StatItemError<!>, !> {
+    collect_stats_err_inner(options, |option| core_item_stats.get_stat_cpu_use(option.rounding))
+}
+
+fn get_powergrid_use_stats(
+    core_item_stats: &mut rc::stats::ItemStats,
+    options: &[StatOptionRounding],
+) -> StatResult<Value, StatItemError<!>, !> {
+    collect_stats_err_inner(options, |option| {
+        core_item_stats.get_stat_powergrid_use(option.rounding)
+    })
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

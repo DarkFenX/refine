@@ -49,15 +49,15 @@ def test_charge_effect_mode(client, consts):
     val_options = ValOptions(unusable_cap=True)
     # Verification
     assert api_module.update().attrs[eve_use_attr_id].modified == approx(0)
-    api_stats = api_fit.get_stats(options=stat_options)
-    assert api_stats.cap_delta.one() == approx(0)
+    api_fit_stats = api_fit.get_stats(options=stat_options)
+    assert api_fit_stats.cap_delta.one() == approx(0)
     assert api_fit.validate(options=val_options).passed is True
     # Action
     api_module.charge.change_charge(effect_modes={eve_charge_effect_id: consts.ApiEffMode.force_stop})
     # Verification
     assert api_module.update().attrs[eve_use_attr_id].modified == approx(1000)
-    api_stats = api_fit.get_stats(options=stat_options)
-    assert api_stats.cap_delta.one() == approx(-200)
+    api_fit_stats = api_fit.get_stats(options=stat_options)
+    assert api_fit_stats.cap_delta.one() == approx(-200)
     api_val = api_fit.validate(options=val_options)
     assert api_val.passed is False
     assert api_val.details.unusable_cap == (approx(750), {api_module.id: approx(1000)})
@@ -65,8 +65,8 @@ def test_charge_effect_mode(client, consts):
     api_module.charge.change_charge(effect_modes={eve_charge_effect_id: consts.ApiEffMode.full_compliance})
     # Verification
     assert api_module.update().attrs[eve_use_attr_id].modified == approx(0)
-    api_stats = api_fit.get_stats(options=stat_options)
-    assert api_stats.cap_delta.one() == approx(0)
+    api_fit_stats = api_fit.get_stats(options=stat_options)
+    assert api_fit_stats.cap_delta.one() == approx(0)
     assert api_fit.validate(options=val_options).passed is True
 
 
@@ -103,8 +103,8 @@ def test_charge_no_effect(client, consts):
     val_options = ValOptions(unusable_cap=True)
     # Verification
     assert api_module.update().attrs[eve_use_attr_id].modified == approx(1000)
-    api_stats = api_fit.get_stats(options=stat_options)
-    assert api_stats.cap_delta.one() == approx(-200)
+    api_fit_stats = api_fit.get_stats(options=stat_options)
+    assert api_fit_stats.cap_delta.one() == approx(-200)
     api_val = api_fit.validate(options=val_options)
     assert api_val.passed is False
     assert api_val.details.unusable_cap == (approx(750), {api_module.id: approx(1000)})
@@ -150,8 +150,8 @@ def test_module_not_booster(client, consts):
     val_options = ValOptions(unusable_cap=True)
     # Verification
     assert api_module.update().attrs[eve_use_attr_id].modified == approx(0)
-    api_stats = api_fit.get_stats(options=stat_options)
-    assert api_stats.cap_delta.one() == approx(0)
+    api_fit_stats = api_fit.get_stats(options=stat_options)
+    assert api_fit_stats.cap_delta.one() == approx(0)
     assert api_fit.validate(options=val_options).passed is True
 
 
@@ -203,8 +203,8 @@ def test_module_other_attr(client, consts):
     val_options = ValOptions(unusable_cap=True)
     # Verification
     assert api_module.update().attrs[eve_use_attr_id].modified == approx(1000)
-    api_stats = api_fit.get_stats(options=stat_options)
-    assert api_stats.cap_delta.one() == approx(-200)
+    api_fit_stats = api_fit.get_stats(options=stat_options)
+    assert api_fit_stats.cap_delta.one() == approx(-200)
     api_val = api_fit.validate(options=val_options)
     assert api_val.passed is False
     assert api_val.details.unusable_cap == (approx(750), {api_module.id: approx(1000)})
@@ -213,8 +213,8 @@ def test_module_other_attr(client, consts):
     # Verification - charge removes use of the attribute it affects, but the booster doesn't need it
     assert api_module.update().attrs[eve_other_use_attr_id].modified == approx(0)
     assert api_module.update().attrs[eve_use_attr_id].modified == approx(1000)
-    api_stats = api_fit.get_stats(options=stat_options)
-    assert api_stats.cap_delta.one() == approx(-200)
+    api_fit_stats = api_fit.get_stats(options=stat_options)
+    assert api_fit_stats.cap_delta.one() == approx(-200)
     api_val = api_fit.validate(options=val_options)
     assert api_val.passed is False
     assert api_val.details.unusable_cap == (approx(750), {api_module.id: approx(1000)})
@@ -259,8 +259,8 @@ def test_charge_other_attr(client, consts):
         charge_type_id=eve_charge_id)
     # Verification - 10 cycles with charges, the rest without them
     assert api_module.update().attrs[eve_use_attr_id].modified == approx(600)
-    api_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=[
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=[
         StatsOptionCapDelta(time=StatTime.burst()),
         StatsOptionCapDelta(time=StatTime.sim(time=None, optional_reloads=consts.ApiOptionalReload.disabled))]))
-    assert api_stats.cap_delta == [approx(-120), approx(-200)]
+    assert api_fit_stats.cap_delta == [approx(-120), approx(-200)]
     assert api_fit.validate(options=ValOptions(unusable_cap=True)).passed is True

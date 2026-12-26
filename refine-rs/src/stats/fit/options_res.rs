@@ -3,7 +3,7 @@ use crate::{
     stats::{
         StatOptionCapDelta, StatOptionCapSim, StatOptionDroneBandwidth, StatOptionEhp, StatOptionErps, StatOptionExt,
         StatOptionFitDmg, StatOptionFitMining, StatOptionFitOutCps, StatOptionFitOutNps, StatOptionFitOutRps,
-        StatOptionIncomingJam, StatOptionInt, StatOptionJump, StatOptionMass, StatOptionRps,
+        StatOptionIncomingJam, StatOptionInt, StatOptionJump, StatOptionMass, StatOptionRounding, StatOptionRps,
     },
 };
 
@@ -15,8 +15,8 @@ pub(in crate::stats) struct FitStatsOptionsResolved {
     pub(super) outgoing_rps: Option<Vec<Result<StatOptionFitOutRps, BrResolveError>>>,
     pub(super) outgoing_cps: Option<Vec<Result<StatOptionFitOutCps, BrResolveError>>>,
     // Fit resources
-    pub(super) cpu: bool,
-    pub(super) powergrid: bool,
+    pub(super) cpu: Option<Vec<StatOptionRounding>>,
+    pub(super) powergrid: Option<Vec<StatOptionRounding>>,
     pub(super) calibration: bool,
     pub(super) drone_bay: bool,
     pub(super) drone_bandwidth: Option<Vec<StatOptionDroneBandwidth>>,
@@ -92,8 +92,8 @@ impl FitStatsOptionsResolved {
             outgoing_rps: StatOptionInt::blank_from_default(default),
             outgoing_cps: StatOptionInt::blank_from_default(default),
             // Fit resources
-            cpu: default,
-            powergrid: default,
+            cpu: StatOptionExt::blank_from_default(default),
+            powergrid: StatOptionExt::blank_from_default(default),
             calibration: default,
             drone_bay: default,
             drone_bandwidth: StatOptionExt::blank_from_default(default),
@@ -163,6 +163,8 @@ impl FitStatsOptionsResolved {
             outgoing_nps,
             outgoing_rps,
             outgoing_cps,
+            cpu,
+            powergrid,
             drone_bandwidth,
             ehp,
             rps,
@@ -173,8 +175,6 @@ impl FitStatsOptionsResolved {
             mass,
             jump,
             // Flags have no extended options to complete
-            cpu: _,
-            powergrid: _,
             calibration: _,
             drone_bay: _,
             fighter_bay: _,
@@ -226,6 +226,8 @@ impl FitStatsOptionsResolved {
         StatOptionInt::complete_blank_with_default(outgoing_nps);
         StatOptionInt::complete_blank_with_default(outgoing_rps);
         StatOptionInt::complete_blank_with_default(outgoing_cps);
+        StatOptionExt::complete_blank_with_default(cpu);
+        StatOptionExt::complete_blank_with_default(powergrid);
         StatOptionExt::complete_blank_with_default(drone_bandwidth);
         StatOptionExt::complete_blank_with_default(ehp);
         StatOptionExt::complete_blank_with_default(rps);
@@ -313,8 +315,8 @@ impl FitStatsOptionsResolved {
             || outgoing_rps.is_some()
             || outgoing_cps.is_some()
             // Fit resources
-            || *cpu
-            || *powergrid
+            || cpu.is_some()
+            || powergrid.is_some()
             || *calibration
             || *drone_bay
             || drone_bandwidth.is_some()

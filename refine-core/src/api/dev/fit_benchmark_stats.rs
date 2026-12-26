@@ -2,7 +2,7 @@ use crate::{
     DpsProfile, Fit, ItemId, PValue, UnitInterval,
     stats::{
         StatCapDeltaRegen, StatCritOptions, StatDmgItemKinds, StatJumpRange, StatMiningItemKinds,
-        StatMiningResourceKind, StatNeutItemKinds, StatOutRepItemKinds, StatTime, StatTimeOptions,
+        StatMiningResourceKind, StatNeutItemKinds, StatOutRepItemKinds, StatRounding, StatTime, StatTimeOptions,
         StatTimeOptionsBurst, StatTimeOptionsSim,
     },
     svc::{
@@ -317,8 +317,12 @@ impl<'sol> Fit<'sol> {
             ////////////////////////////////////////////////////////////////////////////////////////
             // Resources
             ////////////////////////////////////////////////////////////////////////////////////////
-            self.sol.svc.get_stat_fit_cpu(&self.sol.u_data, self.uid, u_fit);
-            self.sol.svc.get_stat_fit_powergrid(&self.sol.u_data, self.uid, u_fit);
+            self.sol
+                .svc
+                .get_stat_fit_cpu(&self.sol.u_data, self.uid, u_fit, StatRounding::default());
+            self.sol
+                .svc
+                .get_stat_fit_powergrid(&self.sol.u_data, self.uid, u_fit, StatRounding::default());
             self.sol.svc.get_stat_fit_calibration(&self.sol.u_data, self.uid, u_fit);
             self.sol.svc.get_stat_fit_drone_bay(&self.sol.u_data, self.uid, u_fit);
             self.sol

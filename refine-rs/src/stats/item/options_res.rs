@@ -3,7 +3,7 @@ use crate::{
     stats::{
         StatOptionCapDelta, StatOptionCapSim, StatOptionEhp, StatOptionErps, StatOptionExt, StatOptionIncomingJam,
         StatOptionInt, StatOptionItemDmg, StatOptionItemMining, StatOptionItemOutCps, StatOptionItemOutNps,
-        StatOptionItemOutRps, StatOptionJump, StatOptionMass, StatOptionRps,
+        StatOptionItemOutRps, StatOptionJump, StatOptionMass, StatOptionRounding, StatOptionRps,
     },
 };
 
@@ -15,8 +15,8 @@ pub(in crate::stats) struct ItemStatsOptionsResolved {
     pub(super) outgoing_rps: Option<Vec<Result<StatOptionItemOutRps, BrResolveError>>>,
     pub(super) outgoing_cps: Option<Vec<Result<StatOptionItemOutCps, BrResolveError>>>,
     // Resources
-    pub(super) cpu_use: bool,
-    pub(super) powergrid_use: bool,
+    pub(super) cpu_use: Option<Vec<StatOptionRounding>>,
+    pub(super) powergrid_use: Option<Vec<StatOptionRounding>>,
     pub(super) calibration_use: bool,
     pub(super) drone_bay_use: bool,
     pub(super) drone_bandwidth_use: bool,
@@ -75,8 +75,8 @@ impl ItemStatsOptionsResolved {
             outgoing_rps: StatOptionInt::blank_from_default(default),
             outgoing_cps: StatOptionInt::blank_from_default(default),
             // Resources
-            cpu_use: default,
-            powergrid_use: default,
+            cpu_use: StatOptionExt::blank_from_default(default),
+            powergrid_use: StatOptionExt::blank_from_default(default),
             calibration_use: default,
             drone_bay_use: default,
             drone_bandwidth_use: default,
@@ -129,6 +129,8 @@ impl ItemStatsOptionsResolved {
             outgoing_nps,
             outgoing_rps,
             outgoing_cps,
+            cpu_use,
+            powergrid_use,
             ehp,
             rps,
             erps,
@@ -138,8 +140,6 @@ impl ItemStatsOptionsResolved {
             mass,
             jump,
             // Flags have no extended options to complete
-            cpu_use: _,
-            powergrid_use: _,
             calibration_use: _,
             drone_bay_use: _,
             drone_bandwidth_use: _,
@@ -176,6 +176,8 @@ impl ItemStatsOptionsResolved {
         StatOptionInt::complete_blank_with_default(outgoing_nps);
         StatOptionInt::complete_blank_with_default(outgoing_rps);
         StatOptionInt::complete_blank_with_default(outgoing_cps);
+        StatOptionExt::complete_blank_with_default(cpu_use);
+        StatOptionExt::complete_blank_with_default(powergrid_use);
         StatOptionExt::complete_blank_with_default(ehp);
         StatOptionExt::complete_blank_with_default(rps);
         StatOptionExt::complete_blank_with_default(erps);
@@ -246,8 +248,8 @@ impl ItemStatsOptionsResolved {
             || outgoing_rps.is_some()
             || outgoing_cps.is_some()
             // Resources
-            || *cpu_use
-            || *powergrid_use
+            || cpu_use.is_some()
+            || powergrid_use.is_some()
             || *calibration_use
             || *drone_bay_use
             || *drone_bandwidth_use

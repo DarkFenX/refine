@@ -804,6 +804,12 @@ class ApiStatItemState(StrEnum):
 
 
 @unique
+class ApiStatRounding(StrEnum):
+    optimistic = 'optimistic'
+    pessimistic = 'pessimistic'
+
+
+@unique
 class ApiSrcInfoMode(StrEnum):
     alias = 'alias'
     partial = 'partial'

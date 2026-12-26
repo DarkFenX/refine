@@ -1,9 +1,13 @@
 use crate::{
     PValue, Value,
+    stats::StatRounding,
     svc::{
         Calc, SvcCtx, Vast,
         err::IntStatItemError,
-        vast::stats::item_checks::{check_drone, check_fighter, check_module_service, check_rig},
+        vast::stats::{
+            item_checks::{check_drone, check_fighter, check_module_service, check_rig},
+            resource::shared::get_rounded_val,
+        },
     },
     ud::UItemId,
 };
@@ -13,17 +17,19 @@ impl Vast {
         ctx: &SvcCtx,
         calc: &mut Calc,
         item_uid: UItemId,
+        rounding: StatRounding,
     ) -> Result<Value, IntStatItemError<!>> {
         check_module_service(ctx.u_data, item_uid)?;
-        Ok(calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().cpu, Value::ZERO))
+        Ok(get_rounded_val(ctx, calc, item_uid, ctx.ac().cpu, rounding).unwrap_or(Value::ZERO))
     }
     pub(in crate::svc) fn get_stat_item_powergrid_use(
         ctx: &SvcCtx,
         calc: &mut Calc,
         item_uid: UItemId,
+        rounding: StatRounding,
     ) -> Result<Value, IntStatItemError<!>> {
         check_module_service(ctx.u_data, item_uid)?;
-        Ok(calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().power, Value::ZERO))
+        Ok(get_rounded_val(ctx, calc, item_uid, ctx.ac().power, rounding).unwrap_or(Value::ZERO))
     }
     pub(in crate::svc) fn get_stat_item_calibration_use(
         ctx: &SvcCtx,

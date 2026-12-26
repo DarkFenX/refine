@@ -15,6 +15,7 @@ if typing.TYPE_CHECKING:
     from .opt_outgoing_cps import StatsOptionFitOutCps
     from .opt_outgoing_nps import StatsOptionFitOutNps
     from .opt_outgoing_rps import StatsOptionFitOutRps
+    from .opt_rounding import StatsOptionRounding
     from .opt_rps import StatsOptionErps, StatsOptionRps
 
 
@@ -29,8 +30,8 @@ class FitStatsOptions:
     outgoing_rps: bool | list[StatsOptionFitOutRps] | type[Absent] = Absent
     outgoing_cps: bool | list[StatsOptionFitOutCps] | type[Absent] = Absent
     # Fit resources
-    cpu: bool | type[Absent] = Absent
-    powergrid: bool | type[Absent] = Absent
+    cpu: bool | list[StatsOptionRounding] | type[Absent] = Absent
+    powergrid: bool | list[StatsOptionRounding] | type[Absent] = Absent
     calibration: bool | type[Absent] = Absent
     drone_bay: bool | type[Absent] = Absent
     drone_bandwidth: bool | list[StatsOptionDroneBandwidth] | type[Absent] = Absent

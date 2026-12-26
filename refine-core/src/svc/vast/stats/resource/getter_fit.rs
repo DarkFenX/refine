@@ -1,14 +1,23 @@
 use crate::{
     Value,
     rd::{RAttrId, RState},
-    stats::{StatFighterBay, StatResource},
-    svc::{Calc, SvcCtx, vast::VastFitData},
+    stats::{StatFighterBay, StatResource, StatRounding},
+    svc::{
+        Calc, SvcCtx,
+        vast::{VastFitData, shared::float_unerr_round, stats::resource::shared::get_rounded_val},
+    },
     ud::{UFit, UItemId},
 };
 
 impl VastFitData {
     // Public methods
-    pub(in crate::svc) fn get_stat_cpu(&self, ctx: &SvcCtx, calc: &mut Calc, fit: &UFit) -> StatResource {
+    pub(in crate::svc) fn get_stat_cpu(
+        &self,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+        rounding: StatRounding,
+    ) -> StatResource {
         get_resource_stats_fitting(
             ctx,
             calc,
@@ -16,9 +25,16 @@ impl VastFitData {
             self.mods_svcs_online.iter().copied(),
             ctx.ac().cpu,
             ctx.ac().cpu_output,
+            rounding,
         )
     }
-    pub(in crate::svc) fn get_stat_powergrid(&self, ctx: &SvcCtx, calc: &mut Calc, fit: &UFit) -> StatResource {
+    pub(in crate::svc) fn get_stat_powergrid(
+        &self,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+        rounding: StatRounding,
+    ) -> StatResource {
         get_resource_stats_fitting(
             ctx,
             calc,
@@ -26,6 +42,7 @@ impl VastFitData {
             self.mods_svcs_online.iter().copied(),
             ctx.ac().power,
             ctx.ac().power_output,
+            rounding,
         )
     }
     pub(in crate::svc) fn get_stat_calibration(&self, ctx: &SvcCtx, calc: &mut Calc, fit: &UFit) -> StatResource {
@@ -82,20 +99,18 @@ fn get_resource_stats_fitting(
     items: impl Iterator<Item = UItemId>,
     use_attr_rid: Option<RAttrId>,
     output_attr_rid: Option<RAttrId>,
+    rounding: StatRounding,
 ) -> StatResource {
-    let output = calc.get_oitem_oattr_afb_ol2(ctx, fit.ship, output_attr_rid, Value::ZERO);
-    let used: Value = items
-        .filter_map(|item_uid| calc.get_item_oattr_ol2(ctx, item_uid, use_attr_rid))
+    let output = fit
+        .ship
+        .and_then(|ship_uid| get_rounded_val(ctx, calc, ship_uid, output_attr_rid, rounding));
+    let used = items
+        .filter_map(|item_uid| get_rounded_val(ctx, calc, item_uid, use_attr_rid, rounding))
         .sum();
-    let used = match use_attr_rid {
-        Some(use_attr_rid) => ctx
-            .u_data
-            .get_rd()
-            .get_attr_by_rid(use_attr_rid)
-            .float_unerr_round(used),
-        None => used,
-    };
-    StatResource { used, output }
+    StatResource {
+        used: float_unerr_round(ctx, use_attr_rid, used),
+        output,
+    }
 }
 fn get_resource_stats_other(
     ctx: &SvcCtx,
