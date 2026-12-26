@@ -6,7 +6,7 @@ use crate::{
         SvcCtx,
         vast::{VastFitData, val::ValOptionEnabledInt},
     },
-    val::{ValIssueItemIterator, ValResult},
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -20,7 +20,7 @@ use crate::{
     serde(transparent)
 )]
 #[derive(Clone)]
-pub struct ValModuleStateIssue {
+pub struct ValModuleStateFail {
     /// Modules and their state info.
     #[cfg_attr(feature = "serde", serde_as(as = "serde_with::KeyValueMap<_>"))]
     pub modules: Vec<ValModuleStateModuleInfo>,
@@ -36,7 +36,7 @@ pub struct ValModuleStateModuleInfo {
     pub max_state: ModuleState,
 }
 
-impl ValIssueItemIterator for ValModuleStateIssue {
+impl ValFailItemIterator for ValModuleStateFail {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.modules.iter().map(|module| module.module_id)
     }
@@ -58,7 +58,7 @@ impl VastFitData {
         &self,
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
-    ) -> ValResult<ValModuleStateIssue> {
+    ) -> ValResult<ValModuleStateFail> {
         let modules = self
             .mods_state
             .iter()
@@ -75,7 +75,7 @@ impl VastFitData {
             .collect_vec();
         match modules.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValModuleStateIssue { modules }),
+            false => ValResult::Failed(ValModuleStateFail { modules }),
         }
     }
 }

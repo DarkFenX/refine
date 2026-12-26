@@ -3,7 +3,7 @@ import typing
 
 
 @dataclasses.dataclass
-class ValSlotCountIssue:
+class ValSlotCountFail:
 
     used: int
     max: int | None

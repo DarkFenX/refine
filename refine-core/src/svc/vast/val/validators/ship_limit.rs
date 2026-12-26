@@ -7,7 +7,7 @@ use crate::{
         vast::{VastFitData, val::ValOptionEnabledInt},
     },
     ud::{UData, UFit, UFitId, UItemId, UShip},
-    val::{ValIssueItemIterator, ValResult},
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -20,7 +20,7 @@ use crate::{
     derive(serde_tuple::Serialize_tuple)
 )]
 #[derive(Clone)]
-pub struct ValShipLimitIssue {
+pub struct ValShipLimitFail {
     /// Type ID of current ship.
     pub ship_type_id: Option<ItemTypeId>,
     /// Group ID of current ship.
@@ -57,7 +57,7 @@ impl ValShipLimitItemInfo {
     }
 }
 
-impl ValIssueItemIterator for ValShipLimitIssue {
+impl ValFailItemIterator for ValShipLimitFail {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.items.iter().map(|item| item.item_id)
     }
@@ -80,7 +80,7 @@ impl VastFitData {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         ship: Option<&UShip>,
-    ) -> ValResult<ValShipLimitIssue> {
+    ) -> ValResult<ValShipLimitFail> {
         if self.ship_limit_mismatches.is_empty() {
             return ValResult::Passed;
         }
@@ -101,7 +101,7 @@ impl VastFitData {
         }
         match mismatches.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValShipLimitIssue {
+            false => ValResult::Failed(ValShipLimitFail {
                 ship_type_id: ship_type_aid.map(ItemTypeId::from_aid),
                 ship_group_id: ship_group_aid.map(ItemGrpId::from_aid),
                 items: mismatches,

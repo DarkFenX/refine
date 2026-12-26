@@ -7,7 +7,7 @@ use crate::{
         vast::{VastFitData, val::ValOptionEnabledInt},
     },
     ud::UFitId,
-    val::{ValIssueItemIterator, ValResult},
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -21,7 +21,7 @@ use crate::{
     serde(transparent)
 )]
 #[derive(Clone)]
-pub struct ValSrqIssue {
+pub struct ValSrqFail {
     /// Items and their unsatisfied skill requirements, which are defined as another list of skills
     /// and info about levels.
     #[cfg_attr(feature = "serde", serde_as(as = "refine_serde::VecAsMap"))]
@@ -49,7 +49,7 @@ pub struct ValSrqSkillInfo {
     pub required_lvl: SkillLevel,
 }
 
-impl ValIssueItemIterator for ValSrqIssue {
+impl ValFailItemIterator for ValSrqFail {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.items.iter().map(|item| item.item_id)
     }
@@ -82,7 +82,7 @@ impl VastFitData {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         fit_uid: UFitId,
-    ) -> ValResult<ValSrqIssue> {
+    ) -> ValResult<ValSrqFail> {
         let mut items = self
             .srqs_missing_items
             .iter()
@@ -134,7 +134,7 @@ impl VastFitData {
         }
         match items.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValSrqIssue { items }),
+            false => ValResult::Failed(ValSrqFail { items }),
         }
     }
 }

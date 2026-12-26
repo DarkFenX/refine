@@ -8,7 +8,7 @@ use crate::{
         vast::{VastFitData, val::ValOptionEnabledInt},
     },
     ud::{UData, UFit, UFitId, UItemId, UShipKind},
-    val::{ValIssueItemIterator, ValResult},
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -21,7 +21,7 @@ use crate::{
     derive(serde_tuple::Serialize_tuple)
 )]
 #[derive(Clone)]
-pub struct ValItemVsShipKindIssue {
+pub struct ValItemVsShipKindFail {
     /// Kind of current ship.
     pub ship_kind: ValShipKind,
     /// Items which need other ship kind, and what kind they need (either ship or structure).
@@ -58,7 +58,7 @@ impl ValShipKind {
     }
 }
 
-impl ValIssueItemIterator for ValItemVsShipKindIssue {
+impl ValFailItemIterator for ValItemVsShipKindFail {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.items.iter().map(|item| item.item_id)
     }
@@ -84,7 +84,7 @@ impl VastFitData {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         fit: &UFit,
-    ) -> ValResult<ValItemVsShipKindIssue> {
+    ) -> ValResult<ValItemVsShipKindFail> {
         let items = self
             .mods_rigs_svcs_vs_ship_kind
             .difference(&opts.kfs_items)
@@ -95,7 +95,7 @@ impl VastFitData {
             .collect_vec();
         match items.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValItemVsShipKindIssue {
+            false => ValResult::Failed(ValItemVsShipKindFail {
                 ship_kind: ValShipKind::from_u_ship_kind(fit.ship_kind),
                 items,
             }),

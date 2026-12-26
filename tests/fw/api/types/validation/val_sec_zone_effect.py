@@ -8,7 +8,7 @@ if typing.TYPE_CHECKING:
 
 
 @dataclasses.dataclass
-class ValEffectSecZoneIssue:
+class ValEffectSecZoneFail:
 
     zone: ApiSecZone
     items: dict[str, dict[str, list[ApiSecZone]]]

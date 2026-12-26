@@ -9,7 +9,7 @@ use crate::{
         vast::{VastFitData, val::ValOptionEnabledInt},
     },
     ud::UShip,
-    val::{ValIssueItemIterator, ValResult},
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -22,7 +22,7 @@ use crate::{
     derive(serde_tuple::Serialize_tuple)
 )]
 #[derive(Clone)]
-pub struct ValCapitalModIssue {
+pub struct ValCapitalModFail {
     /// Modules up to and including this volume are not considered capital.
     pub max_subcap_volume: PValue,
     #[cfg_attr(feature = "serde", serde_as(as = "refine_serde::VecAsMap"))]
@@ -39,7 +39,7 @@ pub struct ValCapitalModInfo {
     pub volume: PValue,
 }
 
-impl ValIssueItemIterator for ValCapitalModIssue {
+impl ValFailItemIterator for ValCapitalModFail {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.module_volumes.iter().map(|module| module.module_id)
     }
@@ -69,7 +69,7 @@ impl VastFitData {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         ship: Option<&UShip>,
-    ) -> ValResult<ValCapitalModIssue> {
+    ) -> ValResult<ValCapitalModFail> {
         if !is_ship_subcap(ship) {
             return ValResult::Passed;
         }
@@ -88,7 +88,7 @@ impl VastFitData {
             .collect_vec();
         match module_volumes.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValCapitalModIssue {
+            false => ValResult::Failed(ValCapitalModFail {
                 max_subcap_volume: PValue::from_finite_f64_clamped(MAX_SUBCAP_MODULE_VOLUME),
                 module_volumes,
             }),

@@ -7,7 +7,7 @@ use crate::{
     },
     ud::UItemId,
     util::RMap,
-    val::{ValIssueItemIterator, ValResult},
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -21,7 +21,7 @@ use crate::{
     serde(transparent)
 )]
 #[derive(Clone)]
-pub struct ValEffectStopperIssue {
+pub struct ValEffectStopperFail {
     #[cfg_attr(feature = "serde", serde_as(as = "refine_serde::VecAsMap"))]
     pub items: Vec<ValEffectStopperItemInfo>,
 }
@@ -36,7 +36,7 @@ pub struct ValEffectStopperItemInfo {
     pub effect_ids: Vec<EffectId>,
 }
 
-impl ValIssueItemIterator for ValEffectStopperIssue {
+impl ValFailItemIterator for ValEffectStopperFail {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.items.iter().map(|item| item.item_id)
     }
@@ -71,7 +71,7 @@ impl VastFitData {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
-    ) -> ValResult<ValEffectStopperIssue> {
+    ) -> ValResult<ValEffectStopperFail> {
         let mut items = RMap::new();
         for (&stopped_espec, stopper_especs) in self.stopped_effects.iter() {
             let stopped_u_item = ctx.u_data.items.get(stopped_espec.item_uid);
@@ -90,7 +90,7 @@ impl VastFitData {
         }
         match items.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValEffectStopperIssue {
+            false => ValResult::Failed(ValEffectStopperFail {
                 items: items
                     .into_iter()
                     .map(|(item_id, effect_ids)| ValEffectStopperItemInfo { item_id, effect_ids })

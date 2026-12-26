@@ -6,7 +6,7 @@ use crate::{
         vast::{VastFitData, val::ValOptionEnabledInt},
     },
     ud::UData,
-    val::{ValIssueItemIterator, ValResult},
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -19,7 +19,7 @@ use crate::{
     derive(serde_tuple::Serialize_tuple)
 )]
 #[derive(Clone)]
-pub struct ValEffectSecZoneIssue {
+pub struct ValEffectSecZoneFail {
     /// Solar system security zone.
     pub zone: SecZone,
     /// Map between IDs of items+effects which cannot be used in current security zone, and a list
@@ -50,7 +50,7 @@ pub struct ValEffectSecZoneEffectInfo {
     pub allowed_zones: Vec<SecZone>,
 }
 
-impl ValIssueItemIterator for ValEffectSecZoneIssue {
+impl ValFailItemIterator for ValEffectSecZoneFail {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.items.iter().map(|item| item.item_id)
     }
@@ -104,7 +104,7 @@ impl VastFitData {
         &self,
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
-    ) -> ValResult<ValEffectSecZoneIssue> {
+    ) -> ValResult<ValEffectSecZoneFail> {
         if self.sec_zone_effect.is_empty() {
             return ValResult::Passed;
         }
@@ -148,7 +148,7 @@ impl VastFitData {
         }
         match items.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValEffectSecZoneIssue {
+            false => ValResult::Failed(ValEffectSecZoneFail {
                 zone: ctx.u_data.sec_zone,
                 items,
             }),

@@ -8,7 +8,7 @@ use crate::{
         vast::{VastFitData, val::ValOptionEnabledInt},
     },
     ud::UFit,
-    val::{ValIssueItemIterator, ValResult},
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -21,7 +21,7 @@ use crate::{
     derive(serde_tuple::Serialize_tuple)
 )]
 #[derive(Clone)]
-pub struct ValOverloadSkillIssue {
+pub struct ValOverloadSkillFail {
     /// Current level of the Thermodynamics skill.
     pub td_lvl: Option<SkillLevel>,
     /// Overloaded modules which do not pass the check, and required Thermodynamics skill level.
@@ -40,7 +40,7 @@ pub struct ValOverloadSkillItemInfo {
     pub level_req: SkillLevel,
 }
 
-impl ValIssueItemIterator for ValOverloadSkillIssue {
+impl ValFailItemIterator for ValOverloadSkillFail {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.module_reqs.iter().map(|module| module.item_id)
     }
@@ -73,7 +73,7 @@ impl VastFitData {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         fit: &UFit,
-    ) -> ValResult<ValOverloadSkillIssue> {
+    ) -> ValResult<ValOverloadSkillFail> {
         if self.overload_td_lvl.is_empty() {
             return ValResult::Passed;
         }
@@ -93,7 +93,7 @@ impl VastFitData {
             .collect_vec();
         match module_reqs.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValOverloadSkillIssue { td_lvl, module_reqs }),
+            false => ValResult::Failed(ValOverloadSkillFail { td_lvl, module_reqs }),
         }
     }
 }

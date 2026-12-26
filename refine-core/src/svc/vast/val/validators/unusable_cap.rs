@@ -5,7 +5,7 @@ use crate::{
         vast::{VastFitData, val::ValOptionEnabledInt},
     },
     ud::UItemId,
-    val::{ValIssueItemIterator, ValResult},
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -18,7 +18,7 @@ use crate::{
     derive(serde_tuple::Serialize_tuple)
 )]
 #[derive(Clone)]
-pub struct ValUnusableCapIssue {
+pub struct ValUnusableCapFail {
     /// Cap use of any item can't exceed this value.
     pub max_cap: PValue,
     #[cfg_attr(feature = "serde", serde_as(as = "refine_serde::VecAsMap"))]
@@ -36,7 +36,7 @@ pub struct ValUnusableCapItemInfo {
     pub cap_use: PValue,
 }
 
-impl ValIssueItemIterator for ValUnusableCapIssue {
+impl ValFailItemIterator for ValUnusableCapFail {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.items.iter().map(|item| item.item_id)
     }
@@ -79,7 +79,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         ship_uid: Option<UItemId>,
-    ) -> ValResult<ValUnusableCapIssue> {
+    ) -> ValResult<ValUnusableCapFail> {
         let Some(ship_uid) = ship_uid else {
             return ValResult::Passed;
         };
@@ -103,7 +103,7 @@ impl VastFitData {
         }
         match items.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValUnusableCapIssue { max_cap, items }),
+            false => ValResult::Failed(ValUnusableCapFail { max_cap, items }),
         }
     }
 }

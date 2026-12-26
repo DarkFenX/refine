@@ -8,7 +8,7 @@ use crate::{
     },
     ud::{UItem, UItemId},
     util::{RMap, RMapRSet, RSet},
-    val::{ValIssueItemIterator, ValResult},
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -22,7 +22,7 @@ use crate::{
     serde(transparent)
 )]
 #[derive(Clone)]
-pub struct ValProjImmunityIssue {
+pub struct ValProjImmunityFail {
     /// Projecting items and targets they can't be projected to.
     #[cfg_attr(feature = "serde", serde_as(as = "refine_serde::VecAsMap"))]
     pub items: Vec<ValProjImmunityItemInfo>,
@@ -39,7 +39,7 @@ pub struct ValProjImmunityItemInfo {
     pub projectee_item_ids: Vec<ItemId>,
 }
 
-impl ValIssueItemIterator for ValProjImmunityIssue {
+impl ValFailItemIterator for ValProjImmunityFail {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.items.iter().map(|item| item.item_id)
     }
@@ -105,7 +105,7 @@ impl Vast {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
-    ) -> ValResult<ValProjImmunityIssue> {
+    ) -> ValResult<ValProjImmunityFail> {
         validate_verbose(
             &opts.kfs_items,
             ctx,
@@ -121,7 +121,7 @@ impl Vast {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
-    ) -> ValResult<ValProjImmunityIssue> {
+    ) -> ValResult<ValProjImmunityFail> {
         validate_verbose(
             &opts.kfs_items,
             ctx,
@@ -137,7 +137,7 @@ impl Vast {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         calc: &mut Calc,
-    ) -> ValResult<ValProjImmunityIssue> {
+    ) -> ValResult<ValProjImmunityFail> {
         validate_verbose(
             &opts.kfs_items,
             ctx,
@@ -183,7 +183,7 @@ fn validate_verbose<F, P>(
     blockable: &RMapRSet<P, EffectSpec>,
     is_blocked: F,
     vast: &Vast,
-) -> ValResult<ValProjImmunityIssue>
+) -> ValResult<ValProjImmunityFail>
 where
     P: Copy + Eq + std::hash::Hash + GetItemUid,
     F: Fn(&SvcCtx, &mut Calc, P, &Vast) -> bool,
@@ -206,7 +206,7 @@ where
     }
     match items.is_empty() {
         true => ValResult::Passed,
-        false => ValResult::Failed(ValProjImmunityIssue {
+        false => ValResult::Failed(ValProjImmunityFail {
             items: items
                 .into_iter()
                 .map(|(projector_item_id, projectee_item_ids)| ValProjImmunityItemInfo {

@@ -15,20 +15,19 @@ pub use stats::{
 };
 pub(crate) use stats::{StatCapDeltaSrcKindsInt, StatCapSimStaggerInt};
 pub use val::{
-    ValActivationBlockedIssue, ValCapitalModInfo, ValCapitalModIssue, ValChargeGroupChargeInfo, ValChargeGroupIssue,
-    ValChargeSizeChargeInfo, ValChargeSizeIssue, ValChargeVolumeChargeInfo, ValChargeVolumeIssue,
-    ValCloakingBlockedIssue, ValDroneGroupInfo, ValDroneGroupIssue, ValEffectSecZoneEffectInfo, ValEffectSecZoneIssue,
-    ValEffectSecZoneItemInfo, ValEffectStopperIssue, ValEffectStopperItemInfo, ValEnabled,
-    ValFighterSquadSizeFighterInfo, ValFighterSquadSizeIssue, ValIssueItemIterator, ValItemKindIssue,
-    ValItemKindItemInfo, ValItemSecZoneIssue, ValItemSecZoneItemInfo, ValItemVsShipKindIssue,
-    ValItemVsShipKindItemInfo, ValKind, ValMaxGroupGroupInfo, ValMaxGroupIssue, ValMaxGroupItemInfo, ValMaxTypeIssue,
-    ValMaxTypeItemInfo, ValMaxTypeTypeInfo, ValModuleStateIssue, ValModuleStateModuleInfo, ValNotLoadedItemIssue,
-    ValOptions, ValOptionsSol, ValOverloadSkillIssue, ValOverloadSkillItemInfo, ValProjFilterIssue,
-    ValProjFilterItemInfo, ValProjImmunityIssue, ValProjImmunityItemInfo, ValResourceIssue, ValResourceItemInfo,
-    ValResult, ValResultFit, ValResultSol, ValRigSizeIssue, ValRigSizeItemInfo, ValShipKind, ValShipLimitIssue,
-    ValShipLimitItemInfo, ValShipStanceIssue, ValSlotCountIssue, ValSlotIndexIssue, ValSlotIndexSlotInfo, ValSrqIssue,
-    ValSrqItemInfo, ValSrqSkillInfo, ValUnusableCapIssue, ValUnusableCapItemInfo, ValUnusableResIssue,
-    ValUnusableResItemInfo, ValUnusableSlotIssue,
+    ValActivationBlockedFail, ValCapitalModFail, ValCapitalModInfo, ValChargeGroupChargeInfo, ValChargeGroupFail,
+    ValChargeSizeChargeInfo, ValChargeSizeFail, ValChargeVolumeChargeInfo, ValChargeVolumeFail, ValCloakingBlockedFail,
+    ValDroneGroupFail, ValDroneGroupInfo, ValEffectSecZoneEffectInfo, ValEffectSecZoneFail, ValEffectSecZoneItemInfo,
+    ValEffectStopperFail, ValEffectStopperItemInfo, ValEnabled, ValFailItemIterator, ValFighterSquadSizeFail,
+    ValFighterSquadSizeFighterInfo, ValItemKindFail, ValItemKindItemInfo, ValItemSecZoneFail, ValItemSecZoneItemInfo,
+    ValItemVsShipKindFail, ValItemVsShipKindItemInfo, ValKind, ValMaxGroupFail, ValMaxGroupGroupInfo,
+    ValMaxGroupItemInfo, ValMaxTypeFail, ValMaxTypeItemInfo, ValMaxTypeTypeInfo, ValModuleStateFail,
+    ValModuleStateModuleInfo, ValNotLoadedItemFail, ValOptions, ValOptionsSol, ValOverloadSkillFail,
+    ValOverloadSkillItemInfo, ValProjFilterFail, ValProjFilterItemInfo, ValProjImmunityFail, ValProjImmunityItemInfo,
+    ValResourceFail, ValResourceItemInfo, ValResult, ValResultFit, ValResultSol, ValRigSizeFail, ValRigSizeItemInfo,
+    ValShipKind, ValShipLimitFail, ValShipLimitItemInfo, ValShipStanceFail, ValSlotCountFail, ValSlotIndexFail,
+    ValSlotIndexSlotInfo, ValSrqFail, ValSrqItemInfo, ValSrqSkillInfo, ValUnusableCapFail, ValUnusableCapItemInfo,
+    ValUnusableResFail, ValUnusableResItemInfo, ValUnusableSlotFail,
 };
 pub(crate) use val::{
     ValOptionsInt, ValOptionsSolInt, ValResultFitFast, is_charge_group_mismatch, is_charge_size_mismatch,

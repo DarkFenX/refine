@@ -6,7 +6,7 @@ if typing.TYPE_CHECKING:
 
 
 @dataclasses.dataclass
-class ValItemSecZoneIssue:
+class ValItemSecZoneFail:
 
     zone: ApiSecZone
     items: dict[str, list[ApiSecZone]]

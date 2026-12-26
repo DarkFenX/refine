@@ -1,20 +1,19 @@
 pub use fit::{FitValCmd, FitValCmdBr, FitValEnumCmdBr, FitValResult};
 pub(crate) use fit::{FitValCmdGen, FitValEnumCmd};
 pub use rc::val::{
-    ValActivationBlockedIssue, ValCapitalModInfo, ValCapitalModIssue, ValChargeGroupChargeInfo, ValChargeGroupIssue,
-    ValChargeSizeChargeInfo, ValChargeSizeIssue, ValChargeVolumeChargeInfo, ValChargeVolumeIssue,
-    ValCloakingBlockedIssue, ValDroneGroupInfo, ValDroneGroupIssue, ValEffectSecZoneEffectInfo, ValEffectSecZoneIssue,
-    ValEffectSecZoneItemInfo, ValEffectStopperIssue, ValEffectStopperItemInfo, ValEnabled,
-    ValFighterSquadSizeFighterInfo, ValFighterSquadSizeIssue, ValIssueItemIterator, ValItemKindIssue,
-    ValItemKindItemInfo, ValItemSecZoneIssue, ValItemSecZoneItemInfo, ValItemVsShipKindIssue,
-    ValItemVsShipKindItemInfo, ValKind, ValMaxGroupGroupInfo, ValMaxGroupIssue, ValMaxGroupItemInfo, ValMaxTypeIssue,
-    ValMaxTypeItemInfo, ValMaxTypeTypeInfo, ValModuleStateIssue, ValModuleStateModuleInfo, ValNotLoadedItemIssue,
-    ValOptions, ValOverloadSkillIssue, ValOverloadSkillItemInfo, ValProjFilterIssue, ValProjFilterItemInfo,
-    ValProjImmunityIssue, ValProjImmunityItemInfo, ValResourceIssue, ValResourceItemInfo, ValResult,
-    ValResultFit as FitValResultDetails, ValResultSol as SolValResultDetails, ValRigSizeIssue, ValRigSizeItemInfo,
-    ValShipKind, ValShipLimitIssue, ValShipLimitItemInfo, ValShipStanceIssue, ValSlotCountIssue, ValSlotIndexIssue,
-    ValSlotIndexSlotInfo, ValSrqIssue, ValSrqItemInfo, ValSrqSkillInfo, ValUnusableCapIssue, ValUnusableCapItemInfo,
-    ValUnusableResIssue, ValUnusableResItemInfo, ValUnusableSlotIssue,
+    ValActivationBlockedFail, ValCapitalModFail, ValCapitalModInfo, ValChargeGroupChargeInfo, ValChargeGroupFail,
+    ValChargeSizeChargeInfo, ValChargeSizeFail, ValChargeVolumeChargeInfo, ValChargeVolumeFail, ValCloakingBlockedFail,
+    ValDroneGroupFail, ValDroneGroupInfo, ValEffectSecZoneEffectInfo, ValEffectSecZoneFail, ValEffectSecZoneItemInfo,
+    ValEffectStopperFail, ValEffectStopperItemInfo, ValEnabled, ValFailItemIterator, ValFighterSquadSizeFail,
+    ValFighterSquadSizeFighterInfo, ValItemKindFail, ValItemKindItemInfo, ValItemSecZoneFail, ValItemSecZoneItemInfo,
+    ValItemVsShipKindFail, ValItemVsShipKindItemInfo, ValKind, ValMaxGroupFail, ValMaxGroupGroupInfo,
+    ValMaxGroupItemInfo, ValMaxTypeFail, ValMaxTypeItemInfo, ValMaxTypeTypeInfo, ValModuleStateFail,
+    ValModuleStateModuleInfo, ValNotLoadedItemFail, ValOptions, ValOverloadSkillFail, ValOverloadSkillItemInfo,
+    ValProjFilterFail, ValProjFilterItemInfo, ValProjImmunityFail, ValProjImmunityItemInfo, ValResourceFail,
+    ValResourceItemInfo, ValResult, ValResultFit as FitValResultDetails, ValResultSol as SolValResultDetails,
+    ValRigSizeFail, ValRigSizeItemInfo, ValShipKind, ValShipLimitFail, ValShipLimitItemInfo, ValShipStanceFail,
+    ValSlotCountFail, ValSlotIndexFail, ValSlotIndexSlotInfo, ValSrqFail, ValSrqItemInfo, ValSrqSkillInfo,
+    ValUnusableCapFail, ValUnusableCapItemInfo, ValUnusableResFail, ValUnusableResItemInfo, ValUnusableSlotFail,
 };
 pub use result_mode::ValResultMode;
 pub use sol::{SolValCmd, SolValCmdBr, SolValEnumCmdBr, SolValResult};

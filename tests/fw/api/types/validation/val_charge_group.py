@@ -3,7 +3,7 @@ import typing
 from collections import UserDict
 
 
-class ValChargeGroupIssue(UserDict):
+class ValChargeGroupFail(UserDict):
 
     def __init__(self, *, data: dict) -> None:
         super().__init__({k: ValChargeGroupInfo(data=v) for k, v in data.items()})

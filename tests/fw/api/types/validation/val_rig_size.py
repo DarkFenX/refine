@@ -3,7 +3,7 @@ import typing
 
 
 @dataclasses.dataclass
-class ValRigSizeIssue:
+class ValRigSizeFail:
 
     allowed_size: float
     rig_sizes: dict[str, float | None]

@@ -3,7 +3,7 @@ import typing
 from collections import UserDict
 
 
-class ValFighterSquadSizeIssue(UserDict):
+class ValFighterSquadSizeFail(UserDict):
 
     def __init__(self, *, data: dict) -> None:
         super().__init__({k: ValFighterSquadSizeInfo(data=v) for k, v in data.items()})

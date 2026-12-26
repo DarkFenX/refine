@@ -10,7 +10,7 @@ use crate::{
     },
     ud::{UFit, UItemId},
     util::RSet,
-    val::{ValIssueItemIterator, ValResult},
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -23,7 +23,7 @@ use crate::{
     derive(serde_tuple::Serialize_tuple)
 )]
 #[derive(Clone)]
-pub struct ValResourceIssue {
+pub struct ValResourceFail {
     /// How much resource is used by all of its consumers.
     pub used: Value,
     /// Max available resource (e.g. amount of CPU produced by ship).
@@ -44,7 +44,7 @@ pub struct ValResourceItemInfo {
     pub used: Value,
 }
 
-impl ValIssueItemIterator for ValResourceIssue {
+impl ValFailItemIterator for ValResourceFail {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.users.iter().map(|user| user.item_id)
     }
@@ -176,7 +176,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValResourceIssue> {
+    ) -> ValResult<ValResourceFail> {
         validate_verbose_rounded(
             &opts.kfs_items,
             ctx,
@@ -193,7 +193,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValResourceIssue> {
+    ) -> ValResult<ValResourceFail> {
         validate_verbose_rounded(
             &opts.kfs_items,
             ctx,
@@ -210,7 +210,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValResourceIssue> {
+    ) -> ValResult<ValResourceFail> {
         validate_verbose(
             &opts.kfs_items,
             ctx,
@@ -226,7 +226,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValResourceIssue> {
+    ) -> ValResult<ValResourceFail> {
         validate_verbose(
             &opts.kfs_items,
             ctx,
@@ -242,7 +242,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValResourceIssue> {
+    ) -> ValResult<ValResourceFail> {
         validate_verbose(
             &opts.kfs_items,
             ctx,
@@ -258,7 +258,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValResourceIssue> {
+    ) -> ValResult<ValResourceFail> {
         validate_verbose(
             &opts.kfs_items,
             ctx,
@@ -274,7 +274,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValResourceIssue> {
+    ) -> ValResult<ValResourceFail> {
         validate_verbose(
             &opts.kfs_items,
             ctx,
@@ -340,7 +340,7 @@ fn validate_verbose(
     fit: &UFit,
     items: impl ExactSizeIterator<Item = (UItemId, Value)>,
     max_attr_rid: Option<RAttrId>,
-) -> ValResult<ValResourceIssue> {
+) -> ValResult<ValResourceFail> {
     let mut total_use = Value::ZERO;
     let mut users = Vec::with_capacity(items.len());
     for (item_uid, item_use) in items {
@@ -360,7 +360,7 @@ fn validate_verbose(
     if is_use_within_max(total_use, max.unwrap_or(Value::ZERO)) {
         return ValResult::Passed;
     }
-    ValResult::Failed(ValResourceIssue {
+    ValResult::Failed(ValResourceFail {
         used: total_use,
         max,
         users,
@@ -374,7 +374,7 @@ fn validate_verbose_rounded(
     items: impl ExactSizeIterator<Item = UItemId>,
     use_attr_rid: Option<RAttrId>,
     max_attr_rid: Option<RAttrId>,
-) -> ValResult<ValResourceIssue> {
+) -> ValResult<ValResourceFail> {
     let mut total_use = Value::ZERO;
     let mut users = Vec::with_capacity(items.len());
     for item_uid in items {
@@ -396,7 +396,7 @@ fn validate_verbose_rounded(
     if total_use <= max.unwrap_or(Value::ZERO) {
         return ValResult::Passed;
     }
-    ValResult::Failed(ValResourceIssue {
+    ValResult::Failed(ValResourceFail {
         used: total_use,
         max,
         users,

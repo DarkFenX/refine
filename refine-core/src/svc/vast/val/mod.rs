@@ -3,7 +3,7 @@ pub use options::{ValEnabled, ValOptions, ValOptionsSol};
 use options::{ValOptionEnabledInt, ValOptionInt};
 pub(crate) use options::{ValOptionsInt, ValOptionsSolInt};
 pub(crate) use result::ValResultFitFast;
-pub use result::{ValIssueItemIterator, ValResult, ValResultFit, ValResultSol};
+pub use result::{ValFailItemIterator, ValResult, ValResultFit, ValResultSol};
 pub(in crate::svc::vast) use validators::{
     EffectSecZoneInfo, ValFighterSquadSizeFighterStored, ValItemKindItemStored, ValModuleStateModuleStored,
     ValSrqSkillStored, get_fit_ship_rig_size, get_fit_ship_type_group, get_item_vs_ship_kind_mismatch,
@@ -11,18 +11,18 @@ pub(in crate::svc::vast) use validators::{
     is_slot_index_taken,
 };
 pub use validators::{
-    ValActivationBlockedIssue, ValCapitalModInfo, ValCapitalModIssue, ValChargeGroupChargeInfo, ValChargeGroupIssue,
-    ValChargeSizeChargeInfo, ValChargeSizeIssue, ValChargeVolumeChargeInfo, ValChargeVolumeIssue,
-    ValCloakingBlockedIssue, ValDroneGroupInfo, ValDroneGroupIssue, ValEffectSecZoneEffectInfo, ValEffectSecZoneIssue,
-    ValEffectSecZoneItemInfo, ValEffectStopperIssue, ValEffectStopperItemInfo, ValFighterSquadSizeFighterInfo,
-    ValFighterSquadSizeIssue, ValItemKindIssue, ValItemKindItemInfo, ValItemSecZoneIssue, ValItemSecZoneItemInfo,
-    ValItemVsShipKindIssue, ValItemVsShipKindItemInfo, ValMaxGroupGroupInfo, ValMaxGroupIssue, ValMaxGroupItemInfo,
-    ValMaxTypeIssue, ValMaxTypeItemInfo, ValMaxTypeTypeInfo, ValModuleStateIssue, ValModuleStateModuleInfo,
-    ValNotLoadedItemIssue, ValOverloadSkillIssue, ValOverloadSkillItemInfo, ValProjFilterIssue, ValProjFilterItemInfo,
-    ValProjImmunityIssue, ValProjImmunityItemInfo, ValResourceIssue, ValResourceItemInfo, ValRigSizeIssue,
-    ValRigSizeItemInfo, ValShipKind, ValShipLimitIssue, ValShipLimitItemInfo, ValShipStanceIssue, ValSlotCountIssue,
-    ValSlotIndexIssue, ValSlotIndexSlotInfo, ValSrqIssue, ValSrqItemInfo, ValSrqSkillInfo, ValUnusableCapIssue,
-    ValUnusableCapItemInfo, ValUnusableResIssue, ValUnusableResItemInfo, ValUnusableSlotIssue,
+    ValActivationBlockedFail, ValCapitalModFail, ValCapitalModInfo, ValChargeGroupChargeInfo, ValChargeGroupFail,
+    ValChargeSizeChargeInfo, ValChargeSizeFail, ValChargeVolumeChargeInfo, ValChargeVolumeFail, ValCloakingBlockedFail,
+    ValDroneGroupFail, ValDroneGroupInfo, ValEffectSecZoneEffectInfo, ValEffectSecZoneFail, ValEffectSecZoneItemInfo,
+    ValEffectStopperFail, ValEffectStopperItemInfo, ValFighterSquadSizeFail, ValFighterSquadSizeFighterInfo,
+    ValItemKindFail, ValItemKindItemInfo, ValItemSecZoneFail, ValItemSecZoneItemInfo, ValItemVsShipKindFail,
+    ValItemVsShipKindItemInfo, ValMaxGroupFail, ValMaxGroupGroupInfo, ValMaxGroupItemInfo, ValMaxTypeFail,
+    ValMaxTypeItemInfo, ValMaxTypeTypeInfo, ValModuleStateFail, ValModuleStateModuleInfo, ValNotLoadedItemFail,
+    ValOverloadSkillFail, ValOverloadSkillItemInfo, ValProjFilterFail, ValProjFilterItemInfo, ValProjImmunityFail,
+    ValProjImmunityItemInfo, ValResourceFail, ValResourceItemInfo, ValRigSizeFail, ValRigSizeItemInfo, ValShipKind,
+    ValShipLimitFail, ValShipLimitItemInfo, ValShipStanceFail, ValSlotCountFail, ValSlotIndexFail,
+    ValSlotIndexSlotInfo, ValSrqFail, ValSrqItemInfo, ValSrqSkillInfo, ValUnusableCapFail, ValUnusableCapItemInfo,
+    ValUnusableResFail, ValUnusableResItemInfo, ValUnusableSlotFail,
 };
 pub(crate) use validators::{is_charge_group_mismatch, is_charge_size_mismatch, is_charge_volume_mismatch};
 

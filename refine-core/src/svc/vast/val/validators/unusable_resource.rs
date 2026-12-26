@@ -8,7 +8,7 @@ use crate::{
         vast::{VastFitData, val::ValOptionEnabledInt},
     },
     ud::UFit,
-    val::{ValIssueItemIterator, ValResult},
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -21,7 +21,7 @@ use crate::{
     derive(serde_tuple::Serialize_tuple)
 )]
 #[derive(Clone)]
-pub struct ValUnusableResIssue {
+pub struct ValUnusableResFail {
     /// Max available resource.
     pub max: Option<Value>,
     #[cfg_attr(feature = "serde", serde_as(as = "refine_serde::VecAsMap"))]
@@ -39,7 +39,7 @@ pub struct ValUnusableResItemInfo {
     pub used: Value,
 }
 
-impl ValIssueItemIterator for ValUnusableResIssue {
+impl ValFailItemIterator for ValUnusableResFail {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.users.iter().map(|user| user.item_id)
     }
@@ -75,7 +75,7 @@ impl VastFitData {
         ctx: &SvcCtx,
         calc: &mut Calc,
         fit: &UFit,
-    ) -> ValResult<ValUnusableResIssue> {
+    ) -> ValResult<ValUnusableResFail> {
         if self.drones_bandwidth.is_empty() {
             return ValResult::Passed;
         }
@@ -96,7 +96,7 @@ impl VastFitData {
             .collect_vec();
         match users.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValUnusableResIssue { max, users }),
+            false => ValResult::Failed(ValUnusableResFail { max, users }),
         }
     }
 }

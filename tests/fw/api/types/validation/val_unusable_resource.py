@@ -3,7 +3,7 @@ import typing
 
 
 @dataclasses.dataclass
-class ValUnusableResIssue:
+class ValUnusableResFail:
 
     max: float | None
     users: dict[str, float]

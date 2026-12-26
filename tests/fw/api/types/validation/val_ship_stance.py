@@ -3,7 +3,7 @@ import typing
 
 
 @dataclasses.dataclass
-class ValShipStanceIssue:
+class ValShipStanceFail:
 
     item_id: str
 

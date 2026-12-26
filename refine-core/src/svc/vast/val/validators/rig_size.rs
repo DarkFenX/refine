@@ -5,7 +5,7 @@ use crate::{
         vast::{VastFitData, val::ValOptionEnabledInt},
     },
     ud::{UData, UFit, UShip},
-    val::{ValIssueItemIterator, ValResult},
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -18,7 +18,7 @@ use crate::{
     derive(serde_tuple::Serialize_tuple)
 )]
 #[derive(Clone)]
-pub struct ValRigSizeIssue {
+pub struct ValRigSizeFail {
     /// Rig size compatible with the ship.
     pub allowed_size: Value,
     #[cfg_attr(feature = "serde", serde_as(as = "refine_serde::VecAsMap"))]
@@ -36,7 +36,7 @@ pub struct ValRigSizeItemInfo {
     pub size: Option<Value>,
 }
 
-impl ValIssueItemIterator for ValRigSizeIssue {
+impl ValFailItemIterator for ValRigSizeFail {
     fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
         self.rig_sizes.iter().map(|rig| rig.rig_id)
     }
@@ -59,7 +59,7 @@ impl VastFitData {
         opts: &ValOptionEnabledInt,
         ctx: &SvcCtx,
         ship: Option<&UShip>,
-    ) -> ValResult<ValRigSizeIssue> {
+    ) -> ValResult<ValRigSizeFail> {
         let Some(allowed_size) = get_allowed_size(ship) else {
             return ValResult::Passed;
         };
@@ -74,7 +74,7 @@ impl VastFitData {
         }
         match rig_sizes.is_empty() {
             true => ValResult::Passed,
-            false => ValResult::Failed(ValRigSizeIssue {
+            false => ValResult::Failed(ValRigSizeFail {
                 allowed_size,
                 rig_sizes,
             }),
