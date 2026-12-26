@@ -1,7 +1,11 @@
 use crate::{
     PValue, Value,
     rd::{RAttrId, REffect},
-    svc::{SvcCtx, calc::Calc, funcs},
+    svc::{
+        SvcCtx,
+        calc::{Calc, CalcItemView},
+        funcs,
+    },
     ud::{UItemId, UProjData},
     util::Xyz,
 };
@@ -9,23 +13,26 @@ use crate::{
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_std_missile_application_mult(
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_std_missile_application_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     projectee_uid: UItemId,
     proj_data: UProjData,
-) -> PValue {
-    let src_drf = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let src_drf = PValue::from_finite_value_clamped(projector.get_oattr_ffb_l2(
         ctx,
-        projector_uid,
+        calc,
         ctx.ac().aoe_dmg_reduction_factor,
         Value::ZERO,
     ));
     get_missile_application_mult(
         ctx,
         calc,
-        projector_uid,
+        projector,
         projectee_uid,
         proj_data,
         ctx.ac().aoe_cloud_size,
@@ -33,21 +40,24 @@ pub(in crate::nd::effect::specs::proj_mult_getter) fn get_std_missile_applicatio
         src_drf,
     )
 }
-pub(super) fn get_legacy_missile_application_mult(
+pub(super) fn get_legacy_missile_application_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     projectee_uid: UItemId,
     proj_data: UProjData,
     src_er_attr_rid: Option<RAttrId>,
     src_ev_attr_rid: Option<RAttrId>,
     src_drf_attr_rid: Option<RAttrId>,
     src_drs_attr_rid: Option<RAttrId>,
-) -> PValue {
+) -> PValue
+where
+    V: CalcItemView,
+{
     // DRF is aggregated into a single attribute only for missiles; for effects where it hasn't been
     // adjusted (e.g. fighters), it still has to be calculated
-    let src_drf = calc.get_item_oattr_ffb_l2(ctx, projector_uid, src_drf_attr_rid, Value::ZERO);
-    let src_drs = calc.get_item_oattr_ffb_l2(ctx, projector_uid, src_drs_attr_rid, Value::ZERO);
+    let src_drf = projector.get_oattr_ffb_l2(ctx, calc, src_drf_attr_rid, Value::ZERO);
+    let src_drs = projector.get_oattr_ffb_l2(ctx, calc, src_drs_attr_rid, Value::ZERO);
     let src_drf = src_drf.log(src_drs);
     let src_drf = match src_drf.is_finite() {
         true => PValue::from_finite_value_clamped(src_drf),
@@ -57,7 +67,7 @@ pub(super) fn get_legacy_missile_application_mult(
     get_missile_application_mult(
         ctx,
         calc,
-        projector_uid,
+        projector,
         projectee_uid,
         proj_data,
         src_er_attr_rid,
@@ -65,20 +75,21 @@ pub(super) fn get_legacy_missile_application_mult(
         src_drf,
     )
 }
-fn get_missile_application_mult(
+fn get_missile_application_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     projectee_uid: UItemId,
     proj_data: UProjData,
     src_er_attr_rid: Option<RAttrId>,
     src_ev_attr_rid: Option<RAttrId>,
     src_drf: PValue,
-) -> PValue {
-    let src_er =
-        PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(ctx, projector_uid, src_er_attr_rid, Value::ZERO));
-    let src_ev =
-        PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(ctx, projector_uid, src_ev_attr_rid, Value::ZERO));
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let src_er = PValue::from_finite_value_clamped(projector.get_oattr_ffb_l2(ctx, calc, src_er_attr_rid, Value::ZERO));
+    let src_ev = PValue::from_finite_value_clamped(projector.get_oattr_ffb_l2(ctx, calc, src_ev_attr_rid, Value::ZERO));
     let tgt_sig_radius = funcs::get_sig_radius(ctx, calc, projectee_uid);
     let tgt_speed = proj_data.get_tgt_speed() * funcs::get_speed(ctx, calc, projectee_uid);
     // "Static" part
@@ -99,39 +110,41 @@ fn get_missile_application_mult(
     radius_ratio.min(mobile_mult).clamp(PValue::ZERO, PValue::ONE)
 }
 
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_bomb_application_mult(
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_bomb_application_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     projectee_uid: UItemId,
-) -> PValue {
-    get_radius_ratio_mult(ctx, calc, projector_uid, projectee_uid, ctx.ac().aoe_cloud_size)
+) -> PValue
+where
+    V: CalcItemView,
+{
+    get_radius_ratio_mult(ctx, calc, projector, projectee_uid, ctx.ac().aoe_cloud_size)
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Private
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-pub(super) fn get_turret_application_mult(
+pub(super) fn get_turret_application_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     effect: &REffect,
     projectee_uid: UItemId,
     proj_data: UProjData,
-) -> PValue {
-    let angular_speed = calc_angular(ctx, calc, projector_uid, projectee_uid, proj_data);
-    let turret_sig_radius = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let angular_speed = calc_angular(ctx, calc, projector, projectee_uid, proj_data);
+    let turret_sig_radius = PValue::from_finite_value_clamped(projector.get_oattr_ffb_l2(
         ctx,
-        projector_uid,
+        calc,
         ctx.ac().optimal_sig_radius,
         Value::ZERO,
     ));
-    let turret_tracking_speed = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
-        ctx,
-        projector_uid,
-        effect.track_attr_rid,
-        Value::ZERO,
-    ));
+    let turret_tracking_speed =
+        PValue::from_finite_value_clamped(projector.get_oattr_ffb_l2(ctx, calc, effect.track_attr_rid, Value::ZERO));
     let tgt_sig_radius = funcs::get_sig_radius(ctx, calc, projectee_uid);
     let exponent = (angular_speed * turret_sig_radius / (turret_tracking_speed * tgt_sig_radius)).powi(2);
     let result = (-exponent).exp2();
@@ -141,19 +154,18 @@ pub(super) fn get_turret_application_mult(
     }
 }
 
-pub(super) fn get_radius_ratio_mult(
+pub(super) fn get_radius_ratio_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     projectee_uid: UItemId,
     effect_radius_rid: Option<RAttrId>,
-) -> PValue {
-    let src_effect_radius = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
-        ctx,
-        projector_uid,
-        effect_radius_rid,
-        Value::ZERO,
-    ));
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let src_effect_radius =
+        PValue::from_finite_value_clamped(projector.get_oattr_ffb_l2(ctx, calc, effect_radius_rid, Value::ZERO));
     let tgt_sig_radius = funcs::get_sig_radius(ctx, calc, projectee_uid);
     let radius_ratio = tgt_sig_radius / src_effect_radius;
     if radius_ratio.is_nan() {
@@ -165,15 +177,12 @@ pub(super) fn get_radius_ratio_mult(
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Utility
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-fn calc_angular(
-    ctx: &SvcCtx,
-    calc: &mut Calc,
-    projector_uid: UItemId,
-    projectee_uid: UItemId,
-    proj_data: UProjData,
-) -> PValue {
+fn calc_angular<V>(ctx: &SvcCtx, calc: &mut Calc, projector: V, projectee_uid: UItemId, proj_data: UProjData) -> PValue
+where
+    V: CalcItemView,
+{
     let coordinates = proj_data.get_tgt_coordinates() - proj_data.get_src_coordinates();
-    let src_velocity = match ctx.u_data.get_physics_carrier(projector_uid) {
+    let src_velocity = match ctx.u_data.get_physics_carrier(projector.get_item_uid()) {
         Some(projector_carrier_key) => get_vector(
             ctx,
             calc,

@@ -7,7 +7,6 @@ use crate::{
         calc::{Calc, CalcItemView},
         output::{Output, OutputComplex, OutputSimple},
     },
-    ud::UItemId,
     util::DmgKinds,
 };
 
@@ -43,19 +42,18 @@ impl NEffectOutputGetter for NEffectDmgOutputGetter {
     where
         V: CalcItemView,
     {
-        let item_uid = view.expect_regular();
         match self {
-            Self::Regular => get_regular(ctx, calc, item_uid),
-            Self::MultCharge => get_mult_charge(ctx, calc, item_uid),
-            Self::Delay1 => get_delay1(ctx, calc, item_uid),
-            Self::Delay2 => get_delay2(ctx, calc, item_uid),
-            Self::DotDelay => get_dot_delay(ctx, calc, item_uid),
+            Self::Regular => get_regular(ctx, calc, view),
+            Self::MultCharge => get_mult_charge(ctx, calc, view),
+            Self::Delay1 => get_delay1(ctx, calc, view),
+            Self::Delay2 => get_delay2(ctx, calc, view),
+            Self::DotDelay => get_dot_delay(ctx, calc, view),
             // Variants specific to a single effect
-            Self::TargetAttack => get_target_attack(ctx, calc, item_uid),
-            Self::Bomb => get_bomb(ctx, calc, item_uid),
-            Self::FtrAbilAttackM => get_ftr_abil_attack_m(ctx, calc, item_uid),
-            Self::FtrAbilMissiles => get_ftr_abil_missiles(ctx, calc, item_uid),
-            Self::FtrAbilKamikaze => get_ftr_abil_kamikaze(ctx, calc, item_uid),
+            Self::TargetAttack => get_target_attack(ctx, calc, view),
+            Self::Bomb => get_bomb(ctx, calc, view),
+            Self::FtrAbilAttackM => get_ftr_abil_attack_m(ctx, calc, view),
+            Self::FtrAbilMissiles => get_ftr_abil_missiles(ctx, calc, view),
+            Self::FtrAbilKamikaze => get_ftr_abil_kamikaze(ctx, calc, view),
         }
     }
 }
@@ -63,40 +61,51 @@ impl NEffectOutputGetter for NEffectDmgOutputGetter {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Getter-related private functions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-fn get_regular(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<DmgKinds<PValue>>> {
+fn get_regular<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<DmgKinds<PValue>>>
+where
+    V: CalcItemView,
+{
     Some(Output::Simple(OutputSimple {
-        instance: get_dmg_values_standard(ctx, calc, item_uid)?,
+        instance: get_dmg_values_standard(ctx, calc, view)?,
         delay: PValue::ZERO,
     }))
 }
 
-fn get_delay1(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<DmgKinds<PValue>>> {
+fn get_delay1<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<DmgKinds<PValue>>>
+where
+    V: CalcItemView,
+{
     Some(Output::Simple(OutputSimple {
-        instance: get_dmg_values_standard(ctx, calc, item_uid)?,
+        instance: get_dmg_values_standard(ctx, calc, view)?,
         delay: PValue::from_finite_value_clamped(
-            calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().dmg_delay_duration, Value::ZERO) / Value::THOUSAND,
+            view.get_oattr_ffb_l2(ctx, calc, ctx.ac().dmg_delay_duration, Value::ZERO) / Value::THOUSAND,
         ),
     }))
 }
 
-fn get_delay2(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<DmgKinds<PValue>>> {
+fn get_delay2<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<DmgKinds<PValue>>>
+where
+    V: CalcItemView,
+{
     Some(Output::Simple(OutputSimple {
-        instance: get_dmg_values_standard(ctx, calc, item_uid)?,
+        instance: get_dmg_values_standard(ctx, calc, view)?,
         delay: PValue::from_finite_value_clamped(
-            calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().doomsday_warning_duration, Value::ZERO)
-                / Value::THOUSAND,
+            view.get_oattr_ffb_l2(ctx, calc, ctx.ac().doomsday_warning_duration, Value::ZERO) / Value::THOUSAND,
         ),
     }))
 }
 
-fn get_dot_delay(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<DmgKinds<PValue>>> {
-    let dmg = get_dmg_values_standard(ctx, calc, item_uid)?;
+fn get_dot_delay<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<DmgKinds<PValue>>>
+where
+    V: CalcItemView,
+{
+    let dmg = get_dmg_values_standard(ctx, calc, view)?;
     let delay = PValue::from_finite_value_clamped(
-        calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().doomsday_warning_duration, Value::ZERO) / Value::THOUSAND,
+        view.get_oattr_ffb_l2(ctx, calc, ctx.ac().doomsday_warning_duration, Value::ZERO) / Value::THOUSAND,
     );
-    if let Some(interval_ms) = calc.get_item_oattr_ol2(ctx, item_uid, ctx.ac().doomsday_dmg_cycle_time)
+    if let Some(interval_ms) = view.get_oattr_ol2(ctx, calc, ctx.ac().doomsday_dmg_cycle_time)
         && interval_ms > Value::FLOAT_TOLERANCE
-        && let Some(duration_ms) = calc.get_item_oattr_ol2(ctx, item_uid, ctx.ac().doomsday_dmg_duration)
+        && let Some(duration_ms) = view.get_oattr_ol2(ctx, calc, ctx.ac().doomsday_dmg_duration)
     {
         let repeats = Count::from_value_trunced(duration_ms / interval_ms);
         if repeats > Count::ONE {
@@ -111,10 +120,12 @@ fn get_dot_delay(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Out
     Some(Output::Simple(OutputSimple { instance: dmg, delay }))
 }
 
-fn get_mult_charge(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<DmgKinds<PValue>>> {
-    let charge_uid = ctx.u_data.items.get(item_uid).get_charge_uid()?;
-    let dmg_mult =
-        PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().dmg_mult, Value::ONE));
+fn get_mult_charge<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<DmgKinds<PValue>>>
+where
+    V: CalcItemView,
+{
+    let charge_uid = view.get_charge_uid(ctx)?;
+    let dmg_mult = PValue::from_finite_value_clamped(view.get_oattr_ffb_l2(ctx, calc, ctx.ac().dmg_mult, Value::ONE));
     let mut dmg = get_dmg_values_standard(ctx, calc, charge_uid)?;
     dmg.em *= dmg_mult;
     dmg.thermal *= dmg_mult;
@@ -126,16 +137,17 @@ fn get_mult_charge(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<O
     }))
 }
 
-fn get_target_attack(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<DmgKinds<PValue>>> {
-    let item = ctx.u_data.items.get(item_uid);
-    let dmg_dealer_uid = match item.get_r_item_base().unwrap().capacity > PValue::ZERO {
+fn get_target_attack<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<DmgKinds<PValue>>>
+where
+    V: CalcItemView,
+{
+    let item = ctx.u_data.items.get(view.get_item_uid());
+    let dmg_mult = PValue::from_finite_value_clamped(view.get_oattr_ffb_l2(ctx, calc, ctx.ac().dmg_mult, Value::ONE));
+    let mut dmg = match item.get_r_item_base().unwrap().capacity > PValue::ZERO {
         // If item has capacity but no charge - it is not dealing damage
-        true => item.get_charge_uid()?,
-        false => item_uid,
+        true => get_dmg_values_standard(ctx, calc, view.get_charge_uid(ctx)?)?,
+        false => get_dmg_values_standard(ctx, calc, view)?,
     };
-    let dmg_mult =
-        PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().dmg_mult, Value::ONE));
-    let mut dmg = get_dmg_values_standard(ctx, calc, dmg_dealer_uid)?;
     dmg.em *= dmg_mult;
     dmg.thermal *= dmg_mult;
     dmg.kinetic *= dmg_mult;
@@ -147,9 +159,12 @@ fn get_target_attack(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option
 }
 
 /// The only difference from regular getter is that bomb damage can be modified by fighter count
-fn get_bomb(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<DmgKinds<PValue>>> {
-    let mut dmg = get_dmg_values_standard(ctx, calc, item_uid)?;
-    if let Some(mult) = ctx.u_data.get_charge_mult(item_uid) {
+fn get_bomb<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<DmgKinds<PValue>>>
+where
+    V: CalcItemView,
+{
+    let mut dmg = get_dmg_values_standard(ctx, calc, view)?;
+    if let Some(mult) = ctx.u_data.get_charge_mult(view.get_item_uid()) {
         dmg.em *= mult;
         dmg.thermal *= mult;
         dmg.kinetic *= mult;
@@ -161,23 +176,26 @@ fn get_bomb(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<D
     }))
 }
 
-fn get_ftr_abil_attack_m(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<DmgKinds<PValue>>> {
+fn get_ftr_abil_attack_m<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<DmgKinds<PValue>>>
+where
+    V: CalcItemView,
+{
     let mut dmg = get_dmg_values(
         ctx,
         calc,
-        item_uid,
+        view,
         ctx.ac().ftr_abil_atk_missile_dmg_em,
         ctx.ac().ftr_abil_atk_missile_dmg_therm,
         ctx.ac().ftr_abil_atk_missile_dmg_kin,
         ctx.ac().ftr_abil_atk_missile_dmg_expl,
     )?;
-    let mut dmg_mult = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
+    let mut dmg_mult = PValue::from_finite_value_clamped(view.get_oattr_ffb_l2(
         ctx,
-        item_uid,
+        calc,
         ctx.ac().ftr_abil_atk_missile_dmg_mult,
         Value::ONE,
     ));
-    if let Ok(u_fighter) = ctx.u_data.items.get(item_uid).dc_fighter()
+    if let Ok(u_fighter) = ctx.u_data.items.get(view.get_item_uid()).dc_fighter()
         && let Some(count) = u_fighter.get_count_effective()
     {
         dmg_mult *= count.into_pvalue();
@@ -192,23 +210,26 @@ fn get_ftr_abil_attack_m(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Op
     }))
 }
 
-fn get_ftr_abil_missiles(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<DmgKinds<PValue>>> {
+fn get_ftr_abil_missiles<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<DmgKinds<PValue>>>
+where
+    V: CalcItemView,
+{
     let mut dmg = get_dmg_values(
         ctx,
         calc,
-        item_uid,
+        view,
         ctx.ac().ftr_abil_missiles_dmg_em,
         ctx.ac().ftr_abil_missiles_dmg_therm,
         ctx.ac().ftr_abil_missiles_dmg_kin,
         ctx.ac().ftr_abil_missiles_dmg_expl,
     )?;
-    let mut dmg_mult = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
+    let mut dmg_mult = PValue::from_finite_value_clamped(view.get_oattr_ffb_l2(
         ctx,
-        item_uid,
+        calc,
         ctx.ac().ftr_abil_missiles_dmg_mult,
         Value::ONE,
     ));
-    if let Ok(u_fighter) = ctx.u_data.items.get(item_uid).dc_fighter()
+    if let Ok(u_fighter) = ctx.u_data.items.get(view.get_item_uid()).dc_fighter()
         && let Some(count) = u_fighter.get_count_effective()
     {
         dmg_mult *= count.into_pvalue();
@@ -223,17 +244,20 @@ fn get_ftr_abil_missiles(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Op
     }))
 }
 
-fn get_ftr_abil_kamikaze(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<DmgKinds<PValue>>> {
+fn get_ftr_abil_kamikaze<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<DmgKinds<PValue>>>
+where
+    V: CalcItemView,
+{
     let mut dmg = get_dmg_values(
         ctx,
         calc,
-        item_uid,
+        view,
         ctx.ac().ftr_abil_kamikaze_dmg_em,
         ctx.ac().ftr_abil_kamikaze_dmg_therm,
         ctx.ac().ftr_abil_kamikaze_dmg_kin,
         ctx.ac().ftr_abil_kamikaze_dmg_expl,
     )?;
-    if let Ok(u_fighter) = ctx.u_data.items.get(item_uid).dc_fighter()
+    if let Ok(u_fighter) = ctx.u_data.items.get(view.get_item_uid()).dc_fighter()
         && let Some(count) = u_fighter.get_count_effective()
     {
         let dmg_mult = count.into_pvalue();
@@ -248,46 +272,37 @@ fn get_ftr_abil_kamikaze(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Op
     }))
 }
 
-fn get_dmg_values_standard(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<DmgKinds<PValue>> {
+fn get_dmg_values_standard<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<DmgKinds<PValue>>
+where
+    V: CalcItemView,
+{
     get_dmg_values(
         ctx,
         calc,
-        item_uid,
+        view,
         ctx.ac().em_dmg,
         ctx.ac().therm_dmg,
         ctx.ac().kin_dmg,
         ctx.ac().expl_dmg,
     )
 }
-fn get_dmg_values(
+fn get_dmg_values<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    item_uid: UItemId,
+    view: V,
     em_attr_rid: Option<RAttrId>,
     therm_attr_rid: Option<RAttrId>,
     kin_attr_rid: Option<RAttrId>,
     expl_attr_rid: Option<RAttrId>,
-) -> Option<DmgKinds<PValue>> {
+) -> Option<DmgKinds<PValue>>
+where
+    V: CalcItemView,
+{
     Some(DmgKinds {
         // When item is not loaded, return None on attempt to fetch EM damage
-        em: PValue::from_finite_value_clamped(calc.get_item_oattr_afb_ol2(ctx, item_uid, em_attr_rid, Value::ZERO)?),
-        thermal: PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
-            ctx,
-            item_uid,
-            therm_attr_rid,
-            Value::ZERO,
-        )),
-        kinetic: PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
-            ctx,
-            item_uid,
-            kin_attr_rid,
-            Value::ZERO,
-        )),
-        explosive: PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
-            ctx,
-            item_uid,
-            expl_attr_rid,
-            Value::ZERO,
-        )),
+        em: PValue::from_finite_value_clamped(view.get_oattr_afb_ol2(ctx, calc, em_attr_rid, Value::ZERO)?),
+        thermal: PValue::from_finite_value_clamped(view.get_oattr_ffb_l2(ctx, calc, therm_attr_rid, Value::ZERO)),
+        kinetic: PValue::from_finite_value_clamped(view.get_oattr_ffb_l2(ctx, calc, kin_attr_rid, Value::ZERO)),
+        explosive: PValue::from_finite_value_clamped(view.get_oattr_ffb_l2(ctx, calc, expl_attr_rid, Value::ZERO)),
     })
 }

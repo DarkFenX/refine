@@ -5,7 +5,7 @@ use crate::{
         SvcCtx,
         calc::{Calc, CalcItemView},
     },
-    ud::{UItemId, UProjData},
+    ud::UProjData,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -68,14 +68,17 @@ where
 {
     get_std_full_range_mult(ctx, calc, projector, effect, proj_data.get_range_s2s(), true)
 }
-pub(super) fn get_std_full_unrestricted_range_mult(
+pub(super) fn get_std_full_unrestricted_range_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     effect: &REffect,
     proj_data: UProjData,
-) -> PValue {
-    get_std_full_range_mult(ctx, calc, projector_uid, effect, proj_data.get_range_s2s(), false)
+) -> PValue
+where
+    V: CalcItemView,
+{
+    get_std_full_range_mult(ctx, calc, projector, effect, proj_data.get_range_s2s(), false)
 }
 fn get_std_full_range_mult<V>(
     ctx: &SvcCtx,
@@ -112,29 +115,23 @@ where
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Missile-alike effect range calculation
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_missile_range_mult(
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_missile_range_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     proj_data: UProjData,
-) -> PValue {
-    let max_velocity = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
-        ctx,
-        projector_uid,
-        ctx.ac().max_velocity,
-        Value::ZERO,
-    ));
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let max_velocity =
+        PValue::from_finite_value_clamped(projector.get_oattr_ffb_l2(ctx, calc, ctx.ac().max_velocity, Value::ZERO));
     let flight_duration = PValue::from_finite_value_clamped(
-        calc.get_item_oattr_ffb_l2(ctx, projector_uid, ctx.ac().explosion_delay, Value::ZERO) / Value::THOUSAND,
+        projector.get_oattr_ffb_l2(ctx, calc, ctx.ac().explosion_delay, Value::ZERO) / Value::THOUSAND,
     );
-    let mass =
-        PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(ctx, projector_uid, ctx.ac().mass, Value::ZERO));
-    let agility = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
-        ctx,
-        projector_uid,
-        ctx.ac().agility,
-        Value::ZERO,
-    ));
+    let mass = PValue::from_finite_value_clamped(projector.get_oattr_ffb_l2(ctx, calc, ctx.ac().mass, Value::ZERO));
+    let agility =
+        PValue::from_finite_value_clamped(projector.get_oattr_ffb_l2(ctx, calc, ctx.ac().agility, Value::ZERO));
     let inertia_factor = calc_inertia_factor(mass, agility);
     let flight_duration_lower = flight_duration.floor_tick();
     // Missiles appear in center of attacking ship and explode on surface of target ship
@@ -169,52 +166,45 @@ pub(in crate::nd::effect::specs::proj_mult_getter) fn get_missile_range_mult(
     }
 }
 
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_fof_missile_range_mult(
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_fof_missile_range_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     proj_data: UProjData,
-) -> PValue {
+) -> PValue
+where
+    V: CalcItemView,
+{
     // FoF missiles are limited by c2s range
-    if let Some(range_limit) = calc.get_item_oattr_ol2(ctx, projector_uid, ctx.ac().max_fof_tgt_range)
+    if let Some(range_limit) = projector.get_oattr_ol2(ctx, calc, ctx.ac().max_fof_tgt_range)
         && proj_data.get_range_c2s() > PValue::from_finite_value_clamped(range_limit)
     {
         return PValue::ZERO;
     }
-    get_missile_range_mult(ctx, calc, projector_uid, proj_data)
+    get_missile_range_mult(ctx, calc, projector, proj_data)
 }
 
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_bomb_range_mult(
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_bomb_range_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     proj_data: UProjData,
-) -> PValue {
+) -> PValue
+where
+    V: CalcItemView,
+{
     // Bomb is similar to missile, but they have fixed flight range and AoE effect
-    let max_velocity = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
-        ctx,
-        projector_uid,
-        ctx.ac().max_velocity,
-        Value::ZERO,
-    ));
+    let max_velocity =
+        PValue::from_finite_value_clamped(projector.get_oattr_ffb_l2(ctx, calc, ctx.ac().max_velocity, Value::ZERO));
     let flight_duration = PValue::from_finite_value_clamped(
-        calc.get_item_oattr_ffb_l2(ctx, projector_uid, ctx.ac().explosion_delay, Value::ZERO) / Value::THOUSAND,
+        projector.get_oattr_ffb_l2(ctx, calc, ctx.ac().explosion_delay, Value::ZERO) / Value::THOUSAND,
     );
-    let mass =
-        PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(ctx, projector_uid, ctx.ac().mass, Value::ZERO));
-    let agility = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
-        ctx,
-        projector_uid,
-        ctx.ac().agility,
-        Value::ZERO,
-    ));
+    let mass = PValue::from_finite_value_clamped(projector.get_oattr_ffb_l2(ctx, calc, ctx.ac().mass, Value::ZERO));
+    let agility =
+        PValue::from_finite_value_clamped(projector.get_oattr_ffb_l2(ctx, calc, ctx.ac().agility, Value::ZERO));
     let inertia_factor = calc_inertia_factor(mass, agility);
-    let aoe_range = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
-        ctx,
-        projector_uid,
-        ctx.ac().emp_field_range,
-        Value::ZERO,
-    ));
+    let aoe_range =
+        PValue::from_finite_value_clamped(projector.get_oattr_ffb_l2(ctx, calc, ctx.ac().emp_field_range, Value::ZERO));
     let aoe_reach_range = aoe_range + proj_data.get_tgt_radius();
     let flight_duration_lower = flight_duration.floor_tick();
     // Bombs appear in center of attacking ship
@@ -277,57 +267,64 @@ fn calc_inertia_factor(mass: PValue, agility: PValue) -> PValue {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Misc effects
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_aoe_burst_range_mult(
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_aoe_burst_range_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     proj_data: UProjData,
-) -> PValue {
+) -> PValue
+where
+    V: CalcItemView,
+{
     // Doomsday projectiles are launched from center of the ship, and range is extended by aoe range
-    let affector_optimal = get_effect_range(ctx, calc, projector_uid, ctx.ac().max_range);
-    let affector_aoe = get_effect_range(ctx, calc, projector_uid, ctx.ac().doomsday_aoe_range);
+    let affector_optimal = get_effect_range(ctx, calc, projector, ctx.ac().max_range);
+    let affector_aoe = get_effect_range(ctx, calc, projector, ctx.ac().doomsday_aoe_range);
     match proj_data.get_range_c2s() <= affector_optimal + affector_aoe {
         true => PValue::ONE,
         false => PValue::ZERO,
     }
 }
 
-pub(super) fn get_aoe_dd_sharp_range_mult(
+pub(super) fn get_aoe_dd_sharp_range_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     proj_data: UProjData,
-) -> PValue {
+) -> PValue
+where
+    V: CalcItemView,
+{
     // AoE doomsdays' effects do not specify range attribute ID, so it is hardcoded here
-    let affector_optimal = get_effect_range(ctx, calc, projector_uid, ctx.ac().max_range);
+    let affector_optimal = get_effect_range(ctx, calc, projector, ctx.ac().max_range);
     match proj_data.get_range_s2s() <= affector_optimal {
         true => PValue::ONE,
         false => PValue::ZERO,
     }
 }
 
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_aoe_dd_round_range_mult(
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_aoe_dd_round_range_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     proj_data: UProjData,
-) -> PValue {
+) -> PValue
+where
+    V: CalcItemView,
+{
     // AoE doomsdays' effects do not specify range attribute IDs, so they are hardcoded here
-    let affector_optimal = get_effect_range(ctx, calc, projector_uid, ctx.ac().max_range);
-    let affector_dmg_radius = get_effect_range(ctx, calc, projector_uid, ctx.ac().doomsday_dmg_radius);
+    let affector_optimal = get_effect_range(ctx, calc, projector, ctx.ac().max_range);
+    let affector_dmg_radius = get_effect_range(ctx, calc, projector, ctx.ac().doomsday_dmg_radius);
     match proj_data.get_range_s2s() <= affector_optimal + affector_dmg_radius {
         true => PValue::ONE,
         false => PValue::ZERO,
     }
 }
 
-pub(super) fn get_dd_neut_range_mult(
-    ctx: &SvcCtx,
-    calc: &mut Calc,
-    projector_uid: UItemId,
-    proj_data: UProjData,
-) -> PValue {
-    let neut_optimal = get_effect_range(ctx, calc, projector_uid, ctx.ac().doomsday_energy_neut_radius);
+pub(super) fn get_dd_neut_range_mult<V>(ctx: &SvcCtx, calc: &mut Calc, projector: V, proj_data: UProjData) -> PValue
+where
+    V: CalcItemView,
+{
+    let neut_optimal = get_effect_range(ctx, calc, projector, ctx.ac().doomsday_energy_neut_radius);
     match proj_data.get_range_s2s() <= neut_optimal {
         true => PValue::ONE,
         false => PValue::ZERO,

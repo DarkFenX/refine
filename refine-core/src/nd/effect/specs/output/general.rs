@@ -8,7 +8,6 @@ use crate::{
         funcs,
         output::{Output, OutputSimple},
     },
-    ud::UItemId,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -56,13 +55,13 @@ impl NEffectOutputGetter for NEffectGeneralOutputGetter {
             Self::PowerTransfer => get_attr_l2(ctx, calc, view, effect, ctx.ac().power_transfer_amount, false),
             // Neut-related
             Self::Neut => get_attr_l2(ctx, calc, view, effect, ctx.ac().energy_neut_amount, true),
-            Self::NeutNosf => get_neut_nosf(ctx, calc, view.expect_regular(), effect),
-            Self::NeutAoe => get_neut_aoe(ctx, calc, view.expect_regular()),
-            Self::NeutBomb => get_neut_bomb(ctx, calc, view.expect_regular()),
+            Self::NeutNosf => get_neut_nosf(ctx, calc, view, effect),
+            Self::NeutAoe => get_neut_aoe(ctx, calc, view),
+            Self::NeutBomb => get_neut_bomb(ctx, calc, view),
             Self::NeutDdWarmup => get_attr_l2(ctx, calc, view, effect, ctx.ac().doomsday_energy_neut_amount, true),
-            Self::NeutFtrAbil => get_neut_ftr_abil(ctx, calc, view.expect_regular()),
+            Self::NeutFtrAbil => get_neut_ftr_abil(ctx, calc, view),
             // Variants specific to a single effect
-            Self::PowerBooster => get_power_booster(ctx, calc, view.expect_regular()),
+            Self::PowerBooster => get_power_booster(ctx, calc, view),
         }
     }
 }
@@ -110,38 +109,40 @@ where
     }))
 }
 
-fn get_neut_nosf(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId, effect: &REffect) -> Option<Output<PValue>> {
+fn get_neut_nosf<V>(ctx: &SvcCtx, calc: &mut Calc, view: V, effect: &REffect) -> Option<Output<PValue>>
+where
+    V: CalcItemView,
+{
     // Not a blood raider ship - not considered as a neut
-    if !calc
-        .get_item_oattr_ol2(ctx, item_uid, ctx.ac().nos_override)?
-        .is_flag_set()
-    {
+    if !view.get_oattr_ol2(ctx, calc, ctx.ac().nos_override)?.is_flag_set() {
         return None;
     }
-    get_attr_l2(ctx, calc, item_uid, effect, ctx.ac().power_transfer_amount, false)
+    get_attr_l2(ctx, calc, view, effect, ctx.ac().power_transfer_amount, false)
 }
 
-fn get_neut_aoe(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<PValue>> {
-    let instance = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
-        ctx,
-        item_uid,
-        ctx.ac().energy_neut_amount,
-        Value::ZERO,
-    ));
+fn get_neut_aoe<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<PValue>>
+where
+    V: CalcItemView,
+{
+    let instance =
+        PValue::from_finite_value_clamped(view.get_oattr_ffb_l2(ctx, calc, ctx.ac().energy_neut_amount, Value::ZERO));
     let delay = PValue::from_finite_value_clamped(
-        calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().doomsday_warning_duration, Value::ZERO) / Value::THOUSAND,
+        view.get_oattr_ffb_l2(ctx, calc, ctx.ac().doomsday_warning_duration, Value::ZERO) / Value::THOUSAND,
     );
     Some(Output::Simple(OutputSimple { instance, delay }))
 }
 
-fn get_neut_bomb(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<PValue>> {
-    let instance = calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().energy_neut_amount, Value::ZERO);
+fn get_neut_bomb<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<PValue>>
+where
+    V: CalcItemView,
+{
+    let instance = view.get_oattr_ffb_l2(ctx, calc, ctx.ac().energy_neut_amount, Value::ZERO);
     let mut instance = match instance > Value::ZERO {
         true => PValue::from_value_unchecked(instance),
         // Do not return neut output for non-neut bombs
         false => return None,
     };
-    if let Some(mult) = ctx.u_data.get_charge_mult(item_uid) {
+    if let Some(mult) = ctx.u_data.get_charge_mult(view.get_item_uid()) {
         instance *= mult;
     }
     Some(Output::Simple(OutputSimple {
@@ -150,14 +151,17 @@ fn get_neut_bomb(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Out
     }))
 }
 
-fn get_neut_ftr_abil(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<PValue>> {
-    let mut instance = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
+fn get_neut_ftr_abil<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<PValue>>
+where
+    V: CalcItemView,
+{
+    let mut instance = PValue::from_finite_value_clamped(view.get_oattr_ffb_l2(
         ctx,
-        item_uid,
+        calc,
         ctx.ac().ftr_abil_energy_neut_amount,
         Value::ZERO,
     ));
-    if let Ok(u_fighter) = ctx.u_data.items.get(item_uid).dc_fighter()
+    if let Ok(u_fighter) = ctx.u_data.items.get(view.get_item_uid()).dc_fighter()
         && let Some(count) = u_fighter.get_count_effective()
     {
         instance *= count.into_pvalue();
@@ -168,9 +172,11 @@ fn get_neut_ftr_abil(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option
     }))
 }
 
-fn get_power_booster(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<PValue>> {
-    let item = ctx.u_data.items.get(item_uid);
-    let charge_uid = item.get_charge_uid()?;
+fn get_power_booster<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<PValue>>
+where
+    V: CalcItemView,
+{
+    let charge_uid = view.get_charge_uid(ctx)?;
     let attr_consts = ctx.ac();
     let instance = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
         ctx,

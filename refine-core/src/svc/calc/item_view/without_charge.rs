@@ -30,12 +30,11 @@ impl ItemWithoutCharge {
     }
 }
 impl CalcItemView for ItemWithoutCharge {
-    #[inline(always)]
-    fn expect_regular(self) -> UItemId {
-        panic!("effect which can run uncharged uses getter which does not support it")
-    }
     fn get_item_uid(self) -> UItemId {
         self.item_uid
+    }
+    fn get_charge_uid(self, _ctx: &SvcCtx) -> Option<UItemId> {
+        None
     }
     fn get_oattr_ffb_l1(self, ctx: &SvcCtx, calc: &mut Calc, attr_rid: Option<RAttrId>, fallback: Value) -> Value {
         self.get_oattr(ctx, calc, attr_rid)
@@ -44,6 +43,21 @@ impl CalcItemView for ItemWithoutCharge {
     fn get_oattr_ffb_l2(self, ctx: &SvcCtx, calc: &mut Calc, attr_rid: Option<RAttrId>, fallback: Value) -> Value {
         self.get_oattr(ctx, calc, attr_rid)
             .map_or(fallback, |cval| cval.modified_l2)
+    }
+    fn get_oattr_afb_ol2(
+        self,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        attr_rid: Option<RAttrId>,
+        fallback: Value,
+    ) -> Option<Value> {
+        match attr_rid {
+            Some(..) => self.get_oattr(ctx, calc, attr_rid).map(|cval| cval.modified_l2),
+            None => match ctx.u_data.items.get(self.item_uid).is_loaded() {
+                true => Some(fallback),
+                false => None,
+            },
+        }
     }
     fn get_oattr_ol2(self, ctx: &SvcCtx, calc: &mut Calc, attr_rid: Option<RAttrId>) -> Option<Value> {
         self.get_oattr(ctx, calc, attr_rid).map(|cval| cval.modified_l2)

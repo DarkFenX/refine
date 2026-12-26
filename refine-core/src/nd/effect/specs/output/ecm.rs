@@ -8,7 +8,7 @@ use crate::{
         funcs,
         output::{Output, OutputSimple},
     },
-    ud::{UItem, UItemId},
+    ud::UItem,
 };
 
 pub(crate) struct NEffectEcm {
@@ -80,21 +80,23 @@ impl NEffectOutputGetter for NEffectEcmOutputGetter {
     where
         V: CalcItemView,
     {
-        let item_uid = view.expect_regular();
         match self {
-            Self::Direct => get_direct(ctx, calc, item_uid, effect),
-            Self::Burst => get_burst(ctx, calc, item_uid),
-            Self::Aoe => get_aoe(ctx, calc, item_uid),
-            Self::Bomb => get_bomb(ctx, calc, item_uid),
-            Self::Entity => get_entity(ctx, calc, item_uid),
-            Self::FtrAbil => get_ftr_abil(ctx, calc, item_uid, effect),
+            Self::Direct => get_direct(ctx, calc, view, effect),
+            Self::Burst => get_burst(ctx, calc, view),
+            Self::Aoe => get_aoe(ctx, calc, view),
+            Self::Bomb => get_bomb(ctx, calc, view),
+            Self::Entity => get_entity(ctx, calc, view),
+            Self::FtrAbil => get_ftr_abil(ctx, calc, view, effect),
         }
     }
 }
 
-fn get_direct(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId, effect: &REffect) -> Option<Output<NEffectEcmAmount>> {
-    let (radar, magnetometric, gravimetric, ladar) = get_std_ecm_values(ctx, calc, item_uid)?;
-    let duration = funcs::get_effect_duration_s(ctx, calc, item_uid, effect)?;
+fn get_direct<V>(ctx: &SvcCtx, calc: &mut Calc, view: V, effect: &REffect) -> Option<Output<NEffectEcmAmount>>
+where
+    V: CalcItemView,
+{
+    let (radar, magnetometric, gravimetric, ladar) = get_std_ecm_values(ctx, calc, view)?;
+    let duration = funcs::get_effect_duration_s(ctx, calc, view, effect)?;
     Some(Output::Simple(OutputSimple {
         instance: NEffectEcmAmount {
             radar,
@@ -107,8 +109,11 @@ fn get_direct(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId, effect: &REffect
     }))
 }
 
-fn get_burst(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<NEffectEcmAmount>> {
-    let (radar, magnetometric, gravimetric, ladar) = get_std_ecm_values(ctx, calc, item_uid)?;
+fn get_burst<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<NEffectEcmAmount>>
+where
+    V: CalcItemView,
+{
+    let (radar, magnetometric, gravimetric, ladar) = get_std_ecm_values(ctx, calc, view)?;
     Some(Output::Simple(OutputSimple {
         instance: NEffectEcmAmount {
             radar,
@@ -121,13 +126,16 @@ fn get_burst(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<
     }))
 }
 
-fn get_aoe(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<NEffectEcmAmount>> {
-    let (radar, magnetometric, gravimetric, ladar) = get_std_ecm_values(ctx, calc, item_uid)?;
+fn get_aoe<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<NEffectEcmAmount>>
+where
+    V: CalcItemView,
+{
+    let (radar, magnetometric, gravimetric, ladar) = get_std_ecm_values(ctx, calc, view)?;
     let duration = PValue::from_finite_value_clamped(
-        calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().doomsday_aoe_duration, Value::ZERO) / Value::THOUSAND,
+        view.get_oattr_ffb_l2(ctx, calc, ctx.ac().doomsday_aoe_duration, Value::ZERO) / Value::THOUSAND,
     );
     let delay = PValue::from_finite_value_clamped(
-        calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().doomsday_warning_duration, Value::ZERO) / Value::THOUSAND,
+        view.get_oattr_ffb_l2(ctx, calc, ctx.ac().doomsday_warning_duration, Value::ZERO) / Value::THOUSAND,
     );
     Some(Output::Simple(OutputSimple {
         instance: NEffectEcmAmount {
@@ -141,13 +149,16 @@ fn get_aoe(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<NE
     }))
 }
 
-fn get_bomb(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<NEffectEcmAmount>> {
-    let (mut radar, mut magnetometric, mut gravimetric, mut ladar) = get_std_ecm_values(ctx, calc, item_uid)?;
+fn get_bomb<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<NEffectEcmAmount>>
+where
+    V: CalcItemView,
+{
+    let (mut radar, mut magnetometric, mut gravimetric, mut ladar) = get_std_ecm_values(ctx, calc, view)?;
     // Do not return ECM stats for non-ecm bombs
     if radar <= PValue::ZERO && magnetometric <= PValue::ZERO && gravimetric <= PValue::ZERO && ladar <= PValue::ZERO {
         return None;
     }
-    if let Some(mult) = ctx.u_data.get_charge_mult(item_uid) {
+    if let Some(mult) = ctx.u_data.get_charge_mult(view.get_item_uid()) {
         radar *= mult;
         magnetometric *= mult;
         gravimetric *= mult;
@@ -165,10 +176,13 @@ fn get_bomb(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<N
     }))
 }
 
-fn get_entity(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output<NEffectEcmAmount>> {
-    let (radar, magnetometric, gravimetric, ladar) = get_std_ecm_values(ctx, calc, item_uid)?;
+fn get_entity<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<NEffectEcmAmount>>
+where
+    V: CalcItemView,
+{
+    let (radar, magnetometric, gravimetric, ladar) = get_std_ecm_values(ctx, calc, view)?;
     let duration = PValue::from_finite_value_clamped(
-        calc.get_item_oattr_ffb_l2(ctx, item_uid, ctx.ac().ecm_jam_duration, Value::ZERO) / Value::THOUSAND,
+        view.get_oattr_ffb_l2(ctx, calc, ctx.ac().ecm_jam_duration, Value::ZERO) / Value::THOUSAND,
     );
     Some(Output::Simple(OutputSimple {
         instance: NEffectEcmAmount {
@@ -182,23 +196,21 @@ fn get_entity(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<Output
     }))
 }
 
-fn get_ftr_abil(
-    ctx: &SvcCtx,
-    calc: &mut Calc,
-    item_uid: UItemId,
-    effect: &REffect,
-) -> Option<Output<NEffectEcmAmount>> {
+fn get_ftr_abil<V>(ctx: &SvcCtx, calc: &mut Calc, view: V, effect: &REffect) -> Option<Output<NEffectEcmAmount>>
+where
+    V: CalcItemView,
+{
     let (mut radar, mut magnetometric, mut gravimetric, mut ladar) = get_ecm_values(
         ctx,
         calc,
-        item_uid,
+        view,
         ctx.ac().ftr_abil_ecm_strength_radar,
         ctx.ac().ftr_abil_ecm_strength_magnetometric,
         ctx.ac().ftr_abil_ecm_strength_gravimetric,
         ctx.ac().ftr_abil_ecm_strength_ladar,
     )?;
-    let duration = funcs::get_effect_duration_s(ctx, calc, item_uid, effect)?;
-    if let Ok(u_fighter) = ctx.u_data.items.get(item_uid).dc_fighter()
+    let duration = funcs::get_effect_duration_s(ctx, calc, view, effect)?;
+    if let Ok(u_fighter) = ctx.u_data.items.get(view.get_item_uid()).dc_fighter()
         && let Some(count) = u_fighter.get_count_effective()
     {
         let str_mult = count.into_pvalue();
@@ -219,11 +231,14 @@ fn get_ftr_abil(
     }))
 }
 
-fn get_std_ecm_values(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Option<(PValue, PValue, PValue, PValue)> {
+fn get_std_ecm_values<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<(PValue, PValue, PValue, PValue)>
+where
+    V: CalcItemView,
+{
     get_ecm_values(
         ctx,
         calc,
-        item_uid,
+        view,
         ctx.ac().scan_radar_strength_bonus,
         ctx.ac().scan_magnetometric_strength_bonus,
         ctx.ac().scan_gravimetric_strength_bonus,
@@ -231,24 +246,22 @@ fn get_std_ecm_values(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId) -> Optio
     )
 }
 
-fn get_ecm_values(
+fn get_ecm_values<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    item_uid: UItemId,
+    view: V,
     radar_attr_rid: Option<RAttrId>,
     magnetometric_attr_rid: Option<RAttrId>,
     gravimetric_attr_rid: Option<RAttrId>,
     ladar_attr_rid: Option<RAttrId>,
-) -> Option<(PValue, PValue, PValue, PValue)> {
+) -> Option<(PValue, PValue, PValue, PValue)>
+where
+    V: CalcItemView,
+{
     Some((
-        PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(ctx, item_uid, radar_attr_rid, Value::ZERO)),
-        PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
-            ctx,
-            item_uid,
-            magnetometric_attr_rid,
-            Value::ZERO,
-        )),
-        PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(ctx, item_uid, gravimetric_attr_rid, Value::ZERO)),
-        PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(ctx, item_uid, ladar_attr_rid, Value::ZERO)),
+        PValue::from_finite_value_clamped(view.get_oattr_ffb_l2(ctx, calc, radar_attr_rid, Value::ZERO)),
+        PValue::from_finite_value_clamped(view.get_oattr_ffb_l2(ctx, calc, magnetometric_attr_rid, Value::ZERO)),
+        PValue::from_finite_value_clamped(view.get_oattr_ffb_l2(ctx, calc, gravimetric_attr_rid, Value::ZERO)),
+        PValue::from_finite_value_clamped(view.get_oattr_ffb_l2(ctx, calc, ladar_attr_rid, Value::ZERO)),
     ))
 }

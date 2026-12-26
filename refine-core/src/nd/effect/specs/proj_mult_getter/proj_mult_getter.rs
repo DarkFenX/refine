@@ -72,70 +72,40 @@ impl NEffectProjMultGetter {
             Self::GenericRangeFullStsRestricted => {
                 get_std_full_restricted_range_mult(ctx, calc, projector, effect, proj_data)
             }
-            Self::Turret => get_turret_proj_mult(
-                ctx,
-                calc,
-                projector.expect_regular(),
-                effect,
-                projectee_uid,
-                proj_data,
-                crit_options,
-            ),
-            Self::Disintegrator => get_disintegrator_proj_mult(
-                ctx,
-                calc,
-                projector.expect_regular(),
-                effect,
-                projectee_uid,
-                proj_data,
-                crit_options,
-            ),
-            Self::Vorton => {
-                get_vorton_proj_mult(ctx, calc, projector.expect_regular(), effect, projectee_uid, proj_data)
+            Self::Turret => get_turret_proj_mult(ctx, calc, projector, effect, projectee_uid, proj_data, crit_options),
+            Self::Disintegrator => {
+                get_disintegrator_proj_mult(ctx, calc, projector, effect, projectee_uid, proj_data, crit_options)
             }
-            Self::MissileRange => get_missile_range_mult(ctx, calc, projector.expect_regular(), proj_data),
-            Self::MissileRangeFof => get_fof_missile_range_mult(ctx, calc, projector.expect_regular(), proj_data),
+            Self::Vorton => get_vorton_proj_mult(ctx, calc, projector, effect, projectee_uid, proj_data),
+            Self::MissileRange => get_missile_range_mult(ctx, calc, projector, proj_data),
+            Self::MissileRangeFof => get_fof_missile_range_mult(ctx, calc, projector, proj_data),
             Self::MissileApplication => {
-                get_std_missile_application_mult(ctx, calc, projector.expect_regular(), projectee_uid, proj_data)
+                get_std_missile_application_mult(ctx, calc, projector, projectee_uid, proj_data)
             }
-            Self::BombRange => get_bomb_range_mult(ctx, calc, projector.expect_regular(), proj_data),
-            Self::BombApplication => get_bomb_application_mult(ctx, calc, projector.expect_regular(), projectee_uid),
-            Self::Neut => get_neut_proj_mult(ctx, calc, projector.expect_regular(), effect, projectee_uid, proj_data),
-            Self::AoeDdSharp => {
-                get_aoe_dd_dmg_sharp_proj_mult(ctx, calc, projector.expect_regular(), projectee_uid, proj_data)
-            }
-            Self::AoeDdRound => {
-                get_aoe_dd_dmg_round_proj_mult(ctx, calc, projector.expect_regular(), projectee_uid, proj_data)
-            }
-            Self::AoeDdRoundRange => get_aoe_dd_round_range_mult(ctx, calc, projector.expect_regular(), proj_data),
-            Self::AoeDdWarmupNeut => {
-                get_aoe_dd_side_neut_proj_mult(ctx, calc, projector.expect_regular(), projectee_uid, proj_data)
-            }
-            Self::AoeBurst => get_aoe_burst_proj_mult(ctx, calc, projector.expect_regular(), projectee_uid, proj_data),
-            Self::AoeBurstRange => get_aoe_burst_range_mult(ctx, calc, projector.expect_regular(), proj_data),
+            Self::BombRange => get_bomb_range_mult(ctx, calc, projector, proj_data),
+            Self::BombApplication => get_bomb_application_mult(ctx, calc, projector, projectee_uid),
+            Self::Neut => get_neut_proj_mult(ctx, calc, projector, effect, projectee_uid, proj_data),
+            Self::AoeDdSharp => get_aoe_dd_dmg_sharp_proj_mult(ctx, calc, projector, projectee_uid, proj_data),
+            Self::AoeDdRound => get_aoe_dd_dmg_round_proj_mult(ctx, calc, projector, projectee_uid, proj_data),
+            Self::AoeDdRoundRange => get_aoe_dd_round_range_mult(ctx, calc, projector, proj_data),
+            Self::AoeDdWarmupNeut => get_aoe_dd_side_neut_proj_mult(ctx, calc, projector, projectee_uid, proj_data),
+            Self::AoeBurst => get_aoe_burst_proj_mult(ctx, calc, projector, projectee_uid, proj_data),
+            Self::AoeBurstRange => get_aoe_burst_range_mult(ctx, calc, projector, proj_data),
             // Variants specific to a single effect
             Self::MissileLaunchingApplication => {
-                let u_item = ctx.u_data.items.get(projector.expect_regular());
+                let u_item = ctx.u_data.items.get(projector.get_item_uid());
                 match u_item.is_guided_bomb() {
-                    true => get_bomb_application_mult(ctx, calc, projector.expect_regular(), projectee_uid),
-                    false => get_std_missile_application_mult(
-                        ctx,
-                        calc,
-                        projector.expect_regular(),
-                        projectee_uid,
-                        proj_data,
-                    ),
+                    true => get_bomb_application_mult(ctx, calc, projector, projectee_uid),
+                    false => get_std_missile_application_mult(ctx, calc, projector, projectee_uid, proj_data),
                 }
             }
             Self::FtrAbilAttackM => {
-                get_ftr_abil_attack_m_proj_mult(ctx, calc, projector.expect_regular(), effect, projectee_uid, proj_data)
+                get_ftr_abil_attack_m_proj_mult(ctx, calc, projector, effect, projectee_uid, proj_data)
             }
             Self::FtrAbilMissiles => {
-                get_ftr_abil_missiles_proj_mult(ctx, calc, projector.expect_regular(), effect, projectee_uid, proj_data)
+                get_ftr_abil_missiles_proj_mult(ctx, calc, projector, effect, projectee_uid, proj_data)
             }
-            Self::FtrAbilKamikaze => {
-                get_ftr_abil_kamikaze_proj_mult(ctx, calc, projector.expect_regular(), projectee_uid, proj_data)
-            }
+            Self::FtrAbilKamikaze => get_ftr_abil_kamikaze_proj_mult(ctx, calc, projector, projectee_uid, proj_data),
         }
     }
     pub(crate) fn get_non_proj_mult(self, crit_options: StatCritOptions) -> Option<PValue> {

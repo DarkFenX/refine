@@ -13,170 +13,188 @@ use crate::{
     PValue,
     rd::REffect,
     stats::StatCritOptions,
-    svc::{SvcCtx, calc::Calc},
+    svc::{
+        SvcCtx,
+        calc::{Calc, CalcItemView},
+    },
     ud::{UItemId, UProjData},
 };
 
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_turret_proj_mult(
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_turret_proj_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     effect: &REffect,
     projectee_uid: UItemId,
     proj_data: UProjData,
     crit_options: StatCritOptions,
-) -> PValue {
-    let mut cth = get_std_full_unrestricted_range_mult(ctx, calc, projector_uid, effect, proj_data);
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let mut cth = get_std_full_unrestricted_range_mult(ctx, calc, projector, effect, proj_data);
     if cth == PValue::ZERO {
         return PValue::ZERO;
     }
-    cth *= get_turret_application_mult(ctx, calc, projector_uid, effect, projectee_uid, proj_data);
+    cth *= get_turret_application_mult(ctx, calc, projector, effect, projectee_uid, proj_data);
     if cth == PValue::ZERO {
         return PValue::ZERO;
     }
     get_turret_mult(cth, crit_options)
 }
 
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_disintegrator_proj_mult(
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_disintegrator_proj_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     effect: &REffect,
     projectee_uid: UItemId,
     proj_data: UProjData,
     crit_options: StatCritOptions,
-) -> PValue {
-    let mut cth = get_std_simple_s2s_range_mult(ctx, calc, projector_uid, effect, proj_data);
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let mut cth = get_std_simple_s2s_range_mult(ctx, calc, projector, effect, proj_data);
     if cth == PValue::ZERO {
         return PValue::ZERO;
     }
-    cth *= get_turret_application_mult(ctx, calc, projector_uid, effect, projectee_uid, proj_data);
+    cth *= get_turret_application_mult(ctx, calc, projector, effect, projectee_uid, proj_data);
     if cth == PValue::ZERO {
         return PValue::ZERO;
     }
     get_turret_mult(cth, crit_options)
 }
 
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_vorton_proj_mult(
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_vorton_proj_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     effect: &REffect,
     projectee_uid: UItemId,
     proj_data: UProjData,
-) -> PValue {
-    let mult = get_std_simple_s2s_range_mult(ctx, calc, projector_uid, effect, proj_data);
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let mult = get_std_simple_s2s_range_mult(ctx, calc, projector, effect, proj_data);
     if mult == PValue::ZERO {
         return PValue::ZERO;
     }
-    mult * get_std_missile_application_mult(ctx, calc, projector_uid, projectee_uid, proj_data)
+    mult * get_std_missile_application_mult(ctx, calc, projector, projectee_uid, proj_data)
 }
 
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_aoe_burst_proj_mult(
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_aoe_burst_proj_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     projectee_uid: UItemId,
     proj_data: UProjData,
-) -> PValue {
-    let mult = get_aoe_burst_range_mult(ctx, calc, projector_uid, proj_data);
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let mult = get_aoe_burst_range_mult(ctx, calc, projector, proj_data);
+    if mult == PValue::ZERO {
+        return PValue::ZERO;
+    }
+    mult * get_radius_ratio_mult(ctx, calc, projector, projectee_uid, ctx.ac().doomsday_aoe_sig_radius)
+}
+
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_aoe_dd_dmg_sharp_proj_mult<V>(
+    ctx: &SvcCtx,
+    calc: &mut Calc,
+    projector: V,
+    projectee_uid: UItemId,
+    proj_data: UProjData,
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let mult = get_aoe_dd_sharp_range_mult(ctx, calc, projector, proj_data);
+    if mult == PValue::ZERO {
+        return PValue::ZERO;
+    }
+    mult * get_radius_ratio_mult(ctx, calc, projector, projectee_uid, ctx.ac().sig_radius)
+}
+
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_aoe_dd_dmg_round_proj_mult<V>(
+    ctx: &SvcCtx,
+    calc: &mut Calc,
+    projector: V,
+    projectee_uid: UItemId,
+    proj_data: UProjData,
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let mult = get_aoe_dd_round_range_mult(ctx, calc, projector, proj_data);
+    if mult == PValue::ZERO {
+        return PValue::ZERO;
+    }
+    mult * get_radius_ratio_mult(ctx, calc, projector, projectee_uid, ctx.ac().sig_radius)
+}
+
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_aoe_dd_side_neut_proj_mult<V>(
+    ctx: &SvcCtx,
+    calc: &mut Calc,
+    projector: V,
+    projectee_uid: UItemId,
+    proj_data: UProjData,
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let mult = get_dd_neut_range_mult(ctx, calc, projector, proj_data);
     if mult == PValue::ZERO {
         return PValue::ZERO;
     }
     mult * get_radius_ratio_mult(
         ctx,
         calc,
-        projector_uid,
-        projectee_uid,
-        ctx.ac().doomsday_aoe_sig_radius,
-    )
-}
-
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_aoe_dd_dmg_sharp_proj_mult(
-    ctx: &SvcCtx,
-    calc: &mut Calc,
-    projector_uid: UItemId,
-    projectee_uid: UItemId,
-    proj_data: UProjData,
-) -> PValue {
-    let mult = get_aoe_dd_sharp_range_mult(ctx, calc, projector_uid, proj_data);
-    if mult == PValue::ZERO {
-        return PValue::ZERO;
-    }
-    mult * get_radius_ratio_mult(ctx, calc, projector_uid, projectee_uid, ctx.ac().sig_radius)
-}
-
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_aoe_dd_dmg_round_proj_mult(
-    ctx: &SvcCtx,
-    calc: &mut Calc,
-    projector_uid: UItemId,
-    projectee_uid: UItemId,
-    proj_data: UProjData,
-) -> PValue {
-    let mult = get_aoe_dd_round_range_mult(ctx, calc, projector_uid, proj_data);
-    if mult == PValue::ZERO {
-        return PValue::ZERO;
-    }
-    mult * get_radius_ratio_mult(ctx, calc, projector_uid, projectee_uid, ctx.ac().sig_radius)
-}
-
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_aoe_dd_side_neut_proj_mult(
-    ctx: &SvcCtx,
-    calc: &mut Calc,
-    projector_uid: UItemId,
-    projectee_uid: UItemId,
-    proj_data: UProjData,
-) -> PValue {
-    let mult = get_dd_neut_range_mult(ctx, calc, projector_uid, proj_data);
-    if mult == PValue::ZERO {
-        return PValue::ZERO;
-    }
-    mult * get_radius_ratio_mult(
-        ctx,
-        calc,
-        projector_uid,
+        projector,
         projectee_uid,
         ctx.ac().doomsday_energy_neut_sig_radius,
     )
 }
 
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_neut_proj_mult(
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_neut_proj_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     effect: &REffect,
     projectee_uid: UItemId,
     proj_data: UProjData,
-) -> PValue {
-    let mult = get_std_full_restricted_range_mult(ctx, calc, projector_uid, effect, proj_data);
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let mult = get_std_full_restricted_range_mult(ctx, calc, projector, effect, proj_data);
     if mult == PValue::ZERO {
         return PValue::ZERO;
     }
-    mult * get_radius_ratio_mult(
-        ctx,
-        calc,
-        projector_uid,
-        projectee_uid,
-        ctx.ac().energy_neut_sig_resolution,
-    )
+    mult * get_radius_ratio_mult(ctx, calc, projector, projectee_uid, ctx.ac().energy_neut_sig_resolution)
 }
 
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_ftr_abil_attack_m_proj_mult(
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_ftr_abil_attack_m_proj_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     effect: &REffect,
     projectee_uid: UItemId,
     proj_data: UProjData,
-) -> PValue {
-    let mult = get_std_full_unrestricted_range_mult(ctx, calc, projector_uid, effect, proj_data);
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let mult = get_std_full_unrestricted_range_mult(ctx, calc, projector, effect, proj_data);
     if mult == PValue::ZERO {
         return PValue::ZERO;
     }
     mult * get_legacy_missile_application_mult(
         ctx,
         calc,
-        projector_uid,
+        projector,
         projectee_uid,
         proj_data,
         ctx.ac().ftr_abil_atk_missile_explosion_radius,
@@ -186,22 +204,25 @@ pub(in crate::nd::effect::specs::proj_mult_getter) fn get_ftr_abil_attack_m_proj
     )
 }
 
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_ftr_abil_missiles_proj_mult(
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_ftr_abil_missiles_proj_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     effect: &REffect,
     projectee_uid: UItemId,
     proj_data: UProjData,
-) -> PValue {
-    let mult = get_std_simple_s2s_range_mult(ctx, calc, projector_uid, effect, proj_data);
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let mult = get_std_simple_s2s_range_mult(ctx, calc, projector, effect, proj_data);
     if mult == PValue::ZERO {
         return PValue::ZERO;
     }
     mult * get_legacy_missile_application_mult(
         ctx,
         calc,
-        projector_uid,
+        projector,
         projectee_uid,
         proj_data,
         ctx.ac().ftr_abil_missiles_explosion_radius,
@@ -211,21 +232,24 @@ pub(in crate::nd::effect::specs::proj_mult_getter) fn get_ftr_abil_missiles_proj
     )
 }
 
-pub(in crate::nd::effect::specs::proj_mult_getter) fn get_ftr_abil_kamikaze_proj_mult(
+pub(in crate::nd::effect::specs::proj_mult_getter) fn get_ftr_abil_kamikaze_proj_mult<V>(
     ctx: &SvcCtx,
     calc: &mut Calc,
-    projector_uid: UItemId,
+    projector: V,
     projectee_uid: UItemId,
     proj_data: UProjData,
-) -> PValue {
-    let mult = get_simple_s2s_range_mult(ctx, calc, projector_uid, proj_data, ctx.ac().ftr_abil_kamikaze_range);
+) -> PValue
+where
+    V: CalcItemView,
+{
+    let mult = get_simple_s2s_range_mult(ctx, calc, projector, proj_data, ctx.ac().ftr_abil_kamikaze_range);
     if mult == PValue::ZERO {
         return PValue::ZERO;
     }
     mult * get_radius_ratio_mult(
         ctx,
         calc,
-        projector_uid,
+        projector,
         projectee_uid,
         ctx.ac().ftr_abil_kamikaze_sig_radius,
     )

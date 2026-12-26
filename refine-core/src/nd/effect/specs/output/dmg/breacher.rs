@@ -7,7 +7,6 @@ use crate::{
         calc::{Calc, CalcItemView},
         output::{Output, OutputSimple},
     },
-    ud::UItemId,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -56,9 +55,8 @@ impl NEffectOutputGetter for NEffectBreacherOutputGetter {
     where
         V: CalcItemView,
     {
-        let item_uid = view.expect_regular();
         match self {
-            Self::Regular => get_regular(ctx, calc, item_uid),
+            Self::Regular => get_regular(ctx, calc, view),
         }
     }
 }
@@ -66,18 +64,17 @@ impl NEffectOutputGetter for NEffectBreacherOutputGetter {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Getter-related private functions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-fn get_regular(ctx: &SvcCtx, calc: &mut Calc, projector_uid: UItemId) -> Option<Output<NEffectBreacherAmount>> {
-    let abs_max = PValue::from_finite_value_clamped(calc.get_item_oattr_ffb_l2(
-        ctx,
-        projector_uid,
-        ctx.ac().dot_max_dmg_per_tick,
-        Value::ZERO,
-    ));
+fn get_regular<V>(ctx: &SvcCtx, calc: &mut Calc, view: V) -> Option<Output<NEffectBreacherAmount>>
+where
+    V: CalcItemView,
+{
+    let abs_max =
+        PValue::from_finite_value_clamped(view.get_oattr_ffb_l2(ctx, calc, ctx.ac().dot_max_dmg_per_tick, Value::ZERO));
     let rel_max = PValue::from_finite_value_clamped(
-        calc.get_item_oattr_ffb_l2(ctx, projector_uid, ctx.ac().dot_max_hp_perc_per_tick, Value::ZERO) / Value::HUNDRED,
+        view.get_oattr_ffb_l2(ctx, calc, ctx.ac().dot_max_hp_perc_per_tick, Value::ZERO) / Value::HUNDRED,
     );
     let duration_s = PValue::from_finite_value_clamped(
-        calc.get_item_oattr_ffb_l2(ctx, projector_uid, ctx.ac().dot_duration, Value::ZERO) / Value::THOUSAND,
+        view.get_oattr_ffb_l2(ctx, calc, ctx.ac().dot_duration, Value::ZERO) / Value::THOUSAND,
     );
     let breacher = NEffectBreacherAmount::try_new(
         abs_max,
