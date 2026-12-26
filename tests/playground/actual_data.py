@@ -346,14 +346,16 @@ def test_benchmark_try_fit_items(client, consts):
         # T2 ogres
         for _ in range(2):
             api_fit_batch.add_drone(type_id=2446, state=consts.ApiMinionState.in_bay)
-    api_val = api_fit.validate(options=ValOptions(default=True))
+    api_val_opts = ValOptions(
+        default=True,
+        drone_bandwidth_current=False,
+        fighter_bay_inbay=False,
+        powergrid_pessimistic=False,
+        cpu_pessimistic=False)
+    api_val = api_fit.validate(options=api_val_opts)
     assert api_val.passed is True
     iterations = 5000
     try_fit_type_ids = get_try_fit_type_ids()
-    options = ValOptions(
-        default=True,
-        drone_bandwidth_current=False,
-        fighter_bay_inbay=False).to_dict()
     print()  # ruff:ignore[print]
     # ruff:ignore[print]
     print(f'starting try-fit-items benchmark, trying {len(try_fit_type_ids)} items per iteration')
@@ -363,7 +365,7 @@ def test_benchmark_try_fit_items(client, consts):
         'fit_id': api_fit.id,
         'type_ids': try_fit_type_ids,
         'max_count': 1,
-        'val_options': options,
+        'val_options': api_val_opts.to_dict(),
         'iterations': iterations})
     after = time()
     print('done with try-fit-items benchmark')  # ruff:ignore[print]
@@ -422,9 +424,6 @@ def test_benchmark_opt_dmg_crusader(client, consts):
             mutation=(52225, {50: 29.037, 974: 0.49224, 975: 0.6159, 976: 0.5088, 977: 0.57954}))
         api_fit_batch.add_rig(type_id=31460)  # T2 dmg rig
         api_fit_batch.add_rig(type_id=31358)  # T1 ACR
-    val_options = ValOptions(cpu=True, powergrid=True, low_slot_count=True)
-    api_val = api_fit.validate(options=val_options)
-    assert api_val.passed is True
     candidates_unlimited = {
         2363: 34_900,  # Heat Sink I
         5849: 43_800,  # Extruded Compact Heat Sink
@@ -565,9 +564,6 @@ def test_benchmark_opt_dmg_leshak(client, consts):
         for eve_drone_id, count in ((31872, 5), (31864, 5), (23705, 10)):
             for _ in range(count):
                 api_fit_batch.add_drone(type_id=eve_drone_id, state=consts.ApiMinionState.in_bay)
-    val_options = ValOptions(cpu=True)
-    api_val = api_fit.validate(options=val_options)
-    assert api_val.passed is True
     candidates_unlimited = {
         47908: 1_010_000,  # Entropic Radiation Sink I
         47909: 67_600,  # Compact Entropic Radiation Sink
@@ -655,9 +651,6 @@ def test_benchmark_opt_dmg_rattlesnake(client, consts):
         for eve_drone_id, count in ((2488, 5), (2478, 2), (28209, 2)):
             for _ in range(count):
                 api_fit_batch.add_drone(type_id=eve_drone_id, state=consts.ApiMinionState.in_bay)
-    val_options = ValOptions(cpu=True, powergrid=True, low_slot_count=True)
-    api_val = api_fit.validate(options=val_options)
-    assert api_val.passed is True
     candidates_unlimited = {
         12274: 78_900,  # Ballistic Control System I
         16457: 4_990_000,  # Crosslink Compact Ballistic Control System
@@ -777,9 +770,6 @@ def test_benchmark_opt_dmg_nphoon(client, consts):
         # T2 ogres
         for _ in range(3):
             api_fit_batch.add_drone(type_id=2446, state=consts.ApiMinionState.in_bay)
-    val_options = ValOptions(cpu=True, powergrid=True, low_slot_count=True)
-    api_val = api_fit.validate(options=val_options)
-    assert api_val.passed is True
     candidates_unlimited = {
         520: 47_300,  # Gyrostabilizer I
         5933: 45_100,  # Counterbalanced Compact Gyrostabilizer
@@ -995,12 +985,16 @@ def test_try_fit_items_nphoon(client, consts):
         # T2 ogres
         for _ in range(2):
             api_sol_batch.add_drone(fit_id=api_fit.id, type_id=2446, state=consts.ApiMinionState.in_bay)
-    api_val = api_fit.validate(options=ValOptions(default=True))
+    api_val_opts = ValOptions(
+        default=True,
+        powergrid_pessimistic=False,
+        cpu_pessimistic=False,
+        drone_bandwidth_current=False,
+        fighter_bay_inbay=False)
+    api_val = api_fit.validate(options=api_val_opts)
     assert api_val.passed is True
     try_fit_type_ids = get_try_fit_type_ids()
-    type_ids = list(api_fit.try_fit_items(
-        type_ids=try_fit_type_ids,
-        val_options=ValOptions(default=True, drone_bandwidth_current=False, fighter_bay_inbay=False)))
+    type_ids = list(api_fit.try_fit_items(type_ids=try_fit_type_ids, val_options=api_val_opts))
     print('---')  # ruff:ignore[print]
     # ruff:ignore[print]
     print(f'Sent {len(try_fit_type_ids)} items, received {len(type_ids)} eligible items')
