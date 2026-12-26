@@ -192,6 +192,40 @@ def test_module_effect_mode(client, consts):
     assert api_module2.update().attrs[eve_affectee_attr2_id].modified == approx(100)
 
 
+def test_module_effect_mode_many(client, consts):
+    # Effect modes of the first 16 effects are compared, items with a change past them do not share
+    # values
+    eve_affector_attr_id = client.mk_eve_attr()
+    eve_affectee_attr_ids = [client.mk_eve_attr() for _ in range(20)]
+    eve_effect_ids = [
+        client.mk_eve_effect(mod_info=[client.mk_eve_effect_mod(
+            func=consts.EveModFunc.item,
+            loc=consts.EveModLoc.item,
+            op=consts.EveModOp.post_percent,
+            affector_attr_id=eve_affector_attr_id,
+            affectee_attr_id=eve_affectee_attr_id)])
+        for eve_affectee_attr_id in eve_affectee_attr_ids]
+    eve_module_id = client.mk_eve_item(
+        attrs={eve_affector_attr_id: 20, **dict.fromkeys(eve_affectee_attr_ids, 100)},
+        eff_ids=eve_effect_ids)
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_module1 = api_fit.add_module(type_id=eve_module_id)
+    api_module2 = api_fit.add_module(type_id=eve_module_id)
+    for eve_effect_id, eve_affectee_attr_id in zip(eve_effect_ids, eve_affectee_attr_ids, strict=True):
+        # Verification
+        assert api_module1.update().attrs[eve_affectee_attr_id].modified == approx(120)
+        assert api_module2.update().attrs[eve_affectee_attr_id].modified == approx(120)
+        # Action
+        api_module2.change_module(effect_modes={eve_effect_id: consts.ApiEffMode.force_stop})
+        # Verification
+        assert api_module1.update().attrs[eve_affectee_attr_id].modified == approx(120)
+        assert api_module2.update().attrs[eve_affectee_attr_id].modified == approx(100)
+        # Action
+        api_module2.change_module(effect_modes={eve_effect_id: consts.ApiEffMode.full_compliance})
+
+
 def test_module_state(client, consts):
     # Equal modules share values only while their states are equal; the module which was added
     # first is separated too

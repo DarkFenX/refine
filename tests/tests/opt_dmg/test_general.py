@@ -1,5 +1,5 @@
 from fw import Absent, approx, check_no_field
-from fw.api import AddMode, StatDmgItemKinds, StatTime
+from fw.api import AddMode, FitStatsOptions, StatDmgItemKinds, StatTime
 from tests.opt_dmg import make_eve_dmg_mod, make_eve_ship, setup_opt_dmg_basics
 
 
@@ -641,6 +641,28 @@ def test_free_slots(client, consts):
     api_fit.update()
     assert len(api_fit.modules.low) == 6
     assert api_fit.modules.low.map(lambda i: i.id) == [None, api_other1.id, None, None, None, api_other2.id]
+
+
+def test_fit_change(client, consts):
+    # Nothing is left from stats which were requested before the fit has changed
+    eve_basic_info = setup_opt_dmg_basics(client=client, consts=consts)
+    eve_mod_id = make_eve_dmg_mod(client=client, basic_info=eve_basic_info, consts=consts, bonus=1.2)
+    eve_ship_id = make_eve_ship(client=client, basic_info=eve_basic_info, low_slots=1)
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
+    api_turret = eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
+    # Verification
+    api_fit_dmg_stats = api_fit.get_stats(options=FitStatsOptions(dmg=True)).dmg.one()
+    assert api_fit_dmg_stats.dps == [approx(203.01), 0, 0, 0]
+    # Action
+    api_turret.remove()
+    api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod_id: 1}, budget=10)
+    # Verification
+    assert api_result.type_ids == [eve_mod_id]
+    assert api_result.dps == approx(121.806)
 
 
 def test_no_ship(client, consts):
