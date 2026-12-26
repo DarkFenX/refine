@@ -1,4 +1,4 @@
-use std::io::BufReader;
+use std::{io::BufReader, sync::LazyLock};
 
 use reqwest::{Url, blocking::Client};
 
@@ -15,7 +15,8 @@ use crate::sde::{
 pub struct SdeHttpEdh {
     base_url: Url,
     data_version: String,
-    client: Client,
+    // Handler itself can be created in async code, and client creation is a blocking operation
+    client: LazyLock<Client>,
 }
 impl SdeHttpEdh {
     /// Constructs HTTP EVE data handler using provided base URL and data version.
@@ -40,7 +41,7 @@ impl SdeHttpEdh {
         Ok(Self {
             base_url: base_url_conv,
             data_version: data_version.into(),
-            client: Client::new(),
+            client: LazyLock::new(Client::new),
         })
     }
 }
