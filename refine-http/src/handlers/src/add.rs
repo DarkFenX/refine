@@ -37,17 +37,15 @@ async fn internal_add_src(
     payload: AddSrcReqBody,
 ) -> Result<rs::src::SrcInfo, ApiError> {
     let src_alias = rs::SrcAlias::try_pruned(&src_alias).map_err(|err| ApiError::PathSrcParseOnAdd(src_alias, err))?;
-    let ed_base_url = payload.data_base_url;
-    let ed_version = payload.data_version;
     let make_default = payload.make_default.unwrap_or(false);
-    let ed_handler = match payload.data_format.to_lowercase().as_str() {
-        "phb" | "phobos" => redh::PhbHttpEdh::try_new(ed_base_url, ed_version)
-            .map_err(|err| ApiError::EdhInit(Box::new(err)))?
-            .into(),
-        "sde" => redh::SdeHttpEdh::try_new(ed_base_url, ed_version)
-            .map_err(|err| ApiError::EdhInit(Box::new(err)))?
-            .into(),
-        _ => return Err(ApiError::EdhNotFound(payload.data_format)),
+    // A handler might need to create HTTP client, which is a blocking operation
+    let ed_handler = match tokio::task::spawn_blocking(move || {
+        make_ed_handler(payload.data_format, payload.data_base_url, payload.data_version)
+    })
+    .await
+    {
+        Ok(result) => result?,
+        Err(join_err) => std::panic::resume_unwind(join_err.into_panic()),
     };
     let ad_cacher = state
         .get_cache_dir()
@@ -57,4 +55,22 @@ async fn internal_add_src(
         .add_src_and_get_info(src_alias, make_default, ed_handler, ad_cacher, params.into_info_mode())
         .await?;
     Ok(src_info)
+}
+
+fn make_ed_handler(
+    data_format: String,
+    base_url: String,
+    data_version: String,
+) -> Result<rs::src::EveDataHandler, ApiError> {
+    match data_format.to_lowercase().as_str() {
+        "phb" | "phobos" => match redh::PhbHttpEdh::try_new(base_url, data_version) {
+            Ok(ed_handler) => Ok(ed_handler.into()),
+            Err(err) => Err(ApiError::EdhInit(Box::new(err))),
+        },
+        "sde" => match redh::SdeHttpEdh::try_new(base_url, data_version) {
+            Ok(ed_handler) => Ok(ed_handler.into()),
+            Err(err) => Err(ApiError::EdhInit(Box::new(err))),
+        },
+        _ => Err(ApiError::EdhNotFound(data_format)),
+    }
 }
