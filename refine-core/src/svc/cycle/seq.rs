@@ -15,19 +15,11 @@ impl CseqFull {
     /// If there are cycles after item ran out of charges.
     pub(in crate::svc) fn is_running_out_of_charges(&self) -> bool {
         match self {
-            Self::Lim(inner) => inner.data.active.chargedness.is_ran_out(),
-            Self::LimInf(inner) => {
-                inner.p1_data.active.chargedness.is_ran_out() || inner.p2_data.active.chargedness.is_ran_out()
-            }
-            Self::LimSinInf(inner) => {
-                inner.p1_data.active.chargedness.is_ran_out()
-                    || inner.p2_data.active.chargedness.is_ran_out()
-                    || inner.p3_data.active.chargedness.is_ran_out()
-            }
-            Self::LoopSin(inner) => inner.data.active.chargedness.is_ran_out(),
-            Self::LoopLimSin(inner) => {
-                inner.p1_data.active.chargedness.is_ran_out() || inner.p2_data.active.chargedness.is_ran_out()
-            }
+            Self::Lim(inner) => inner.is_running_out_of_charges(),
+            Self::LimInf(inner) => inner.is_running_out_of_charges(),
+            Self::LimSinInf(inner) => inner.is_running_out_of_charges(),
+            Self::LoopSin(inner) => inner.is_running_out_of_charges(),
+            Self::LoopLimSin(inner) => inner.is_running_out_of_charges(),
         }
     }
 }

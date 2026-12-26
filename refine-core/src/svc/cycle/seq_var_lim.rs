@@ -1,4 +1,9 @@
-use super::{data::GetMainDuration, seq::CycleSeq, seq_limited::CycleSeqLimited, seq_split::CycleSeqSplit};
+use super::{
+    data::{CycleDataFull, GetMainDuration},
+    seq::CycleSeq,
+    seq_limited::CycleSeqLimited,
+    seq_split::CycleSeqSplit,
+};
 use crate::{Count, PValue, util::LibConverter};
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -18,6 +23,11 @@ impl<D> CSeqLim<D> {
         D: GetMainDuration,
     {
         self.data.get_main_duration() * self.repeat_count.into_pvalue()
+    }
+}
+impl CSeqLim<CycleDataFull> {
+    pub(super) fn is_running_out_of_charges(&self) -> bool {
+        self.data.active.chargedness.is_ran_out()
     }
 }
 

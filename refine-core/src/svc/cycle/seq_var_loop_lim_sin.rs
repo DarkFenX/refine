@@ -1,5 +1,8 @@
 use super::{
-    data::GetMainDuration, seq::CycleSeq, seq_looped::CycleSeqLooped, seq_split::CycleSeqSplit,
+    data::{CycleDataFull, GetMainDuration},
+    seq::CycleSeq,
+    seq_looped::CycleSeqLooped,
+    seq_split::CycleSeqSplit,
     seq_var_loop_sin::CSeqLoopSin,
 };
 use crate::{Count, PValue, util::LibConverter};
@@ -32,6 +35,11 @@ impl<D, HDT> CSeqLoopLimSin<D, HDT> {
     }
     pub(super) fn get_hard_dt(&self) -> Option<&HDT> {
         self.hard_dt.as_ref()
+    }
+}
+impl<HDT> CSeqLoopLimSin<CycleDataFull, HDT> {
+    pub(super) fn is_running_out_of_charges(&self) -> bool {
+        self.p1_data.active.chargedness.is_ran_out() || self.p2_data.active.chargedness.is_ran_out()
     }
 }
 

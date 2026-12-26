@@ -1,5 +1,5 @@
 use super::{
-    seq::CycleSeq, seq_looped::CycleSeqLooped, seq_split::CycleSeqSplit, seq_var_lim::CSeqLim,
+    data::CycleDataFull, seq::CycleSeq, seq_looped::CycleSeqLooped, seq_split::CycleSeqSplit, seq_var_lim::CSeqLim,
     seq_var_loop_sin::CSeqLoopSin,
 };
 use crate::{Count, svc::cycle::seq_limited::CycleSeqLimited, util::LibConverter};
@@ -17,6 +17,11 @@ pub(in crate::svc) struct CSeqLimInf<D> {
 impl<D> CSeqLimInf<D> {
     pub(super) fn get_first_cycle(&self) -> &D {
         &self.p1_data
+    }
+}
+impl CSeqLimInf<CycleDataFull> {
+    pub(super) fn is_running_out_of_charges(&self) -> bool {
+        self.p1_data.active.chargedness.is_ran_out() || self.p2_data.active.chargedness.is_ran_out()
     }
 }
 

@@ -1,4 +1,9 @@
-use super::{data::GetMainDuration, seq::CycleSeq, seq_looped::CycleSeqLooped, seq_split::CycleSeqSplit};
+use super::{
+    data::{CycleDataFull, GetMainDuration},
+    seq::CycleSeq,
+    seq_looped::CycleSeqLooped,
+    seq_split::CycleSeqSplit,
+};
 use crate::{PValue, util::LibConverter};
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -24,6 +29,11 @@ impl<D, HDT> CSeqLoopSin<D, HDT> {
     }
     pub(super) fn get_hard_dt(&self) -> Option<&HDT> {
         self.hard_dt.as_ref()
+    }
+}
+impl<HDT> CSeqLoopSin<CycleDataFull, HDT> {
+    pub(super) fn is_running_out_of_charges(&self) -> bool {
+        self.data.active.chargedness.is_ran_out()
     }
 }
 
