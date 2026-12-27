@@ -7,6 +7,7 @@ use crate::{
         vast::stats::{
             cap::sim::{
                 prepare::{StatCapSimStaggerInt, prepare_events},
+                queue::CapSimEventQueueKind,
                 sim::{CapSim, StatCapSim},
             },
             item_checks::check_ship,
@@ -47,7 +48,13 @@ impl Vast {
             fit_data,
             item_uid,
         );
-        let mut sim = CapSim::new(start_cap, max_cap, recharge_time_s, events, injector_events);
-        Ok(sim.run())
+        Ok(match CapSimEventQueueKind::make(events) {
+            CapSimEventQueueKind::Vec(events) => {
+                CapSim::new(start_cap, max_cap, recharge_time_s, events, injector_events).run()
+            }
+            CapSimEventQueueKind::Heap(events) => {
+                CapSim::new(start_cap, max_cap, recharge_time_s, events, injector_events).run()
+            }
+        })
     }
 }

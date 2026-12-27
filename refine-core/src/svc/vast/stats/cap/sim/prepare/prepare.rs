@@ -1,5 +1,3 @@
-use dary_heap::QuaternaryHeap;
-
 use super::{
     merge::Merger,
     stagger::{StaggerKey, StatCapSimStaggerInt, process_staggers},
@@ -33,7 +31,7 @@ pub(in crate::svc::vast::stats::cap::sim) fn prepare_events(
     nosf_projectee_item_uid: Option<UItemId>,
     fit_data: &VastFitData,
     cap_item_uid: UItemId,
-) -> (QuaternaryHeap<CapSimEvent>, Vec<CapSimEvent>) {
+) -> (Vec<CapSimEvent>, Vec<CapSimEvent>) {
     let cycling_options = CyclingOptions::Sim(CycleOptionsSim { optional_reloads, .. });
     let mut merger = Merger::new();
     fill_consumers(cseq_cache, ctx, calc, &mut merger, cycling_options, stagger, fit_data);
@@ -67,7 +65,7 @@ pub(in crate::svc::vast::stats::cap::sim) fn prepare_events(
         vast,
         cap_item_uid,
     );
-    let mut events = QuaternaryHeap::new();
+    let mut events = Vec::new();
     merger.into_sim_events(&mut events);
     let mut injector_events = Vec::new();
     fill_injectors(cseq_cache, ctx, calc, &mut injector_events, cycling_options, fit_data);

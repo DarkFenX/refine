@@ -1,7 +1,9 @@
-use dary_heap::{PeekMut, QuaternaryHeap};
-
-use super::event::{
-    CapSimCycleSource, CapSimEvent, CapSimEventCapChange, CapSimEventData, CapSimEventInjector, CapSimOutputPlacement,
+use super::{
+    event::{
+        CapSimCycleSource, CapSimEvent, CapSimEventCapChange, CapSimEventData, CapSimEventInjector,
+        CapSimOutputPlacement,
+    },
+    queue::CapSimEventQueue,
 };
 use crate::{
     PValue, UnitInterval, Value,
@@ -24,20 +26,20 @@ pub enum StatCapSim {
     Time(PValue),
 }
 
-pub(super) struct CapSim {
+pub(super) struct CapSim<Q> {
     max_cap: Value,
     max_pcap: PValue,
     tau: Option<PValue>,
-    events: QuaternaryHeap<CapSimEvent>,
+    events: Q,
     /// Injector ready events, sorted so that the next one is the last. They are kept out of the
-    /// heap, since there are just a few of them, and their ordering is more expensive than
+    /// queue, since there are just a few of them, and their ordering is more expensive than
     /// ordering of other events.
     injector_events: Vec<CapSimEvent>,
     /// Cap change events which happen at the time of event being processed. They are kept out of
-    /// the heap, since they would be pushed to it and popped from it right away.
+    /// the queue, since they would be pushed to it and popped from it right away.
     current_events: Vec<CapSimEvent>,
     /// Delayed cap change events of cycle being processed, which wait until cycle check event is
-    /// updated in the heap.
+    /// updated in the queue.
     delayed_events: Vec<CapSimEvent>,
     /// Injectors available for immediate use
     #[expect(clippy::vec_box)]
@@ -53,12 +55,15 @@ pub(super) struct CapSim {
     wm_aux_high: Value,
     wm_aux_low: Value,
 }
-impl CapSim {
+impl<Q> CapSim<Q>
+where
+    Q: CapSimEventQueue,
+{
     pub(super) fn new(
         start_cap: PValue,
         max_cap: PValue,
         recharge_duration: Option<PValue>,
-        events: QuaternaryHeap<CapSimEvent>,
+        events: Q,
         mut injector_events: Vec<CapSimEvent>,
     ) -> Self {
         injector_events.sort_by(|a, b| a.cmp_injector(b));
@@ -89,19 +94,17 @@ impl CapSim {
         }
         loop {
             let event = match self.get_next_event_source() {
-                Some(EventSource::Heap) => {
-                    let mut heap_event = self.events.peek_mut().unwrap();
-                    let event_time = heap_event.get_time();
-                    match &mut heap_event.data {
-                        // Cycle check events are updated in place, to avoid removing them from the
-                        // heap and adding them back
+                Some(EventSource::Queue) => {
+                    let event_time = self.events.get_next().unwrap().get_time();
+                    // Cycle check events stay in the queue, they are just moved to the next cycle
+                    let removed_event = self.events.update_next(|event_data| match event_data {
                         CapSimEventData::CycleCheck(event_data) => {
                             // Cap change which happens at the end of previous cycle
                             if let Some(cycle_end_event) = event_data.cycle_end_event.take() {
                                 self.current_events.push(cycle_end_event);
                             }
                             // Schedule outputs of the next cycle, if there is one
-                            let next_time = match &mut event_data.source {
+                            match &mut event_data.source {
                                 CapSimCycleSource::Periodic(periodic) => {
                                     let periodic = *periodic;
                                     let next_time = event_time + periodic.cycle_duration;
@@ -140,36 +143,37 @@ impl CapSim {
                                     );
                                     next_time
                                 }),
-                            };
-                            match next_time {
-                                // Schedule next cycle check
-                                Some(next_time) => {
-                                    heap_event.set_time(next_time);
-                                    drop(heap_event);
-                                    while let Some(event) = self.delayed_events.pop() {
-                                        self.events.push(event);
-                                    }
-                                }
-                                // When some module is done with cycling (non-repeating modules
-                                // like CEHE), check if there are any events left, and if there are
-                                // some, reset extra data used for stability value calculation.
-                                None => {
-                                    PeekMut::pop(heap_event);
-                                    if let Some(result) = self.check_no_events() {
-                                        return result;
-                                    }
-                                    self.only_gains = true;
-                                    self.wm_high_time = event_time;
-                                    self.wm_high_cap = self.cap;
-                                    self.wm_low_time = event_time;
-                                    self.wm_low_cap = self.cap;
-                                    self.wm_aux_high = self.cap;
-                                    self.wm_aux_low = self.cap;
-                                }
+                            }
+                        }
+                        _ => None,
+                    });
+                    match removed_event {
+                        None => {
+                            while let Some(event) = self.delayed_events.pop() {
+                                self.events.add(event);
                             }
                             continue;
                         }
-                        _ => PeekMut::pop(heap_event),
+                        // When some module is done with cycling (non-repeating modules like CEHE),
+                        // check if there are any events left, and if there are some, reset extra
+                        // data used for stability value calculation.
+                        Some(CapSimEvent {
+                            data: CapSimEventData::CycleCheck(..),
+                            ..
+                        }) => {
+                            if let Some(result) = self.check_no_events() {
+                                return result;
+                            }
+                            self.only_gains = true;
+                            self.wm_high_time = event_time;
+                            self.wm_high_cap = self.cap;
+                            self.wm_low_time = event_time;
+                            self.wm_low_cap = self.cap;
+                            self.wm_aux_high = self.cap;
+                            self.wm_aux_low = self.cap;
+                            continue;
+                        }
+                        Some(event) => event,
                     }
                 }
                 Some(EventSource::Current(idx)) => self.current_events.swap_remove(idx),
@@ -178,7 +182,7 @@ impl CapSim {
             };
             let event_time = event.get_time();
             match event.data {
-                CapSimEventData::CycleCheck(..) => unreachable!("cycle checks are processed in heap"),
+                CapSimEventData::CycleCheck(..) => unreachable!("cycle checks are processed in queue"),
                 CapSimEventData::InjectorReady(event_data) => {
                     // Update basic sim state according to time progression
                     if event_time > TIME_LIMIT {
@@ -365,11 +369,11 @@ impl CapSim {
             source_event = Some(event);
         }
         // Not all the "current" time events are stored in special container, so double-check in the
-        // heap
-        if let Some(event) = self.events.peek()
+        // queue
+        if let Some(event) = self.events.get_next()
             && source_event.is_none_or(|source_event| event > source_event)
         {
-            source = Some(EventSource::Heap);
+            source = Some(EventSource::Queue);
             source_event = Some(event);
         }
         if let Some(event) = self.injector_events.last()
@@ -393,7 +397,7 @@ impl CapSim {
             // format used in the lib makes it possible)
             Self::schedule_output_instances(
                 &mut self.current_events,
-                |event| self.events.push(event),
+                |event| self.events.add(event),
                 self.time,
                 instance_iter,
                 cycle_iter_item.output_duration_limit,
@@ -456,7 +460,7 @@ impl CapSim {
         }
     }
     fn check_no_events(&self) -> Option<StatCapSim> {
-        match self.events.is_empty() && self.current_events.is_empty() && self.injector_events.is_empty() {
+        match self.events.get_next().is_none() && self.current_events.is_empty() && self.injector_events.is_empty() {
             // When there are no events, return 100% if there is some cap regen, or initial cap
             // value if cap is not regenerating
             true => Some(match self.tau {
@@ -469,7 +473,7 @@ impl CapSim {
 }
 
 enum EventSource {
-    Heap,
+    Queue,
     Current(usize),
     Injector,
 }

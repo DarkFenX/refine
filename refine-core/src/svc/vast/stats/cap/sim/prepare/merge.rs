@@ -1,5 +1,3 @@
-use dary_heap::QuaternaryHeap;
-
 use super::timing_key::{CSeqHardDtTimingKey, CSeqPartTimingKey, TIME_ROUND_DIGITS};
 use crate::{
     PValue,
@@ -49,7 +47,7 @@ impl Merger {
         };
         container.push(MergeEntry { start_delay, iter_data })
     }
-    pub(super) fn into_sim_events(mut self, events: &mut QuaternaryHeap<CapSimEvent>) {
+    pub(super) fn into_sim_events(mut self, events: &mut Vec<CapSimEvent>) {
         Merger::merge(self.mergeable_gains, &mut self.gains);
         Merger::merge(self.mergeable_losses, &mut self.losses);
         Merger::convert(self.gains, Direction::Gain, events);
@@ -73,7 +71,7 @@ impl Merger {
             entries.push(main_entry);
         }
     }
-    fn convert(merge_group: Vec<MergeEntry>, direction: Direction, events: &mut QuaternaryHeap<CapSimEvent>) {
+    fn convert(merge_group: Vec<MergeEntry>, direction: Direction, events: &mut Vec<CapSimEvent>) {
         for entry in merge_group {
             let Some(source) = CapSimCycleSource::new(&entry.iter_data) else {
                 continue;

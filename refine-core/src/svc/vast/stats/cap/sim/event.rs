@@ -33,6 +33,12 @@ impl CapSimEvent {
     pub(super) fn get_time(&self) -> PValue {
         self.key.get_time()
     }
+    pub(super) fn with_time(self, time: PValue) -> Self {
+        Self {
+            key: self.key.with_time(time),
+            data: self.data,
+        }
+    }
     pub(super) fn set_time(&mut self, time: PValue) {
         self.key = self.key.with_time(time);
     }
@@ -76,9 +82,9 @@ const PRIO_INJECTOR: u64 = u64::MAX - 1;
 const PRIO_GAIN_BASE: u64 = 1 << 63;
 const PRIO_LOSS_BASE: u64 = (1 << 63) - 1;
 
-/// Higher 64 bits contain inverted time bits, since sim is using max-heap, and events which have
-/// lower time are processed earlier. Lower 64 bits contain processing priority of events with equal
-/// time.
+/// Higher 64 bits contain inverted time bits, since the event with the highest key is processed
+/// first, and events which have lower time are processed earlier. Lower 64 bits contain processing
+/// priority of events with equal time.
 #[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd)]
 struct CapSimEventKey(u128);
 impl CapSimEventKey {
@@ -110,7 +116,7 @@ fn get_bits(value: PValue) -> u64 {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Event enum and its variants
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-// Boxes to minimize type size, to allow binary heap move it faster
+// Boxes to minimize type size, to move events in the queue faster
 pub(super) enum CapSimEventData {
     CycleCheck(Box<CapSimEventCycleCheck>),
     InjectorReady(Box<CapSimEventInjector>),
@@ -121,7 +127,7 @@ pub(super) struct CapSimEventCycleCheck {
     pub(super) source: CapSimCycleSource,
     pub(super) direction: Direction,
     // Cap change which happens at the end of current cycle, i.e. when this event is processed next.
-    // It is kept here instead of the heap, to avoid adding it to the heap and removing it
+    // It is kept here instead of the queue, to avoid adding it to the queue and removing it
     pub(super) cycle_end_event: Option<CapSimEvent>,
 }
 
