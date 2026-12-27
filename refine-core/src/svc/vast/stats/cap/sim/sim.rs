@@ -209,11 +209,13 @@ impl CapSim {
                     match event_data.direction {
                         Direction::Gain if event_data.amount > PValue::ZERO => self.increase_cap(event_data.amount),
                         Direction::Loss if event_data.amount > PValue::ZERO => {
-                            if event_data.amount.into_value() > self.cap {
+                            // Cap can go below 0 only if there is not enough of it for the event
+                            let is_emergency = event_data.amount.into_value() > self.cap;
+                            if is_emergency {
                                 self.inject_emergency(event_data.amount);
                             }
                             self.decrease_cap(event_data.amount);
-                            if self.cap < Value::ZERO {
+                            if is_emergency && self.cap < Value::ZERO {
                                 return StatCapSim::Time(self.time);
                             }
                             // After some cap was removed, check if we can top up using injector
@@ -265,25 +267,27 @@ impl CapSim {
         self.process_low_watermark();
     }
     fn process_high_watermark(&mut self) {
-        if self.cap > self.wm_high_cap {
-            self.wm_high_time = self.time;
-            self.wm_high_cap = self.cap;
-            // Each time new high watermark is recorded, reset auxiliary low watermark
-            self.wm_aux_low = self.cap;
-        }
+        // Auxiliary watermark is never higher than the global one
         if self.cap > self.wm_aux_high {
             self.wm_aux_high = self.cap;
+            if self.cap > self.wm_high_cap {
+                self.wm_high_time = self.time;
+                self.wm_high_cap = self.cap;
+                // Each time new high watermark is recorded, reset auxiliary low watermark
+                self.wm_aux_low = self.cap;
+            }
         }
     }
     fn process_low_watermark(&mut self) {
-        if self.cap < self.wm_low_cap {
-            self.wm_low_time = self.time;
-            self.wm_low_cap = self.cap;
-            // Each time new low watermark is recorded, reset auxiliary high watermark
-            self.wm_aux_high = self.cap;
-        }
+        // Auxiliary watermark is never lower than the global one
         if self.cap < self.wm_aux_low {
             self.wm_aux_low = self.cap;
+            if self.cap < self.wm_low_cap {
+                self.wm_low_time = self.time;
+                self.wm_low_cap = self.cap;
+                // Each time new low watermark is recorded, reset auxiliary high watermark
+                self.wm_aux_high = self.cap;
+            }
         }
     }
     fn schedule_cycle_output(
