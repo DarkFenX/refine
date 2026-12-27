@@ -11,7 +11,7 @@ pub(super) enum CapSimEventQueueKind {
 impl CapSimEventQueueKind {
     pub(super) fn make(mut events: Vec<CapSimEvent>) -> Self {
         // Sorted vector is faster up to 20-30 events
-        match events.len() <= 24 {
+        match get_avg_count(&events) <= PValue::from_f64_clamped(24.0) {
             true => {
                 events.sort_unstable();
                 Self::Vec(events)
@@ -19,6 +19,17 @@ impl CapSimEventQueueKind {
             false => Self::Heap(BinaryHeap::from(events)),
         }
     }
+}
+
+// Average count of events during the sim, it can be higher than the initial one
+fn get_avg_count(events: &[CapSimEvent]) -> PValue {
+    events
+        .iter()
+        .map(|event| match &event.data {
+            CapSimEventData::CycleCheck(event_data) => PValue::ONE + event_data.source.get_avg_delayed_count(),
+            _ => PValue::ONE,
+        })
+        .sum()
 }
 
 /// Events which wait for their time.

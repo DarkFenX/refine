@@ -191,6 +191,17 @@ impl CapSimCycleSource {
         }
         Some(Self::Generic(Box::new(iter_data.iter())))
     }
+    // Average count of cap changes which wait in the queue until their time
+    pub(super) fn get_avg_delayed_count(&self) -> PValue {
+        match self {
+            Self::Periodic(periodic) => match periodic.placement {
+                CapSimOutputPlacement::CycleStart | CapSimOutputPlacement::CycleEnd => PValue::ZERO,
+                CapSimOutputPlacement::Delayed(delay) => delay / periodic.cycle_duration,
+            },
+            // Not worth going through cycles, which can be different
+            Self::Generic(..) => PValue::ZERO,
+        }
+    }
 }
 
 #[derive(Copy, Clone)]
