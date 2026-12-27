@@ -170,8 +170,8 @@ where
         }
         cval
     }
-    fn get_self_mods(&self, attr_rid: RAttrId) -> SmallVec<[(REffectModStrength, AOp); 4]> {
-        let mut mods: SmallVec<[(REffectModStrength, AOp); 4]> = SmallVec::new();
+    fn get_self_mods(&self, attr_rid: RAttrId) -> SmallVec<(REffectModStrength, AOp), 4> {
+        let mut mods: SmallVec<(REffectModStrength, AOp), 4> = SmallVec::new();
         // Modifiers with the same strength source and operator overlap, and count as one
         for skill_effect in self.skill_effects.iter() {
             if skill_effect.self_mods.is_empty() || !(self.is_effect_running)(skill_effect) {

@@ -95,7 +95,7 @@ impl AttrValData {
                 entry.insert(*item_data_id);
                 let twin_set = TwinSet {
                     key,
-                    item_uids: SmallVec::from_slice(&[item_uid]),
+                    item_uids: SmallVec::from([item_uid]),
                 };
                 self.twin_sets.insert(*item_data_id, twin_set);
                 twin_info.set_position = TwinSetPosition::from_usize(0);

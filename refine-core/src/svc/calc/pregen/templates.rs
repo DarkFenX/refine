@@ -326,7 +326,7 @@ fn fill_skill(
     }
     // Templates which have the same strength (= hardcoded value / source attr ID) will share level
     // values
-    let mut known_strs: SmallVec<[(REffectModStrength, SkillStrId); 4]> = SmallVec::new();
+    let mut known_strs: SmallVec<(REffectModStrength, SkillStrId), 4> = SmallVec::new();
     for (rmod, strength) in std::iter::zip(constructed, template_strs) {
         let str_id = match known_strs
             .iter()

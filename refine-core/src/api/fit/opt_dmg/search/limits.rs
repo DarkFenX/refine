@@ -12,7 +12,7 @@ use crate::Value;
 /// bought and fitted together, can have.
 pub(super) struct Limits {
     // [attribute], from the best one to the worst one
-    grades: Vec<SmallVec<[Grade; 8]>>,
+    grades: Vec<SmallVec<Grade, 8>>,
 }
 impl Limits {
     pub(super) fn new(attr_count: usize) -> Self {
@@ -27,7 +27,7 @@ impl Limits {
     /// false if there is no way to fit that many modules.
     pub(super) fn set(&mut self, space: &SearchSpace, left: &[usize], from: usize, room: Room) -> bool {
         // What is left for one kind when the rest of modules need as little as possible
-        let mut spare: SmallVec<[Value; 3]> = SmallVec::new();
+        let mut spare: SmallVec<Value, 3> = SmallVec::new();
         for (index, constraint) in space.get_constraints().iter().enumerate() {
             let mut constraint_spare = constraint.get_room(room);
             for (kind, count) in iter_used_kinds(left) {
@@ -71,7 +71,7 @@ fn iter_used_kinds(left: &[usize]) -> impl Iterator<Item = (usize, usize)> {
     left.iter().copied().enumerate().filter(|&(_, count)| count > 0)
 }
 
-fn add_sorted(grades: &mut SmallVec<[Grade; 8]>, grade: Grade) {
+fn add_sorted(grades: &mut SmallVec<Grade, 8>, grade: Grade) {
     let mut index = grades.len();
     grades.push(grade);
     while index > 0 && grades[index - 1] < grade {

@@ -50,7 +50,7 @@ impl SolCore {
             // - autocharges are enabled if they are force-disabled
             UItem::Fighter(fighter) => {
                 let fighter_state = fighter.get_fighter_state();
-                let disabled_autocharge_uids: SmallVec<[UItemId; 2]> = fighter
+                let disabled_autocharge_uids: SmallVec<UItemId, 2> = fighter
                     .get_autocharges()
                     .values()
                     .filter(|&autocharge_uid| {

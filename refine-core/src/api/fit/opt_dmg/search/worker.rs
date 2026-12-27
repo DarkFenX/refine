@@ -319,7 +319,7 @@ impl<'a, 'p> SearchWorker<'a, 'p> {
             .set_opt_dmg_fitted(self.fit_uid, &self.plan.candidates, self.fitted, indexes.into_iter())
     }
     fn calc_set_dps(&self) -> PValue {
-        let grades: SmallVec<[&Grades; 8]> = self
+        let grades: SmallVec<&Grades, 8> = self
             .set
             .iter()
             .map(|&position| &self.get_item(position).grades)
@@ -448,7 +448,7 @@ impl<'a, 'p> SearchWorker<'a, 'p> {
 /// Grades of items which are not good enough for a slot. Items which are not better than one of
 /// them in anything are not good enough as well.
 #[derive(Default)]
-struct WeakGrades(SmallVec<[Grades; 8]>);
+struct WeakGrades(SmallVec<Grades, 8>);
 impl WeakGrades {
     fn have_better(&self, grades: &Grades) -> bool {
         self.0

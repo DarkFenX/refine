@@ -175,7 +175,7 @@ impl Prices {
         spare: Value,
     ) -> bool {
         let mut rest = formula.rest;
-        let mut active: SmallVec<[ActiveGroup; 4]> = SmallVec::new();
+        let mut active: SmallVec<ActiveGroup, 4> = SmallVec::new();
         for (index, (group, formula_group)) in self.groups.iter().zip(&formula.groups).enumerate() {
             let mut gain = Value::ZERO;
             if let Some(steps) = &formula_group.steps {
@@ -217,11 +217,11 @@ impl Prices {
         }
         let last_mix = cache.last_mix;
         for mix in std::iter::once(last_mix).chain((0..self.mixes.len()).filter(|&mix| mix != last_mix)) {
-            let rows: SmallVec<[usize; 4]> = active
+            let rows: SmallVec<usize, 4> = active
                 .iter()
                 .map(|group| self.get_row(cache, space, mix, group, left, from))
                 .collect();
-            let rows: SmallVec<[&PriceRow; 4]> = rows.into_iter().map(|row| &cache.rows[row]).collect();
+            let rows: SmallVec<&PriceRow, 4> = rows.into_iter().map(|row| &cache.rows[row]).collect();
             if !self.can_reach_with_mix(&active, &rows, self.mixes[mix].get_room(room), rest, min_dps) {
                 cache.last_mix = mix;
                 return false;
@@ -238,7 +238,7 @@ impl Prices {
         min_dps: PValue,
     ) -> bool {
         // Each group has everything there is to spend
-        let highest: SmallVec<[PValue; 4]> = rows
+        let highest: SmallVec<PValue, 4> = rows
             .iter()
             .map(|row| {
                 let gains: PriceRow = std::array::from_fn(|index| row[index] + room * self.prices[index]);
@@ -261,7 +261,7 @@ impl Prices {
         // lower between the highest one, and the lowest one which can be enough when other groups
         // have the highest ones
         let mut constant = rest;
-        let mut slopes: SmallVec<[PValue; 4]> = SmallVec::new();
+        let mut slopes: SmallVec<PValue, 4> = SmallVec::new();
         for (part, &highest) in parts().zip(&highest) {
             let lowest = PValue::ONE.max_value(highest.into_value() - spare / part);
             let (highest_gain, lowest_gain) = (highest.ln(), lowest.ln());
@@ -320,7 +320,7 @@ impl Prices {
         if let Some(&index) = cache.indexes.get(&key) {
             return index;
         }
-        let counts: SmallVec<[usize; MAX_GROUP_KINDS]> = group.kinds.iter().map(|&kind| left[kind]).collect();
+        let counts: SmallVec<usize, MAX_GROUP_KINDS> = group.kinds.iter().map(|&kind| left[kind]).collect();
         let row = group.make_row(&mut cache.states, mix, part, active.taken, &counts, self.slot_count);
         cache.rows.push(row);
         cache.indexes.insert(key, cache.rows.len() - 1);
@@ -367,8 +367,8 @@ impl PriceGroup {
                     Some(attr) => attr.get_place_mult(item.grades[attr.attr], place).ln() * self.slopes[attr_index],
                     None => Value::ZERO,
                 };
-                let first_shares: SmallVec<[Value; 8]> = (0..slot_count).map(|place| get_share(0, place)).collect();
-                let second_shares: SmallVec<[Value; 8]> = (0..second_count).map(|place| get_share(1, place)).collect();
+                let first_shares: SmallVec<Value, 8> = (0..slot_count).map(|place| get_share(0, place)).collect();
+                let second_shares: SmallVec<Value, 8> = (0..second_count).map(|place| get_share(1, place)).collect();
                 let other_share = (PLACED_ATTRS..self.slopes.len())
                     .map(|attr_index| get_share(attr_index, 0))
                     .sum::<Value>();
@@ -405,7 +405,7 @@ impl PriceGroup {
         states[0] = [Value::ZERO; PRICE_COUNT];
         for used in 0..used_count {
             let mut used_left = used;
-            let used_counts: SmallVec<[usize; MAX_GROUP_KINDS]> = counts
+            let used_counts: SmallVec<usize, MAX_GROUP_KINDS> = counts
                 .iter()
                 .map(|count| {
                     let used_count = used_left % (count + 1);

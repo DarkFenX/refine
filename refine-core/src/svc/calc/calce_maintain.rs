@@ -229,7 +229,7 @@ impl Calc {
     // Out of line, since most items have no twins
     #[inline(never)]
     fn clear_twins_attr_value_dependents(&mut self, ctx: &SvcCtx, aspec: AttrSpec) {
-        let twin_uids: SmallVec<[_; 8]> = SmallVec::from_slice(self.attrs.get_twin_uids(aspec.item_uid));
+        let twin_uids: SmallVec<_, 8> = SmallVec::from(self.attrs.get_twin_uids(aspec.item_uid));
         for twin_uid in twin_uids.into_iter() {
             if twin_uid != aspec.item_uid {
                 self.clear_attr_value_dependents(ctx, AttrSpec::new(twin_uid, aspec.attr_rid), false);

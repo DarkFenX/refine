@@ -8,7 +8,7 @@ use crate::ud::UItemId;
 pub(in crate::svc::calc::misc::attr_val_data) struct TwinSet {
     pub(super) key: TwinKey,
     // 8 to be sufficient for a full rack of guns
-    pub(super) item_uids: SmallVec<[UItemId; 8]>,
+    pub(super) item_uids: SmallVec<UItemId, 8>,
 }
 
 #[derive(Copy, Clone, Eq, PartialEq)]

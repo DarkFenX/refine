@@ -437,7 +437,7 @@ impl Calc {
             }
             // Use linear deduplication while it is faster
             2..=LINEAR_DEDUP_LIMIT => {
-                let mut mods: SmallVec<[_; LINEAR_DEDUP_LIMIT]> = SmallVec::new();
+                let mut mods: SmallVec<_, LINEAR_DEDUP_LIMIT> = SmallVec::new();
                 for ckey in reuse_ckeys.iter() {
                     let cmod = self.rmods.get_cmod(ctx.rmt(), ckey);
                     if let Some(modification) = self.make_modification(ctx, &cmod, &filter) {

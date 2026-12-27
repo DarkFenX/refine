@@ -1,4 +1,4 @@
-use smallvec::{SmallVec, smallvec};
+use smallvec::SmallVec;
 
 use super::{raw_mod_shared::RawModifierGen, raw_mod_skill::SkillModAffector};
 use crate::{
@@ -66,23 +66,23 @@ impl RawModifier {
         }
     }
     /// More expensive, but comprehensive info about affecting items/attributes
-    pub(in crate::svc::calc) fn get_affector_info(&self, ctx: &SvcCtx) -> SmallVec<[CalcModInfoAffector; 1]> {
+    pub(in crate::svc::calc) fn get_affector_info(&self, ctx: &SvcCtx) -> SmallVec<CalcModInfoAffector, 1> {
         match self.affector {
             ModAffector::Item(ItemModAffector { espec, strength }) => match strength {
-                ModStrength::Attr(attr_rid) => smallvec![CalcModInfoAffector {
+                ModStrength::Attr(attr_rid) => SmallVec::from([CalcModInfoAffector {
                     item_ukey: UUnifiedItemKey::Item(espec.item_uid),
                     attr_rid: Some(attr_rid),
-                }],
-                ModStrength::Hardcoded(..) => smallvec![CalcModInfoAffector {
+                }]),
+                ModStrength::Hardcoded(..) => SmallVec::from([CalcModInfoAffector {
                     item_ukey: UUnifiedItemKey::Item(espec.item_uid),
-                    attr_rid: None
-                }],
+                    attr_rid: None,
+                }]),
                 ModStrength::Custom(custom_str) => custom_str.get_affector_info(ctx, espec.item_uid),
             },
-            ModAffector::Skill(affector) => smallvec![CalcModInfoAffector {
+            ModAffector::Skill(affector) => SmallVec::from([CalcModInfoAffector {
                 item_ukey: UUnifiedItemKey::Skill(affector.get_skill_key()),
                 attr_rid: affector.strength.attr_rid,
-            }],
+            }]),
         }
     }
     pub(in crate::svc::calc) fn get_mod_val(&self, calc: &mut Calc, ctx: &SvcCtx) -> Option<Value> {
