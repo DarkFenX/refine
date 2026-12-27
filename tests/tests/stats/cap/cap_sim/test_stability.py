@@ -408,6 +408,75 @@ def test_zeroed_negative_events_with_self_killer(client, consts):
         StatCapSim.stable(value=approx(0.8))]
 
 
+def test_cut_off_negative_events(client, consts):
+    eve_ship_amount_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacitor_capacity)
+    eve_regen_attr_id = client.mk_eve_attr(id_=consts.EveAttr.recharge_rate)
+    eve_neut_amount_attr_id = client.mk_eve_attr(id_=consts.EveAttr.energy_neut_amount)
+    eve_neut_delay_attr_id = client.mk_eve_attr(id_=consts.EveAttr.doomsday_warning_duration)
+    eve_neut_range_attr_id = client.mk_eve_attr(id_=consts.EveAttr.doomsday_aoe_range)
+    eve_sig_radius_attr_id = client.mk_eve_attr(id_=consts.EveAttr.sig_radius)
+    eve_max_count_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_sq_max_size)
+    eve_refuel_time_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_refueling_time)
+    eve_cycle_time_attr_id = client.mk_eve_attr()
+    eve_missile_effect_id = client.mk_eve_effect(
+        id_=consts.EveEffect.ftr_abil_missiles,
+        cat_id=consts.EveEffCat.target,
+        duration_attr_id=eve_cycle_time_attr_id)
+    eve_neut_effect_id = client.mk_eve_effect(
+        id_=consts.EveEffect.doomsday_aoe_neut,
+        cat_id=consts.EveEffCat.target,
+        duration_attr_id=eve_cycle_time_attr_id)
+    eve_abil_id = client.mk_eve_abil(id_=consts.EveAbil.heavy_rocket_salvo)
+    # Not realistic fighter - neut takes longer to land than the time fighter spends in space before
+    # it goes back to rearm missiles
+    eve_fighter_id = client.mk_eve_fighter(
+        attrs={
+            eve_neut_amount_attr_id: 4000,
+            eve_neut_delay_attr_id: 20000,
+            eve_neut_range_attr_id: 10000,
+            eve_cycle_time_attr_id: 6000,
+            eve_max_count_attr_id: 3,
+            eve_refuel_time_attr_id: 5000},
+        eff_ids=[eve_missile_effect_id, eve_neut_effect_id],
+        defeff_id=eve_neut_effect_id,
+        abils=[client.mk_eve_item_abil(id_=eve_abil_id, charge_count=3, charge_rearm_time=4)])
+    eve_tgt_ship1_id = client.mk_eve_ship(
+        attrs={eve_ship_amount_attr_id: 60000, eve_sig_radius_attr_id: 200, eve_regen_attr_id: 2767500})
+    eve_tgt_ship2_id = client.mk_eve_ship(attrs={eve_ship_amount_attr_id: 60000, eve_sig_radius_attr_id: 200})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_src_fit = api_sol.create_fit()
+    api_src_fighter = api_src_fit.add_fighter(
+        type_id=eve_fighter_id,
+        state=consts.ApiMinionState.engaging,
+        rearm_minion_override=consts.ApiRearmMinion.on_first_empty)
+    api_tgt_fit = api_sol.create_fit()
+    api_tgt_ship = api_tgt_fit.set_ship(type_id=eve_tgt_ship1_id)
+    api_src_fighter.change_fighter(
+        add_proj_item_ids=[api_tgt_ship.id],
+        effect_modes={eve_missile_effect_id: consts.ApiEffMode.force_run})
+    api_options = [StatsOptionCapSim(cap_perc=0.3), StatsOptionCapSim(cap_perc=1)]
+    # Verification - neut never lands, so it is the same as having no cap events
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_sim=api_options))
+    assert api_tgt_fit_stats.cap_sim == [StatCapSim.stable(value=1), StatCapSim.stable(value=1)]
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_sim=api_options))
+    assert api_tgt_ship_stats.cap_sim == [StatCapSim.stable(value=1), StatCapSim.stable(value=1)]
+    # Action
+    api_tgt_ship.change_ship(type_id=eve_tgt_ship2_id)
+    # Verification
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_sim=api_options))
+    assert api_tgt_fit_stats.cap_sim == [StatCapSim.stable(value=approx(0.3)), StatCapSim.stable(value=1)]
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_sim=api_options))
+    assert api_tgt_ship_stats.cap_sim == [StatCapSim.stable(value=approx(0.3)), StatCapSim.stable(value=1)]
+    # Action
+    api_src_fighter.change_fighter(rearm_minion_override=consts.ApiRearmMinion.disabled)
+    # Verification - fighter runs out of missiles and does not return, neut lands and drains cap
+    api_tgt_fit_stats = api_tgt_fit.get_stats(options=FitStatsOptions(cap_sim=api_options))
+    assert api_tgt_fit_stats.cap_sim == [StatCapSim.time(value=approx(44)), StatCapSim.time(value=approx(110))]
+    api_tgt_ship_stats = api_tgt_ship.get_stats(options=ItemStatsOptions(cap_sim=api_options))
+    assert api_tgt_ship_stats.cap_sim == [StatCapSim.time(value=approx(44)), StatCapSim.time(value=approx(110))]
+
+
 def test_only_injects(client, consts):
     eve_ship_amount_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacitor_capacity)
     eve_boost_amount_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacitor_bonus)

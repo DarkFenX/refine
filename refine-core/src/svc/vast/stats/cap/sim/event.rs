@@ -172,16 +172,23 @@ pub(super) enum CapSimCycleSource {
 impl CapSimCycleSource {
     // Sources which never produce any output are not needed for the sim, and None is returned
     pub(super) fn new(iter_data: &AggrIterData<PValue>) -> Option<Self> {
+        let item = iter_data.iter().next()?;
+        // The first cycle has the most time until hard downtime. If its output does not happen,
+        // then outputs of the other cycles do not as well, and sim with just such sources would
+        // never end
+        if let Some(limit) = item.output_duration_limit
+            && item.output.get_delay() > limit
+        {
+            return None;
+        }
         if let AggrIterData::Regular(inner) = iter_data
             && let CycleSeq::LoopSin(..) = inner.get_cseq()
-            && let Some(item) = iter_data.iter().next()
             && let Output::Simple(output) = item.output
         {
-            let placement = match item.output_duration_limit {
-                Some(limit) if output.delay > limit => return None,
-                _ if output.delay == PValue::ZERO => CapSimOutputPlacement::CycleStart,
-                _ if output.delay == item.cycle_duration => CapSimOutputPlacement::CycleEnd,
-                _ => CapSimOutputPlacement::Delayed(output.delay),
+            let placement = match output.delay {
+                PValue::ZERO => CapSimOutputPlacement::CycleStart,
+                delay if delay == item.cycle_duration => CapSimOutputPlacement::CycleEnd,
+                delay => CapSimOutputPlacement::Delayed(delay),
             };
             return Some(Self::Periodic(CapSimPeriodic {
                 cycle_duration: item.cycle_duration,

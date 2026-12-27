@@ -26,6 +26,12 @@ impl<I> Output<I> {
             Output::Complex(inner) => inner.get_instance_count(),
         }
     }
+    pub(in crate::svc) fn get_delay(&self) -> PValue {
+        match self {
+            Output::Simple(inner) => inner.get_delay(),
+            Output::Complex(inner) => inner.get_delay(),
+        }
+    }
     pub(in crate::svc) fn get_immediate_instance(&self) -> Option<I>
     where
         I: Copy,

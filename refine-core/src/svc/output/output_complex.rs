@@ -22,6 +22,9 @@ impl<I> OutputComplex<I> {
     pub(super) fn get_instance_count(&self) -> Count {
         self.repeats
     }
+    pub(super) fn get_delay(&self) -> PValue {
+        self.delay
+    }
     pub(super) fn get_immediate_instance(&self) -> Option<I>
     where
         I: Copy,

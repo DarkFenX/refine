@@ -19,6 +19,9 @@ impl<I> OutputSimple<I> {
     pub(super) fn get_instance_count(&self) -> Count {
         Count::ONE
     }
+    pub(super) fn get_delay(&self) -> PValue {
+        self.delay
+    }
     pub(super) fn get_immediate_instance(&self) -> Option<I>
     where
         I: Copy,
