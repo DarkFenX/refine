@@ -100,7 +100,8 @@ impl CapSim {
                             if let Some(cycle_end_event) = event_data.cycle_end_event.take() {
                                 self.current_events.push(cycle_end_event);
                             }
-                            let cycle_iter = match &mut event_data.source {
+                            // Schedule outputs of the next cycle, if there is one
+                            let next_time = match &mut event_data.source {
                                 CapSimCycleSource::Periodic(periodic) => {
                                     let periodic = *periodic;
                                     let next_time = event_time + periodic.cycle_duration;
@@ -120,22 +121,12 @@ impl CapSim {
                                             self.delayed_events.push(CapSimEvent::new(event_time + delay, data))
                                         }
                                     }
-                                    heap_event.set_time(next_time);
-                                    drop(heap_event);
-                                    for event in self.delayed_events.drain(..) {
-                                        self.events.push(event);
-                                    }
-                                    continue;
+                                    Some(next_time)
                                 }
-                                CapSimCycleSource::Generic(cycle_iter) => cycle_iter,
-                            };
-                            // Check if it can cycle altogether
-                            match cycle_iter.next() {
-                                Some(cycle_iter_item) => {
+                                CapSimCycleSource::Generic(cycle_iter) => cycle_iter.next().map(|cycle_iter_item| {
                                     let next_time = event_time + cycle_iter_item.cycle_duration;
                                     let direction = event_data.direction;
                                     let cycle_end_event = &mut event_data.cycle_end_event;
-                                    // Add outputs for this cycle
                                     Self::schedule_cycle_output(
                                         &mut self.current_events,
                                         |event| match cycle_end_event.is_none() && event.get_time() == next_time {
@@ -147,10 +138,15 @@ impl CapSim {
                                         cycle_iter_item.output_duration_limit,
                                         direction,
                                     );
-                                    // Schedule next cycle check
+                                    next_time
+                                }),
+                            };
+                            match next_time {
+                                // Schedule next cycle check
+                                Some(next_time) => {
                                     heap_event.set_time(next_time);
                                     drop(heap_event);
-                                    for event in self.delayed_events.drain(..) {
+                                    while let Some(event) = self.delayed_events.pop() {
                                         self.events.push(event);
                                     }
                                 }
