@@ -1,6 +1,7 @@
 use crate::{
     Count, InfCount, PValue, UnitInterval, Value,
     nd::NEffectChargeDeplCrystal,
+    rd::{RAttrConsts, RItemFlexData},
     svc::{SvcCtx, calc::Calc, cycle::effect_charge_info::EffectChargeInfo},
     ud::UModule,
 };
@@ -28,9 +29,9 @@ fn internal_cycle_count(ctx: &SvcCtx, calc: &mut Calc, module: &UModule) -> InfC
     let charge_uid = module.get_charge_uid().unwrap();
     let charge_item = ctx.u_data.items.get(charge_uid);
     let charge_attrs = match charge_item.get_r_item_flex_data() {
-        Some(rifd) => &rifd.attrs,
-        // Charge is not loaded - can't use it
-        None => return InfCount::Count(Count::ZERO),
+        Some(rifd) if is_crystal_usable(ctx.ac(), rifd) => &rifd.attrs,
+        // Charge is not loaded, or is not usable
+        _ => return InfCount::Count(Count::ZERO),
     };
     if charge_attrs
         .get_opt(ctx.ac().crystals_get_damaged)
@@ -61,4 +62,12 @@ fn internal_cycle_count(ctx: &SvcCtx, calc: &mut Calc, module: &UModule) -> InfC
     let procs_until_killed = (hp / dmg).ceil_unerr();
     let cycle_count_per_charge = Count::from_pvalue_trunced(procs_until_killed / chance.into_pvalue());
     InfCount::Count(charge_count * cycle_count_per_charge)
+}
+
+fn is_crystal_usable(attr_consts: &RAttrConsts, charge_rifd: &RItemFlexData) -> bool {
+    // Crystals without HP cannot be used, even those which do not get damaged
+    charge_rifd
+        .attrs
+        .get_opt(attr_consts.hp)
+        .is_some_and(|&hp| hp > Value::FLOAT_TOLERANCE)
 }

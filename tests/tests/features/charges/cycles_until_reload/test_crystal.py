@@ -323,6 +323,52 @@ def test_no_attr_damage(client, consts):
     assert api_module.update().charged_cycles == 'inf'
 
 
+def test_no_hp(client, consts):
+    # Crystals without HP can't be used, regardless of them being damaged by use or not
+    eve_volume_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
+    eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
+    eve_hp_attr_id = client.mk_eve_attr(id_=consts.EveAttr.hp)
+    eve_dmg_flag_attr_id = client.mk_eve_attr(id_=consts.EveAttr.crystals_get_damaged)
+    eve_chance_attr_id = client.mk_eve_attr(id_=consts.EveAttr.crystal_volatility_chance)
+    eve_dmg_attr_id = client.mk_eve_attr(id_=consts.EveAttr.crystal_volatility_damage)
+    eve_cycle_time_attr_id = client.mk_eve_attr()
+    eve_effect_id = client.mk_eve_effect(
+        id_=consts.UtilEffect.cycle_crystal,
+        cat_id=consts.EveEffCat.active,
+        duration_attr_id=eve_cycle_time_attr_id)
+    eve_charge1_id = client.mk_eve_item(attrs={
+        eve_volume_attr_id: 1,
+        eve_dmg_flag_attr_id: 1,
+        eve_hp_attr_id: 0,
+        eve_chance_attr_id: 0.1,
+        eve_dmg_attr_id: 0.01})
+    eve_charge2_id = client.mk_eve_item(attrs={
+        eve_volume_attr_id: 1,
+        eve_dmg_flag_attr_id: 0,
+        eve_hp_attr_id: 0,
+        eve_chance_attr_id: 0.1,
+        eve_dmg_attr_id: 0.01})
+    eve_charge3_id = client.mk_eve_item(attrs={
+        eve_volume_attr_id: 1,
+        eve_dmg_flag_attr_id: 1,
+        eve_chance_attr_id: 0.1,
+        eve_dmg_attr_id: 0.01})
+    eve_module_id = client.mk_eve_item(
+        attrs={eve_capacity_attr_id: 1, eve_cycle_time_attr_id: 1000},
+        eff_ids=[eve_effect_id],
+        defeff_id=eve_effect_id)
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_module1 = api_fit.add_module(type_id=eve_module_id, charge_type_id=eve_charge1_id)
+    api_module2 = api_fit.add_module(type_id=eve_module_id, charge_type_id=eve_charge2_id)
+    api_module3 = api_fit.add_module(type_id=eve_module_id, charge_type_id=eve_charge3_id)
+    # Verification
+    assert api_module1.update().charged_cycles is None
+    assert api_module2.update().charged_cycles is None
+    assert api_module3.update().charged_cycles is None
+
+
 def test_modified(client, consts):
     eve_volume_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
     eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
