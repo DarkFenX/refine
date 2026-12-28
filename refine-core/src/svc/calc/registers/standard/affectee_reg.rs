@@ -47,9 +47,9 @@ impl StandardRegister {
         }
         // Ship and structure roots hold the same item kinds
         if item.is_on_ship_root() {
-            match self.fit_ships_loc_kind.get(&fit_uid) {
-                Some(&loc_kind) => self.process_affectee_loc::<OP>(fit_uid, loc_kind, item_uid, item_rib),
-                None => process_entry::<OP, _, _>(&mut self.affectee_loc_parked, fit_uid, item_uid),
+            match ctx.u_data.fits.get(fit_uid).ship_kind.try_into() {
+                Ok(loc_kind) => self.process_affectee_loc::<OP>(fit_uid, loc_kind, item_uid, item_rib),
+                Err(_) => process_entry::<OP, _, _>(&mut self.affectee_loc_parked, fit_uid, item_uid),
             }
         }
         if item.is_owner_modifiable() {
@@ -93,7 +93,6 @@ impl StandardRegister {
     // Called before a ship's registration, which collects modifiers to invalidate whose affectees
     // include the items registered here
     pub(in crate::svc::calc) fn activate_fit_loc(&mut self, u_data: &UData, fit_uid: UFitId, loc_kind: LocationKind) {
-        self.fit_ships_loc_kind.insert(fit_uid, loc_kind);
         for item_uid in self.affectee_loc_parked.remove_key(&fit_uid) {
             let item_rib = u_data.items.get(item_uid).get_r_item_base().unwrap();
             self.process_affectee_loc::<{ RegOp::Reg }>(fit_uid, loc_kind, item_uid, item_rib);
@@ -101,10 +100,7 @@ impl StandardRegister {
     }
     // Called after a ship's unregistration, once the affectees of the modifiers it collected are
     // invalidated
-    pub(in crate::svc::calc) fn deactivate_fit_loc(&mut self, u_data: &UData, fit_uid: UFitId) {
-        let Some(loc_kind) = self.fit_ships_loc_kind.remove(&fit_uid) else {
-            return;
-        };
+    pub(in crate::svc::calc) fn deactivate_fit_loc(&mut self, u_data: &UData, fit_uid: UFitId, loc_kind: LocationKind) {
         for item_uid in self.affectee_loc.remove_key(&(fit_uid, loc_kind)) {
             let item_rib = u_data.items.get(item_uid).get_r_item_base().unwrap();
             process_entry::<{ RegOp::Unreg }, _, _>(

@@ -148,14 +148,6 @@ impl Vast {
                         module_rifd.max_group_fitted_limited,
                     );
                 }
-                if let Some(charge_uid) = module.get_charge_uid() {
-                    let charge_item = u_data.items.get(charge_uid);
-                    if let Some(charge_rib) = charge_item.get_r_item_base() {
-                        fit_data.handle_charge_group_add(item_uid, module_rib, charge_uid, charge_rib);
-                        fit_data.handle_charge_size_add(item_uid, module_rib, charge_uid, charge_rib);
-                        fit_data.handle_charge_volume_add(item_uid, module_rib, charge_uid, charge_rib);
-                    }
-                }
                 if module_rib.val_fitted_type_tracked {
                     fit_data.mods_svcs_max_type_fitted.add_entry(
                         module.get_rendered_type_aid(),
@@ -407,13 +399,6 @@ impl Vast {
                     fit_data
                         .mods_svcs_rigs_max_group_fitted
                         .remove_l2(module_rib.grp_id, &item_uid);
-                }
-                if let Some(charge_uid) = module.get_charge_uid() {
-                    fit_data.charge_group.remove(&charge_uid);
-                    if module_rib.charge_size.is_some() {
-                        fit_data.charge_size.remove(&charge_uid);
-                    }
-                    fit_data.charge_volume.remove(&charge_uid);
                 }
                 if is_capital_module(module_rib) {
                     fit_data.mods_capital.remove(&item_uid);

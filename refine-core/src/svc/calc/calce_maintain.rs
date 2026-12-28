@@ -359,11 +359,8 @@ impl Calc {
         }
     }
     pub(in crate::svc) fn force_attr_value_recalc(&mut self, ctx: &SvcCtx, aspec: AttrSpec) {
-        // Sometimes calc service receives requests to clear attributes it does not know yet; this
-        // can happen in multiple cases, e.g. when adding module with charge, with "other" location
-        // modifier on module. User data gets references between charge and module set right away,
-        // but calculator registers module before charge, and attempts to clear charge attributes.
-        // Due to cases like this, we cannot just unwrap item attribute data.
+        // Items which are not loaded have no attribute data, but there can be modifiers for them,
+        // e.g. when a module is projected onto such a drone
         if let Some(item_attr_data) = self.attrs.get_item_attr_data_mut(aspec.item_uid) {
             // No value calculated before that - there are no dependents to clear (dependents always
             // request dependencies while calculating their values). Removing attribute forces
@@ -432,9 +429,9 @@ impl Calc {
         }
         self.reuse.cmods.put(reuse_cmods);
         if OP == RegOp::Unreg
-            && let Some((fit_uid, _)) = ship_fit_loc
+            && let Some((fit_uid, loc_kind)) = ship_fit_loc
         {
-            self.std.deactivate_fit_loc(ctx.u_data, fit_uid);
+            self.std.deactivate_fit_loc(ctx.u_data, fit_uid, loc_kind);
         }
     }
     fn process_effect_projection<const OP: RegOp>(

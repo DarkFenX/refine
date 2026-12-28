@@ -4,10 +4,13 @@ use crate::{
     rd::{RAttrId, RItemListId},
     svc::{
         EffectSpec,
-        calc::{CtxModKey, LocationKind, RawModId, registers::RegOp},
+        calc::{
+            CtxModKey, LocationKind, RawModId,
+            registers::{RegOp, process_entry},
+        },
     },
     ud::{UFitId, UItemId},
-    util::{RMap, RMapRSet, RSet},
+    util::{RMapRSet, RSet},
 };
 
 #[derive(Clone)]
@@ -27,10 +30,7 @@ pub(in crate::svc::calc) struct StandardRegister {
     // Owner-modifiable items which belong to certain fit and have certain skill requirement
     // Map<(affectee fit, affectee srq), affectee item>
     pub(super) affectee_own_srq: RMapRSet<(UFitId, AItemId), UItemId>,
-    // Fit's ship location while the ship is registered
-    // Map<fit, location kind>
-    pub(super) fit_ships_loc_kind: RMap<UFitId, LocationKind>,
-    // While ship has no appropriate location, items are temporarily moved here
+    // While a fit has no ship with appropriate location, items are kept here
     // Map<fit, items on ship or structure root>
     pub(super) affectee_loc_parked: RMapRSet<UFitId, UItemId>,
     // Buff-modifiable items, which belong to certain fit and are on specific item list
@@ -63,7 +63,6 @@ impl StandardRegister {
             affectee_loc_grp: RMapRSet::new(),
             affectee_loc_srq: RMapRSet::new(),
             affectee_own_srq: RMapRSet::new(),
-            fit_ships_loc_kind: RMap::new(),
             affectee_loc_parked: RMapRSet::new(),
             affectee_buffable: RMapRSet::new(),
             affectee_buffable_ships: RMapRSet::new(),
@@ -141,23 +140,10 @@ impl StandardRegisterRawProjStatus {
         }
     }
     pub(super) fn process_active<const OP: RegOp>(&mut self, projectee_uid: UItemId, rmod_id: RawModId) {
-        match OP {
-            RegOp::Reg => self.active.add_entry(projectee_uid, rmod_id),
-            RegOp::Unreg => self.unreg(projectee_uid, rmod_id),
-        }
+        process_entry::<OP, _, _>(&mut self.active, projectee_uid, rmod_id);
     }
     pub(super) fn process_inactive<const OP: RegOp>(&mut self, projectee_uid: UItemId, rmod_id: RawModId) {
-        match OP {
-            RegOp::Reg => self.inactive.add_entry(projectee_uid, rmod_id),
-            RegOp::Unreg => self.unreg(projectee_uid, rmod_id),
-        }
-    }
-    fn unreg(&mut self, projectee_uid: UItemId, rmod_id: RawModId) {
-        // A projectee can be unloaded from services before its projector (when source is switched),
-        // which makes the modifier inactive, while user data still has the projectee as loaded.
-        // Thus, it is not possible to tell current status by the projectee
-        self.active.remove_entry(projectee_uid, &rmod_id);
-        self.inactive.remove_entry(projectee_uid, &rmod_id);
+        process_entry::<OP, _, _>(&mut self.inactive, projectee_uid, rmod_id);
     }
 }
 
@@ -177,7 +163,6 @@ mod debug {
                 affectee_loc_grp,
                 affectee_loc_srq,
                 affectee_own_srq,
-                fit_ships_loc_kind: fit_loc_kinds,
                 affectee_loc_parked,
                 affectee_buffable,
                 affectee_buffable_ships,
@@ -219,24 +204,18 @@ mod debug {
                     item_uid.consistency_check(u_data, true)?;
                 }
             }
-            // A fit's location kind comes from its registered ship, and items on ship or structure
-            // root are under it or parked, not both
-            for (fit_uid, loc_kind) in fit_loc_kinds.iter() {
-                fit_uid.consistency_check(u_data)?;
-                let Some(ship_uid) = u_data.fits.get(*fit_uid).ship else {
+            // Items on ship or structure root are under the location of fit's ship or parked, not
+            // both
+            for (fit_uid, fit) in u_data.fits.iter() {
+                let Ok(loc_kind) = fit.ship_kind.try_into() else {
+                    continue;
+                };
+                let Some(ship_uid) = fit.ship else {
                     return Err(Default::default());
                 };
-                if !affectee_root.contains_entry(&(*fit_uid, *loc_kind), &ship_uid)
-                    || affectee_loc_parked.get(fit_uid).len() > 0
+                if !affectee_root.contains_entry(&(fit_uid, loc_kind), &ship_uid)
+                    || affectee_loc_parked.get(&fit_uid).len() > 0
                 {
-                    return Err(Default::default());
-                }
-            }
-            // Between operations, the register's kind is the one user data has for the fit; they
-            // differ only while a ship is being added, removed or reloaded
-            for (fit_uid, fit) in u_data.fits.iter() {
-                let fit_loc_kind: Option<LocationKind> = fit.ship_kind.try_into().ok();
-                if fit_loc_kinds.get(&fit_uid).copied() != fit_loc_kind {
                     return Err(Default::default());
                 }
             }
@@ -248,7 +227,7 @@ mod debug {
             }
             let check_loc_kind = |fit_uid: &UFitId, loc_kind: &LocationKind| match loc_kind {
                 LocationKind::Character => true,
-                _ => fit_loc_kinds.get(fit_uid) == Some(loc_kind),
+                _ => u_data.fits.get(*fit_uid).ship_kind.try_into() == Ok(*loc_kind),
             };
             if affectee_loc
                 .iter()
