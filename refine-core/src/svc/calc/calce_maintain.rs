@@ -35,37 +35,7 @@ impl Calc {
     pub(in crate::svc) fn fit_reactive_dps_profile_changed(&mut self, ctx: &SvcCtx, fit_uid: UFitId) {
         self.reactive_fit_reactive_dps_profile_changed(ctx, fit_uid);
     }
-    pub(in crate::svc) fn item_added(&mut self, ctx: &SvcCtx, item: &UItem) {
-        // Values of a module depend on which charge it holds, and the other way around
-        if let Some(other_uid) = item.get_other_uid() {
-            self.attrs.separate_from_twins(other_uid);
-        }
-        // Custom modifiers
-        for reviser in ItemAddRemoveReviser::ALL {
-            if !reviser.reacts_to(item) {
-                continue;
-            }
-            let cmods = self
-                .revs
-                .iter_revs_on_item_add_remove(reviser)
-                .filter_map(|&(rmod_id, mod_ctx)| {
-                    let cmod = self.rmods.get_item_cmod(ctx.rmt(), rmod_id, mod_ctx);
-                    match reviser.revise(ctx, cmod.rmod.affector.espec.item_uid, item) {
-                        true => Some(cmod.into_complete()),
-                        false => None,
-                    }
-                })
-                .collect_vec();
-            if !cmods.is_empty() {
-                let mut reuse_items = self.reuse.items.take();
-                for cmod in cmods.into_iter() {
-                    self.force_mod_affectee_attr_recalc(&mut reuse_items, ctx, &cmod);
-                }
-                self.reuse.items.put(reuse_items);
-            }
-        }
-    }
-    pub(in crate::svc) fn item_removed(&mut self, ctx: &SvcCtx, item: &UItem) {
+    pub(in crate::svc) fn item_added_or_removed(&mut self, ctx: &SvcCtx, item: &UItem) {
         // Values of a module depend on which charge it holds, and the other way around
         if let Some(other_uid) = item.get_other_uid() {
             self.attrs.separate_from_twins(other_uid);
@@ -405,9 +375,9 @@ impl Calc {
     // Private methods
     fn process_affectee<const OP: RegOp>(&mut self, ctx: &SvcCtx, item_uid: UItemId, loaded: ULoadedItemView) {
         let item = loaded.item;
-        // A ship gives its fit the location kind, under which items on ship or structure root are
-        // registered: before its registration collects modifiers to invalidate, and until those
-        // are invalidated on its unregistration
+        // Items on ship or structure root are parked while their fit has no loaded ship. They are
+        // registered before ship registration collects modifiers to invalidate, and are parked
+        // after those are invalidated on ship unregistration
         let ship_fit_loc = match item {
             UItem::Ship(ship) => item.get_ship_loc_kind().map(|loc_kind| (ship.get_fit_uid(), loc_kind)),
             _ => None,

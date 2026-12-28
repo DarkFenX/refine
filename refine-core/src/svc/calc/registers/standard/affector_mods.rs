@@ -58,7 +58,8 @@ mod debug {
             }
             for (attr_rid, attr_mods) in self.data.iter() {
                 for (&item_uid, ckeys) in attr_mods.iter() {
-                    AttrSpec::new(item_uid, attr_rid).consistency_check(u_data, true)?;
+                    // Resist attribute of a projectee can be here, which does not have to be loaded
+                    AttrSpec::new(item_uid, attr_rid).consistency_check(u_data, false)?;
                     for ckey in ckeys {
                         ckey.consistency_check(u_data, rmods)?;
                     }

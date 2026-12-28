@@ -32,19 +32,16 @@ impl SolCore {
         let u_fighter = self.u_data.items.get(fighter_uid).dc_fighter().unwrap();
         let u_fit = self.u_data.fits.get_mut(u_fighter.get_fit_uid());
         u_fit.fighters.remove(&fighter_uid);
+        for &autocharge_uid in autocharge_uids.iter() {
+            self.internal_discard_subitem(autocharge_uid);
+        }
         match self.undo.is_recording() {
             true => {
-                for &autocharge_uid in autocharge_uids.iter() {
-                    self.u_data.items.detach(autocharge_uid);
-                }
                 self.u_data.items.detach(fighter_uid);
                 self.undo
                     .record_autocharges(UndoStep::FighterRemoved(fighter_uid), autocharge_uids);
             }
             false => {
-                for autocharge_uid in autocharge_uids.into_iter() {
-                    self.u_data.items.remove(autocharge_uid);
-                }
                 self.u_data.items.remove(fighter_uid);
             }
         }

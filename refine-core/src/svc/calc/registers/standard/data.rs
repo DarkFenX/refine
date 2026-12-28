@@ -4,10 +4,7 @@ use crate::{
     rd::{RAttrId, RItemListId},
     svc::{
         EffectSpec,
-        calc::{
-            CtxModKey, LocationKind, RawModId,
-            registers::{RegOp, process_entry},
-        },
+        calc::{CtxModKey, LocationKind, RawModId},
     },
     ud::{UFitId, UItemId},
     util::{RMapRSet, RSet},
@@ -138,12 +135,6 @@ impl StandardRegisterRawProjStatus {
             active: RMapRSet::new(),
             inactive: RMapRSet::new(),
         }
-    }
-    pub(super) fn process_active<const OP: RegOp>(&mut self, projectee_uid: UItemId, rmod_id: RawModId) {
-        process_entry::<OP, _, _>(&mut self.active, projectee_uid, rmod_id);
-    }
-    pub(super) fn process_inactive<const OP: RegOp>(&mut self, projectee_uid: UItemId, rmod_id: RawModId) {
-        process_entry::<OP, _, _>(&mut self.inactive, projectee_uid, rmod_id);
     }
 }
 

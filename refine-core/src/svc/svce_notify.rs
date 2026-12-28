@@ -41,12 +41,12 @@ impl Svc {
 impl Svc {
     pub(crate) fn notify_item_added(&mut self, u_data: &UData, item_uid: UItemId, item: &UItem) {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
-        self.calc.item_added(svc_ctx, item);
+        self.calc.item_added_or_removed(svc_ctx, item);
         self.vast.item_added(u_data, item_uid, item);
     }
     pub(crate) fn notify_item_removed(&mut self, u_data: &UData, item_uid: UItemId, item: &UItem) {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
-        self.calc.item_removed(svc_ctx, item);
+        self.calc.item_added_or_removed(svc_ctx, item);
         self.vast.item_removed(u_data, item_uid, item);
     }
     pub(crate) fn notify_state_activated(&mut self, item_uid: UItemId, item: &UItem, state: RState) {

@@ -63,7 +63,7 @@ impl SolCore {
         let autocharge_uids = u_fighter.get_autocharges().values().collect_vec();
         // Update user data for fighter
         self.u_data.items.add_proj(fighter_uid, projectee_uid, u_proj_data);
-        // Update services for fighte
+        // Update services for fighter
         SolCore::util_add_item_projection(&self.u_data, &mut self.svc, fighter_uid, projectee_uid, u_proj_data);
         for autocharge_uid in autocharge_uids {
             // Update user data for autocharge

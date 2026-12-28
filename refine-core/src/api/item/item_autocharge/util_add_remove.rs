@@ -18,7 +18,6 @@ impl SolCore {
         if u_item.get_autocharges().is_none() || !u_item.is_loaded() {
             return;
         }
-        // Add autocharge items themselves, and record which have been added
         let Some(fit_uid) = u_item.get_fit_uid() else {
             return;
         };
