@@ -98,12 +98,12 @@ fn get_effect_info(
         cseq_build.failure_insert(effect_rid, CycleFailureReason::NoDuration);
         return None;
     };
-    let effect_data = fighter.get_r_item_base().unwrap().get_effect_data(effect_rid);
     // Completely skip effects which can't cycle
-    if effect_data.ability_charge_count == Some(Count::ZERO) {
+    if !has_fighter_effect_charges(fighter, effect_rid) {
         cseq_build.failure_insert(effect_rid, CycleFailureReason::NotEnoughCharges);
         return None;
     }
+    let effect_data = fighter.get_r_item_base().unwrap().get_effect_data(effect_rid);
     // For fighter abilities, cooldown starts as soon as effect starts cycling. It typically is
     // longer than duration, but data format does not guarantee that
     let cooldown_duration =
@@ -119,6 +119,11 @@ fn get_effect_info(
         charge_count: effect_data.ability_charge_count,
         charge_rearm_duration: effect_data.ability_charge_reload_duration,
     })
+}
+
+pub(in crate::svc) fn has_fighter_effect_charges(fighter: &UFighter, effect_rid: REffectId) -> bool {
+    let effect_data = fighter.get_r_item_base().unwrap().get_effect_data(effect_rid);
+    effect_data.ability_charge_count != Some(Count::ZERO)
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

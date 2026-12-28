@@ -95,7 +95,7 @@ impl Svc {
     ) {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
         self.calc.effects_started(svc_ctx, item_uid, item, effect_rids);
-        self.vast.effects_started(u_data.get_rd(), item_uid, item, effect_rids);
+        self.vast.effects_started(u_data, item_uid, item, effect_rids);
     }
     pub(crate) fn notify_effects_stopped(
         &mut self,
@@ -106,7 +106,7 @@ impl Svc {
     ) {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
         self.calc.effects_stopped(svc_ctx, item_uid, item, effect_rids);
-        self.vast.effects_stopped(u_data.get_rd(), item_uid, item, effect_rids);
+        self.vast.effects_stopped(u_data, item_uid, item, effect_rids);
     }
     pub(crate) fn notify_effect_projected(
         &mut self,

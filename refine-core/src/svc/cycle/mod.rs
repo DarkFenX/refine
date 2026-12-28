@@ -2,9 +2,10 @@ pub(in crate::svc) use chargedness::Chargedness;
 pub(in crate::svc) use data::{
     CSeqHardDtFull, CycleActive, CycleDataFull, CycleSoftDtFull, CycleSoftDtReasons, GetDuration, GetMainDuration,
 };
+pub(in crate::svc) use effect_charge_info::has_module_effect_charges;
 pub(crate) use item_getters::CseqCache;
 pub(in crate::svc) use item_getters::{
-    CseqMap, CycleFailureReason, CycleOptionsSim, CyclingOptions, get_item_cseq_map,
+    CseqMap, CycleFailureReason, CycleOptionsSim, CyclingOptions, get_item_cseq_map, has_fighter_effect_charges,
 };
 pub(in crate::svc) use iter_cycle::CycleIter;
 pub(in crate::svc) use select::select_item_cseqs;

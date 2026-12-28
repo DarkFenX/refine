@@ -5,7 +5,7 @@ use crate::{
         NEffectBreacherOutputGetter, NEffectDmgOutputGetter, NEffectEcmOutputGetter, NEffectGeneralOutputGetter,
         NEffectMiningOutputGetter,
     },
-    rd::{REffectId, REffectLocalOpcSpec, REffectProjOpcSpec, RItemListId},
+    rd::{RAttrId, REffectId, REffectLocalOpcSpec, REffectProjOpcSpec, RItemListId},
     svc::{
         AttrSpec, EffectSpec,
         vast::val::{
@@ -144,8 +144,10 @@ pub(in crate::svc) struct VastFitData {
     pub(in crate::svc::vast) mods_active_block_cloak: RSet<UItemId>,
     pub(in crate::svc::vast) mods_active_block_in_assist: RSet<UItemId>,
     pub(in crate::svc::vast) mods_cap_consumers: RSet<UItemId>,
-    pub(in crate::svc::vast) fighter_squad_size: RMap<UItemId, ValFighterSquadSizeFighterStored>,
     pub(in crate::svc::vast) mods_fitted_cloaks: Count,
+    pub(in crate::svc::vast) fighter_squad_size: RMap<UItemId, ValFighterSquadSizeFighterStored>,
+    pub(in crate::svc::vast) effects_no_charges: RMapRSet<UItemId, REffectId>,
+    pub(in crate::svc::vast) effects_duration: RMap<EffectSpec, RAttrId>,
     // Stats-related - damage output
     pub(in crate::svc::vast) dmg_normal: RMapRMap<UItemId, REffectId, REffectProjOpcSpec<NEffectDmgOutputGetter>>,
     pub(in crate::svc::vast) dmg_breacher:
@@ -266,8 +268,10 @@ impl VastFitData {
             mods_active_block_cloak: RSet::new(),
             mods_active_block_in_assist: RSet::new(),
             mods_cap_consumers: RSet::new(),
-            fighter_squad_size: RMap::new(),
             mods_fitted_cloaks: Count::ZERO,
+            fighter_squad_size: RMap::new(),
+            effects_no_charges: RMapRSet::new(),
+            effects_duration: RMap::new(),
             // Stats-related - damage output
             dmg_normal: RMapRMap::new(),
             dmg_breacher: RMapRMap::new(),
@@ -505,8 +509,10 @@ mod debug {
                 mods_active_block_cloak,
                 mods_active_block_in_assist,
                 mods_cap_consumers,
-                fighter_squad_size,
                 mods_fitted_cloaks,
+                fighter_squad_size,
+                effects_no_charges,
+                effects_duration,
                 dmg_normal,
                 dmg_breacher,
                 mining_ore,
@@ -813,9 +819,6 @@ mod debug {
             for item_uid in mods_cap_consumers.iter() {
                 item_uid.consistency_check(u_data, true)?;
             }
-            for item_uid in fighter_squad_size.keys() {
-                item_uid.consistency_check(u_data, true)?;
-            }
             // Check cloak count
             let mut cloak_count = Count::ZERO;
             for module_uid in u_data.fits.get(fit_uid).iter_module_uids() {
@@ -827,6 +830,18 @@ mod debug {
             }
             if *mods_fitted_cloaks != cloak_count {
                 return Err(Default::default());
+            }
+            for item_uid in fighter_squad_size.keys() {
+                item_uid.consistency_check(u_data, true)?;
+            }
+            for (item_uid, effect_rids) in effects_no_charges.iter() {
+                item_uid.consistency_check(u_data, true)?;
+                for effect_rid in effect_rids {
+                    effect_rid.consistency_check(u_data)?;
+                }
+            }
+            for espec in effects_duration.keys() {
+                espec.consistency_check(u_data, true)?;
             }
             ////////////////////////////////////////////////////////////////////////////////////////
             // Validation-related - separate skill support section

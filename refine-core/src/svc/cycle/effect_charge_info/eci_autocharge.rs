@@ -1,6 +1,6 @@
-use crate::{Count, InfCount, rd::REffectId, svc::cycle::effect_charge_info::EffectChargeInfo, ud::UItem};
+use crate::{Count, InfCount, rd::REffectId, svc::cycle::effect_charge_info::shared::EffectChargeInfo, ud::UItem};
 
-pub(in crate::svc::cycle) fn get_eci_autocharge(item: &UItem, effect_rid: REffectId) -> EffectChargeInfo {
+pub(super) fn get_eci_autocharge(item: &UItem, effect_rid: REffectId) -> EffectChargeInfo {
     EffectChargeInfo {
         fully_charged: internal_cycle_count(item, effect_rid),
         part_charged: None,

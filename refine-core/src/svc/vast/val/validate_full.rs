@@ -112,6 +112,12 @@ impl Vast {
         {
             return false;
         }
+        // Very cheap check, which fails for most of weapons if modules are tried in active state
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::EffectCharges)
+            && !fit_data.validate_effect_charges_fast(opts)
+        {
+            return false;
+        }
         // Cheap module validations are close to the top as well. The only expensive operation is
         // grabbing modified slot count from ship.
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::HighSlotCount)
@@ -515,6 +521,12 @@ impl Vast {
         {
             return false;
         }
+        // Expensive check which should never fail on regular EVE data
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::EffectDuration)
+            && !fit_data.validate_effect_duration_fast(opts, ctx, calc)
+        {
+            return false;
+        }
         // No known items use it, only fighter drones used to have it
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::DroneGroup)
             && !fit_data.validate_drone_group_fast(opts)
@@ -539,6 +551,8 @@ impl Vast {
             not_loaded_item,
             item_kind,
             skill_reqs,
+            effect_charges,
+            effect_duration,
             // Implants/boosters
             implant_slot_index,
             booster_slot_index,
@@ -631,6 +645,12 @@ impl Vast {
         }
         if let ValOptionInt::Enabled(opts) = options.get(ValKind::SkillReqs) {
             *skill_reqs = fit_data.validate_skill_reqs_verbose(opts, ctx, fit_uid);
+        }
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::EffectCharges) {
+            *effect_charges = fit_data.validate_effect_charges_verbose(opts, ctx);
+        }
+        if let ValOptionInt::Enabled(opts) = options.get(ValKind::EffectDuration) {
+            *effect_duration = fit_data.validate_effect_duration_verbose(opts, ctx, calc);
         }
         ////////////////////////////////////////////////////////////////////////////////////////////
         // Implants/boosters

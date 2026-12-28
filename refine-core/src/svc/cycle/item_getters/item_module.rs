@@ -5,23 +5,14 @@ use super::{
 };
 use crate::{
     Count, InfCount, OptionalReload, PValue, UnitInterval, Value,
-    nd::{NEffectChargeDepl, NEffectChargeDeplCrystal},
-    rd::{REffect, REffectChargeLoc, REffectId},
+    rd::{REffect, REffectId},
     svc::{
         SvcCtx,
         calc::{Calc, CalcItemView, ItemWithoutCharge},
         cycle::{
             CSeqHardDtFull, Chargedness, CycleActive, CycleDataFull, CycleFailureReason, CycleSeq, CycleSoftDtFull,
-            CycleSoftDtReasons,
-            effect_charge_info::{
-                EffectChargeInfo, get_eci_autocharge, get_eci_charge_rate, get_eci_crystal, get_eci_uncharged,
-                get_eci_undepletable,
-            },
-            seq_var_lim::CSeqLim,
-            seq_var_lim_inf::CSeqLimInf,
-            seq_var_lim_sin_inf::CSeqLimSinInf,
-            seq_var_loop_lim_sin::CSeqLoopLimSin,
-            seq_var_loop_sin::CSeqLoopSin,
+            CycleSoftDtReasons, effect_charge_info::get_eci_module, seq_var_lim::CSeqLim, seq_var_lim_inf::CSeqLimInf,
+            seq_var_lim_sin_inf::CSeqLimSinInf, seq_var_loop_lim_sin::CSeqLoopLimSin, seq_var_loop_sin::CSeqLoopSin,
         },
         funcs::{get_effect_duration_s, is_oattr_flag_set},
     },
@@ -491,29 +482,5 @@ impl SoftDts {
             regular: soft_dt_regular,
             reload: soft_dt_reload,
         }
-    }
-}
-
-fn get_eci_module(ctx: &SvcCtx, calc: &mut Calc, item: &UItem, module: &UModule, effect: &REffect) -> EffectChargeInfo {
-    match &effect.charge {
-        Some(r_charge) => match r_charge.location {
-            REffectChargeLoc::Autocharge => get_eci_autocharge(item, effect.rid),
-            REffectChargeLoc::Loaded(n_charge_depletion) => match n_charge_depletion {
-                NEffectChargeDepl::ChargeRate(n_charge_rate) => get_eci_charge_rate(ctx, module, n_charge_rate),
-                NEffectChargeDepl::Crystal(n_charge_crystal) => get_eci_crystal(ctx, calc, module, n_charge_crystal),
-                NEffectChargeDepl::Undepletable => get_eci_undepletable(),
-            },
-            // targetAttack effect has 2 distinct options for modules:
-            // - lasers: regular crystal cycle getter
-            // - civilian guns: infinite cycles
-            // Here, we rely on module capacity to differentiate between those
-            REffectChargeLoc::TargetAttack => {
-                match module.get_r_item_base().unwrap().capacity > PValue::FLOAT_TOLERANCE {
-                    true => get_eci_crystal(ctx, calc, module, NEffectChargeDeplCrystal { .. }),
-                    false => get_eci_undepletable(),
-                }
-            }
-        },
-        None => get_eci_uncharged(),
     }
 }

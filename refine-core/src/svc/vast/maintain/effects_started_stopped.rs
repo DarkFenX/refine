@@ -1,17 +1,18 @@
 use crate::{
-    rd::{RAttrConsts, RData, REffect, REffectDisallows, REffectId},
+    rd::{RAttrConsts, REffect, REffectDisallows, REffectId},
     svc::{EffectSpec, Vast, vast::val::EffectSecZoneInfo},
-    ud::{UFitId, UItem, UItemId},
+    ud::{UData, UFitId, UItem, UItemId},
 };
 
 impl Vast {
     pub(in crate::svc) fn effects_started(
         &mut self,
-        r_data: &RData,
+        u_data: &UData,
         item_uid: UItemId,
         item: &UItem,
         effect_rids: &[REffectId],
     ) {
+        let r_data = u_data.get_rd();
         let attr_consts = r_data.get_attr_consts();
         let effects = effect_rids
             .iter()
@@ -38,6 +39,8 @@ impl Vast {
                 for effect in effects {
                     self.handle_weapons_timer_start(effect, item_uid, drone.get_fit_uid());
                     if effect.is_active_with_duration {
+                        let fit_data = self.get_fit_data_mut(drone.get_fit_uid());
+                        fit_data.handle_effect_duration_start(item_uid, effect);
                         self.handle_dmg_start(effect, item_uid, drone.get_fit_uid());
                         self.handle_mining_start(effect, item_uid, item, drone.get_fit_uid());
                         self.handle_orrs_start(effect, item_uid, drone.get_fit_uid());
@@ -49,6 +52,9 @@ impl Vast {
                 for effect in effects {
                     self.handle_weapons_timer_start(effect, item_uid, fighter.get_fit_uid());
                     if effect.is_active_with_duration {
+                        let fit_data = self.get_fit_data_mut(fighter.get_fit_uid());
+                        fit_data.handle_effect_duration_start(item_uid, effect);
+                        fit_data.handle_fighter_effect_charges_start(item_uid, fighter, effect.rid);
                         self.handle_dmg_start(effect, item_uid, fighter.get_fit_uid());
                         self.handle_orrs_start(effect, item_uid, fighter.get_fit_uid());
                         self.handle_neut_start(attr_consts, effect, item_uid, item, fighter.get_fit_uid());
@@ -70,6 +76,9 @@ impl Vast {
                 for effect in effects {
                     self.handle_weapons_timer_start(effect, item_uid, module.get_fit_uid());
                     if effect.is_active_with_duration {
+                        let fit_data = self.get_fit_data_mut(module.get_fit_uid());
+                        fit_data.handle_effect_duration_start(item_uid, effect);
+                        fit_data.handle_module_effect_charges_start(u_data, item_uid, item, module, effect);
                         self.handle_dmg_start(effect, item_uid, module.get_fit_uid());
                         self.handle_mining_start(effect, item_uid, item, module.get_fit_uid());
                         // Local reps
@@ -146,11 +155,12 @@ impl Vast {
     }
     pub(in crate::svc) fn effects_stopped(
         &mut self,
-        r_data: &RData,
+        u_data: &UData,
         item_uid: UItemId,
         item: &UItem,
         effect_rids: &[REffectId],
     ) {
+        let r_data = u_data.get_rd();
         let attr_consts = r_data.get_attr_consts();
         let effects = effect_rids
             .iter()
@@ -177,6 +187,8 @@ impl Vast {
                 for effect in effects {
                     self.handle_weapons_timer_stop(effect, item_uid, drone.get_fit_uid());
                     if effect.is_active_with_duration {
+                        let fit_data = self.get_fit_data_mut(drone.get_fit_uid());
+                        fit_data.handle_effect_duration_stop(item_uid, effect);
                         self.handle_dmg_stop(effect, item_uid, drone.get_fit_uid());
                         self.handle_mining_stop(effect, item_uid, item, drone.get_fit_uid());
                         self.handle_orrs_stop(effect, item_uid, drone.get_fit_uid());
@@ -188,6 +200,9 @@ impl Vast {
                 for effect in effects {
                     self.handle_weapons_timer_stop(effect, item_uid, fighter.get_fit_uid());
                     if effect.is_active_with_duration {
+                        let fit_data = self.get_fit_data_mut(fighter.get_fit_uid());
+                        fit_data.handle_effect_duration_stop(item_uid, effect);
+                        fit_data.handle_effect_charges_stop(item_uid, effect.rid);
                         self.handle_dmg_stop(effect, item_uid, fighter.get_fit_uid());
                         self.handle_orrs_stop(effect, item_uid, fighter.get_fit_uid());
                         self.handle_neut_stop(attr_consts, effect, item_uid, item, fighter.get_fit_uid());
@@ -202,6 +217,9 @@ impl Vast {
                 for effect in effects {
                     self.handle_weapons_timer_stop(effect, item_uid, module.get_fit_uid());
                     if effect.is_active_with_duration {
+                        let fit_data = self.get_fit_data_mut(module.get_fit_uid());
+                        fit_data.handle_effect_duration_stop(item_uid, effect);
+                        fit_data.handle_effect_charges_stop(item_uid, effect.rid);
                         self.handle_dmg_stop(effect, item_uid, module.get_fit_uid());
                         self.handle_mining_stop(effect, item_uid, item, module.get_fit_uid());
                         // Local reps

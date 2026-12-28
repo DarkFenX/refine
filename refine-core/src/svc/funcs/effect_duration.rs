@@ -1,10 +1,11 @@
 use crate::{
     PValue, Value,
-    rd::REffect,
+    rd::{RAttrId, REffect},
     svc::{
         EffectSpec, SvcCtx,
         calc::{Calc, CalcItemView},
     },
+    ud::UItemId,
 };
 
 pub(in crate::svc) fn get_espec_duration_s(ctx: &SvcCtx, calc: &mut Calc, espec: EffectSpec) -> Option<PValue> {
@@ -17,9 +18,22 @@ where
     V: CalcItemView,
 {
     let val = view.get_oattr_ol2(ctx, calc, effect.duration_attr_rid)?;
-    // Discard zero / negative cycle duration as invalid
-    match val > Value::FLOAT_TOLERANCE {
+    match is_duration_valid(val) {
         true => Some(PValue::from_f64_unchecked(val.into_f64() / 1000.0)),
         false => None,
     }
+}
+
+pub(in crate::svc) fn is_duration_attr_valid(
+    ctx: &SvcCtx,
+    calc: &mut Calc,
+    item_uid: UItemId,
+    duration_attr_rid: RAttrId,
+) -> bool {
+    is_duration_valid(calc.get_item_oattr_ffb_l2(ctx, item_uid, Some(duration_attr_rid), Value::ZERO))
+}
+
+fn is_duration_valid(val: Value) -> bool {
+    // Discard zero / negative cycle duration as invalid
+    val > Value::FLOAT_TOLERANCE
 }

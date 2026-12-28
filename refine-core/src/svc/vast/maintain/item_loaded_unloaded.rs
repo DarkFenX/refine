@@ -67,6 +67,9 @@ impl Vast {
                     fit_data.handle_charge_size_add(cont_uid, cont_rib, item_uid, charge_rib);
                     fit_data.handle_charge_volume_add(cont_uid, cont_rib, item_uid, charge_rib);
                 }
+                if let UItem::Module(module) = cont_item {
+                    fit_data.handle_module_charges_change(u_data, cont_uid, cont_item, module);
+                }
                 if charge_rib.sec_zone_limitable {
                     fit_data.sec_zone_unactivable.insert(item_uid);
                 }
@@ -323,12 +326,17 @@ impl Vast {
                 let character_rib = loaded.rib;
                 fit_data.item_kind_remove(item_uid, character_rib.detected_kind, DetectedItemKind::Character);
             }
-            UItem::Charge(..) => {
+            UItem::Charge(charge) => {
                 let charge_rib = loaded.rib;
+                let cont_uid = charge.get_cont_item_uid();
                 fit_data.item_kind_remove(item_uid, charge_rib.detected_kind, DetectedItemKind::Charge);
                 fit_data.charge_group.remove(&item_uid);
                 fit_data.charge_size.remove(&item_uid);
                 fit_data.charge_volume.remove(&item_uid);
+                let cont_item = u_data.items.get(cont_uid);
+                if let UItem::Module(module) = cont_item {
+                    fit_data.handle_module_charges_change(u_data, cont_uid, cont_item, module);
+                }
                 if charge_rib.sec_zone_limitable {
                     fit_data.sec_zone_unactivable.remove(&item_uid);
                 }

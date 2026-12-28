@@ -1,16 +1,16 @@
 use crate::{
     Count, InfCount, UnitInterval,
     nd::NEffectChargeDeplChargeRate,
-    svc::{SvcCtx, cycle::effect_charge_info::EffectChargeInfo},
-    ud::UModule,
+    svc::cycle::effect_charge_info::shared::EffectChargeInfo,
+    ud::{UData, UModule},
 };
 
-pub(in crate::svc::cycle) fn get_eci_charge_rate(
-    ctx: &SvcCtx,
+pub(super) fn get_eci_charge_rate(
+    u_data: &UData,
     module: &UModule,
     n_charge_rate: NEffectChargeDeplChargeRate,
 ) -> EffectChargeInfo {
-    let Some(charge_count) = module.get_charge_count(ctx.u_data) else {
+    let Some(charge_count) = module.get_charge_count(u_data) else {
         return EffectChargeInfo {
             fully_charged: InfCount::Count(Count::ZERO),
             part_charged: None,

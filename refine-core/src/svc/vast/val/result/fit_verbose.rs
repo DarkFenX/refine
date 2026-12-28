@@ -2,11 +2,12 @@ use crate::{
     ItemId,
     val::{
         ValActivationBlockedFail, ValCapitalModFail, ValChargeGroupFail, ValChargeSizeFail, ValChargeVolumeFail,
-        ValCloakingBlockedFail, ValDroneGroupFail, ValEffectSecZoneFail, ValEffectStopperFail, ValFailItemIterator,
-        ValFighterSquadSizeFail, ValItemKindFail, ValItemSecZoneFail, ValItemVsShipKindFail, ValKind, ValMaxGroupFail,
-        ValMaxTypeFail, ValModuleStateFail, ValNotLoadedItemFail, ValOverloadSkillFail, ValProjFilterFail,
-        ValProjImmunityFail, ValResourceFail, ValResult, ValRigSizeFail, ValShipLimitFail, ValShipStanceFail,
-        ValSlotCountFail, ValSlotIndexFail, ValSrqFail, ValUnusableCapFail, ValUnusableResFail, ValUnusableSlotFail,
+        ValCloakingBlockedFail, ValDroneGroupFail, ValEffectCycleFail, ValEffectSecZoneFail, ValEffectStopperFail,
+        ValFailItemIterator, ValFighterSquadSizeFail, ValItemKindFail, ValItemSecZoneFail, ValItemVsShipKindFail,
+        ValKind, ValMaxGroupFail, ValMaxTypeFail, ValModuleStateFail, ValNotLoadedItemFail, ValOverloadSkillFail,
+        ValProjFilterFail, ValProjImmunityFail, ValResourceFail, ValResult, ValRigSizeFail, ValShipLimitFail,
+        ValShipStanceFail, ValSlotCountFail, ValSlotIndexFail, ValSrqFail, ValUnusableCapFail, ValUnusableResFail,
+        ValUnusableSlotFail,
     },
 };
 
@@ -24,6 +25,10 @@ pub struct ValResultFit {
     pub item_kind: ValResult<ValItemKindFail> = ValResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
     pub skill_reqs: ValResult<ValSrqFail> = ValResult::NotRequested,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
+    pub effect_charges: ValResult<ValEffectCycleFail> = ValResult::NotRequested,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
+    pub effect_duration: ValResult<ValEffectCycleFail> = ValResult::NotRequested,
     // Implants/boosters
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "ValResult::is_not_failed"))]
     pub implant_slot_index: ValResult<ValSlotIndexFail> = ValResult::NotRequested,
@@ -195,6 +200,8 @@ impl ValResultFit {
             not_loaded_item,
             item_kind,
             skill_reqs,
+            effect_charges,
+            effect_duration,
             // Implants/boosters
             implant_slot_index,
             booster_slot_index,
@@ -281,6 +288,8 @@ impl ValResultFit {
             (ValKind::NotLoadedItem, not_loaded_item),
             (ValKind::ItemKind, item_kind),
             (ValKind::SkillReqs, skill_reqs),
+            (ValKind::EffectCharges, effect_charges),
+            (ValKind::EffectDuration, effect_duration),
             // Implants/boosters
             (ValKind::ImplantSlotIndex, implant_slot_index),
             (ValKind::BoosterSlotIndex, booster_slot_index),

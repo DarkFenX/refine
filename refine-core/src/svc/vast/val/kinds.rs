@@ -14,6 +14,12 @@ pub enum ValKind {
     ItemKind,
     /// Fails when a direct skill requirement is not satisfied for an item.
     SkillReqs,
+    /// Fails when an item has running effects which need charges to cycle, and there are not enough
+    /// of them for a cycle (e.g. launcher without missiles).
+    EffectCharges,
+    /// Fails when an item has running effects which should cycle, but cycle time of those effect is
+    /// not valid (e.g. 0 or negative).
+    EffectDuration,
     // Implants/boosters
     /// Fails when multiple implants attempt to take the same slot.
     ImplantSlotIndex,
@@ -209,6 +215,8 @@ impl ValKind {
         Self::NotLoadedItem,
         Self::ItemKind,
         Self::SkillReqs,
+        Self::EffectCharges,
+        Self::EffectDuration,
         // Implants/boosters
         Self::ImplantSlotIndex,
         Self::BoosterSlotIndex,

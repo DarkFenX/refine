@@ -3,6 +3,7 @@ pub(in crate::svc) use cache::CseqMap;
 pub(in crate::svc) use cycling_options::{CycleOptionsSim, CyclingOptions};
 pub(in crate::svc) use failure_reason::CycleFailureReason;
 pub(in crate::svc) use item::get_item_cseq_map;
+pub(in crate::svc) use item_fighter::has_fighter_effect_charges;
 
 mod cache;
 mod cycling_options;
