@@ -7,9 +7,9 @@ use crate::{
 };
 
 pub(super) fn get_eci_crystal(
+    n_charge_crystal: NEffectChargeDeplCrystal,
     u_data: &UData,
     module: &UModule,
-    n_charge_crystal: NEffectChargeDeplCrystal,
     get_crystal_cycle_count: impl FnOnce(UItemId, &RItemFlexData, PValue) -> InfCount,
 ) -> EffectChargeInfo {
     EffectChargeInfo {

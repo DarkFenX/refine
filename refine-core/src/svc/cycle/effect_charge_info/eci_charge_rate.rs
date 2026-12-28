@@ -6,9 +6,9 @@ use crate::{
 };
 
 pub(super) fn get_eci_charge_rate(
+    n_charge_rate: NEffectChargeDeplChargeRate,
     u_data: &UData,
     module: &UModule,
-    n_charge_rate: NEffectChargeDeplChargeRate,
 ) -> EffectChargeInfo {
     let Some(charge_count) = module.get_charge_count(u_data) else {
         return EffectChargeInfo {

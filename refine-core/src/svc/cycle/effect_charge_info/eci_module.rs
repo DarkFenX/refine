@@ -52,9 +52,9 @@ fn make_eci_module(
         Some(r_charge) => match r_charge.location {
             REffectChargeLoc::Autocharge => get_eci_autocharge(item, effect.rid),
             REffectChargeLoc::Loaded(n_charge_depletion) => match n_charge_depletion {
-                NEffectChargeDepl::ChargeRate(n_charge_rate) => get_eci_charge_rate(u_data, module, n_charge_rate),
+                NEffectChargeDepl::ChargeRate(n_charge_rate) => get_eci_charge_rate(n_charge_rate, u_data, module),
                 NEffectChargeDepl::Crystal(n_charge_crystal) => {
-                    get_eci_crystal(u_data, module, n_charge_crystal, get_crystal_cycle_count)
+                    get_eci_crystal(n_charge_crystal, u_data, module, get_crystal_cycle_count)
                 }
                 NEffectChargeDepl::Undepletable => get_eci_undepletable(),
             },
@@ -66,7 +66,7 @@ fn make_eci_module(
                 match module.get_r_item_base().unwrap().capacity > PValue::FLOAT_TOLERANCE {
                     true => {
                         let n_charge_crystal = NEffectChargeDeplCrystal { .. };
-                        get_eci_crystal(u_data, module, n_charge_crystal, get_crystal_cycle_count)
+                        get_eci_crystal(n_charge_crystal, u_data, module, get_crystal_cycle_count)
                     }
                     false => get_eci_undepletable(),
                 }

@@ -94,10 +94,10 @@ impl VastFitData {
     ) -> ValResult<ValEffectCycleFail> {
         let especs = self.effects_duration.iter().filter_map(|(espec, duration_attr_rid)| {
             match opts.kfs_items.contains(&espec.item_uid)
-                || funcs::is_duration_attr_valid(ctx, calc, espec.item_uid, **duration_attr_rid)
+                || funcs::is_duration_attr_valid(ctx, calc, espec.item_uid, *duration_attr_rid)
             {
                 true => None,
-                false => Some(espec),
+                false => Some(*espec),
             }
         });
         make_result(ctx, especs)
