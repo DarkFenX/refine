@@ -13,6 +13,8 @@ class ValOptions:
     not_loaded_item: ValOption = Absent
     item_kind: ValOption = Absent
     skill_reqs: ValOption = Absent
+    effect_charges: ValOption = Absent
+    effect_duration: ValOption = Absent
     # Implants/boosters
     implant_slot_index: ValOption = Absent
     booster_slot_index: ValOption = Absent

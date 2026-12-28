@@ -5,6 +5,7 @@ from .val_charge_group import ValChargeGroupFail
 from .val_charge_size import ValChargeSizeFail
 from .val_charge_volume import ValChargeVolumeFail
 from .val_drone_group import ValDroneGroupFail
+from .val_effect_cycle import ValEffectCycleFail
 from .val_effect_stopper import ValEffectStopperFail
 from .val_fighter_squad_size import ValFighterSquadSizeFail
 from .val_item_kind import ValItemKindFail
@@ -63,6 +64,8 @@ class FitValDetails(AttrDict):
             'not_loaded_item': AttrHookDef(func=lambda d: ValNotLoadedItemFail(data=d)),
             'item_kind': AttrHookDef(func=lambda d: ValItemKindFail(data=d)),
             'skill_reqs': AttrHookDef(func=lambda d: ValSrqFail(data=d)),
+            'effect_charges': AttrHookDef(func=lambda d: ValEffectCycleFail(data=d)),
+            'effect_duration': AttrHookDef(func=lambda d: ValEffectCycleFail(data=d)),
             # Implants/boosters
             'implant_slot_index': AttrHookDef(func=lambda d: ValSlotIndexFail(data=d)),
             'booster_slot_index': AttrHookDef(func=lambda d: ValSlotIndexFail(data=d)),
