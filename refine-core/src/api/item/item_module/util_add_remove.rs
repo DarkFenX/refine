@@ -5,88 +5,56 @@ use crate::{
 };
 
 impl SolCore {
+    /// Adds a module to services. It has no charge at this point.
     pub(super) fn util_add_module(
         u_data: &mut UData,
         svc: &mut Svc,
         module_uid: UItemId,
         reuse_eupdates: &mut UEffectUpdates,
-    ) -> Option<UItemId> {
-        let u_module = u_data.items.get_mut(module_uid).dc_module_mut().unwrap();
-        u_module.update_reffs(reuse_eupdates, u_data.src.get_rd());
-        let charge_uid = u_module.get_charge_uid();
+    ) {
+        let u_item = u_data.items.get_mut(module_uid);
+        u_item.update_reffs(reuse_eupdates, u_data.src.get_rd());
         SolCore::util_add_item(u_data, svc, module_uid, reuse_eupdates);
-        charge_uid
     }
-    pub(in crate::api) fn util_add_module_with_charge_act(
-        u_data: &mut UData,
-        svc: &mut Svc,
-        module_uid: UItemId,
-        reuse_eupdates: &mut UEffectUpdates,
-    ) {
-        // Process module itself
-        let charge_uid = SolCore::util_add_module(u_data, svc, module_uid, reuse_eupdates);
-        // Process charge
-        if let Some(charge_uid) = charge_uid
-            && let Some(charge_activated) = reuse_eupdates.charge
-        {
-            SolCore::util_process_charge_activation(u_data, svc, charge_uid, charge_activated, reuse_eupdates);
-        }
-    }
-    pub(in crate::api) fn util_add_module_with_charge(
-        u_data: &mut UData,
-        svc: &mut Svc,
-        module_uid: UItemId,
-        reuse_eupdates: &mut UEffectUpdates,
-    ) {
-        // Process module itself
-        let charge_uid = SolCore::util_add_module(u_data, svc, module_uid, reuse_eupdates);
-        // Process charge - its activation is defined by module effects which have just been started
-        if let Some(charge_uid) = charge_uid {
-            let u_charge = u_data.items.get_mut(charge_uid).dc_charge_mut().unwrap();
-            u_charge.set_activated(reuse_eupdates.charge.unwrap_or(false));
-            SolCore::util_add_charge(u_data, svc, charge_uid, reuse_eupdates);
-        }
-    }
+    /// Removes a module from services. Its charge has to be removed before.
     pub(super) fn util_remove_module(
         u_data: &mut UData,
         svc: &mut Svc,
         module_uid: UItemId,
         reuse_eupdates: &mut UEffectUpdates,
-    ) -> Option<UItemId> {
-        let u_module = u_data.items.get_mut(module_uid).dc_module_mut().unwrap();
-        u_module.stop_all_reffs(reuse_eupdates, u_data.src.get_rd());
-        let charge_uid = u_module.get_charge_uid();
+    ) {
+        let u_item = u_data.items.get_mut(module_uid);
+        u_item.stop_all_reffs(reuse_eupdates, u_data.src.get_rd());
         SolCore::util_remove_item(u_data, svc, module_uid, reuse_eupdates);
-        charge_uid
     }
-    pub(in crate::api) fn util_remove_module_with_charge_act(
+    /// Removes a module and its charge from services, returning the charge. They stay in user data.
+    pub(super) fn util_detach_module_with_charge(
         u_data: &mut UData,
         svc: &mut Svc,
         module_uid: UItemId,
         reuse_eupdates: &mut UEffectUpdates,
-    ) {
-        // Process module itself
-        let charge_uid = SolCore::util_remove_module(u_data, svc, module_uid, reuse_eupdates);
-        // Process charge
-        if let Some(charge_uid) = charge_uid
-            && let Some(charge_activated) = reuse_eupdates.charge
-        {
-            SolCore::util_process_charge_activation(u_data, svc, charge_uid, charge_activated, reuse_eupdates);
-        }
-    }
-    pub(in crate::api) fn util_remove_module_with_charge(
-        u_data: &mut UData,
-        svc: &mut Svc,
-        module_uid: UItemId,
-        reuse_eupdates: &mut UEffectUpdates,
-    ) {
-        // Process charge - it is removed in its current state, so that removing module does not
-        // need to touch it
+    ) -> Option<UItemId> {
         let charge_uid = u_data.items.get(module_uid).dc_module().unwrap().get_charge_uid();
         if let Some(charge_uid) = charge_uid {
             SolCore::util_remove_charge(u_data, svc, charge_uid, reuse_eupdates);
         }
-        // Process module itself
         SolCore::util_remove_module(u_data, svc, module_uid, reuse_eupdates);
+        charge_uid
+    }
+    /// Adds a module and a charge detached from it to services.
+    pub(super) fn util_reattach_module_with_charge(
+        u_data: &mut UData,
+        svc: &mut Svc,
+        module_uid: UItemId,
+        charge_uid: Option<UItemId>,
+        reuse_eupdates: &mut UEffectUpdates,
+    ) {
+        SolCore::util_add_module(u_data, svc, module_uid, reuse_eupdates);
+        if let Some(charge_uid) = charge_uid {
+            // Activation of the charge is defined by module effects which have just been started
+            let u_charge = u_data.items.get_mut(charge_uid).dc_charge_mut().unwrap();
+            u_charge.set_activated(reuse_eupdates.charge.unwrap_or(false));
+            SolCore::util_add_charge(u_data, svc, charge_uid, reuse_eupdates);
+        }
     }
 }

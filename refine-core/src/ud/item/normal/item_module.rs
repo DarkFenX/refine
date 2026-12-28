@@ -31,7 +31,6 @@ impl UModule {
         rack: ModuleRack,
         pos: OrderedPos,
         mutation: Option<UItemMutationRequest>,
-        charge_uid: Option<UItemId>,
         r_data: &RData,
     ) -> Self {
         Self {
@@ -39,7 +38,7 @@ impl UModule {
             fit_uid,
             rack,
             pos,
-            charge_uid,
+            charge_uid: None,
             projs: UProjs::new(),
             spool_override: None,
             optional_reload_override: None,

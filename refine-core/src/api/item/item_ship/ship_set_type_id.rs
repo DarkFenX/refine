@@ -1,5 +1,3 @@
-use itertools::Itertools;
-
 use crate::{
     ItemTypeId, Ship,
     ad::AItemId,
@@ -38,19 +36,9 @@ impl SolCore {
         let ship_kind = u_ship.get_ship_kind();
         let u_fit = self.u_data.fits.get_mut(fit_uid);
         u_fit.ship_kind = ship_kind;
-        // Update outgoing projections for all on-ship items
-        SolCore::util_update_ship_outgoing_projs(&mut self.u_data, &mut self.svc, fit_uid);
-        // Update incoming projections
-        let ship_radius = self.u_data.get_fit_ship_radius(fit_uid);
-        for projector_uid in self.u_data.items.get(ship_uid).iter_in_projs().unwrap().collect_vec() {
-            let projector_u_item = self.u_data.items.get_mut(projector_uid);
-            if let Some(u_proj_data) = projector_u_item.get_projs_mut().unwrap().get_proj_data_mut(ship_uid)
-                && u_proj_data.update_tgt_radius(ship_radius)
-            {
-                let u_proj_data = Some(*u_proj_data);
-                SolCore::util_change_item_proj_data(&self.u_data, &mut self.svc, projector_uid, ship_uid, u_proj_data);
-            }
-        }
         SolCore::util_add_ship(&mut self.u_data, &mut self.svc, ship_uid, &mut self.reuse.eupdates);
+        // Update projections outgoing from on-ship items, and incoming to the ship
+        SolCore::util_update_ship_outgoing_projs(&mut self.u_data, &mut self.svc, fit_uid);
+        SolCore::util_update_item_radius_in_incoming_projs(&mut self.u_data, &mut self.svc, ship_uid);
     }
 }

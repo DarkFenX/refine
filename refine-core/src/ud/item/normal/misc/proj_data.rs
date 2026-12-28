@@ -108,11 +108,6 @@ impl UProjData {
         self.update_s2s_range();
         true
     }
-    pub(crate) fn update_radii(&mut self, src_radius: PValue, tgt_radius: PValue) {
-        self.src_radius = src_radius;
-        self.tgt_radius = tgt_radius;
-        self.update_s2s_range();
-    }
     fn update_s2s_range(&mut self) {
         self.range_s2s = calc_range_s2s(self.range_c2c, self.src_radius, self.tgt_radius)
     }

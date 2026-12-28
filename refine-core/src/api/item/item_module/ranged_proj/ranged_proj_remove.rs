@@ -19,17 +19,13 @@ impl SolCore {
             });
         };
         let charge_uid = u_module.get_charge_uid();
-        // Update services for charge
+        // Charge
         if let Some(charge_uid) = charge_uid {
             SolCore::util_remove_item_projection(&self.u_data, &mut self.svc, charge_uid, projectee_uid);
-        }
-        // Update services for module
-        SolCore::util_remove_item_projection(&self.u_data, &mut self.svc, module_uid, projectee_uid);
-        // Update user data for charge
-        if let Some(charge_uid) = charge_uid {
             self.u_data.items.remove_proj(charge_uid, projectee_uid);
         }
-        // Update user data for module
+        // Module
+        SolCore::util_remove_item_projection(&self.u_data, &mut self.svc, module_uid, projectee_uid);
         self.u_data.items.remove_proj(module_uid, projectee_uid);
         if self.undo.is_recording() {
             self.undo.record(UndoStep::ProjRemoved(module_uid, projectee_uid));

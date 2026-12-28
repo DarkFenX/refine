@@ -24,20 +24,14 @@ impl SolCore {
         let fit_uid = u_module.get_fit_uid();
         let rack = u_module.get_rack();
         let pos = u_module.get_pos();
-        let charge_uid = u_module.get_charge_uid();
-        // Remove charge from services
-        if let Some(charge_uid) = charge_uid {
-            SolCore::util_remove_charge(&mut self.u_data, &mut self.svc, charge_uid, &mut self.reuse.eupdates);
+        if let Some(charge_uid) = u_module.get_charge_uid() {
+            self.internal_remove_charge(charge_uid);
         }
         // Remove module from services
         SolCore::util_remove_module(&mut self.u_data, &mut self.svc, module_uid, &mut self.reuse.eupdates);
-        // Update user data - not updating module<->charge references because both are discarded
-        // together
+        // Update user data
         let u_fit_rack = get_fit_rack_mut(&mut self.u_data.fits, fit_uid, rack);
         remove_from_ordered(u_fit_rack, &mut self.u_data.items, pos, pos_mode);
-        if let Some(charge_uid) = charge_uid {
-            self.internal_discard_subitem(charge_uid);
-        }
         self.internal_discard_item(module_uid, |module_uid| UndoStep::ModuleRemoved(module_uid, pos_mode));
     }
 }

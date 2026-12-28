@@ -20,8 +20,9 @@ impl SolCore {
             self.undo
                 .record_mutation(UndoStep::DroneMutationRemoved(drone_uid), item_mutation_data);
         }
-        SolCore::util_update_item_radius_in_projs(&mut self.u_data, &mut self.svc, drone_uid);
+        SolCore::util_update_item_radius_in_outgoing_projs(&mut self.u_data, drone_uid);
         SolCore::util_add_drone(&mut self.u_data, &mut self.svc, drone_uid, &mut self.reuse.eupdates);
+        SolCore::util_update_item_radius_in_incoming_projs(&mut self.u_data, &mut self.svc, drone_uid);
         Ok(())
     }
     pub(in crate::api) fn internal_restore_drone_mutation(
@@ -32,7 +33,8 @@ impl SolCore {
         SolCore::util_remove_drone(&mut self.u_data, &mut self.svc, drone_uid, &mut self.reuse.eupdates);
         let u_drone = self.u_data.items.get_mut(drone_uid).dc_drone_mut().unwrap();
         u_drone.restore_mutation(item_mutation_data, self.u_data.src.get_rd());
-        SolCore::util_update_item_radius_in_projs(&mut self.u_data, &mut self.svc, drone_uid);
+        SolCore::util_update_item_radius_in_outgoing_projs(&mut self.u_data, drone_uid);
         SolCore::util_add_drone(&mut self.u_data, &mut self.svc, drone_uid, &mut self.reuse.eupdates);
+        SolCore::util_update_item_radius_in_incoming_projs(&mut self.u_data, &mut self.svc, drone_uid);
     }
 }

@@ -1,19 +1,13 @@
 use itertools::Itertools;
 
 use crate::{
-    rd::REffectId,
     sol::SolCore,
     svc::Svc,
     ud::{UAutocharge, UData, UEffectUpdates, UItem, UItemId, UProjs},
 };
 
-struct AutochargeData {
-    effect_rid: REffectId,
-    autocharge_uid: UItemId,
-}
-
 impl SolCore {
-    pub(in crate::api::item) fn util_add_item_autocharges(
+    pub(in crate::api) fn util_add_item_autocharges(
         u_data: &mut UData,
         svc: &mut Svc,
         item_uid: UItemId,
@@ -45,7 +39,7 @@ impl SolCore {
             Some(projs) => projs.clone(),
             None => UProjs::new(),
         };
-        let ac_datas = effects_with_ac_type_aids
+        let autocharge_uids = effects_with_ac_type_aids
             .into_iter()
             .filter_map(|(effect_rid, ac_type_aid)| {
                 let autocharge_item_id = u_data.items.alloc_id();
@@ -73,43 +67,20 @@ impl SolCore {
                     return None;
                 }
                 let autocharge_u_item = UItem::Autocharge(u_autocharge);
-                let autocharge_uid = u_data.items.add(autocharge_u_item);
-                Some(AutochargeData {
-                    effect_rid,
-                    autocharge_uid,
-                })
+                Some(u_data.items.add(autocharge_u_item))
             })
             .collect_vec();
-        if ac_datas.is_empty() {
-            return;
-        }
-        for ac_data in ac_datas.iter() {
-            let autocharge_u_item = u_data.items.get_mut(ac_data.autocharge_uid);
-            autocharge_u_item.update_reffs(reuse_eupdates, u_data.src.get_rd());
-            SolCore::util_add_item(u_data, svc, ac_data.autocharge_uid, reuse_eupdates);
-        }
-        // Update autocharge info on parent item
-        let cont_u_item = u_data.items.get_mut(item_uid);
-        let cont_acs = cont_u_item.get_autocharges_mut().unwrap();
-        for ac_data in ac_datas.into_iter() {
-            cont_acs.set(ac_data.effect_rid, ac_data.autocharge_uid);
-        }
+        SolCore::util_reattach_item_autocharges(u_data, svc, autocharge_uids, reuse_eupdates);
     }
-    pub(in crate::api::item) fn util_remove_item_autocharges(
+    /// Removes item's autocharges from services and user data.
+    pub(in crate::api) fn util_remove_item_autocharges(
         u_data: &mut UData,
         svc: &mut Svc,
         item_uid: UItemId,
         reuse_eupdates: &mut UEffectUpdates,
     ) {
-        let autocharge_uids = SolCore::util_detach_item_autocharges(u_data, svc, item_uid, reuse_eupdates);
-        // Update items
-        let cont_u_item = u_data.items.get_mut(item_uid);
-        let Some(cont_acs) = cont_u_item.get_autocharges_mut() else {
-            return;
-        };
-        cont_acs.clear();
-        for ac_uid in autocharge_uids.into_iter() {
-            u_data.items.remove(ac_uid);
+        for autocharge_uid in SolCore::util_detach_item_autocharges(u_data, svc, item_uid, reuse_eupdates) {
+            u_data.items.remove(autocharge_uid);
         }
     }
     /// Removes item's autocharges from services, returning their IDs. They stay in user data.
@@ -124,27 +95,42 @@ impl SolCore {
             None => return Vec::new(),
         };
         for &autocharge_uid in autocharge_uids.iter() {
-            let autocharge_u_item = u_data.items.get_mut(autocharge_uid);
-            autocharge_u_item.stop_all_reffs(reuse_eupdates, u_data.src.get_rd());
-            SolCore::util_remove_item(u_data, svc, autocharge_uid, reuse_eupdates);
+            remove_autocharge(u_data, svc, autocharge_uid, reuse_eupdates);
         }
         autocharge_uids
     }
-    /// Adds autocharges an item has in user data to services.
+    /// Adds autocharges which were detached from an item to services.
     pub(in crate::api::item) fn util_reattach_item_autocharges(
         u_data: &mut UData,
         svc: &mut Svc,
-        item_uid: UItemId,
+        autocharge_uids: Vec<UItemId>,
         reuse_eupdates: &mut UEffectUpdates,
     ) {
-        let autocharge_uids = match u_data.items.get(item_uid).get_autocharges() {
-            Some(cont_acs) => cont_acs.values().collect_vec(),
-            None => return,
-        };
         for autocharge_uid in autocharge_uids.into_iter() {
-            let autocharge_u_item = u_data.items.get_mut(autocharge_uid);
-            autocharge_u_item.update_reffs(reuse_eupdates, u_data.src.get_rd());
-            SolCore::util_add_item(u_data, svc, autocharge_uid, reuse_eupdates);
+            add_autocharge(u_data, svc, autocharge_uid, reuse_eupdates);
         }
     }
+}
+
+// Autocharge is linked to its parent item exactly while it is in services
+fn add_autocharge(u_data: &mut UData, svc: &mut Svc, autocharge_uid: UItemId, reuse_eupdates: &mut UEffectUpdates) {
+    let u_autocharge = u_data.items.get_mut(autocharge_uid).dc_autocharge_mut().unwrap();
+    u_autocharge.update_reffs(reuse_eupdates, u_data.src.get_rd());
+    let effect_rid = u_autocharge.get_cont_effect_rid();
+    let cont_item_uid = u_autocharge.get_cont_item_uid();
+    let cont_u_item = u_data.items.get_mut(cont_item_uid);
+    cont_u_item
+        .get_autocharges_mut()
+        .unwrap()
+        .set(effect_rid, autocharge_uid);
+    SolCore::util_add_item(u_data, svc, autocharge_uid, reuse_eupdates);
+}
+fn remove_autocharge(u_data: &mut UData, svc: &mut Svc, autocharge_uid: UItemId, reuse_eupdates: &mut UEffectUpdates) {
+    let u_autocharge = u_data.items.get_mut(autocharge_uid).dc_autocharge_mut().unwrap();
+    u_autocharge.stop_all_reffs(reuse_eupdates, u_data.src.get_rd());
+    let effect_rid = u_autocharge.get_cont_effect_rid();
+    let cont_item_uid = u_autocharge.get_cont_item_uid();
+    let cont_u_item = u_data.items.get_mut(cont_item_uid);
+    cont_u_item.get_autocharges_mut().unwrap().unset(effect_rid);
+    SolCore::util_remove_item(u_data, svc, autocharge_uid, reuse_eupdates);
 }

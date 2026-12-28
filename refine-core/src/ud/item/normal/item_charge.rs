@@ -65,7 +65,7 @@ impl UCharge {
     pub(crate) fn update_reffs(&mut self, reuse_eupdates: &mut UEffectUpdates, r_data: &RData) {
         self.base.update_reffs(reuse_eupdates, r_data, RItemEffectOptions::NONE);
     }
-    pub(in crate::ud::item::normal) fn stop_all_reffs(&mut self, reuse_eupdates: &mut UEffectUpdates, r_data: &RData) {
+    pub(crate) fn stop_all_reffs(&mut self, reuse_eupdates: &mut UEffectUpdates, r_data: &RData) {
         self.base
             .stop_all_reffs(reuse_eupdates, r_data, RItemEffectOptions::NONE)
     }

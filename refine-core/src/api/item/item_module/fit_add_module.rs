@@ -5,7 +5,7 @@ use crate::{
     api::item::shared::{add_to_ordered, get_ordered_add_pos, get_ordered_add_undo_mode, return_to_ordered},
     err::basic::ModulePosLimitError,
     sol::{SolCore, UndoStep},
-    ud::{UCharge, UFitId, UItem, UItemId, UItemMutationRequest, UModule, UProjs},
+    ud::{UFitId, UItem, UItemId, UItemMutationRequest, UModule},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -64,7 +64,6 @@ impl SolCore {
             rack,
             pos,
             mutation,
-            None,
             self.u_data.src.get_rd(),
         );
         let module_u_item = UItem::Module(u_module);
@@ -79,34 +78,13 @@ impl SolCore {
         // Update part of user data (fit rack and modules from it)
         let u_fit_rack = get_fit_rack_mut(&mut self.u_data.fits, fit_uid, rack);
         add_to_ordered(u_fit_rack, &mut self.u_data.items, module_uid, pos, pos_mode);
-        // Create and add charge
-        let charge_uid = match charge_type_aid {
-            Some(charge_type_aid) => {
-                let charge_item_id = self.u_data.items.alloc_id();
-                // Update user data with new charge info
-                let u_charge = UCharge::new(
-                    charge_item_id,
-                    charge_type_aid,
-                    fit_uid,
-                    module_uid,
-                    UProjs::new(),
-                    false,
-                    false,
-                    self.u_data.get_rd(),
-                );
-                let charge_u_item = UItem::Charge(u_charge);
-                let charge_uid = self.u_data.items.add(charge_u_item);
-                Some(charge_uid)
-            }
-            None => None,
-        };
-        // Update on-module data regarding charge
-        let u_module = self.u_data.items.get_mut(module_uid).dc_module_mut().unwrap();
-        u_module.set_charge_uid(charge_uid);
-        self.attach_module(module_uid, charge_uid);
+        SolCore::util_add_module(&mut self.u_data, &mut self.svc, module_uid, &mut self.reuse.eupdates);
         if self.undo.is_recording() {
             self.undo
                 .record(UndoStep::ModuleAdded(module_uid, get_ordered_add_undo_mode(pos_mode)));
+        }
+        if let Some(charge_type_aid) = charge_type_aid {
+            self.internal_set_module_charge(module_uid, charge_type_aid);
         }
         Ok(module_uid)
     }
@@ -116,25 +94,9 @@ impl SolCore {
         let fit_uid = u_module.get_fit_uid();
         let rack = u_module.get_rack();
         let pos = u_module.get_pos();
-        let charge_uid = u_module.get_charge_uid();
-        if let Some(charge_uid) = charge_uid {
-            self.u_data.items.reattach(charge_uid);
-        }
         // Put module back to the position it was removed from
         let u_fit_rack = get_fit_rack_mut(&mut self.u_data.fits, fit_uid, rack);
         return_to_ordered(u_fit_rack, &mut self.u_data.items, module_uid, pos, pos_mode);
-        self.attach_module(module_uid, charge_uid);
-    }
-    fn attach_module(&mut self, module_uid: UItemId, charge_uid: Option<UItemId>) {
-        // Add module to services. While adding module, effect updates structure records if charge
-        // needs to be activated
         SolCore::util_add_module(&mut self.u_data, &mut self.svc, module_uid, &mut self.reuse.eupdates);
-        if let Some(charge_uid) = charge_uid {
-            if self.reuse.eupdates.charge.unwrap_or(false) {
-                let u_charge = self.u_data.items.get_mut(charge_uid).dc_charge_mut().unwrap();
-                u_charge.set_activated(true);
-            }
-            SolCore::util_add_charge(&mut self.u_data, &mut self.svc, charge_uid, &mut self.reuse.eupdates);
-        }
     }
 }

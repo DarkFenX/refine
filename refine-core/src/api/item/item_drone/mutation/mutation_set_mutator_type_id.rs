@@ -52,8 +52,9 @@ impl SolCore {
             self.undo
                 .record(UndoStep::DroneMutator(drone_uid, old_mutator_type_aid));
         }
-        SolCore::util_update_item_radius_in_projs(&mut self.u_data, &mut self.svc, drone_uid);
+        SolCore::util_update_item_radius_in_outgoing_projs(&mut self.u_data, drone_uid);
         SolCore::util_add_drone(&mut self.u_data, &mut self.svc, drone_uid, &mut self.reuse.eupdates);
+        SolCore::util_update_item_radius_in_incoming_projs(&mut self.u_data, &mut self.svc, drone_uid);
         Ok(())
     }
 }

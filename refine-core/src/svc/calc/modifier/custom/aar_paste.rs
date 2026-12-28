@@ -61,17 +61,12 @@ pub(super) fn reacts_to_item_add_removal(changed_item: &UItem) -> bool {
     matches!(changed_item, UItem::Charge(..))
 }
 
-pub(super) fn revise_on_item_add_removal(
-    ctx: &SvcCtx,
-    affector_uid: UItemId,
-    changed_uid: UItemId,
-    changed_item: &UItem,
-) -> bool {
-    match ctx.u_data.items.get(affector_uid).get_charge_uid() {
-        Some(charge_uid) => {
-            changed_uid == charge_uid && changed_item.get_rendered_type_aid() == AItemId::NANITE_REPAIR_PASTE
+pub(super) fn revise_on_item_add_removal(affector_uid: UItemId, changed_item: &UItem) -> bool {
+    match changed_item {
+        UItem::Charge(changed_charge) => {
+            changed_charge.get_cont_item_uid() == affector_uid
+                && changed_charge.get_type_aid() == AItemId::NANITE_REPAIR_PASTE
         }
-        // Not chargeable item, or no charge on AAR -> not changing anything
-        None => false,
+        _ => false,
     }
 }

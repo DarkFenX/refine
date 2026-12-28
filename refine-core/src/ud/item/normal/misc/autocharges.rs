@@ -22,9 +22,12 @@ impl UAutocharges {
     pub(crate) fn set(&mut self, effect_rid: REffectId, autocharge_uid: UItemId) {
         self.data.insert(effect_rid, autocharge_uid);
     }
-    pub(crate) fn clear(&mut self) {
+    pub(crate) fn unset(&mut self, effect_rid: REffectId) {
+        self.data.remove(&effect_rid);
         // Autocharges are supposed to be rarely used, so deallocate whenever map is empty.
-        self.data = RMap::new();
+        if self.data.is_empty() {
+            self.data = RMap::new();
+        }
     }
 }
 

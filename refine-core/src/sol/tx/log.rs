@@ -5,7 +5,7 @@ use bitflags::bitflags;
 use super::{savepoint::Savepoint, step::UndoStep};
 use crate::{
     DpsProfile, FitId, FleetId, ItemId,
-    ud::{ItemMutationData, UAttrMutationRequest, UAutocharges, UData, UEntityContainer, UPhysics},
+    ud::{ItemMutationData, UAttrMutationRequest, UData, UEntityContainer, UItemId, UPhysics},
     util::{DenseId, LibDefault, LibGetId, LibIncrement, LibNamed},
 };
 
@@ -16,7 +16,7 @@ pub(crate) struct UndoLog {
     steps: Vec<UndoStep>,
     // Data which does not fit into steps; it is recorded and taken together with its step
     dps_profiles: Vec<Option<DpsProfile>>,
-    autocharges: Vec<UAutocharges>,
+    autocharges: Vec<Vec<UItemId>>,
     physics: Vec<UPhysics>,
     mutations: Vec<ItemMutationData>,
     mutation_attr_singles: Vec<UAttrMutationRequest>,
@@ -154,12 +154,12 @@ impl UndoLog {
     pub(crate) fn pop_dps_profile(&mut self) -> Option<DpsProfile> {
         self.dps_profiles.pop().unwrap()
     }
-    pub(crate) fn record_autocharges(&mut self, step: UndoStep, autocharges: UAutocharges) {
+    pub(crate) fn record_autocharges(&mut self, step: UndoStep, autocharge_uids: Vec<UItemId>) {
         self.steps.push(step);
-        self.autocharges.push(autocharges);
+        self.autocharges.push(autocharge_uids);
         self.touched.insert(SideStacks::AUTOCHARGES);
     }
-    pub(crate) fn pop_autocharges(&mut self) -> UAutocharges {
+    pub(crate) fn pop_autocharges(&mut self) -> Vec<UItemId> {
         self.autocharges.pop().unwrap()
     }
     pub(crate) fn record_physics(&mut self, step: UndoStep, physics: UPhysics) {

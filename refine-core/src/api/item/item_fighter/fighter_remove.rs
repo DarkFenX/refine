@@ -20,7 +20,6 @@ impl SolCore {
     pub(in crate::api) fn internal_remove_fighter(&mut self, fighter_uid: UItemId) {
         // Remove incoming projections
         self.internal_remove_incoming_projections(fighter_uid);
-        // Remove autocharges from services; they are discarded along with the fighter
         let autocharge_uids = SolCore::util_detach_item_autocharges(
             &mut self.u_data,
             &mut self.svc,
@@ -33,9 +32,21 @@ impl SolCore {
         let u_fighter = self.u_data.items.get(fighter_uid).dc_fighter().unwrap();
         let u_fit = self.u_data.fits.get_mut(u_fighter.get_fit_uid());
         u_fit.fighters.remove(&fighter_uid);
-        for autocharge_uid in autocharge_uids.into_iter() {
-            self.internal_discard_subitem(autocharge_uid);
+        match self.undo.is_recording() {
+            true => {
+                for &autocharge_uid in autocharge_uids.iter() {
+                    self.u_data.items.detach(autocharge_uid);
+                }
+                self.u_data.items.detach(fighter_uid);
+                self.undo
+                    .record_autocharges(UndoStep::FighterRemoved(fighter_uid), autocharge_uids);
+            }
+            false => {
+                for autocharge_uid in autocharge_uids.into_iter() {
+                    self.u_data.items.remove(autocharge_uid);
+                }
+                self.u_data.items.remove(fighter_uid);
+            }
         }
-        self.internal_discard_item(fighter_uid, UndoStep::FighterRemoved);
     }
 }

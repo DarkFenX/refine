@@ -2,7 +2,7 @@ use crate::{
     Charge, ItemTypeId, Module,
     ad::AItemId,
     sol::{SolCore, UndoStep},
-    ud::{UCharge, UItem, UItemId},
+    ud::{UCharge, UData, UItem, UItemId, UModule},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -36,13 +36,7 @@ impl SolCore {
                 activated
             }
             // Otherwise calculate from scratch
-            None => match u_module.get_r_item_base() {
-                Some(rib) if let Some(defeff_rid) = rib.defeff_rid => {
-                    self.u_data.get_rd().get_effect_by_rid(defeff_rid).activates_charge()
-                        && u_module.get_reffs().is_some_and(|v| v.contains(defeff_rid))
-                }
-                _ => false,
-            },
+            None => is_activating_charge(&self.u_data, u_module),
         };
         // Set new charge
         let charge_item_id = self.u_data.items.alloc_id();
@@ -60,7 +54,7 @@ impl SolCore {
         );
         let charge_u_item = UItem::Charge(u_charge);
         let charge_uid = self.u_data.items.add(charge_u_item);
-        self.attach_charge(module_uid, charge_uid);
+        SolCore::util_add_charge(&mut self.u_data, &mut self.svc, charge_uid, &mut self.reuse.eupdates);
         if self.undo.is_recording() {
             self.undo.record(UndoStep::ChargeAdded(charge_uid));
         }
@@ -69,13 +63,21 @@ impl SolCore {
     pub(in crate::api) fn internal_reattach_charge(&mut self, charge_uid: UItemId) {
         self.u_data.items.reattach(charge_uid);
         let u_charge = self.u_data.items.get(charge_uid).dc_charge().unwrap();
-        let module_uid = u_charge.get_cont_item_uid();
-        self.attach_charge(module_uid, charge_uid);
-    }
-    fn attach_charge(&mut self, module_uid: UItemId, charge_uid: UItemId) {
-        let u_module = self.u_data.items.get_mut(module_uid).dc_module_mut().unwrap();
-        u_module.set_charge_uid(Some(charge_uid));
-        // Update services
+        let u_module = self.u_data.items.get(u_charge.get_cont_item_uid()).dc_module().unwrap();
+        // Effects of the module could change if the source was switched
+        let activated = is_activating_charge(&self.u_data, u_module);
+        let u_charge = self.u_data.items.get_mut(charge_uid).dc_charge_mut().unwrap();
+        u_charge.set_activated(activated);
         SolCore::util_add_charge(&mut self.u_data, &mut self.svc, charge_uid, &mut self.reuse.eupdates);
+    }
+}
+
+fn is_activating_charge(u_data: &UData, u_module: &UModule) -> bool {
+    match u_module.get_r_item_base() {
+        Some(rib) if let Some(defeff_rid) = rib.defeff_rid => {
+            u_data.get_rd().get_effect_by_rid(defeff_rid).activates_charge()
+                && u_module.get_reffs().is_some_and(|v| v.contains(defeff_rid))
+        }
+        _ => false,
     }
 }

@@ -35,7 +35,7 @@ impl Calc {
     pub(in crate::svc) fn fit_reactive_dps_profile_changed(&mut self, ctx: &SvcCtx, fit_uid: UFitId) {
         self.reactive_fit_reactive_dps_profile_changed(ctx, fit_uid);
     }
-    pub(in crate::svc) fn item_added(&mut self, ctx: &SvcCtx, item_uid: UItemId, item: &UItem) {
+    pub(in crate::svc) fn item_added(&mut self, ctx: &SvcCtx, item: &UItem) {
         // Values of a module depend on which charge it holds, and the other way around
         if let Some(other_uid) = item.get_other_uid() {
             self.attrs.separate_from_twins(other_uid);
@@ -50,7 +50,7 @@ impl Calc {
                 .iter_revs_on_item_add_remove(reviser)
                 .filter_map(|&(rmod_id, mod_ctx)| {
                     let cmod = self.rmods.get_item_cmod(ctx.rmt(), rmod_id, mod_ctx);
-                    match reviser.revise(ctx, cmod.rmod.affector.espec.item_uid, item_uid, item) {
+                    match reviser.revise(ctx, cmod.rmod.affector.espec.item_uid, item) {
                         true => Some(cmod.into_complete()),
                         false => None,
                     }
@@ -65,7 +65,7 @@ impl Calc {
             }
         }
     }
-    pub(in crate::svc) fn item_removed(&mut self, ctx: &SvcCtx, item_uid: UItemId, item: &UItem) {
+    pub(in crate::svc) fn item_removed(&mut self, ctx: &SvcCtx, item: &UItem) {
         // Values of a module depend on which charge it holds, and the other way around
         if let Some(other_uid) = item.get_other_uid() {
             self.attrs.separate_from_twins(other_uid);
@@ -80,7 +80,7 @@ impl Calc {
                 .iter_revs_on_item_add_remove(reviser)
                 .filter_map(|&(rmod_id, mod_ctx)| {
                     let cmod = self.rmods.get_item_cmod(ctx.rmt(), rmod_id, mod_ctx);
-                    match reviser.revise(ctx, cmod.rmod.affector.espec.item_uid, item_uid, item) {
+                    match reviser.revise(ctx, cmod.rmod.affector.espec.item_uid, item) {
                         true => Some(cmod.into_complete()),
                         false => None,
                     }

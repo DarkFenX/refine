@@ -61,16 +61,12 @@ impl SolCore {
             projectee_u_item.get_r_item_base(),
         ));
         let charge_uid = u_module.get_charge_uid();
-        // Update user data for module
+        // Module
         self.u_data.items.add_proj(module_uid, projectee_uid, u_proj_data);
-        // Update user data for charge
+        SolCore::util_add_item_projection(&self.u_data, &mut self.svc, module_uid, projectee_uid, u_proj_data);
+        // Charge
         if let Some(charge_uid) = charge_uid {
             self.u_data.items.add_proj(charge_uid, projectee_uid, u_proj_data);
-        }
-        // Update services for module
-        SolCore::util_add_item_projection(&self.u_data, &mut self.svc, module_uid, projectee_uid, u_proj_data);
-        // Update services for charge
-        if let Some(charge_uid) = charge_uid {
             SolCore::util_add_item_projection(&self.u_data, &mut self.svc, charge_uid, projectee_uid, u_proj_data);
         }
         if self.undo.is_recording() {

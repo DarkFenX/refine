@@ -21,17 +21,13 @@ impl SolCore {
             });
         };
         let autocharge_uids = u_fighter.get_autocharges().values().collect_vec();
-        // Update services for autocharge
-        for &autocharge_uid in autocharge_uids.iter() {
-            SolCore::util_remove_item_projection(&self.u_data, &mut self.svc, autocharge_uid, projectee_uid);
-        }
-        // Update services for fighter
-        SolCore::util_remove_item_projection(&self.u_data, &mut self.svc, fighter_uid, projectee_uid);
-        // Update user data for autocharges
+        // Autocharges
         for autocharge_uid in autocharge_uids.into_iter() {
+            SolCore::util_remove_item_projection(&self.u_data, &mut self.svc, autocharge_uid, projectee_uid);
             self.u_data.items.remove_proj(autocharge_uid, projectee_uid);
         }
-        // Update user data for fighter
+        // Fighter
+        SolCore::util_remove_item_projection(&self.u_data, &mut self.svc, fighter_uid, projectee_uid);
         self.u_data.items.remove_proj(fighter_uid, projectee_uid);
         if self.undo.is_recording() {
             self.undo.record(UndoStep::ProjRemoved(fighter_uid, projectee_uid));

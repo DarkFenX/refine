@@ -13,7 +13,7 @@ impl SolCore {
         if u_module.get_mutator_type_aid().is_none() {
             return Err(ItemMutatedError);
         }
-        SolCore::util_remove_module_with_charge_act(
+        let charge_uid = SolCore::util_detach_module_with_charge(
             &mut self.u_data,
             &mut self.svc,
             module_uid,
@@ -25,7 +25,13 @@ impl SolCore {
             self.undo
                 .record_mutation(UndoStep::ModuleMutationRemoved(module_uid), item_mutation_data);
         }
-        SolCore::util_add_module_with_charge_act(&mut self.u_data, &mut self.svc, module_uid, &mut self.reuse.eupdates);
+        SolCore::util_reattach_module_with_charge(
+            &mut self.u_data,
+            &mut self.svc,
+            module_uid,
+            charge_uid,
+            &mut self.reuse.eupdates,
+        );
         Ok(())
     }
     pub(in crate::api) fn internal_restore_module_mutation(
@@ -33,7 +39,7 @@ impl SolCore {
         module_uid: UItemId,
         item_mutation_data: ItemMutationData,
     ) {
-        SolCore::util_remove_module_with_charge_act(
+        let charge_uid = SolCore::util_detach_module_with_charge(
             &mut self.u_data,
             &mut self.svc,
             module_uid,
@@ -41,6 +47,12 @@ impl SolCore {
         );
         let u_module = self.u_data.items.get_mut(module_uid).dc_module_mut().unwrap();
         u_module.restore_mutation(item_mutation_data, self.u_data.src.get_rd());
-        SolCore::util_add_module_with_charge_act(&mut self.u_data, &mut self.svc, module_uid, &mut self.reuse.eupdates);
+        SolCore::util_reattach_module_with_charge(
+            &mut self.u_data,
+            &mut self.svc,
+            module_uid,
+            charge_uid,
+            &mut self.reuse.eupdates,
+        );
     }
 }

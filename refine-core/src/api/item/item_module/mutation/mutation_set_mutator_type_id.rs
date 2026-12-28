@@ -43,7 +43,7 @@ impl SolCore {
             Err(MutatorInplaceError::NotMutated(..)) => unreachable!("item is checked to be mutated"),
             Err(MutatorInplaceError::MutatedTypeChange) => (),
         }
-        SolCore::util_remove_module_with_charge_act(
+        let charge_uid = SolCore::util_detach_module_with_charge(
             &mut self.u_data,
             &mut self.svc,
             module_uid,
@@ -57,7 +57,13 @@ impl SolCore {
             self.undo
                 .record(UndoStep::ModuleMutator(module_uid, old_mutator_type_aid));
         }
-        SolCore::util_add_module_with_charge_act(&mut self.u_data, &mut self.svc, module_uid, &mut self.reuse.eupdates);
+        SolCore::util_reattach_module_with_charge(
+            &mut self.u_data,
+            &mut self.svc,
+            module_uid,
+            charge_uid,
+            &mut self.reuse.eupdates,
+        );
         Ok(())
     }
 }

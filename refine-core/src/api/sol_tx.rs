@@ -166,7 +166,10 @@ impl SolCore {
                 self.internal_set_drone_type_aid(drone_uid, type_aid);
             }
             // Item - fighter
-            UndoStep::FighterRemoved(fighter_uid) => self.internal_reattach_fighter(fighter_uid),
+            UndoStep::FighterRemoved(fighter_uid) => {
+                let autocharge_uids = self.undo.pop_autocharges();
+                self.internal_reattach_fighter(fighter_uid, autocharge_uids);
+            }
             UndoStep::FighterCountOverride(fighter_uid, count_override) => {
                 self.internal_set_fighter_count_override(fighter_uid, count_override);
             }
@@ -178,8 +181,8 @@ impl SolCore {
                 self.internal_set_fighter_rearm_minion_override(fighter_uid, rearm_minion_override);
             }
             UndoStep::FighterType(fighter_uid, type_aid) => {
-                let autocharges = self.undo.pop_autocharges();
-                self.internal_restore_fighter_type_aid(fighter_uid, type_aid, autocharges);
+                let autocharge_uids = self.undo.pop_autocharges();
+                self.internal_restore_fighter_type_aid(fighter_uid, type_aid, autocharge_uids);
             }
             // Item - fit-wide effect
             UndoStep::FwEffectAdded(fw_effect_uid) => self.internal_remove_fw_effect(fw_effect_uid),
