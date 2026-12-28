@@ -1,4 +1,7 @@
-use std::collections::{BinaryHeap, binary_heap::PeekMut};
+use std::{
+    collections::{BinaryHeap, binary_heap::PeekMut},
+    mem::ManuallyDrop,
+};
 
 use super::event::{CapSimEvent, CapSimEventData};
 use crate::PValue;
@@ -49,18 +52,37 @@ impl CapSimEventQueue for Vec<CapSimEvent> {
         self.last()
     }
     fn add(&mut self, event: CapSimEvent) {
-        let idx = self.partition_point(|other| *other <= event);
-        self.insert(idx, event);
+        self.push(event);
+        reposition_last(self);
     }
     fn update_next(&mut self, func: impl FnOnce(&mut CapSimEventData) -> Option<PValue>) -> Option<CapSimEvent> {
-        match func(&mut self.last_mut()?.data) {
+        let event = self.last_mut()?;
+        match func(&mut event.data) {
             Some(time) => {
-                let event = self.pop()?.with_time(time);
-                self.add(event);
+                event.set_time(time);
+                reposition_last(self);
                 None
             }
             None => self.pop(),
         }
+    }
+}
+
+fn reposition_last(events: &mut [CapSimEvent]) {
+    // Search and move in one loop, so that CPU does not have to wait for the search to end
+    let Some(mut idx) = events.len().checked_sub(1) else {
+        return;
+    };
+    let ptr = events.as_mut_ptr();
+    // SAFETY: indices are within the slice, comparison cannot panic, and the event which was read
+    // is written back once without being dropped here
+    unsafe {
+        let event = ManuallyDrop::new(ptr.add(idx).read());
+        while idx > 0 && *ptr.add(idx - 1) > *event {
+            ptr.add(idx).copy_from_nonoverlapping(ptr.add(idx - 1), 1);
+            idx -= 1;
+        }
+        ptr.add(idx).copy_from_nonoverlapping(&*event, 1);
     }
 }
 

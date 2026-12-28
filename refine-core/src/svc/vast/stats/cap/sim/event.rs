@@ -33,12 +33,6 @@ impl CapSimEvent {
     pub(super) fn get_time(&self) -> PValue {
         self.key.get_time()
     }
-    pub(super) fn with_time(self, time: PValue) -> Self {
-        Self {
-            key: self.key.with_time(time),
-            data: self.data,
-        }
-    }
     pub(super) fn set_time(&mut self, time: PValue) {
         self.key = self.key.with_time(time);
     }
