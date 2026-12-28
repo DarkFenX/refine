@@ -84,6 +84,12 @@ where
     pub(crate) fn keys(&self) -> impl ExactSizeIterator<Item = IntId> {
         self.ext_id_to_int_id.values().copied()
     }
+    #[inline(always)]
+    pub(crate) fn values(&self) -> impl ExactSizeIterator<Item = &T> {
+        self.ext_id_to_int_id
+            .values()
+            .map(|&int_id| self.data.get(int_id).unwrap())
+    }
     pub(crate) fn values_mut(&mut self) -> impl ExactSizeIterator<Item = &mut T> {
         self.data.iter_mut().map(|(_, entity)| entity)
     }
@@ -157,12 +163,6 @@ mod debug {
         #[inline(always)]
         pub(crate) fn try_get(&self, int_id: IntId) -> Option<&T> {
             self.data.get(int_id)
-        }
-        #[inline(always)]
-        pub(crate) fn values(&self) -> impl ExactSizeIterator<Item = &T> {
-            self.ext_id_to_int_id
-                .values()
-                .map(|&int_id| self.data.get(int_id).unwrap())
         }
         pub(in crate::ud) fn consistency_check(&self) -> DebugResult {
             let Self {
