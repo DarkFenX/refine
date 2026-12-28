@@ -1023,11 +1023,16 @@ def test_cycling(client, consts):
     # Action
     api_module.change_module(charge_type_id=eve_sscript_id)
     # Verification - despite main script effect having its own duration and discharge attributes,
-    # for cycling values from module effects are used
+    # for cycling values from module effects are used. That's why it's not a problem that scripts
+    # have no value for duration
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cap_delta=[
         StatsOptionCapDelta(time=StatTime.burst()),
         StatsOptionCapDelta(time=StatTime.sim(time=None))]))
     assert api_fit_stats.cap_delta == [approx(-7.5), approx(-7.5)]
+    api_val = api_fit.validate(options=ValOptions(effect_duration=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
     # Action
     api_module.change_module(charge_type_id=eve_dscript_id)
     # Verification
@@ -1035,6 +1040,10 @@ def test_cycling(client, consts):
         StatsOptionCapDelta(time=StatTime.burst()),
         StatsOptionCapDelta(time=StatTime.sim(time=None))]))
     assert api_fit_stats.cap_delta == [approx(-7.5), approx(-7.5)]
+    api_val = api_fit.validate(options=ValOptions(effect_duration=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
     # Action
     api_module.change_module(charge_type_id=None)
     # Verification

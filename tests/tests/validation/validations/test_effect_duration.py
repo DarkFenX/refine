@@ -169,38 +169,3 @@ def test_no_duration_attr(client, consts):
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
-
-
-def test_focused_script(client, consts):
-    # Scripts which make warp disruption field generators focused have effect which specifies
-    # duration, but no value for it. Charges cycle with their module, so it's not a problem
-    eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
-    eve_volume_attr_id = client.mk_eve_attr(id_=consts.EveAttr.volume)
-    eve_cycle_time_attr_id = client.mk_eve_attr()
-    eve_module_effect_id = client.mk_eve_effect(
-        id_=consts.EveEffect.warp_disrupt_sphere,
-        cat_id=consts.EveEffCat.active,
-        duration_attr_id=eve_cycle_time_attr_id)
-    eve_charge_effect_id = client.mk_eve_effect(
-        id_=consts.EveEffect.ship_mod_focused_warp_disruption_script,
-        cat_id=consts.EveEffCat.target,
-        duration_attr_id=eve_cycle_time_attr_id)
-    eve_module_id = client.mk_eve_module(
-        attrs={eve_capacity_attr_id: 1, eve_cycle_time_attr_id: 30000},
-        eff_ids=[eve_module_effect_id],
-        defeff_id=eve_module_effect_id)
-    eve_charge_id = client.mk_eve_charge(
-        attrs={eve_volume_attr_id: 1},
-        eff_ids=[eve_charge_effect_id],
-        defeff_id=eve_charge_effect_id)
-    client.create_sources()
-    api_sol = client.create_sol()
-    api_fit = api_sol.create_fit()
-    api_module = api_fit.add_module(
-        type_id=eve_module_id, state=consts.ApiModuleState.active, charge_type_id=eve_charge_id)
-    # Verification
-    assert api_module.charge.update().effects[eve_charge_effect_id].running is True
-    api_val = api_fit.validate(options=ValOptions(effect_duration=True))
-    assert api_val.passed is True
-    with check_no_field():
-        api_val.details  # ruff:ignore[useless-expression]
