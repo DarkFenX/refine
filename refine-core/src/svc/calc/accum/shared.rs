@@ -54,14 +54,17 @@ impl AddMath for AddMathSub {
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-// Multiplicative math
+// Multiplicative math - formulas and order of operations are the same as in EVE client, to have the
+// same float errors
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 pub(super) trait MultMath {
     fn check_raw(raw: Value) -> bool;
     fn diminish_raw(raw: Value, proj_mult: Option<PValue>, res_mult: Option<UnitInterval>) -> Value;
     fn apply_raw(base: Value, raw: Value) -> Value;
     fn raw_to_mult(raw: Value) -> Value;
-    fn raw_to_mult_change(raw: Value) -> Value;
+    fn raw_to_mult_change(raw: Value) -> Value {
+        Self::raw_to_mult(raw) - Value::ONE
+    }
     fn mult_to_raw(mult: Value) -> Value;
 }
 
@@ -81,9 +84,6 @@ impl MultMath for MultMathMul {
     }
     fn raw_to_mult(raw: Value) -> Value {
         raw
-    }
-    fn raw_to_mult_change(raw: Value) -> Value {
-        raw - Value::ONE
     }
     fn mult_to_raw(mult: Value) -> Value {
         mult
@@ -107,9 +107,6 @@ impl MultMath for MultMathDiv {
     fn raw_to_mult(raw: Value) -> Value {
         Value::ONE / raw
     }
-    fn raw_to_mult_change(raw: Value) -> Value {
-        Value::ONE / raw - Value::ONE
-    }
     fn mult_to_raw(mult: Value) -> Value {
         Value::ONE / mult
     }
@@ -124,17 +121,18 @@ impl MultMath for MultMathPerc {
         diminish_normal(raw, proj_mult, res_mult)
     }
     fn apply_raw(base: Value, raw: Value) -> Value {
-        base * raw.perc_change_to_mult()
+        base * (Value::HUNDRED + raw) / Value::HUNDRED
     }
     fn raw_to_mult(raw: Value) -> Value {
         raw.perc_change_to_mult()
     }
-    fn raw_to_mult_change(raw: Value) -> Value {
-        raw / Value::HUNDRED
-    }
     fn mult_to_raw(mult: Value) -> Value {
         mult.mul_add(Value::HUNDRED, -Value::HUNDRED)
     }
+}
+
+pub(super) fn penalize_mult_change(mult_change: Value, pen_mult: UnitInterval) -> Value {
+    mult_change * pen_mult.into_value() + Value::ONE
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

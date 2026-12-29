@@ -6,7 +6,10 @@ use crate::{
     ad::AItemCatId,
     svc::{
         EffectSpec, SvcCtx,
-        calc::{Calc, CalcModInfoAffector, CalcModificationKey, ItemModAffector, ModSource, ModStrength},
+        calc::{
+            BrainSource, Calc, CalcModInfoAffector, CalcModificationKey, CalcModificationRole, ItemModAffector,
+            ModSource, ModStrength, ModifierKind,
+        },
     },
     ud::{UItem, UUnifiedItemKey},
 };
@@ -48,22 +51,26 @@ impl RawModifier {
             ModAffector::Skill(..) => AItemCatId::SKILL,
         }
     }
-    /// Key which finds overlapping modifications, none if they can't overlap.
     #[inline]
-    pub(in crate::svc::calc) fn get_modification_key(&self, ctx: &SvcCtx) -> Option<CalcModificationKey> {
+    pub(in crate::svc::calc) fn get_modification_role(&self, ctx: &SvcCtx) -> CalcModificationRole {
         match self.affector {
             ModAffector::Item(ItemModAffector { espec, strength }) => {
-                if let UItem::Implant(..) = ctx.u_data.items.get(espec.item_uid) {
-                    return None;
+                // Only regular local modifiers can get into brain
+                if let UItem::Implant(..) = ctx.u_data.items.get(espec.item_uid)
+                    && matches!(self.body.kind, ModifierKind::Local)
+                {
+                    return CalcModificationRole::Brain(BrainSource::Implant(espec.item_uid));
                 }
                 let attr_rid = match strength {
                     ModStrength::Attr(attr_rid) => Some(attr_rid),
                     ModStrength::Hardcoded(..) => None,
                     ModStrength::Custom(custom_str) => custom_str.affector_attr_rid,
                 };
-                Some(CalcModificationKey::new(espec.item_uid, attr_rid, self.body.op))
+                CalcModificationRole::Regular(CalcModificationKey::new(espec.item_uid, attr_rid, self.body.op))
             }
-            ModAffector::Skill(..) => None,
+            ModAffector::Skill(SkillModAffector { strength, .. }) => {
+                CalcModificationRole::Brain(BrainSource::Skill(strength.type_aid))
+            }
         }
     }
     /// More expensive, but comprehensive info about affecting items/attributes

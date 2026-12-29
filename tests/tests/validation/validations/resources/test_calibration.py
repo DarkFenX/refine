@@ -303,7 +303,7 @@ def test_float_tolerance(client, consts):
     eve_mod = client.mk_eve_effect_mod(
         func=consts.EveModFunc.item,
         loc=consts.EveModLoc.ship,
-        op=consts.EveModOp.post_percent,
+        op=consts.EveModOp.post_mul,
         affector_attr_id=eve_mod_attr_id,
         affectee_attr_id=eve_max_attr_id)
     eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
@@ -314,7 +314,7 @@ def test_float_tolerance(client, consts):
     eve_rig5_id = client.mk_eve_item(attrs={eve_use_attr_id: -0.3})
     eve_ship1_id = client.mk_eve_ship(attrs={eve_max_attr_id: 100})
     eve_ship2_id = client.mk_eve_ship(attrs={eve_max_attr_id: 0})
-    eve_implant_id = client.mk_eve_item(attrs={eve_mod_attr_id: 15}, eff_ids=[eve_effect_id])
+    eve_implant_id = client.mk_eve_item(attrs={eve_mod_attr_id: 1.15}, eff_ids=[eve_effect_id])
     client.create_sources()
     api_sol = client.create_sol()
     api_fit1 = api_sol.create_fit()

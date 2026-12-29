@@ -178,7 +178,7 @@ impl Value {
         Self(self.0.mul_add(a.0, b.0))
     }
     pub(crate) fn perc_change_to_mult(self) -> Self {
-        Self(self.0 / 100.0 + 1.0)
+        Self((100.0 + self.0) / 100.0)
     }
     // Lib-specific function, moved here since there is no better place for it
     pub(crate) fn is_flag_set(self) -> bool {

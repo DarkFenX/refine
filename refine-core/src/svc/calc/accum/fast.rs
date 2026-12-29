@@ -7,9 +7,11 @@
 use std::{cmp::Ordering, collections::hash_map::Entry};
 
 use bitflags::bitflags;
+use smallvec::SmallVec;
 
 use super::shared::{
     AddMath, AddMathAdd, AddMathSub, MultMath, MultMathDiv, MultMathMul, MultMathPerc, PENALTY_MULTS, is_penal,
+    penalize_mult_change,
 };
 use crate::{
     PValue, UnitInterval, Value,
@@ -17,6 +19,9 @@ use crate::{
     svc::calc::{AggrKey, AggrMode, CalcOp},
     util::RMap,
 };
+
+// Attributes with more modifications per operator are rare
+const MAIN_CAPACITY: usize = 8;
 
 pub(in crate::svc::calc) struct ModAccumFast {
     touched: SubAccums,
@@ -316,8 +321,8 @@ struct AddAccum<M>
 where
     M: AddMath,
 {
-    // Folded sum of raw values
-    main: Value,
+    // Raw values, applied one by one
+    main: SmallVec<Value, MAIN_CAPACITY>,
     // Aggregable, raw
     aggr_min: AggrMin,
     aggr_max: AggrMax,
@@ -329,14 +334,14 @@ where
 {
     fn new() -> Self {
         Self {
-            main: Value::ZERO,
+            main: SmallVec::new(),
             aggr_min: AggrMin::new(),
             aggr_max: AggrMax::new(),
             math: std::marker::PhantomData,
         }
     }
     fn reset(&mut self) {
-        self.main = Value::ZERO;
+        self.main.clear();
         self.aggr_min.reset();
         self.aggr_max.reset();
     }
@@ -349,7 +354,7 @@ where
     ) {
         let raw = M::diminish_raw(raw, proj_mult, res_mult);
         match aggr_mode {
-            AggrMode::Stack => self.main += raw,
+            AggrMode::Stack => self.main.push(raw),
             // Store addition in its original format for aggregation
             AggrMode::Min(key) => self.aggr_min.add_val(key, raw),
             AggrMode::Max(key) => self.aggr_max.add_val(key, raw),
@@ -357,12 +362,12 @@ where
     }
     fn modify_val(&mut self, base: Value) -> Value {
         if !self.aggr_min.is_empty() {
-            self.main += self.aggr_min.drain_values().sum::<Value>();
+            self.main.extend(self.aggr_min.drain_values());
         }
         if !self.aggr_max.is_empty() {
-            self.main += self.aggr_max.drain_values().sum::<Value>();
+            self.main.extend(self.aggr_max.drain_values());
         }
-        M::apply_raw(base, self.main)
+        self.main.iter().fold(base, |val, &raw| M::apply_raw(val, raw))
     }
 }
 
@@ -377,8 +382,8 @@ struct MultAccum<M>
 where
     M: MultMath,
 {
-    // Folded multiplier
-    main: Value,
+    // Raw values, applied one by one
+    main: SmallVec<Value, MAIN_CAPACITY>,
     // Penalizable, internally stored in form of mult change
     pens: Pens<M>,
     // Aggregable, stored in raw form of value with penalization flag
@@ -391,14 +396,14 @@ where
 {
     fn new() -> Self {
         Self {
-            main: Value::ONE,
+            main: SmallVec::new(),
             pens: Pens::new(),
             aggr_min: AggrPenMin::new(),
             aggr_max: AggrPenMax::new(),
         }
     }
     fn reset(&mut self) {
-        self.main = Value::ONE;
+        self.main.clear();
         self.pens.reset();
         self.aggr_min.reset();
         self.aggr_max.reset();
@@ -433,14 +438,16 @@ where
                 Self::add_raw_stacking(&mut self.main, &mut self.pens, aggr_entry.raw, aggr_entry.pen);
             }
         }
-        self.main *= self.pens.get_mult();
-        base * self.main
+        let val = self.main.iter().fold(base, |val, &raw| M::apply_raw(val, raw));
+        match self.pens.is_empty() {
+            true => val,
+            false => val * self.pens.get_mult(),
+        }
     }
-    fn add_raw_stacking(main: &mut Value, pens: &mut Pens<M>, raw: Value, pen: bool) {
+    fn add_raw_stacking(main: &mut SmallVec<Value, MAIN_CAPACITY>, pens: &mut Pens<M>, raw: Value, pen: bool) {
         match pen {
             true => pens.add_raw(raw),
-            // Store in main multiplier in case of stacked & unpenalized modification
-            false => *main = M::apply_raw(*main, raw),
+            false => main.push(raw),
         }
     }
 }
@@ -468,6 +475,9 @@ where
         self.neg.len = 0;
         self.pos.len = 0;
     }
+    fn is_empty(&self) -> bool {
+        self.neg.is_empty() && self.pos.is_empty()
+    }
     fn add_raw(&mut self, raw: Value) {
         let mult_change = M::raw_to_mult_change(raw);
         match mult_change.cmp(&Value::ZERO) {
@@ -477,14 +487,8 @@ where
         }
     }
     fn get_mult(&mut self) -> Value {
-        let mut mult = Value::ONE;
-        if !self.neg.is_empty() {
-            mult *= get_penalty_chain_mult(self.neg.sorted(neg_key));
-        }
-        if !self.pos.is_empty() {
-            mult *= get_penalty_chain_mult(self.pos.sorted(pos_key));
-        }
-        mult
+        let mult = apply_penalty_chain(Value::ONE, self.neg.sorted(neg_key));
+        apply_penalty_chain(mult, self.pos.sorted(pos_key))
     }
 }
 
@@ -531,13 +535,10 @@ fn pos_key(val: Value) -> Value {
     -val
 }
 
-/// Take a slice of mult changes, return mult
-fn get_penalty_chain_mult(vals: &[Value]) -> Value {
-    let mut val = Value::ONE;
-    for (&mod_val, &mult) in std::iter::zip(vals.iter(), PENALTY_MULTS.iter()) {
-        val *= mod_val.mul_add(mult.into_value(), Value::ONE);
-    }
-    val
+fn apply_penalty_chain(mult: Value, mult_changes: &[Value]) -> Value {
+    std::iter::zip(mult_changes, PENALTY_MULTS).fold(mult, |mult, (&mult_change, pen_mult)| {
+        mult * penalize_mult_change(mult_change, pen_mult)
+    })
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

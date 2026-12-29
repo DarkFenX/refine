@@ -8,7 +8,7 @@ use crate::{
     rd::{RAttr, RAttrId},
     svc::{
         SvcCtx,
-        calc::{AttrValInfo, Calc, CalcModInfoAffector, CalcModification, ModAccumInfo},
+        calc::{AttrValInfo, Brain, Calc, CalcModInfoAffector, CalcModification, CalcModificationRole, ModAccumInfo},
         err::UItemLoadedError,
     },
     ud::{UItem, UItemId, UUnifiedItemKey},
@@ -18,6 +18,7 @@ use crate::{
 struct Affection {
     modification: CalcModification,
     affectors: Vec<Affector>,
+    is_penalizable: bool,
 }
 
 impl Calc {
@@ -80,11 +81,12 @@ impl Calc {
         item: &UItem,
         attr_rid: RAttrId,
     ) -> impl Iterator<Item = Affection> {
-        // The same order as in the fast path, so both combine modifications in the same way:
-        // modifications which can't overlap go first, the rest follow in insertion order, with a
-        // later overlapping modification replacing the stored one in place
-        let mut affs_immune = Vec::new();
-        let mut affs_regular = ROrdMap::new();
+        // The same order as in the fast path: brain goes first, the rest follow in insertion order,
+        // with a later overlapping modification replacing the stored one in place. Combinations of
+        // the brain are exposed as modifications they consist of
+        let mut brain = Brain::new();
+        let mut affs_brain = Vec::new();
+        let mut affs_standalone = ROrdMap::new();
         let mut reuse_ckeys = self.reuse.ckeys.take();
         self.std
             .get_mods_for_affectee(&mut reuse_ckeys, item_uid, item, attr_rid, &ctx.u_data.fits);
@@ -94,7 +96,7 @@ impl Calc {
                 continue;
             };
             let affector_item_cat_id = cmod.rmod.get_affector_cat_id(ctx);
-            let mod_key = cmod.rmod.get_modification_key(ctx);
+            let mod_role = cmod.rmod.get_modification_role(ctx);
             let modification = CalcModification {
                 op: cmod.rmod.body.op,
                 val,
@@ -111,16 +113,24 @@ impl Calc {
                     .into_iter()
                     .map(|calc_affector| Affector::from_calc(calc_affector, ctx.u_data))
                     .collect(),
+                is_penalizable: matches!(mod_role, CalcModificationRole::Regular(..)),
             };
-            match mod_key {
-                Some(mod_key) => {
-                    affs_regular.insert(mod_key, affection);
+            match mod_role {
+                CalcModificationRole::Brain(source) => {
+                    let combo_index = brain.add(source, cmod.rmod.body.affectee_filter, cmod.rmod.body.op, val);
+                    affs_brain.push((combo_index, affection));
                 }
-                None => affs_immune.push(affection),
+                CalcModificationRole::Regular(mod_key) => {
+                    affs_standalone.insert(mod_key, affection);
+                }
             }
         }
         self.reuse.ckeys.put(reuse_ckeys);
-        affs_immune.into_iter().chain(affs_regular.into_values())
+        affs_brain
+            .into_iter()
+            .filter(move |(combo_index, _)| brain.is_applied(*combo_index))
+            .map(|(_, affection)| affection)
+            .chain(affs_standalone.into_values())
     }
     fn calc_item_attr_info(&mut self, ctx: &SvcCtx, item_uid: UItemId, attr_rid: RAttrId) -> AttrValInfo {
         let item = ctx.u_data.items.get(item_uid);
@@ -133,7 +143,7 @@ impl Calc {
                 affection.modification.val,
                 affection.modification.proj_mult,
                 affection.modification.res_mult,
-                attr.penalizable,
+                attr.penalizable && affection.is_penalizable,
                 affection.modification.affector_item_cat_id,
                 affection.modification.aggr_mode,
                 affection.affectors,

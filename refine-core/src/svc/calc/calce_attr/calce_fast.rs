@@ -5,11 +5,15 @@ use smallvec::SmallVec;
 use super::calce_shared::get_base_attr_value;
 use crate::{
     SecZone, Value,
+    ad::AItemCatId,
     num::ValueNiched,
     rd::{RAttr, RAttrId},
     svc::{
         Calc, SvcCtx,
-        calc::{CalcAttrVals, CalcModification, CalcValueKind, CtxModifier, ModAccumFast, ModSource},
+        calc::{
+            AggrMode, Brain, CalcAttrVals, CalcModification, CalcModificationRole, CalcValueKind, CtxModifier,
+            ModAccumFast, ModSource,
+        },
         err::UItemLoadedError,
     },
     ud::{UItem, UItemId},
@@ -423,7 +427,7 @@ impl Calc {
         self.std
             .get_mods_for_affectee(&mut reuse_ckeys, item_uid, item, attr.rid, &ctx.u_data.fits);
         match reuse_ckeys.len() {
-            // Shortcut for case when modifications cannot overlap
+            // Shortcut for case when there is nothing to combine or overlap with
             ..=1 => {
                 if let Some(ckey) = reuse_ckeys.first() {
                     let cmod = self.rmods.get_cmod(ctx.rmt(), ckey);
@@ -435,24 +439,28 @@ impl Calc {
             }
             // Use linear deduplication while it is faster
             2..=LINEAR_DEDUP_LIMIT => {
+                let mut brain = Brain::new();
                 let mut mods: SmallVec<_, LINEAR_DEDUP_LIMIT> = SmallVec::new();
                 for ckey in reuse_ckeys.iter() {
                     let cmod = self.rmods.get_cmod(ctx.rmt(), ckey);
                     if let Some(modification) = self.make_modification(ctx, &cmod, &filter) {
-                        let Some(dedup_key) = cmod.rmod.get_modification_key(ctx) else {
-                            add_cmod_to_accum(accumulator, &modification, attr);
-                            continue;
-                        };
-                        match mods
-                            .iter_mut()
-                            .find(|(stored_dedup_key, _)| *stored_dedup_key == dedup_key)
-                        {
-                            Some((_, stored_mod)) => *stored_mod = modification,
-                            None => mods.push((dedup_key, modification)),
+                        match cmod.rmod.get_modification_role(ctx) {
+                            CalcModificationRole::Brain(source) => {
+                                let affectee_filter = cmod.rmod.body.affectee_filter;
+                                brain.add(source, affectee_filter, modification.op, modification.val);
+                            }
+                            CalcModificationRole::Regular(dedup_key) => match mods
+                                .iter_mut()
+                                .find(|(stored_dedup_key, _)| *stored_dedup_key == dedup_key)
+                            {
+                                Some((_, stored_mod)) => *stored_mod = modification,
+                                None => mods.push((dedup_key, modification)),
+                            },
                         }
                     }
                 }
                 self.reuse.ckeys.put(reuse_ckeys);
+                add_brain_to_accum(accumulator, &brain, attr);
                 for (_, modification) in mods.iter() {
                     add_cmod_to_accum(accumulator, modification, attr);
                 }
@@ -460,19 +468,24 @@ impl Calc {
             // Use ordered map deduplication for large sets of modifications; the map keeps
             // insertion order, as linear deduplication does
             _ => {
+                let mut brain = Brain::new();
                 let mut reuse_mods = self.reuse.mods.take();
                 for ckey in reuse_ckeys.iter() {
                     let cmod = self.rmods.get_cmod(ctx.rmt(), ckey);
                     if let Some(modification) = self.make_modification(ctx, &cmod, &filter) {
-                        match cmod.rmod.get_modification_key(ctx) {
-                            Some(dedup_key) => {
+                        match cmod.rmod.get_modification_role(ctx) {
+                            CalcModificationRole::Brain(source) => {
+                                let affectee_filter = cmod.rmod.body.affectee_filter;
+                                brain.add(source, affectee_filter, modification.op, modification.val);
+                            }
+                            CalcModificationRole::Regular(dedup_key) => {
                                 reuse_mods.insert(dedup_key, modification);
                             }
-                            None => add_cmod_to_accum(accumulator, &modification, attr),
                         }
                     }
                 }
                 self.reuse.ckeys.put(reuse_ckeys);
+                add_brain_to_accum(accumulator, &brain, attr);
                 for modification in reuse_mods.values() {
                     add_cmod_to_accum(accumulator, modification, attr);
                 }
@@ -582,4 +595,19 @@ fn add_cmod_to_accum(accumulator: &mut ModAccumFast, modification: &CalcModifica
         modification.aggr_mode,
         attr.hig,
     );
+}
+fn add_brain_to_accum(accumulator: &mut ModAccumFast, brain: &Brain, attr: &RAttr) {
+    for combo in brain.iter_applied() {
+        accumulator.add_val(
+            combo.val,
+            combo.op,
+            None,
+            None,
+            // Brain is never penalized
+            false,
+            AItemCatId::SKILL,
+            AggrMode::Stack,
+            attr.hig,
+        );
+    }
 }

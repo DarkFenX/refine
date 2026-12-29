@@ -48,8 +48,11 @@ pub(crate) use calce_misc::CalcAffectorAttr;
 pub(in crate::svc) use calce_twins::CalcTwinsId;
 pub(crate) use item_view::{CalcItemView, ItemWithoutCharge};
 pub use misc::{Affector, Modification, Op};
+use misc::{
+    Brain, BrainSource, CalcModification, CalcModificationKey, CalcModificationRole, CalcValueKind, ItemAttrPostproc,
+    LocationKind,
+};
 pub(crate) use misc::{CALC_MAX_ATTR_INDEX, CalcAttrVals, CalcModInfoAffector};
-use misc::{CalcModification, CalcModificationKey, CalcValueKind, ItemAttrPostproc, LocationKind};
 use modifier::{
     AffecteeFilter, AggrKey, AggrMode, CtxItemModifier, CtxModKey, CtxModifier, ItemAddRemoveReviser, ItemModAffector,
     ItemModTemplateAffector, Location, ModAffector, ModContext, ModStrength, ModifierKind, RawItemModTemplate,

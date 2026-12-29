@@ -1,5 +1,19 @@
-use crate::{rd::RAttrId, svc::calc::CalcOp, ud::UItemId, util::DenseId};
+use crate::{
+    rd::RAttrId,
+    svc::calc::{BrainSource, CalcOp},
+    ud::UItemId,
+    util::DenseId,
+};
 
+/// Defines how a modification interacts with other modifications of the same attribute.
+pub(in crate::svc::calc) enum CalcModificationRole {
+    Brain(BrainSource),
+    Regular(CalcModificationKey),
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Key
+////////////////////////////////////////////////////////////////////////////////////////////////////
 const BITS_AFFECTOR: u32 = 32;
 const BITS_ATTR: u32 = 27;
 const BITS_OP: u32 = 5;
@@ -16,10 +30,8 @@ pub(crate) const CALC_MAX_ATTR_INDEX: usize = (1 << BITS_ATTR) - 2;
 /// an attribute of an item can be used just once per operator. For EVE scenarios, see tests in
 /// attr_calc/similar_modifiers.
 ///
-/// Skills and implants (but not boosters) have no key, since they seem to be processed differently
-/// because of brain-in-the-box (which accumulates all skill & implant modifications to apply them
-/// at once). For instance, when an implant affects an item in two ways, it is a part of two
-/// modifications.
+/// Skills and implants have no key, since they are combined in another way, see brain-related
+/// types.
 ///
 /// Layout, highest-to-lowest:
 /// - 32 bits: affector item ID
