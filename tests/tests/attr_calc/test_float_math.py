@@ -70,10 +70,10 @@ def test_percent(client, consts):
 
 
 def test_brain(client, consts):
-    # Celestis (575 powergrid) with the PG skill 5 and a 2% implant has 733.12 powergrid, not
-    # 733.13. Skills and implants are combined before they are applied to the ship; when they are
-    # applied one by one, the value is exactly 733.125, and EVE would round it up due to how python2
-    # handles rounding (half-away-from-0).
+    # Tested on Tranquility on 2026-12-29: Celestis (575 powergrid) with the PG skill 5 and a EG-602
+    # has 733.12 powergrid, not 733.13. Skills and implants are combined before they are applied to
+    # the ship; when they are applied one by one, the value is exactly 733.125, and EVE would round
+    # it up due to how python2 handles rounding (half-away-from-0).
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
@@ -97,8 +97,9 @@ def test_brain(client, consts):
 
 
 def test_stacking_penalty(client, consts):
-    # Caracal (230 m/s) with Navigation 5 and Medium Polycarbon Engine Housing II flies at 306.47
-    # m/s. Penalized modifications go last even if there is nothing to penalize
+    # Tested on Tranquility on 2026-12-29: Caracal (230 m/s) with Navigation 5 and t2 polycarbon
+    # flies at 306.47 m/s. Penalized modifications seem to go last even if there is nothing to
+    # penalize.
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr(stackable=False)
     eve_mod = client.mk_eve_effect_mod(
