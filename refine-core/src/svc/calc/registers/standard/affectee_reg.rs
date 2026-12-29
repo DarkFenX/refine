@@ -1,13 +1,16 @@
+use std::hash::Hash;
+
 use crate::{
     rd::RItemBase,
     svc::{
         SvcCtx,
         calc::{
-            CtxModifier, LocationKind, RawModTemplates,
+            CtxModKey, CtxModifier, LocationKind, RawModTemplates,
             registers::{RawModStorage, RegOp, process_entry, standard::data::StandardRegister},
         },
     },
-    ud::{UData, UFitId, UItem, UItemId, ULoadedItemView},
+    ud::{UFitId, UItem, UItemId, ULoadedItemView},
+    util::RMapRSet,
 };
 
 impl StandardRegister {
@@ -90,34 +93,6 @@ impl StandardRegister {
             self.get_mods_for_changed_ship(reuse_cmods, ctx.rmt(), rmods, item);
         }
     }
-    // Called before a ship's registration, which collects modifiers to invalidate whose affectees
-    // include the items registered here
-    pub(in crate::svc::calc) fn activate_fit_loc(&mut self, u_data: &UData, fit_uid: UFitId, loc_kind: LocationKind) {
-        for item_uid in self.affectee_loc_parked.remove_key(&fit_uid) {
-            let item_rib = u_data.items.get(item_uid).get_r_item_base().unwrap();
-            self.process_affectee_loc::<{ RegOp::Reg }>(fit_uid, loc_kind, item_uid, item_rib);
-        }
-    }
-    // Called after a ship's unregistration, once the affectees of the modifiers it collected are
-    // invalidated
-    pub(in crate::svc::calc) fn deactivate_fit_loc(&mut self, u_data: &UData, fit_uid: UFitId, loc_kind: LocationKind) {
-        for item_uid in self.affectee_loc.remove_key(&(fit_uid, loc_kind)) {
-            let item_rib = u_data.items.get(item_uid).get_r_item_base().unwrap();
-            process_entry::<{ RegOp::Unreg }, _, _>(
-                &mut self.affectee_loc_grp,
-                (fit_uid, loc_kind, item_rib.grp_id),
-                item_uid,
-            );
-            for &srq_type_aid in item_rib.srqs.keys() {
-                process_entry::<{ RegOp::Unreg }, _, _>(
-                    &mut self.affectee_loc_srq,
-                    (fit_uid, loc_kind, srq_type_aid),
-                    item_uid,
-                );
-            }
-            self.affectee_loc_parked.add_entry(fit_uid, item_uid);
-        }
-    }
     fn process_affectee_loc<const OP: RegOp>(
         &mut self,
         fit_uid: UFitId,
@@ -159,5 +134,119 @@ impl StandardRegister {
                 }
             }
         }
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Ship kind switching
+////////////////////////////////////////////////////////////////////////////////////////////////////
+impl StandardRegister {
+    // Called before a ship's registration, which collects modifiers to invalidate whose affectees
+    // include the items registered here
+    pub(in crate::svc::calc) fn activate_fit_loc(
+        &mut self,
+        ctx: &SvcCtx,
+        rmods: &RawModStorage,
+        fit_uid: UFitId,
+        loc_kind: LocationKind,
+    ) {
+        for item_uid in self.affectee_loc_parked.remove_key(&fit_uid) {
+            let item_rib = ctx.u_data.items.get(item_uid).get_r_item_base().unwrap();
+            self.process_affectee_loc::<{ RegOp::Reg }>(fit_uid, loc_kind, item_uid, item_rib);
+        }
+        if let LocationKind::Structure = loc_kind {
+            self.move_ship_mods(ctx, rmods, fit_uid, LocationKind::Ship, LocationKind::Structure);
+        }
+    }
+    // Called after a ship's unregistration, once the affectees of the modifiers it collected are
+    // invalidated
+    pub(in crate::svc::calc) fn deactivate_fit_loc(
+        &mut self,
+        ctx: &SvcCtx,
+        rmods: &RawModStorage,
+        fit_uid: UFitId,
+        loc_kind: LocationKind,
+    ) {
+        if let LocationKind::Structure = loc_kind {
+            self.move_ship_mods(ctx, rmods, fit_uid, LocationKind::Structure, LocationKind::Ship);
+        }
+        for item_uid in self.affectee_loc.remove_key(&(fit_uid, loc_kind)) {
+            let item_rib = ctx.u_data.items.get(item_uid).get_r_item_base().unwrap();
+            process_entry::<{ RegOp::Unreg }, _, _>(
+                &mut self.affectee_loc_grp,
+                (fit_uid, loc_kind, item_rib.grp_id),
+                item_uid,
+            );
+            for &srq_type_aid in item_rib.srqs.keys() {
+                process_entry::<{ RegOp::Unreg }, _, _>(
+                    &mut self.affectee_loc_srq,
+                    (fit_uid, loc_kind, srq_type_aid),
+                    item_uid,
+                );
+            }
+            self.affectee_loc_parked.add_entry(fit_uid, item_uid);
+        }
+    }
+    // Modifiers which target ship and items fitted to it have structure location if ship is of
+    // structure kind, and ship location otherwise. This method moves between the two when needed.
+    fn move_ship_mods(
+        &mut self,
+        ctx: &SvcCtx,
+        rmods: &RawModStorage,
+        fit_uid: UFitId,
+        from: LocationKind,
+        to: LocationKind,
+    ) {
+        let filter = |ckey: &CtxModKey| match ckey {
+            CtxModKey::Item(rmod_id, _) => rmods
+                .get_rmod(ctx.rmt(), *rmod_id)
+                .affects_structure_as_ship(ctx.u_data),
+            // Skills can never target structure via shipID
+            CtxModKey::Skill(..) => false,
+        };
+        let is_source =
+            |key_fit_uid: UFitId, key_loc_kind: LocationKind| key_fit_uid == fit_uid && key_loc_kind == from;
+        move_ckeys(
+            &mut self.cmods.root,
+            |&(k_fit_uid, k_loc, attr_rid)| is_source(k_fit_uid, k_loc).then_some((fit_uid, to, attr_rid)),
+            filter,
+        );
+        move_ckeys(
+            &mut self.cmods.loc,
+            |&(k_fit_uid, k_loc, attr_rid)| is_source(k_fit_uid, k_loc).then_some((fit_uid, to, attr_rid)),
+            filter,
+        );
+        move_ckeys(
+            &mut self.cmods.loc_grp,
+            |&(k_fit_uid, k_loc, grp_id, attr_rid)| {
+                is_source(k_fit_uid, k_loc).then_some((fit_uid, to, grp_id, attr_rid))
+            },
+            filter,
+        );
+        move_ckeys(
+            &mut self.cmods.loc_srq,
+            |&(k_fit_uid, k_loc, srq_aid, attr_rid)| {
+                is_source(k_fit_uid, k_loc).then_some((fit_uid, to, srq_aid, attr_rid))
+            },
+            filter,
+        );
+    }
+}
+
+fn move_ckeys<K, KF, FF>(storage: &mut RMapRSet<K, CtxModKey>, make_new_key: KF, filter: FF)
+where
+    K: Copy + Eq + Hash,
+    KF: Fn(&K) -> Option<K>,
+    FF: Fn(&CtxModKey) -> bool,
+{
+    let mut moved = Vec::new();
+    for (&old_key, ckeys) in storage.iter() {
+        if let Some(new_key) = make_new_key(&old_key) {
+            moved.extend(ckeys.filter(|ckey| filter(ckey)).map(|&ckey| (old_key, new_key, ckey)));
+        }
+    }
+    for (old_key, new_key, ckey) in moved {
+        storage.remove_entry(old_key, &ckey);
+        storage.add_entry(new_key, ckey);
     }
 }

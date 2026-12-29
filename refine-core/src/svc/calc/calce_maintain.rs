@@ -385,7 +385,7 @@ impl Calc {
         if OP == RegOp::Reg
             && let Some((fit_uid, loc_kind)) = ship_fit_loc
         {
-            self.std.activate_fit_loc(ctx.u_data, fit_uid, loc_kind);
+            self.std.activate_fit_loc(ctx, &self.rmods, fit_uid, loc_kind);
         }
         let mut reuse_cmods = self.reuse.cmods.take();
         self.std
@@ -401,7 +401,7 @@ impl Calc {
         if OP == RegOp::Unreg
             && let Some((fit_uid, loc_kind)) = ship_fit_loc
         {
-            self.std.deactivate_fit_loc(ctx.u_data, fit_uid, loc_kind);
+            self.std.deactivate_fit_loc(ctx, &self.rmods, fit_uid, loc_kind);
         }
     }
     fn process_effect_projection<const OP: RegOp>(
@@ -578,7 +578,7 @@ impl Calc {
         rmod: RawItemModifier,
     ) -> bool {
         let processed = match rmod.body.kind {
-            ModifierKind::Local => match self.std.process_local_mod::<OP>(item.get_fit_uid(), rmod_id, rmod) {
+            ModifierKind::Local => match self.std.process_local_mod::<OP>(ctx, item, rmod_id, rmod) {
                 Some(cmod) => {
                     self.force_mod_affectee_attr_recalc(reuse_items, ctx, &cmod.into_complete());
                     // Revisions - we need those only for local modifiers for now

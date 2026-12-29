@@ -6,7 +6,7 @@ use crate::{
             registers::standard::data::StandardRegister,
         },
     },
-    ud::{UData, UFitId, UItem, UItemId, UShipKind},
+    ud::{UFitId, UItem, UItemId, UShipKind},
 };
 
 impl StandardRegister {
@@ -62,30 +62,22 @@ impl StandardRegister {
     }
     fn fill_for_fit(&self, affectees: &mut Vec<UItemId>, ctx: &SvcCtx, rmod: &RawModifier, fit_uid: UFitId) {
         match rmod.body.affectee_filter {
-            AffecteeFilter::Direct(loc)
-                if let Ok(loc_kind) = loc.try_into()
-                    && check_location_root(ctx.u_data, loc_kind, fit_uid) =>
-            {
+            AffecteeFilter::Direct(loc) if let Some(loc_kind) = get_active_loc_kind(ctx, rmod, loc, fit_uid) => {
                 let key = (fit_uid, loc_kind);
                 self.affectee_root.extend_vec(affectees, &key);
             }
-            AffecteeFilter::Loc(loc)
-                if let Ok(loc_kind) = loc.try_into()
-                    && check_location_root(ctx.u_data, loc_kind, fit_uid) =>
-            {
+            AffecteeFilter::Loc(loc) if let Some(loc_kind) = get_active_loc_kind(ctx, rmod, loc, fit_uid) => {
                 let key = (fit_uid, loc_kind);
                 self.affectee_loc.extend_vec(affectees, &key);
             }
             AffecteeFilter::LocGrp(loc, item_grp_id)
-                if let Ok(loc_kind) = loc.try_into()
-                    && check_location_root(ctx.u_data, loc_kind, fit_uid) =>
+                if let Some(loc_kind) = get_active_loc_kind(ctx, rmod, loc, fit_uid) =>
             {
                 let key = (fit_uid, loc_kind, item_grp_id);
                 self.affectee_loc_grp.extend_vec(affectees, &key);
             }
             AffecteeFilter::LocSrq(loc, srq_type_aid)
-                if let Ok(loc_kind) = loc.try_into()
-                    && check_location_root(ctx.u_data, loc_kind, fit_uid) =>
+                if let Some(loc_kind) = get_active_loc_kind(ctx, rmod, loc, fit_uid) =>
             {
                 let key = (fit_uid, loc_kind, srq_type_aid);
                 self.affectee_loc_srq.extend_vec(affectees, &key);
@@ -173,16 +165,30 @@ impl StandardRegister {
     }
 }
 
-fn check_location_root(u_data: &UData, loc: LocationKind, fit_uid: UFitId) -> bool {
+/// Location kind the fit has at the moment, none if there is nothing for the modifier to affect.
+#[inline(always)]
+fn get_active_loc_kind(ctx: &SvcCtx, rmod: &RawModifier, loc: Location, fit_uid: UFitId) -> Option<LocationKind> {
     match loc {
-        LocationKind::Character => true,
-        LocationKind::Ship => {
-            let fit = u_data.fits.get(fit_uid);
-            matches!(fit.ship_kind, UShipKind::Ship)
-        }
-        LocationKind::Structure => {
-            let fit = u_data.fits.get(fit_uid);
-            matches!(fit.ship_kind, UShipKind::Structure)
-        }
+        Location::Char => Some(LocationKind::Character),
+        Location::Ship => match ctx.u_data.fits.get(fit_uid).ship_kind {
+            UShipKind::Ship => Some(LocationKind::Ship),
+            UShipKind::Structure if can_modify_struct_via_ship_loc(ctx, rmod) => Some(LocationKind::Structure),
+            _ => None,
+        },
+        Location::Structure => match ctx.u_data.fits.get(fit_uid).ship_kind {
+            UShipKind::Structure => Some(LocationKind::Structure),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+// Out of line, since it is needed just for structures
+#[cold]
+#[inline(never)]
+fn can_modify_struct_via_ship_loc(ctx: &SvcCtx, rmod: &RawModifier) -> bool {
+    match rmod.get_item_espec() {
+        Some(espec) => ctx.u_data.items.get(espec.item_uid).can_modify_struct_via_ship_loc(),
+        None => false,
     }
 }

@@ -58,6 +58,19 @@ impl UItem {
                 | Self::Subsystem(..)
         )
     }
+    pub(in crate::svc::calc) fn can_modify_struct_via_ship_loc(&self) -> bool {
+        // Hull itself and all items which reside on it directly, as well as their sub-items
+        matches!(
+            self,
+            Self::Charge(..)
+                | Self::Module(..)
+                | Self::Rig(..)
+                | Self::Service(..)
+                | Self::Ship(..)
+                | Self::Stance(..)
+                | Self::Subsystem(..)
+        )
+    }
     pub(in crate::svc::calc) fn is_owner_modifiable(&self) -> bool {
         matches!(self, Self::Charge(..) | Self::Drone(..) | Self::Fighter(..))
     }

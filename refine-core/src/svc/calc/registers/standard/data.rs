@@ -144,7 +144,11 @@ impl StandardRegisterRawProjStatus {
 #[cfg(feature = "dev")]
 mod debug {
     use super::*;
-    use crate::{dbg::DebugResult, svc::calc::registers::RawModStorage, ud::UData};
+    use crate::{
+        dbg::DebugResult,
+        svc::calc::registers::RawModStorage,
+        ud::{UData, UShipKind},
+    };
 
     impl StandardRegister {
         pub(in crate::svc::calc) fn consistency_check(&self, u_data: &UData, rmods: &RawModStorage) -> DebugResult {
@@ -296,28 +300,28 @@ mod debug {
                     ckey.consistency_check(u_data, rmods)?;
                 }
             }
-            for ((fit_uid, _, _), cmods) in cmods.root.iter() {
+            for ((fit_uid, loc_kind, _), cmods) in cmods.root.iter() {
                 fit_uid.consistency_check(u_data)?;
                 for ckey in cmods {
-                    ckey.consistency_check(u_data, rmods)?;
+                    check_ckey(u_data, rmods, fit_uid, loc_kind, ckey)?;
                 }
             }
-            for ((fit_uid, _, _), cmods) in cmods.loc.iter() {
+            for ((fit_uid, loc_kind, _), cmods) in cmods.loc.iter() {
                 fit_uid.consistency_check(u_data)?;
                 for ckey in cmods {
-                    ckey.consistency_check(u_data, rmods)?;
+                    check_ckey(u_data, rmods, fit_uid, loc_kind, ckey)?;
                 }
             }
-            for ((fit_uid, _, _, _), cmods) in cmods.loc_grp.iter() {
+            for ((fit_uid, loc_kind, _, _), cmods) in cmods.loc_grp.iter() {
                 fit_uid.consistency_check(u_data)?;
                 for ckey in cmods {
-                    ckey.consistency_check(u_data, rmods)?;
+                    check_ckey(u_data, rmods, fit_uid, loc_kind, ckey)?;
                 }
             }
-            for ((fit_uid, _, _, _), cmods) in cmods.loc_srq.iter() {
+            for ((fit_uid, loc_kind, _, _), cmods) in cmods.loc_srq.iter() {
                 fit_uid.consistency_check(u_data)?;
                 for ckey in cmods {
-                    ckey.consistency_check(u_data, rmods)?;
+                    check_ckey(u_data, rmods, fit_uid, loc_kind, ckey)?;
                 }
             }
             for ((fit_uid, _, _), cmods) in cmods.own_srq.iter() {
@@ -328,5 +332,28 @@ mod debug {
             }
             Ok(())
         }
+    }
+    fn check_ckey(
+        u_data: &UData,
+        rmods: &RawModStorage,
+        fit_uid: &UFitId,
+        loc_kind: &LocationKind,
+        ckey: &CtxModKey,
+    ) -> DebugResult {
+        ckey.consistency_check(u_data, rmods)?;
+        if let CtxModKey::Item(rmod_id, _) = ckey
+            && rmods
+                .get_rmod(u_data.get_rd().get_rmod_templates(), *rmod_id)
+                .affects_structure_as_ship(u_data)
+        {
+            let expected_loc_kind = match u_data.fits.get(*fit_uid).ship_kind {
+                UShipKind::Structure => LocationKind::Structure,
+                _ => LocationKind::Ship,
+            };
+            if *loc_kind != expected_loc_kind {
+                return Err(Default::default());
+            }
+        }
+        Ok(())
     }
 }

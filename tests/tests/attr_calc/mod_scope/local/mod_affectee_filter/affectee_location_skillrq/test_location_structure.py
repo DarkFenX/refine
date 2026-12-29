@@ -283,13 +283,13 @@ def test_switch_type_id_root_ship_to_struct_remove(client, consts):
      api_fit,
      api_affector,
      api_affectee) = setup_switch_type_id_root_test(client=client, consts=consts)
-    api_root = api_fit.set_ship(type_id=eve_root_struct_id)
-    # Verification
-    assert api_affectee.update().attrs[eve_affectee_attr_id].modified == approx(120)
-    # Action
-    api_root.change_ship(type_id=eve_root_ship_id)
+    api_root = api_fit.set_ship(type_id=eve_root_ship_id)
     # Verification
     assert api_affectee.update().attrs[eve_affectee_attr_id].modified == approx(100)
+    # Action
+    api_root.change_ship(type_id=eve_root_struct_id)
+    # Verification
+    assert api_affectee.update().attrs[eve_affectee_attr_id].modified == approx(120)
     # Action
     api_affector.remove()
     # Verification
@@ -305,13 +305,13 @@ def test_switch_type_id_root_unknown_to_struct_remove(client, consts):
      api_fit,
      api_affector,
      api_affectee) = setup_switch_type_id_root_test(client=client, consts=consts)
-    api_root = api_fit.set_ship(type_id=eve_root_struct_id)
-    # Verification
-    assert api_affectee.update().attrs[eve_affectee_attr_id].modified == approx(120)
-    # Action
-    api_root.change_ship(type_id=eve_root_unknown_id)
+    api_root = api_fit.set_ship(type_id=eve_root_unknown_id)
     # Verification
     assert api_affectee.update().attrs[eve_affectee_attr_id].modified == approx(100)
+    # Action
+    api_root.change_ship(type_id=eve_root_struct_id)
+    # Verification
+    assert api_affectee.update().attrs[eve_affectee_attr_id].modified == approx(120)
     # Action
     api_affector.remove()
     # Verification
@@ -327,13 +327,13 @@ def test_switch_type_id_root_not_loaded_to_struct_remove(client, consts):
      api_fit,
      api_affector,
      api_affectee) = setup_switch_type_id_root_test(client=client, consts=consts)
-    api_root = api_fit.set_ship(type_id=eve_root_struct_id)
-    # Verification
-    assert api_affectee.update().attrs[eve_affectee_attr_id].modified == approx(120)
-    # Action
-    api_root.change_ship(type_id=eve_root_not_loaded_id)
+    api_root = api_fit.set_ship(type_id=eve_root_not_loaded_id)
     # Verification
     assert api_affectee.update().attrs[eve_affectee_attr_id].modified == approx(100)
+    # Action
+    api_root.change_ship(type_id=eve_root_struct_id)
+    # Verification
+    assert api_affectee.update().attrs[eve_affectee_attr_id].modified == approx(120)
     # Action
     api_affector.remove()
     # Verification

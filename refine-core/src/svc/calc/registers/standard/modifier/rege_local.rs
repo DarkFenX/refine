@@ -1,12 +1,15 @@
 use crate::{
-    svc::calc::{
-        AffecteeFilter, CtxItemModifier, Location, LocationKind, RawItemModifier, RawModId,
-        registers::{
-            RegOp,
-            standard::{StandardRegister, modifier::func::process_cmod},
+    svc::{
+        SvcCtx,
+        calc::{
+            AffecteeFilter, CtxItemModifier, Location, LocationKind, RawItemModifier, RawModId,
+            registers::{
+                RegOp,
+                standard::{StandardRegister, modifier::func::process_cmod},
+            },
         },
     },
-    ud::UFitId,
+    ud::{UFitId, UItem},
 };
 
 impl StandardRegister {
@@ -16,10 +19,12 @@ impl StandardRegister {
     #[inline(always)]
     pub(in crate::svc::calc) fn process_local_mod<const OP: RegOp>(
         &mut self,
-        fit_uid: Option<UFitId>,
+        ctx: &SvcCtx,
+        item: &UItem,
         rmod_id: RawModId,
         rmod: RawItemModifier,
     ) -> Option<CtxItemModifier> {
+        let fit_uid = item.get_fit_uid();
         match rmod.body.affectee_filter {
             AffecteeFilter::Direct(loc) => match loc {
                 Location::Item => {
@@ -35,8 +40,8 @@ impl StandardRegister {
                     Some(cmod)
                 }
                 _ => {
-                    let loc_kind = loc.try_into().ok()?;
                     let fit_uid = fit_uid?;
+                    let loc_kind = LocationKind::try_from_local(loc, item, fit_uid, &ctx.u_data.fits).ok()?;
                     let cmod = CtxItemModifier::with_fit(rmod, fit_uid);
                     let key = (fit_uid, loc_kind, cmod.rmod.body.affectee_attr_rid);
                     process_cmod::<OP, _>(key, rmod_id, &cmod, &mut self.cmods.root, &mut self.cmods.by_aspec);
@@ -44,24 +49,24 @@ impl StandardRegister {
                 }
             },
             AffecteeFilter::Loc(loc) => {
-                let loc_kind = loc.try_into().ok()?;
                 let fit_uid = fit_uid?;
+                let loc_kind = LocationKind::try_from_local(loc, item, fit_uid, &ctx.u_data.fits).ok()?;
                 let cmod = CtxItemModifier::with_fit(rmod, fit_uid);
                 let key = (fit_uid, loc_kind, cmod.rmod.body.affectee_attr_rid);
                 process_cmod::<OP, _>(key, rmod_id, &cmod, &mut self.cmods.loc, &mut self.cmods.by_aspec);
                 Some(cmod)
             }
             AffecteeFilter::LocGrp(loc, item_grp_id) => {
-                let loc_kind = loc.try_into().ok()?;
                 let fit_uid = fit_uid?;
+                let loc_kind = LocationKind::try_from_local(loc, item, fit_uid, &ctx.u_data.fits).ok()?;
                 let cmod = CtxItemModifier::with_fit(rmod, fit_uid);
                 let key = (fit_uid, loc_kind, item_grp_id, cmod.rmod.body.affectee_attr_rid);
                 process_cmod::<OP, _>(key, rmod_id, &cmod, &mut self.cmods.loc_grp, &mut self.cmods.by_aspec);
                 Some(cmod)
             }
             AffecteeFilter::LocSrq(loc, srq_type_aid) => {
-                let loc_kind = loc.try_into().ok()?;
                 let fit_uid = fit_uid?;
+                let loc_kind = LocationKind::try_from_local(loc, item, fit_uid, &ctx.u_data.fits).ok()?;
                 let cmod = CtxItemModifier::with_fit(rmod, fit_uid);
                 let key = (fit_uid, loc_kind, srq_type_aid, cmod.rmod.body.affectee_attr_rid);
                 process_cmod::<OP, _>(key, rmod_id, &cmod, &mut self.cmods.loc_srq, &mut self.cmods.by_aspec);
