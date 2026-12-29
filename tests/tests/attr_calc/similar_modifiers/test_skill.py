@@ -134,59 +134,76 @@ def test_different_skills_level(client, consts):
 
 def test_same_skill_attr_different_effects(client, consts):
     # Skill counterpart of the scenario where one item applies the same attribute through different
-    # effects: modification is applied only once
+    # effects: unlike modules and rigs, skills apply every modification. This is a guess based on
+    # implant behavior, and skills + implants likely being part of the brain-in-the-box
+    # implementation
+    eve_srq1_id = client.mk_eve_item()
+    eve_srq2_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
-    eve_mod = client.mk_eve_effect_mod(
-        func=consts.EveModFunc.item,
+    eve_mod1 = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc_srq,
         loc=consts.EveModLoc.ship,
+        srq=eve_srq1_id,
         op=consts.EveModOp.post_percent,
         affector_attr_id=eve_affector_attr_id,
         affectee_attr_id=eve_affectee_attr_id)
-    eve_effect1_id = client.mk_eve_effect(mod_info=[eve_mod])
-    eve_effect2_id = client.mk_eve_effect(mod_info=[eve_mod])
+    eve_effect1_id = client.mk_eve_effect(mod_info=[eve_mod1])
+    eve_mod2 = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc_srq,
+        loc=consts.EveModLoc.ship,
+        srq=eve_srq2_id,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_affector_attr_id,
+        affectee_attr_id=eve_affectee_attr_id)
+    eve_effect2_id = client.mk_eve_effect(mod_info=[eve_mod2])
     eve_skill_id = client.mk_eve_skill(
         attrs={eve_affector_attr_id: 20},
         eff_ids=[eve_effect1_id, eve_effect2_id])
-    eve_ship_id = client.mk_eve_ship(attrs={eve_affectee_attr_id: 100})
+    eve_module_id = client.mk_eve_item(
+        attrs={eve_affectee_attr_id: 100},
+        srqs={eve_srq1_id: 1, eve_srq2_id: 1})
+    eve_ship_id = client.mk_eve_ship()
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_ship = api_fit.set_ship(type_id=eve_ship_id)
+    api_fit.set_ship(type_id=eve_ship_id)
     api_skill = api_fit.add_skill(type_id=eve_skill_id, level=5)
+    api_module = api_fit.add_module(type_id=eve_module_id)
     # Verification
-    api_ship.update()
-    assert api_ship.attrs[eve_affectee_attr_id].modified == approx(120)
-    api_mod = api_ship.mods[eve_affectee_attr_id].one()
-    assert api_mod.op == consts.ApiModOp.post_percent
-    assert api_mod.initial_str == approx(20)
-    assert api_mod.stacking_mult is None
-    assert api_mod.applied_str == approx(20)
-    assert api_mod.affectors.one().item_id == api_skill.id
-    assert api_mod.affectors.one().attr_id == eve_affector_attr_id
-    # Action - one of effects is enough for the modification to stay
+    api_module.update()
+    assert api_module.attrs[eve_affectee_attr_id].modified == approx(144)
+    assert len(api_module.mods[eve_affectee_attr_id]) == 2
+    for api_mod in api_module.mods[eve_affectee_attr_id]:
+        assert api_mod.op == consts.ApiModOp.post_percent
+        assert api_mod.initial_str == approx(20)
+        assert api_mod.stacking_mult is None
+        assert api_mod.applied_str == approx(20)
+        assert api_mod.affectors.one().item_id == api_skill.id
+        assert api_mod.affectors.one().attr_id == eve_affector_attr_id
+    # Action
     api_skill.change_skill(effect_modes={eve_effect1_id: consts.ApiEffMode.force_stop})
     # Verification
-    api_ship.update()
-    assert api_ship.attrs[eve_affectee_attr_id].modified == approx(120)
-    api_mod = api_ship.mods[eve_affectee_attr_id].one()
+    api_module.update()
+    assert api_module.attrs[eve_affectee_attr_id].modified == approx(120)
+    api_mod = api_module.mods[eve_affectee_attr_id].one()
     assert api_mod.initial_str == approx(20)
     assert api_mod.affectors.one().item_id == api_skill.id
     # Action
     api_skill.change_skill(effect_modes={eve_effect2_id: consts.ApiEffMode.force_stop})
     # Verification
-    api_ship.update()
-    assert api_ship.attrs[eve_affectee_attr_id].modified == approx(100)
+    api_module.update()
+    assert api_module.attrs[eve_affectee_attr_id].modified == approx(100)
     with check_no_field():
-        api_ship.mods  # ruff:ignore[useless-expression]
+        api_module.mods  # ruff:ignore[useless-expression]
     # Action
-    api_skill.change_skill(effect_modes={eve_effect1_id: consts.ApiEffMode.full_compliance})
+    api_skill.change_skill(effect_modes={
+        eve_effect1_id: consts.ApiEffMode.full_compliance,
+        eve_effect2_id: consts.ApiEffMode.full_compliance})
     # Verification
-    api_ship.update()
-    assert api_ship.attrs[eve_affectee_attr_id].modified == approx(120)
-    api_mod = api_ship.mods[eve_affectee_attr_id].one()
-    assert api_mod.initial_str == approx(20)
-    assert api_mod.affectors.one().item_id == api_skill.id
+    api_module.update()
+    assert api_module.attrs[eve_affectee_attr_id].modified == approx(144)
+    assert len(api_module.mods[eve_affectee_attr_id]) == 2
 
 
 def test_same_skill_different_attrs(client, consts):
