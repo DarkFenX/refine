@@ -8,7 +8,7 @@ use crate::{
         EffectSpec, SvcCtx,
         calc::{Calc, CalcModInfoAffector, CalcModificationKey, ItemModAffector, ModSource, ModStrength},
     },
-    ud::UUnifiedItemKey,
+    ud::{UItem, UUnifiedItemKey},
 };
 
 /// What a modifier comes from, with what defines its strength.
@@ -48,21 +48,22 @@ impl RawModifier {
             ModAffector::Skill(..) => AItemCatId::SKILL,
         }
     }
+    /// Key which finds overlapping modifications, none if they can't overlap.
     #[inline]
-    pub(in crate::svc::calc) fn get_modification_key(&self) -> CalcModificationKey {
+    pub(in crate::svc::calc) fn get_modification_key(&self, ctx: &SvcCtx) -> Option<CalcModificationKey> {
         match self.affector {
-            ModAffector::Item(ItemModAffector { espec, strength }) => match strength {
-                ModStrength::Attr(attr_rid) => {
-                    CalcModificationKey::from_item(espec.item_uid, Some(attr_rid), self.body.op)
+            ModAffector::Item(ItemModAffector { espec, strength }) => {
+                if let UItem::Implant(..) = ctx.u_data.items.get(espec.item_uid) {
+                    return None;
                 }
-                ModStrength::Hardcoded(..) => CalcModificationKey::from_item(espec.item_uid, None, self.body.op),
-                ModStrength::Custom(custom_str) => {
-                    CalcModificationKey::from_item(espec.item_uid, custom_str.affector_attr_rid, self.body.op)
-                }
-            },
-            ModAffector::Skill(SkillModAffector { strength, .. }) => {
-                CalcModificationKey::from_skill(strength.type_aid, strength.attr_rid, self.body.op)
+                let attr_rid = match strength {
+                    ModStrength::Attr(attr_rid) => Some(attr_rid),
+                    ModStrength::Hardcoded(..) => None,
+                    ModStrength::Custom(custom_str) => custom_str.affector_attr_rid,
+                };
+                Some(CalcModificationKey::new(espec.item_uid, attr_rid, self.body.op))
             }
+            ModAffector::Skill(..) => None,
         }
     }
     /// More expensive, but comprehensive info about affecting items/attributes

@@ -8,7 +8,7 @@ use crate::{
     rd::{RAttr, RAttrId},
     svc::{
         SvcCtx,
-        calc::{AttrValInfo, Calc, CalcModInfoAffector, CalcModification, CalcModificationKey, ModAccumInfo},
+        calc::{AttrValInfo, Calc, CalcModInfoAffector, CalcModification, ModAccumInfo},
         err::UItemLoadedError,
     },
     ud::{UItem, UItemId, UUnifiedItemKey},
@@ -80,9 +80,11 @@ impl Calc {
         item: &UItem,
         attr_rid: RAttrId,
     ) -> impl Iterator<Item = Affection> {
-        // Insertion order, with a later overlapping modification replacing the stored one in place,
-        // as in the fast path, so both combine modifications in the same order
-        let mut affections = ROrdMap::new();
+        // The same order as in the fast path, so both combine modifications in the same way:
+        // modifications which can't overlap go first, the rest follow in insertion order, with a
+        // later overlapping modification replacing the stored one in place
+        let mut affs_immune = Vec::new();
+        let mut affs_regular = ROrdMap::new();
         let mut reuse_ckeys = self.reuse.ckeys.take();
         self.std
             .get_mods_for_affectee(&mut reuse_ckeys, item_uid, item, attr_rid, &ctx.u_data.fits);
@@ -92,7 +94,7 @@ impl Calc {
                 continue;
             };
             let affector_item_cat_id = cmod.rmod.get_affector_cat_id(ctx);
-            let mod_key = CalcModificationKey::from_cmod(cmod);
+            let mod_key = cmod.rmod.get_modification_key(ctx);
             let modification = CalcModification {
                 op: cmod.rmod.body.op,
                 val,
@@ -110,10 +112,15 @@ impl Calc {
                     .map(|calc_affector| Affector::from_calc(calc_affector, ctx.u_data))
                     .collect(),
             };
-            affections.insert(mod_key, affection);
+            match mod_key {
+                Some(mod_key) => {
+                    affs_regular.insert(mod_key, affection);
+                }
+                None => affs_immune.push(affection),
+            }
         }
         self.reuse.ckeys.put(reuse_ckeys);
-        affections.into_values()
+        affs_immune.into_iter().chain(affs_regular.into_values())
     }
     fn calc_item_attr_info(&mut self, ctx: &SvcCtx, item_uid: UItemId, attr_rid: RAttrId) -> AttrValInfo {
         let item = ctx.u_data.items.get(item_uid);

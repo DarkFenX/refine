@@ -9,9 +9,7 @@ use crate::{
     rd::{RAttr, RAttrId},
     svc::{
         Calc, SvcCtx,
-        calc::{
-            CalcAttrVals, CalcModification, CalcModificationKey, CalcValueKind, CtxModifier, ModAccumFast, ModSource,
-        },
+        calc::{CalcAttrVals, CalcModification, CalcValueKind, CtxModifier, ModAccumFast, ModSource},
         err::UItemLoadedError,
     },
     ud::{UItem, UItemId},
@@ -441,7 +439,10 @@ impl Calc {
                 for ckey in reuse_ckeys.iter() {
                     let cmod = self.rmods.get_cmod(ctx.rmt(), ckey);
                     if let Some(modification) = self.make_modification(ctx, &cmod, &filter) {
-                        let dedup_key = CalcModificationKey::from_cmod(&cmod);
+                        let Some(dedup_key) = cmod.rmod.get_modification_key(ctx) else {
+                            add_cmod_to_accum(accumulator, &modification, attr);
+                            continue;
+                        };
                         match mods
                             .iter_mut()
                             .find(|(stored_dedup_key, _)| *stored_dedup_key == dedup_key)
@@ -463,7 +464,12 @@ impl Calc {
                 for ckey in reuse_ckeys.iter() {
                     let cmod = self.rmods.get_cmod(ctx.rmt(), ckey);
                     if let Some(modification) = self.make_modification(ctx, &cmod, &filter) {
-                        reuse_mods.insert(CalcModificationKey::from_cmod(&cmod), modification);
+                        match cmod.rmod.get_modification_key(ctx) {
+                            Some(dedup_key) => {
+                                reuse_mods.insert(dedup_key, modification);
+                            }
+                            None => add_cmod_to_accum(accumulator, &modification, attr),
+                        }
                     }
                 }
                 self.reuse.ckeys.put(reuse_ckeys);
