@@ -49,7 +49,7 @@ impl RawItemModifier {
     pub(in crate::svc::calc) fn get_item_add_remove_reviser(&self) -> Option<ItemAddRemoveReviser> {
         self.affector.strength.get_item_add_remove_reviser()
     }
-    pub(in crate::svc::calc) fn affects_structure_as_ship(&self, u_data: &UData) -> bool {
+    pub(in crate::svc::calc) fn modifies_struct_via_ship_loc(&self, u_data: &UData) -> bool {
         // True if the modifier has ship location, but affects a structure too when the fit has one
         let affectee_loc = match self.body.affectee_filter {
             AffecteeFilter::Direct(loc)

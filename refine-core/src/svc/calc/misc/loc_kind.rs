@@ -10,7 +10,7 @@ pub(in crate::svc::calc) enum LocationKind {
     Character,
 }
 impl LocationKind {
-    /// Location kind of modifier which affects the fit its affector item belongs to.
+    /// Location kind of a modifier which affects the fit its affector item belongs to.
     #[inline(always)]
     pub(in crate::svc::calc) fn try_from_local(
         loc: Location,

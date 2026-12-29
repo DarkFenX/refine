@@ -187,8 +187,8 @@ impl StandardRegister {
             self.affectee_loc_parked.add_entry(fit_uid, item_uid);
         }
     }
-    // Modifiers which target ship and items fitted to it have structure location if ship is of
-    // structure kind, and ship location otherwise. This method moves between the two when needed.
+    // Modifiers with ship location which come from ship or items on it are stored under structure
+    // location while ship is of structure kind. This method moves them when ship kind changes.
     fn move_ship_mods(
         &mut self,
         ctx: &SvcCtx,
@@ -200,8 +200,8 @@ impl StandardRegister {
         let filter = |ckey: &CtxModKey| match ckey {
             CtxModKey::Item(rmod_id, _) => rmods
                 .get_rmod(ctx.rmt(), *rmod_id)
-                .affects_structure_as_ship(ctx.u_data),
-            // Skills can never target structure via shipID
+                .modifies_struct_via_ship_loc(ctx.u_data),
+            // Skills can never target structure via ship location
             CtxModKey::Skill(..) => false,
         };
         let is_source =

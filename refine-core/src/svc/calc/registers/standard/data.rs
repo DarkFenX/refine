@@ -344,7 +344,7 @@ mod debug {
         if let CtxModKey::Item(rmod_id, _) = ckey
             && rmods
                 .get_rmod(u_data.get_rd().get_rmod_templates(), *rmod_id)
-                .affects_structure_as_ship(u_data)
+                .modifies_struct_via_ship_loc(u_data)
         {
             let expected_loc_kind = match u_data.fits.get(*fit_uid).ship_kind {
                 UShipKind::Structure => LocationKind::Structure,
