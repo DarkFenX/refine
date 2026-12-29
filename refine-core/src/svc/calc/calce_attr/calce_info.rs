@@ -86,7 +86,7 @@ impl Calc {
         // the brain are exposed as modifications they consist of
         let mut brain = Brain::new();
         let mut affs_brain = Vec::new();
-        let mut affs_standalone = ROrdMap::new();
+        let mut affs_regular = ROrdMap::new();
         let mut reuse_ckeys = self.reuse.ckeys.take();
         self.std
             .get_mods_for_affectee(&mut reuse_ckeys, item_uid, item, attr_rid, &ctx.u_data.fits);
@@ -121,7 +121,7 @@ impl Calc {
                     affs_brain.push((combo_index, affection));
                 }
                 CalcModificationRole::Regular(mod_key) => {
-                    affs_standalone.insert(mod_key, affection);
+                    affs_regular.insert(mod_key, affection);
                 }
             }
         }
@@ -130,7 +130,7 @@ impl Calc {
             .into_iter()
             .filter(move |(combo_index, _)| brain.is_applied(*combo_index))
             .map(|(_, affection)| affection)
-            .chain(affs_standalone.into_values())
+            .chain(affs_regular.into_values())
     }
     fn calc_item_attr_info(&mut self, ctx: &SvcCtx, item_uid: UItemId, attr_rid: RAttrId) -> AttrValInfo {
         let item = ctx.u_data.items.get(item_uid);

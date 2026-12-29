@@ -2,7 +2,7 @@ from fw import approx
 
 
 def test_same_item_attr_different_effects(client, consts):
-    # Tested Tranquility on 2026-12-29, EY-1005 implant increases virus coherence of dual-action
+    # Tested on Tranquility on 2026-12-29, EY-1005 implant increases virus coherence of dual-action
     # analyzers (with two different skill requirements) like Zeugma 2 times via different effects
     # (130 + 5 + 5 = 140). The very same scenario, but with modifications coming from e.g. a rig,
     # gets those deduplicated.

@@ -7,9 +7,9 @@ use crate::{
     ud::UItemId,
 };
 
-/// Modifications which come from FC's brain-in-the-box imitation, i.e. skills and implants.
+/// Modifications which come from imitation of FC's brain-in-the-box, i.e. skills and implants.
 ///
-/// There are a few of niche scenarios where BitB processing affects attributes. To check those out,
+/// There are a few niche scenarios where BitB processing affects attributes. To check those out,
 /// see tests in attr_calc/similar_modifiers.
 pub(in crate::svc::calc) struct Brain {
     combos: SmallVec<BrainCombo, 4>,
@@ -28,7 +28,7 @@ impl Brain {
         self.combos
             .iter()
             .enumerate()
-            .filter_map(|(index, combo)| match self.is_applied(*index) {
+            .filter_map(|(index, combo)| match self.is_applied(index) {
                 true => Some(combo),
                 false => None,
             })

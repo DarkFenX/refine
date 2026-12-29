@@ -1,8 +1,8 @@
 """
 At some point I realized that I have to replicate EVE's brain-in-the-box behavior (mainly from
 zeugma analyzer + EY-1005 interactions, and CPU/powergrid rounding issues). There are more things
-going into it than just BitB - it's also the way EVE does PostPercent modification (as FC Pinky told
-at some point), and how they are accumulated.
+going into it than just BitB - it's also the way EVE does PostPercent modification (as one of FC
+devs told at some point), and how they are accumulated.
 
 This file contains tests which verify those edge-cases, where order of operations and how EVE
 applies them are important.
@@ -44,7 +44,7 @@ def test_operators(client, consts):
 
 def test_percent(client, consts):
     # Tested on Tranquility on 2026-12-28: 250mm Railgun I (38 CPU) with the WU skill 5 and t2 algid
-    # rig uses 24.23  CPU. When percentage is converted into a multiplier first, it is 24.22
+    # rig uses 24.23 CPU. When percentage is converted into a multiplier first, it is 24.22
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(
