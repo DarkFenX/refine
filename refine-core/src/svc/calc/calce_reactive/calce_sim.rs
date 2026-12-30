@@ -387,8 +387,8 @@ fn get_next_resonances(
     let recipients = Value::from_f64_unchecked(recipients as f64);
     // Indices are against damage type container, i.e. order is EM, explosive, kinetic, thermal.
     // When equal damage is received across several damage types, those which come earlier in this
-    // list will be picked as donors. In EVE, it's this way probably due to backing attribute IDs,
-    // since the list is in attribute ID ascending order.
+    // list will be picked as donors. EVE uses this order for both armor and shield hardeners. It
+    // matches ascending resonance attribute IDs on both layers, but the actual reason is unknown.
     let mut sorted_indices: [usize; 4] = [0, 3, 2, 1];
     sorted_indices.sort_by_key(|v| taken_dmg[*v]); // This sort has to be stable
     let mut total_transferred = Value::ZERO;
