@@ -20,7 +20,7 @@ use crate::{
 const PERMUTATION_LIMIT: usize = 1000;
 
 impl Calc {
-    /// Returns value rounded against a fit, and in favor of it.
+    /// Returns value rounded in favor of a fit, and against it.
     ///
     /// Those are different only when EVE can show either of them.
     #[inline]
