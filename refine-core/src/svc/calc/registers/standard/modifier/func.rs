@@ -1,24 +1,22 @@
-use std::hash::Hash;
-
-use crate::{
-    svc::{
-        AttrSpec,
-        calc::{
-            CtxItemModifier, CtxModKey, ModifierKind, RawModId,
-            registers::{RegOp, standard::affector_mods::AffectorMods},
+use crate::svc::{
+    AttrSpec,
+    calc::{
+        CtxItemModifier, ModifierKind, RawModId,
+        registers::{
+            RegOp,
+            standard::{affectee_key::AffecteeKey, affectee_mods::AffecteeMods, affector_mods::AffectorMods},
         },
     },
-    util::RMapRSet,
 };
 
 pub(super) fn process_cmod<const OP: RegOp, K>(
     key: K,
     rmod_id: RawModId,
     cmod: &CtxItemModifier,
-    main_storage: &mut RMapRSet<K, CtxModKey>,
+    main_storage: &mut AffecteeMods<K>,
     aspec_storage: &mut AffectorMods,
 ) where
-    K: Eq + Hash,
+    K: AffecteeKey,
 {
     match OP {
         RegOp::Reg => add_cmod(key, rmod_id, cmod, main_storage, aspec_storage),
@@ -30,10 +28,10 @@ pub(super) fn add_cmod<K>(
     key: K,
     rmod_id: RawModId,
     cmod: &CtxItemModifier,
-    main_storage: &mut RMapRSet<K, CtxModKey>,
+    main_storage: &mut AffecteeMods<K>,
     aspec_storage: &mut AffectorMods,
 ) where
-    K: Eq + Hash,
+    K: AffecteeKey,
 {
     let ckey = cmod.get_ckey(rmod_id);
     main_storage.add_entry(key, ckey);
@@ -60,10 +58,10 @@ pub(super) fn remove_cmod<K>(
     key: K,
     rmod_id: RawModId,
     cmod: &CtxItemModifier,
-    main_storage: &mut RMapRSet<K, CtxModKey>,
+    main_storage: &mut AffecteeMods<K>,
     aspec_storage: &mut AffectorMods,
 ) where
-    K: Eq + Hash,
+    K: AffecteeKey,
 {
     let ckey = cmod.get_ckey(rmod_id);
     main_storage.remove_entry(key, &ckey);

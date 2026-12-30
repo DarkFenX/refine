@@ -21,8 +21,8 @@ impl SolOwned {
             return;
         }
         // Everything is removed the same way as by user, and rollbacks put it back using new data.
-        // Ships are removed last and put back first, since they are processed faster when there are
-        // no modifiers which could affect items on them. The same goes for skills
+        // Ships and skills are removed last and put back first, since they are processed faster
+        // when there are no items they could affect
         let items_savepoint = sol.internal_tx_savepoint();
         sol.remove_items_except_ships();
         let skill_keys = sol.get_skill_keys();
@@ -32,6 +32,7 @@ impl SolOwned {
         let ships_savepoint = sol.internal_tx_savepoint();
         sol.remove_ships();
         sol.u_data.src = src.clone();
+        sol.svc.notify_src_changed();
         for item in sol.u_data.items.values_mut() {
             item.r_data_changed(sol.u_data.src.get_rd());
         }

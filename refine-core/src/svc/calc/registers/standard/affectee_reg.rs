@@ -1,16 +1,22 @@
-use std::hash::Hash;
-
 use crate::{
     rd::RItemBase,
     svc::{
         SvcCtx,
         calc::{
             CtxModKey, LocationKind,
-            registers::{RawModStorage, RegOp, process_entry, standard::data::StandardRegister},
+            registers::{
+                RawModStorage, RegOp, process_entry,
+                standard::{
+                    affectee_key::{
+                        AffecteeKey, AffecteeKeyLoc, AffecteeKeyLocGrp, AffecteeKeyLocSrq, AffecteeKeyRoot,
+                    },
+                    affectee_mods::AffecteeMods,
+                    data::StandardRegister,
+                },
+            },
         },
     },
     ud::{UFitId, UItem, UItemId, ULoadedItemView},
-    util::RMapRSet,
 };
 
 impl StandardRegister {
@@ -182,34 +188,30 @@ impl StandardRegister {
             |key_fit_uid: UFitId, key_loc_kind: LocationKind| key_fit_uid == fit_uid && key_loc_kind == from;
         move_ckeys(
             &mut self.cmods.root,
-            |&(k_fit_uid, k_loc, attr_rid)| is_source(k_fit_uid, k_loc).then_some((fit_uid, to, attr_rid)),
+            |key| is_source(key.fit_uid, key.loc_kind).then_some(AffecteeKeyRoot { loc_kind: to, ..*key }),
             filter,
         );
         move_ckeys(
             &mut self.cmods.loc,
-            |&(k_fit_uid, k_loc, attr_rid)| is_source(k_fit_uid, k_loc).then_some((fit_uid, to, attr_rid)),
+            |key| is_source(key.fit_uid, key.loc_kind).then_some(AffecteeKeyLoc { loc_kind: to, ..*key }),
             filter,
         );
         move_ckeys(
             &mut self.cmods.loc_grp,
-            |&(k_fit_uid, k_loc, grp_id, attr_rid)| {
-                is_source(k_fit_uid, k_loc).then_some((fit_uid, to, grp_id, attr_rid))
-            },
+            |key| is_source(key.fit_uid, key.loc_kind).then_some(AffecteeKeyLocGrp { loc_kind: to, ..*key }),
             filter,
         );
         move_ckeys(
             &mut self.cmods.loc_srq,
-            |&(k_fit_uid, k_loc, srq_aid, attr_rid)| {
-                is_source(k_fit_uid, k_loc).then_some((fit_uid, to, srq_aid, attr_rid))
-            },
+            |key| is_source(key.fit_uid, key.loc_kind).then_some(AffecteeKeyLocSrq { loc_kind: to, ..*key }),
             filter,
         );
     }
 }
 
-fn move_ckeys<K, KF, FF>(storage: &mut RMapRSet<K, CtxModKey>, make_new_key: KF, filter: FF)
+fn move_ckeys<K, KF, FF>(storage: &mut AffecteeMods<K>, make_new_key: KF, filter: FF)
 where
-    K: Copy + Eq + Hash,
+    K: AffecteeKey,
     KF: Fn(&K) -> Option<K>,
     FF: Fn(&CtxModKey) -> bool,
 {

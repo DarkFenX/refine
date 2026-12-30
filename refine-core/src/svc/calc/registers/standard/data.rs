@@ -1,10 +1,17 @@
-use super::affector_mods::AffectorMods;
+use super::{
+    affectee_key::{
+        AffecteeKeyDirect, AffecteeKeyLoc, AffecteeKeyLocGrp, AffecteeKeyLocSrq, AffecteeKeyOther, AffecteeKeyOwnSrq,
+        AffecteeKeyRoot,
+    },
+    affectee_mods::AffecteeMods,
+    affector_mods::AffectorMods,
+};
 use crate::{
     ad::{AItemGrpId, AItemId},
-    rd::{RAttrId, RItemListId},
+    rd::RItemListId,
     svc::{
         EffectSpec,
-        calc::{CtxModKey, LocationKind, RawModId},
+        calc::{LocationKind, RawModId},
     },
     ud::{UFitId, UItemId},
     util::{RMapRSet, RSet},
@@ -72,6 +79,11 @@ impl StandardRegister {
             cmods: StandardRegisterCtxMods::new(),
         }
     }
+    /// Has to be called when there are no modifiers left.
+    pub(in crate::svc::calc) fn src_changed(&mut self) {
+        // Attributes have different IDs in different sources
+        self.cmods.reset_known_attrs();
+    }
 }
 
 #[derive(Clone)]
@@ -79,42 +91,54 @@ pub(super) struct StandardRegisterCtxMods {
     // Modifiers which rely on an item-attribute pair value
     pub(super) by_aspec: AffectorMods,
     // Modifiers which modify item directly
-    // Map<(affectee item, affectee attr), modifiers>
-    pub(super) direct: RMapRSet<(UItemId, RAttrId), CtxModKey>,
+    pub(super) direct: AffecteeMods<AffecteeKeyDirect>,
     // Modifiers which modify 'other' location are always stored here, regardless if they actually
     // modify something or not
-    // Map<(affector item, affectee attr), modifiers>
-    pub(super) other: RMapRSet<(UItemId, RAttrId), CtxModKey>,
+    pub(super) other: AffecteeMods<AffecteeKeyOther>,
     // All modifiers which modify root entities (via ship or character reference) are kept here
-    // Map<(affectee fit, affectee location kind, affectee attr), modifiers>
-    pub(super) root: RMapRSet<(UFitId, LocationKind, RAttrId), CtxModKey>,
+    pub(super) root: AffecteeMods<AffecteeKeyRoot>,
     // Modifiers influencing all items belonging to certain fit and location kind
-    // Map<(affectee fit, affectee location kind, affectee attr), modifiers>
-    pub(super) loc: RMapRSet<(UFitId, LocationKind, RAttrId), CtxModKey>,
+    pub(super) loc: AffecteeMods<AffecteeKeyLoc>,
     // Modifiers influencing items belonging to certain fit, location and group
-    // Map<(affectee fit, affectee location, affectee group, affectee attr), modifiers>
-    pub(super) loc_grp: RMapRSet<(UFitId, LocationKind, AItemGrpId, RAttrId), CtxModKey>,
+    pub(super) loc_grp: AffecteeMods<AffecteeKeyLocGrp>,
     // Modifiers influencing items belonging to certain fit and location, and having certain skill
     // requirement
-    // Map<(affectee fit, affectee location, affectee srq, affectee attr), modifiers>
-    pub(super) loc_srq: RMapRSet<(UFitId, LocationKind, AItemId, RAttrId), CtxModKey>,
+    pub(super) loc_srq: AffecteeMods<AffecteeKeyLocSrq>,
     // Modifiers influencing owner-modifiable items belonging to certain fit and having certain
     // skill requirement
-    // Map<(affectee fit, affectee srq, affectee attr), modifiers>
-    pub(super) own_srq: RMapRSet<(UFitId, AItemId, RAttrId), CtxModKey>,
+    pub(super) own_srq: AffecteeMods<AffecteeKeyOwnSrq>,
 }
 impl StandardRegisterCtxMods {
     pub(in crate::svc::calc) fn new() -> Self {
         Self {
             by_aspec: AffectorMods::new(),
-            direct: RMapRSet::new(),
-            other: RMapRSet::new(),
-            root: RMapRSet::new(),
-            loc: RMapRSet::new(),
-            loc_grp: RMapRSet::new(),
-            loc_srq: RMapRSet::new(),
-            own_srq: RMapRSet::new(),
+            direct: AffecteeMods::new(),
+            other: AffecteeMods::new(),
+            root: AffecteeMods::new(),
+            loc: AffecteeMods::new(),
+            loc_grp: AffecteeMods::new(),
+            loc_srq: AffecteeMods::new(),
+            own_srq: AffecteeMods::new(),
         }
+    }
+    pub(super) fn reset_known_attrs(&mut self) {
+        let Self {
+            by_aspec: _,
+            direct,
+            other,
+            root,
+            loc,
+            loc_grp,
+            loc_srq,
+            own_srq,
+        } = self;
+        direct.reset_known_attrs();
+        other.reset_known_attrs();
+        root.reset_known_attrs();
+        loc.reset_known_attrs();
+        loc_grp.reset_known_attrs();
+        loc_srq.reset_known_attrs();
+        own_srq.reset_known_attrs();
     }
 }
 
@@ -146,7 +170,7 @@ mod debug {
     use super::*;
     use crate::{
         dbg::DebugResult,
-        svc::calc::registers::RawModStorage,
+        svc::calc::{CtxModKey, registers::RawModStorage},
         ud::{UData, UShipKind},
     };
 
@@ -287,46 +311,53 @@ mod debug {
                 }
             }
             cmods.by_aspec.consistency_check(u_data, rmods)?;
-            for ((item_uid, _), cmods) in cmods.direct.iter() {
+            cmods.direct.known_attrs_consistency_check()?;
+            for (key, ckeys) in cmods.direct.iter() {
                 // Sometimes direct modifications can target non-loaded items (e.g. drones)
-                item_uid.consistency_check(u_data, false)?;
-                for ckey in cmods {
+                key.affectee_uid.consistency_check(u_data, false)?;
+                for ckey in ckeys {
                     ckey.consistency_check(u_data, rmods)?;
                 }
             }
-            for ((item_uid, _), cmods) in cmods.other.iter() {
-                item_uid.consistency_check(u_data, true)?;
-                for ckey in cmods {
+            cmods.other.known_attrs_consistency_check()?;
+            for (key, ckeys) in cmods.other.iter() {
+                key.affector_uid.consistency_check(u_data, true)?;
+                for ckey in ckeys {
                     ckey.consistency_check(u_data, rmods)?;
                 }
             }
-            for ((fit_uid, loc_kind, _), cmods) in cmods.root.iter() {
-                fit_uid.consistency_check(u_data)?;
-                for ckey in cmods {
-                    check_ckey(u_data, rmods, fit_uid, loc_kind, ckey)?;
+            cmods.root.known_attrs_consistency_check()?;
+            for (key, ckeys) in cmods.root.iter() {
+                key.fit_uid.consistency_check(u_data)?;
+                for ckey in ckeys {
+                    check_ckey(u_data, rmods, &key.fit_uid, &key.loc_kind, ckey)?;
                 }
             }
-            for ((fit_uid, loc_kind, _), cmods) in cmods.loc.iter() {
-                fit_uid.consistency_check(u_data)?;
-                for ckey in cmods {
-                    check_ckey(u_data, rmods, fit_uid, loc_kind, ckey)?;
+            cmods.loc.known_attrs_consistency_check()?;
+            for (key, ckeys) in cmods.loc.iter() {
+                key.fit_uid.consistency_check(u_data)?;
+                for ckey in ckeys {
+                    check_ckey(u_data, rmods, &key.fit_uid, &key.loc_kind, ckey)?;
                 }
             }
-            for ((fit_uid, loc_kind, _, _), cmods) in cmods.loc_grp.iter() {
-                fit_uid.consistency_check(u_data)?;
-                for ckey in cmods {
-                    check_ckey(u_data, rmods, fit_uid, loc_kind, ckey)?;
+            cmods.loc_grp.known_attrs_consistency_check()?;
+            for (key, ckeys) in cmods.loc_grp.iter() {
+                key.fit_uid.consistency_check(u_data)?;
+                for ckey in ckeys {
+                    check_ckey(u_data, rmods, &key.fit_uid, &key.loc_kind, ckey)?;
                 }
             }
-            for ((fit_uid, loc_kind, _, _), cmods) in cmods.loc_srq.iter() {
-                fit_uid.consistency_check(u_data)?;
-                for ckey in cmods {
-                    check_ckey(u_data, rmods, fit_uid, loc_kind, ckey)?;
+            cmods.loc_srq.known_attrs_consistency_check()?;
+            for (key, ckeys) in cmods.loc_srq.iter() {
+                key.fit_uid.consistency_check(u_data)?;
+                for ckey in ckeys {
+                    check_ckey(u_data, rmods, &key.fit_uid, &key.loc_kind, ckey)?;
                 }
             }
-            for ((fit_uid, _, _), cmods) in cmods.own_srq.iter() {
-                fit_uid.consistency_check(u_data)?;
-                for ckey in cmods {
+            cmods.own_srq.known_attrs_consistency_check()?;
+            for (key, ckeys) in cmods.own_srq.iter() {
+                key.fit_uid.consistency_check(u_data)?;
+                for ckey in ckeys {
                     ckey.consistency_check(u_data, rmods)?;
                 }
             }

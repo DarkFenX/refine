@@ -2,10 +2,18 @@ use crate::{
     rd::{RAttrId, RItemBase},
     svc::{
         AttrSpec,
-        calc::{ActiveLocations, CtxModKey, LocationKind, registers::standard::StandardRegister},
+        calc::{
+            ActiveLocations, CtxModKey, LocationKind,
+            registers::standard::{
+                StandardRegister,
+                affectee_key::{
+                    AffecteeKeyDirect, AffecteeKeyLoc, AffecteeKeyLocGrp, AffecteeKeyLocSrq, AffecteeKeyOther,
+                    AffecteeKeyOwnSrq, AffecteeKeyRoot,
+                },
+            },
+        },
     },
     ud::{UFitId, UFits, UItem, UItemId},
-    util::RMapRSet,
 };
 
 impl StandardRegister {
@@ -22,33 +30,43 @@ impl StandardRegister {
         let item_rib = item.get_r_item_base().unwrap();
         let item_grp_id = item_rib.grp_id;
         let srqs = &item_rib.srqs;
-        extend_ckeys(reuse_ckeys, &self.cmods.direct, &(item_uid, attr_rid));
+        self.cmods
+            .direct
+            .extend_ckeys(reuse_ckeys, &AffecteeKeyDirect::new(item_uid, attr_rid));
         if let Some(other_item_uid) = item.get_other_uid() {
-            extend_ckeys(reuse_ckeys, &self.cmods.other, &(other_item_uid, attr_rid));
+            self.cmods
+                .other
+                .extend_ckeys(reuse_ckeys, &AffecteeKeyOther::new(other_item_uid, attr_rid));
         }
         if let Some(fit_uid) = fit_uid {
             let fit = fits.get(fit_uid);
             if let Some(root_loc) = root_loc {
-                extend_ckeys(reuse_ckeys, &self.cmods.root, &(fit_uid, root_loc, attr_rid));
+                self.cmods
+                    .root
+                    .extend_ckeys(reuse_ckeys, &AffecteeKeyRoot::new(fit_uid, root_loc, attr_rid));
             }
             for loc_kind in ActiveLocations::new(item, fit) {
-                extend_ckeys(reuse_ckeys, &self.cmods.loc, &(fit_uid, loc_kind, attr_rid));
-                extend_ckeys(
+                self.cmods
+                    .loc
+                    .extend_ckeys(reuse_ckeys, &AffecteeKeyLoc::new(fit_uid, loc_kind, attr_rid));
+                self.cmods.loc_grp.extend_ckeys(
                     reuse_ckeys,
-                    &self.cmods.loc_grp,
-                    &(fit_uid, loc_kind, item_grp_id, attr_rid),
+                    &AffecteeKeyLocGrp::new(fit_uid, loc_kind, item_grp_id, attr_rid),
                 );
-                for &srq_type_aid in srqs.keys() {
-                    extend_ckeys(
-                        reuse_ckeys,
-                        &self.cmods.loc_srq,
-                        &(fit_uid, loc_kind, srq_type_aid, attr_rid),
-                    );
+                if self.cmods.loc_srq.is_attr_known(attr_rid) {
+                    for &srq_type_aid in srqs.keys() {
+                        self.cmods.loc_srq.extend_ckeys(
+                            reuse_ckeys,
+                            &AffecteeKeyLocSrq::new(fit_uid, loc_kind, srq_type_aid, attr_rid),
+                        );
+                    }
                 }
             }
-            if item.is_owner_modifiable() {
+            if item.is_owner_modifiable() && self.cmods.own_srq.is_attr_known(attr_rid) {
                 for &srq_type_aid in srqs.keys() {
-                    extend_ckeys(reuse_ckeys, &self.cmods.own_srq, &(fit_uid, srq_type_aid, attr_rid));
+                    self.cmods
+                        .own_srq
+                        .extend_ckeys(reuse_ckeys, &AffecteeKeyOwnSrq::new(fit_uid, srq_type_aid, attr_rid));
                 }
             }
         }
@@ -61,15 +79,17 @@ impl StandardRegister {
         item_rib: &RItemBase,
         attr_rid: RAttrId,
     ) -> bool {
-        self.cmods.loc.contains_key(&(fit_uid, loc_kind, attr_rid))
+        self.cmods
+            .loc
+            .contains_key(&AffecteeKeyLoc::new(fit_uid, loc_kind, attr_rid))
             || self
                 .cmods
                 .loc_grp
-                .contains_key(&(fit_uid, loc_kind, item_rib.grp_id, attr_rid))
+                .contains_key(&AffecteeKeyLocGrp::new(fit_uid, loc_kind, item_rib.grp_id, attr_rid))
             || item_rib.srqs.keys().any(|&srq_type_aid| {
                 self.cmods
                     .loc_srq
-                    .contains_key(&(fit_uid, loc_kind, srq_type_aid, attr_rid))
+                    .contains_key(&AffecteeKeyLocSrq::new(fit_uid, loc_kind, srq_type_aid, attr_rid))
             })
     }
     pub(in crate::svc::calc) fn iter_affector_spec_ckeys(
@@ -81,11 +101,4 @@ impl StandardRegister {
     pub(in crate::svc::calc) fn is_affector_attr_known(&self, attr_rid: RAttrId) -> bool {
         self.cmods.by_aspec.is_attr_known(attr_rid)
     }
-}
-
-fn extend_ckeys<K>(vec: &mut Vec<CtxModKey>, storage: &RMapRSet<K, CtxModKey>, key: &K)
-where
-    K: Eq + std::hash::Hash,
-{
-    vec.extend(storage.get(key).copied())
 }

@@ -372,6 +372,9 @@ impl Calc {
     pub(in crate::svc) fn ship_sec_status_changed(&mut self, ctx: &SvcCtx, ship_uid: UItemId) {
         self.force_oattr_postproc_recalc(ctx, ship_uid, ctx.ac().pilot_security_status);
     }
+    pub(in crate::svc) fn src_changed(&mut self) {
+        self.std.src_changed();
+    }
     // Private methods
     fn process_affectee<const OP: RegOp>(&mut self, ctx: &SvcCtx, item_uid: UItemId, loaded: ULoadedItemView) {
         let item = loaded.item;

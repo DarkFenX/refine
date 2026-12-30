@@ -29,6 +29,10 @@ impl Svc {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
         self.calc.fit_reactive_dps_profile_changed(svc_ctx, fit_uid);
     }
+    /// Has to be called after everything is unloaded, and before anything is loaded.
+    pub(crate) fn notify_src_changed(&mut self) {
+        self.calc.src_changed();
+    }
     pub(crate) fn notify_sol_sec_zone_changed(&mut self, u_data: &UData) {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
         self.calc.sol_sec_zone_changed(svc_ctx);
