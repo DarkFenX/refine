@@ -19,9 +19,9 @@ pub(in crate::api::fit::opt_dmg) struct SearchInput<'a> {
     pub(in crate::api::fit::opt_dmg) candidates: &'a SearchCandidates,
     // Smooth one, without candidates
     pub(in crate::api::fit::opt_dmg) base_dps: PValue,
-    /// Whether candidates were measured with the same fixed ones. Otherwise, it is known that fixed
-    /// ones do not change them.
-    pub(in crate::api::fit::opt_dmg) are_measured_with_set: bool,
+    /// Types of candidates which were measured with the same fixed ones. For the rest, it is known
+    /// that fixed ones do not change them.
+    pub(in crate::api::fit::opt_dmg) measured_types: &'a [usize],
 }
 
 /// Everything the search needs to know about candidates with some fixed ones.

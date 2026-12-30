@@ -84,13 +84,13 @@ impl<'p> Worker<'_, 'p> {
             }
         }
         let slot_count = self.sol.get_opt_dmg_slot_count(self.fit_uid);
-        let (candidates, are_measured_with_set) = self.get_candidates(&set, &base);
+        let (candidates, measured_types) = self.get_candidates(&set, &base);
         let input = SearchInput {
             plan: self.plan,
             slot_count,
             candidates: &candidates,
             base_dps: base.smooth_dps,
-            are_measured_with_set,
+            measured_types: &measured_types,
         };
         let (candidates, basis) = match self.sol.make_opt_dmg_search_basis(self.fit_uid, &input) {
             None if slot_count > 0 && !candidates.list.is_empty() => match self.fix_unsuitable(&set, &input) {
@@ -223,43 +223,36 @@ impl<'p> Worker<'_, 'p> {
         let basis = self.sol.make_opt_dmg_search_basis(self.fit_uid, &input);
         (candidates, basis)
     }
-    // Get modules to pick from, and whether they were measured with this set. Most of sets do not
-    // change what modules do, so there is no need for that
-    fn get_candidates(&mut self, set: &OptDmgSet, base: &OptDmgBase) -> (Arc<SearchCandidates>, bool) {
+    // Get modules to pick from, and their types which were measured with this set. The rest are not
+    // related to the set, so there is no need to measure them again
+    fn get_candidates(&mut self, set: &OptDmgSet, base: &OptDmgBase) -> (Arc<SearchCandidates>, Vec<usize>) {
         let plan = self.plan;
-        if set.indexes.iter().any(|&index| plan.is_changing_free(index)) {
-            // Types of modules which became a part of the set are not left for the search
-            let left_types: Option<Vec<usize>> = set.candidates.as_ref().map(|candidates| {
-                let indexes = candidates.list.iter().map(|candidate| candidate.index);
-                indexes
-                    .map(|index| plan.candidates[index].type_index)
-                    .unique()
-                    .collect()
-            });
-            let indexes = (0..plan.candidates.len()).filter(|&index| {
-                let type_index = plan.candidates[index].type_index;
-                plan.types[type_index].role.can_be_free()
-                    && left_types
-                        .as_ref()
-                        .is_none_or(|left_types| left_types.contains(&type_index))
-            });
-            return (self.measure(Vec::new(), indexes, base), true);
-        }
-        if let Some(candidates) = &set.candidates {
-            return (candidates.clone(), false);
-        }
-        let mut idle = plan
-            .iter_indexes(OptDmgRole::Idle)
-            .filter(|&index| {
-                let needs_rigs = plan.get_type(index).needs_rigs;
-                (set.indexes.iter())
-                    .any(|&other| plan.is_changing(index, other) || needs_rigs && plan.candidates[other].item.is_rig)
+        let candidates = set.candidates.as_ref().unwrap_or(&plan.free);
+        // Types of modules which became a part of the set are not left for the search
+        let left_types = set.candidates.as_ref().map(|candidates| {
+            (candidates.list.iter())
+                .map(|candidate| plan.candidates[candidate.index].type_index)
+                .unique()
+                .collect_vec()
+        });
+        let measured_types = (0..plan.types.len())
+            .filter(|type_index| {
+                plan.types[*type_index].role.can_be_free()
+                    && left_types.as_ref().is_none_or(|left_types| left_types.contains(type_index))
+                    // Everything was measured without a set when the plan was made
+                    && (set.indexes.is_empty() || set.indexes.iter().any(|&index| plan.is_related(index, *type_index)))
             })
-            .peekable();
-        match idle.peek() {
-            Some(..) => (self.measure(plan.free.list.clone(), idle, base), false),
-            None => (plan.free.clone(), set.indexes.is_empty()),
+            .collect_vec();
+        if set.indexes.is_empty() || measured_types.is_empty() {
+            return (candidates.clone(), measured_types);
         }
+        let is_measured = |index: usize| measured_types.contains(&plan.candidates[index].type_index);
+        let known = (candidates.list.iter())
+            .filter(|candidate| !is_measured(candidate.index))
+            .cloned()
+            .collect_vec();
+        let indexes = (0..plan.candidates.len()).filter(|&index| is_measured(index));
+        (self.measure(known, indexes, base), measured_types)
     }
     // Adds candidates which are of any use to the list
     fn measure(

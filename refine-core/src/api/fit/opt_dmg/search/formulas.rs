@@ -381,11 +381,12 @@ impl Prober<'_> {
         let plan = self.input.plan;
         let items = &self.items.list;
         let slot_count = self.input.slot_count;
-        // What modules do depends on values which were turned into grades. If nothing about modules
-        // has changed, it is known already that those are right
-        if self.input.are_measured_with_set
-            && !(items.iter()).all(|item| is_same(formulas.calc(&[&item.grades]), item.dps))
-        {
+        // What modules do depends on values which were turned into grades. If nothing about a
+        // module has changed, it is known already that those are right
+        let are_grades_right = |item: &SearchItem| {
+            !self.input.measured_types.contains(&item.type_index) || is_same(formulas.calc(&[&item.grades]), item.dps)
+        };
+        if !items.iter().all(are_grades_right) {
             return false;
         }
         // Then it is enough to check that effects work in the same way

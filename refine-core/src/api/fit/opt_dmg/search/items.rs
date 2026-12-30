@@ -124,7 +124,12 @@ fn make_search_items(input: &SearchInput, stand_ins: &StandIns) -> Option<Search
     let get_grades = |candidate_values: &[Value]| {
         let mut grades = [0; MAX_ATTRS];
         for ((grade, value), values) in grades.iter_mut().zip(candidate_values).zip(&values) {
-            *grade = values.iter().position(|v| v == value).unwrap() as Grade;
+            // They go from the neutral value to the best one, which can be lower
+            let is_growing = values.first() < values.last();
+            *grade = values.partition_point(|v| match is_growing {
+                true => v < value,
+                false => v > value,
+            }) as Grade;
         }
         grades
     };

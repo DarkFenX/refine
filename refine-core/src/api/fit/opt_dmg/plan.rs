@@ -54,9 +54,13 @@ impl OptDmgPlan {
         let other_type_index = self.candidates[other_index].type_index;
         self.get_type(index).changed_types.contains(&other_type_index)
     }
-    /// Checks if a candidate changes modules the search picks from.
-    pub(super) fn is_changing_free(&self, index: usize) -> bool {
-        (self.get_type(index).changed_types.iter()).any(|&type_index| self.types[type_index].role.can_be_free())
+    /// Checks if what modules of a type do can depend on a candidate, or the other way around.
+    pub(super) fn is_related(&self, index: usize, module_type_index: usize) -> bool {
+        let candidate = &self.candidates[index];
+        let module_type = &self.types[module_type_index];
+        self.get_type(index).changed_types.contains(&module_type_index)
+            || module_type.changed_types.contains(&candidate.type_index)
+            || module_type.needs_rigs && candidate.item.is_rig
     }
     /// Prices are summed up in different order than for the result, so it lets a bit more through.
     pub(super) fn is_within_budget(&self, price: PValue) -> bool {

@@ -14,6 +14,7 @@ use crate::{
     stats::StatRounding,
     svc::calc::CalcAffectorAttr,
     ud::{UAttrMutationRequest, UFitId, UItemMutationRequest},
+    util::RMap,
 };
 
 // Relative difference of the stat which can come from the order of calculations
@@ -25,6 +26,8 @@ pub(in crate::api::fit::opt_dmg) struct OptDmgInputs {
     // Unlimited candidates first, then mutated ones
     pub(in crate::api::fit::opt_dmg) candidates: Vec<OptDmgCandidate>,
     pub(super) types: Vec<OptDmgInputType>,
+    // Positions of types
+    type_indexes: RMap<AItemId, usize>,
 }
 
 impl OptDmgInputs {
@@ -36,7 +39,6 @@ impl OptDmgInputs {
 
 /// Type of candidates.
 pub(super) struct OptDmgInputType {
-    aid: AItemId,
     pub(super) is_rig: bool,
     /// Whether there is a limit on count of its type or group.
     pub(super) is_limited: bool,
@@ -159,10 +161,8 @@ impl SolCore {
         };
         if self.is_opt_dmg_fit_allowed(fit_uid, validation) {
             let index = inputs.candidates.len();
-            let known_index = inputs.types.iter().position(|input_type| input_type.aid == type_aid);
-            let type_index = known_index.unwrap_or_else(|| {
+            let type_index = *inputs.type_indexes.entry(type_aid).or_insert_with(|| {
                 inputs.types.push(OptDmgInputType {
-                    aid: type_aid,
                     is_rig: item.is_rig,
                     is_limited: self.is_opt_dmg_type_limited(&type_aid),
                     attrs: self.svc.get_item_affector_attrs(&self.u_data, item_uid),
