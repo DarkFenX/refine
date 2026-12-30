@@ -95,23 +95,13 @@ where
         if let Some(limiter_attr_rid) = attr.min_attr_rid {
             let limiter_val = self.calc_vals(limiter_attr_rid, 1).modified_l1;
             if limiter_val > l1_attr_info.value {
-                l1_attr_info.value = limiter_val;
-                l1_attr_info.effective_infos.push(make_limit_mod(
-                    Op::MinLimit,
-                    limiter_val,
-                    make_affector(Some(limiter_attr_rid)),
-                ));
+                l1_attr_info.replace_value(Op::MinLimit, limiter_val, make_affector(Some(limiter_attr_rid)));
             }
         }
         if let Some(limiter_attr_rid) = attr.max_attr_rid {
             let limiter_val = self.calc_vals(limiter_attr_rid, 1).modified_l1;
             if limiter_val < l1_attr_info.value {
-                l1_attr_info.value = limiter_val;
-                l1_attr_info.effective_infos.push(make_limit_mod(
-                    Op::MaxLimit,
-                    limiter_val,
-                    make_affector(Some(limiter_attr_rid)),
-                ));
+                l1_attr_info.replace_value(Op::MaxLimit, limiter_val, make_affector(Some(limiter_attr_rid)));
             }
         }
         accumulator.apply_l2_mods(l1_attr_info).effective_infos
@@ -199,17 +189,5 @@ where
             }
         }
         mods
-    }
-}
-
-fn make_limit_mod(op: Op, limiter_val: Value, affector: Affector) -> Modification {
-    Modification {
-        op,
-        initial_str: limiter_val,
-        range_mult: None,
-        resist_mult: None,
-        stacking_mult: None,
-        applied_str: limiter_val,
-        affectors: vec![affector],
     }
 }

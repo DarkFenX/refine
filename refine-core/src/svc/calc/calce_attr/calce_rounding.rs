@@ -38,7 +38,7 @@ impl Calc {
     where
         F: Fn(&ModSource) -> bool,
     {
-        let optimistic_val = rounding.round_default(val);
+        let optimistic_val = rounding.round_optimistic(val);
         let pessimistic_val = rounding.round_pessimistic(val);
         if pessimistic_val != optimistic_val
             && let Some(val) = self.round_half(ctx, item_uid, item, attr, rounding, base_val, filter)

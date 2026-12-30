@@ -95,50 +95,19 @@ impl Calc {
             && let Ok(limiter_val) = self.get_item_attr_rfull(ctx, item_uid, limiter_attr_rid)
             && limiter_val.modified_l1 > l1_attr_info.value
         {
-            l1_attr_info.value = limiter_val.modified_l1;
-            l1_attr_info.effective_infos.push(Modification {
-                op: Op::MinLimit,
-                initial_str: limiter_val.modified_l1,
-                range_mult: None,
-                resist_mult: None,
-                stacking_mult: None,
-                applied_str: limiter_val.modified_l1,
-                affectors: vec![Affector::from_calc(
-                    CalcModInfoAffector {
-                        item_ukey: UUnifiedItemKey::Item(item_uid),
-                        attr_rid: Some(limiter_attr_rid),
-                    },
-                    ctx.u_data,
-                )],
-            })
+            let affector = make_self_affector(ctx, item_uid, limiter_attr_rid);
+            l1_attr_info.replace_value(Op::MinLimit, limiter_val.modified_l1, affector);
         }
         // Upper value limit
         if let Some(limiter_attr_rid) = attr.max_attr_rid
             && let Ok(limiter_val) = self.get_item_attr_rfull(ctx, item_uid, limiter_attr_rid)
             && limiter_val.modified_l1 < l1_attr_info.value
         {
-            l1_attr_info.value = limiter_val.modified_l1;
-            l1_attr_info.effective_infos.push(Modification {
-                op: Op::MaxLimit,
-                initial_str: limiter_val.modified_l1,
-                range_mult: None,
-                resist_mult: None,
-                stacking_mult: None,
-                applied_str: limiter_val.modified_l1,
-                affectors: vec![Affector::from_calc(
-                    CalcModInfoAffector {
-                        item_ukey: UUnifiedItemKey::Item(item_uid),
-                        attr_rid: Some(limiter_attr_rid),
-                    },
-                    ctx.u_data,
-                )],
-            })
+            let affector = make_self_affector(ctx, item_uid, limiter_attr_rid);
+            l1_attr_info.replace_value(Op::MaxLimit, limiter_val.modified_l1, affector);
         }
         // L2 calculations
-        let mut l2_attr_info = accumulator.apply_l2_mods(l1_attr_info);
-        if let Some(rounding) = attr.rounding {
-            l2_attr_info.value = rounding.round_default(l2_attr_info.value);
-        }
+        let l2_attr_info = accumulator.apply_l2_mods(l1_attr_info);
         // Custom post-processing functions - since infos are not cached, it's fine to have it here
         match self.attrs.get_item_attr_data(item_uid).unwrap().get(attr_rid) {
             Some(attr_entry) if let Some(postproc) = attr_entry.postproc => {
@@ -162,29 +131,26 @@ impl Calc {
             if let Some(security_attr_rid) = security_attr_rid
                 && let Ok(security_full_val) = self.get_item_attr_rfull(ctx, item_uid, security_attr_rid)
             {
+                let affector = make_self_affector(ctx, item_uid, security_attr_rid);
                 let mut base_attr_info = AttrValInfo::new(security_full_val.modified_l1);
-                base_attr_info.effective_infos.push(Modification {
-                    // Technically this modification is not pre-assignment, it is base value
-                    // overwrite (which later will be overwritten by any other pre-assignment
-                    // regardless of its value), but pre-assignment is still used in info for
-                    // simplicity. In any EVE scenario there is no pre-assignment for this attribute
-                    op: Op::BaseAssign,
-                    initial_str: security_full_val.modified_l1,
-                    range_mult: None,
-                    resist_mult: None,
-                    stacking_mult: None,
-                    applied_str: security_full_val.modified_l1,
-                    affectors: vec![Affector::from_calc(
-                        CalcModInfoAffector {
-                            item_ukey: UUnifiedItemKey::Item(item_uid),
-                            attr_rid: Some(security_attr_rid),
-                        },
-                        ctx.u_data,
-                    )],
-                });
+                // Technically this modification is not pre-assignment, it is base value overwrite
+                // (which later will be overwritten by any other pre-assignment regardless of its
+                // value), but pre-assignment is still used in info for simplicity. In any EVE
+                // scenario there is no pre-assignment for this attribute
+                base_attr_info.replace_value(Op::BaseAssign, security_full_val.modified_l1, affector);
                 return base_attr_info;
             }
         }
         AttrValInfo::new(get_base_attr_value(item, attr))
     }
+}
+
+fn make_self_affector(ctx: &SvcCtx, item_uid: UItemId, attr_rid: RAttrId) -> Affector {
+    Affector::from_calc(
+        CalcModInfoAffector {
+            item_ukey: UUnifiedItemKey::Item(item_uid),
+            attr_rid: Some(attr_rid),
+        },
+        ctx.u_data,
+    )
 }

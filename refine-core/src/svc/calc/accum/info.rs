@@ -29,6 +29,19 @@ impl AttrValInfo {
             filtered_infos: Vec::new(),
         }
     }
+    /// Replace the value, and record what it was replaced by.
+    pub(in crate::svc::calc) fn replace_value(&mut self, op: Op, value: Value, affector: Affector) {
+        self.value = value;
+        self.effective_infos.push(Modification {
+            op,
+            initial_str: value,
+            range_mult: None,
+            resist_mult: None,
+            stacking_mult: None,
+            applied_str: value,
+            affectors: vec![affector],
+        });
+    }
     fn from_effective_info(value: Value, info: Modification) -> Self {
         Self {
             value,
