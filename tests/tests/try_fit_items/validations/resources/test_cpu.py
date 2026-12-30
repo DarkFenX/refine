@@ -422,20 +422,36 @@ def test_rounding(client, consts):
 
 
 def test_rounding_half(client, consts):
-    # Module which fits only if its use is rounded down passes just the optimistic validation
+    # Module which fits only if its use is rounded down passes just the optimistic validation. EVE
+    # can round 5 * 1.1 * 1.15 = 6.325 both ways, since order of modifiers is random
+    eve_mult_attr1_id = client.mk_eve_attr(def_val=1.1)
+    eve_mult_attr2_id = client.mk_eve_attr(def_val=1.15)
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu)
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu_output)
-    eve_module1_id = client.mk_eve_module(attrs={eve_use_attr_id: 10.39})
-    eve_module2_id = client.mk_eve_module(attrs={eve_use_attr_id: 10.395})
-    eve_module3_id = client.mk_eve_module(attrs={eve_use_attr_id: 10.396})
-    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 10.39})
+    eve_mod1 = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.item,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=eve_mult_attr1_id,
+        affectee_attr_id=eve_use_attr_id)
+    eve_mod2 = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.item,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=eve_mult_attr2_id,
+        affectee_attr_id=eve_use_attr_id)
+    eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod1, eve_mod2])
+    eve_module1_id = client.mk_eve_module(attrs={eve_use_attr_id: 6.32})
+    eve_module2_id = client.mk_eve_module(attrs={eve_use_attr_id: 5}, eff_ids=[eve_effect_id])
+    eve_module3_id = client.mk_eve_module(attrs={eve_use_attr_id: 6.326})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 6.32})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     # Verification
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
-    assert api_fit_stats.cpu.one() == (0, 10.39)
+    assert api_fit_stats.cpu.one() == (0, 6.32)
     api_fit.check_try_fit_items(
         val_options=ValOptions(cpu_optimistic=True),
         passing=[eve_module1_id, eve_module2_id],

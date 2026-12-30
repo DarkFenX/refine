@@ -14,6 +14,10 @@ use crate::{
 };
 
 impl StandardRegister {
+    // Query methods
+    pub(in crate::svc::calc) fn has_affectees_on_loc(&self, fit_uid: UFitId, loc_kind: LocationKind) -> bool {
+        self.affectee_loc.get(&(fit_uid, loc_kind)).len() > 0
+    }
     // Modification methods
     pub(in crate::svc::calc) fn process_affectee<const OP: RegOp>(
         &mut self,

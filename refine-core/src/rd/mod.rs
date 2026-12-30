@@ -10,14 +10,14 @@
 
 pub use data::AttrCountError;
 pub(crate) use data::{
-    RAbil, RAttr, RAttrConsts, RAttrId, RBuff, RBuffId, RBuffModifier, RChargeListId, RData, REffect, REffectBuff,
-    REffectBuffFull, REffectBuffScope, REffectCharge, REffectChargeLoc, REffectConsts, REffectDisallows, REffectEcm,
-    REffectId, REffectLocalOpcSpec, REffectMining, REffectModStrength, REffectModifier, REffectNeut,
+    RAbil, RAffecteeMask, RAttr, RAttrConsts, RAttrId, RBuff, RBuffId, RBuffModifier, RChargeListId, RData, REffect,
+    REffectBuff, REffectBuffFull, REffectBuffScope, REffectCharge, REffectChargeLoc, REffectConsts, REffectDisallows,
+    REffectEcm, REffectId, REffectLocalOpcSpec, REffectMining, REffectModStrength, REffectModifier, REffectNeut,
     REffectProjModSpec, REffectProjOpcSpec, REffectProjecteeFilter, REffectResist, REffectSpoolAttrs, RItem, RItemBase,
     RItemBaseEffectData, RItemChargeLimit, RItemEffectListId, RItemEffectOptions, RItemEffectsPregenEntry,
     RItemEffectsPregenId, RItemEffectsResolver, RItemFlexData, RItemList, RItemListId, RItemShipLimit, RMuta,
     RMutaAttrRange, RMutasPregen, RMutasPregenMergedAttrsId, RShipDroneLimit, RShipKind, RSkill, RSkillEffect,
-    RSkillSelfMod, RState, RcItem, RcMuta,
+    RSkillId, RSkillSelfMod, RState, RcItem, RcMuta,
 };
 
 mod data;

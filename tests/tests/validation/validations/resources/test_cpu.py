@@ -101,17 +101,52 @@ def test_equal(client, consts):
         api_val.details  # ruff:ignore[useless-expression]
 
 
-def test_known_failures(client, consts):
+def setup_half_test(*, client, consts):
+    # The effect multiplies use and output of the item it is on by 1.1 and by 1.15. Order of
+    # modifiers with the same operator is random in EVE, and halves can go both ways because of it:
+    # 5 turns into 6.32 or 6.33, 15 turns into 18.97 or 18.98
+    eve_mult_attr1_id = client.mk_eve_attr(def_val=1.1)
+    eve_mult_attr2_id = client.mk_eve_attr(def_val=1.15)
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu)
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu_output)
+    eve_use_mod1 = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.item,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=eve_mult_attr1_id,
+        affectee_attr_id=eve_use_attr_id)
+    eve_use_mod2 = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.item,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=eve_mult_attr2_id,
+        affectee_attr_id=eve_use_attr_id)
+    eve_max_mod1 = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.item,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=eve_mult_attr1_id,
+        affectee_attr_id=eve_max_attr_id)
+    eve_max_mod2 = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.item,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=eve_mult_attr2_id,
+        affectee_attr_id=eve_max_attr_id)
+    eve_effect_id = client.mk_eve_effect(mod_info=[eve_use_mod1, eve_use_mod2, eve_max_mod1, eve_max_mod2])
+    return eve_use_attr_id, eve_max_attr_id, eve_effect_id
+
+
+def test_known_failures(client, consts):
+    eve_use_attr_id, eve_max_attr_id, eve_effect_id = setup_half_test(client=client, consts=consts)
     eve_module1_id = client.mk_eve_item(attrs={eve_use_attr_id: 150})
     eve_module2_id = client.mk_eve_item(attrs={eve_use_attr_id: 100})
     eve_module3_id = client.mk_eve_item(attrs={eve_use_attr_id: -10})
     eve_module4_id = client.mk_eve_item(attrs={eve_use_attr_id: 0})
     eve_module5_id = client.mk_eve_item(attrs={eve_use_attr_id: 0.5})
-    eve_module6_id = client.mk_eve_item(attrs={eve_use_attr_id: 10.395})
+    eve_module6_id = client.mk_eve_item(attrs={eve_use_attr_id: 5}, eff_ids=[eve_effect_id])
     eve_ship1_id = client.mk_eve_ship(attrs={eve_max_attr_id: 125})
-    eve_ship2_id = client.mk_eve_ship(attrs={eve_max_attr_id: 20.78})
+    eve_ship2_id = client.mk_eve_ship(attrs={eve_max_attr_id: 12.64})
     eve_other_id = client.mk_eve_item()
     client.create_sources()
     api_sol = client.create_sol()
@@ -223,7 +258,7 @@ def test_known_failures(client, consts):
     assert api_val.passed is False
     with check_no_field():
         api_val.details.cpu_optimistic  # ruff:ignore[useless-expression]
-    assert api_val.details.cpu_pessimistic == (20.8, 20.78, {api_module2.id: 10.4})
+    assert api_val.details.cpu_pessimistic == (12.66, 12.64, {api_module2.id: 6.33})
     api_val = api_fit.validate(options=ValOptions(
         cpu_optimistic=[api_module1.id, api_module2.id],
         cpu_pessimistic=[api_module1.id, api_module2.id]))
@@ -494,88 +529,97 @@ def test_rounding(client, consts):
 
 
 def test_rounding_half(client, consts):
-    # Halves are rounded in favor of the fit in the optimistic validation, so that it is not invalid
-    # when EVE can allow it, and against the fit in the pessimistic one. Stats have the same choice,
-    # and are optimistic by default
-    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu)
-    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu_output)
-    eve_module_id = client.mk_eve_item(attrs={eve_use_attr_id: 10.395})
-    eve_ship1_id = client.mk_eve_ship(attrs={eve_max_attr_id: 20.775})
-    eve_ship2_id = client.mk_eve_ship(attrs={eve_max_attr_id: 20.774})
+    # When EVE can round a half both ways, it is rounded in favor of the fit in the optimistic
+    # validation, so that it is not invalid when EVE can allow it, and against the fit in the
+    # pessimistic one. Stats have the same choice, and are optimistic by default
+    eve_use_attr_id, eve_max_attr_id, eve_effect_id = setup_half_test(client=client, consts=consts)
+    eve_module_id = client.mk_eve_item(attrs={eve_use_attr_id: 5}, eff_ids=[eve_effect_id])
+    eve_ship1_id = client.mk_eve_ship(attrs={eve_max_attr_id: 15}, eff_ids=[eve_effect_id])
+    eve_ship2_id = client.mk_eve_ship(attrs={eve_max_attr_id: 18.95})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship1_id)
     api_module1 = api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.online)
     api_module2 = api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.online)
+    api_module3 = api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.online)
     api_options = [
         StatsOptionRounding(),
         StatsOptionRounding(rounding=consts.ApiStatRounding.optimistic),
         StatsOptionRounding(rounding=consts.ApiStatRounding.pessimistic)]
     # Verification
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cpu=api_options))
-    assert api_fit_stats.cpu == [(20.78, 20.78), (20.78, 20.78), (20.8, 20.77)]
+    assert api_fit_stats.cpu == [(18.96, 18.98), (18.96, 18.98), (18.99, 18.97)]
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cpu=True))
-    assert api_fit_stats.cpu.one() == (20.78, 20.78)
+    assert api_fit_stats.cpu.one() == (18.96, 18.98)
     api_module1_stats = api_module1.get_stats(options=ItemStatsOptions(cpu_use=api_options))
-    assert api_module1_stats.cpu_use == [10.39, 10.39, 10.4]
+    assert api_module1_stats.cpu_use == [6.32, 6.32, 6.33]
     api_module1_stats = api_module1.get_stats(options=ItemStatsOptions(cpu_use=True))
-    assert api_module1_stats.cpu_use.one() == 10.39
+    assert api_module1_stats.cpu_use.one() == 6.32
     api_val = api_fit.validate(options=ValOptions(cpu_optimistic=True, cpu_pessimistic=True))
     assert api_val.passed is False
     with check_no_field():
         api_val.details.cpu_optimistic  # ruff:ignore[useless-expression]
-    assert api_val.details.cpu_pessimistic.used == 20.8
-    assert api_val.details.cpu_pessimistic.max == 20.77
-    assert api_val.details.cpu_pessimistic.users == {api_module1.id: 10.4, api_module2.id: 10.4}
+    assert api_val.details.cpu_pessimistic.used == 18.99
+    assert api_val.details.cpu_pessimistic.max == 18.97
+    assert api_val.details.cpu_pessimistic.users == {
+        api_module1.id: 6.33,
+        api_module2.id: 6.33,
+        api_module3.id: 6.33}
     # Action
     api_fit.set_ship(type_id=eve_ship2_id)
     # Verification
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cpu=api_options))
-    assert api_fit_stats.cpu == [(20.78, 20.77), (20.78, 20.77), (20.8, 20.77)]
+    assert api_fit_stats.cpu == [(18.96, 18.95), (18.96, 18.95), (18.99, 18.95)]
     api_val = api_fit.validate(options=ValOptions(cpu_optimistic=True, cpu_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.cpu_optimistic.used == 20.78
-    assert api_val.details.cpu_optimistic.max == 20.77
-    assert api_val.details.cpu_optimistic.users == {api_module1.id: 10.39, api_module2.id: 10.39}
-    assert api_val.details.cpu_pessimistic.used == 20.8
-    assert api_val.details.cpu_pessimistic.max == 20.77
-    assert api_val.details.cpu_pessimistic.users == {api_module1.id: 10.4, api_module2.id: 10.4}
+    assert api_val.details.cpu_optimistic.used == 18.96
+    assert api_val.details.cpu_optimistic.max == 18.95
+    assert api_val.details.cpu_optimistic.users == {
+        api_module1.id: 6.32,
+        api_module2.id: 6.32,
+        api_module3.id: 6.32}
+    assert api_val.details.cpu_pessimistic.used == 18.99
+    assert api_val.details.cpu_pessimistic.max == 18.95
+    assert api_val.details.cpu_pessimistic.users == {
+        api_module1.id: 6.33,
+        api_module2.id: 6.33,
+        api_module3.id: 6.33}
 
 
 def test_rounding_half_limit(client, consts):
     # Only one of items is on a half, so difference between validations is 0.01
-    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu)
-    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu_output)
-    eve_module1_id = client.mk_eve_item(attrs={eve_use_attr_id: 10.395})
-    eve_module2_id = client.mk_eve_item(attrs={eve_use_attr_id: 10.39})
-    eve_ship1_id = client.mk_eve_ship(attrs={eve_max_attr_id: 20.79})
-    eve_ship2_id = client.mk_eve_ship(attrs={eve_max_attr_id: 20.78})
-    eve_ship3_id = client.mk_eve_ship(attrs={eve_max_attr_id: 20.785})
-    eve_ship4_id = client.mk_eve_ship(attrs={eve_max_attr_id: 20.77})
+    eve_use_attr_id, eve_max_attr_id, eve_effect_id = setup_half_test(client=client, consts=consts)
+    eve_module1_id = client.mk_eve_item(attrs={eve_use_attr_id: 5}, eff_ids=[eve_effect_id])
+    eve_module2_id = client.mk_eve_item(attrs={eve_use_attr_id: 12.65})
+    eve_module3_id = client.mk_eve_item(attrs={eve_use_attr_id: 6.32})
+    eve_ship1_id = client.mk_eve_ship(attrs={eve_max_attr_id: 18.98})
+    eve_ship2_id = client.mk_eve_ship(attrs={eve_max_attr_id: 18.97})
+    eve_ship3_id = client.mk_eve_ship(attrs={eve_max_attr_id: 15}, eff_ids=[eve_effect_id])
+    eve_ship4_id = client.mk_eve_ship(attrs={eve_max_attr_id: 18.96})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship1_id)
     api_module1 = api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.online)
     api_module2 = api_fit.add_module(type_id=eve_module2_id, state=consts.ApiModuleState.online)
-    # Verification - 20.79 out of 20.79
+    # Verification - 18.98 out of 18.98
     api_val = api_fit.validate(options=ValOptions(cpu_optimistic=True, cpu_pessimistic=True))
     assert api_val.passed is True
     with check_no_field():
         api_val.details  # ruff:ignore[useless-expression]
     # Action
     api_fit.set_ship(type_id=eve_ship2_id)
-    # Verification - 20.79 out of 20.78
+    # Verification - 18.98 out of 18.97
     api_val = api_fit.validate(options=ValOptions(cpu_optimistic=True, cpu_pessimistic=True))
     assert api_val.passed is False
     with check_no_field():
         api_val.details.cpu_optimistic  # ruff:ignore[useless-expression]
-    assert api_val.details.cpu_pessimistic.used == 20.79
-    assert api_val.details.cpu_pessimistic.max == 20.78
-    assert api_val.details.cpu_pessimistic.users == {api_module1.id: 10.4, api_module2.id: 10.39}
+    assert api_val.details.cpu_pessimistic.used == 18.98
+    assert api_val.details.cpu_pessimistic.max == 18.97
+    assert api_val.details.cpu_pessimistic.users == {api_module1.id: 6.33, api_module2.id: 12.65}
     # Action
-    api_module1.change_module(type_id=eve_module2_id)
+    api_module1.change_module(type_id=eve_module3_id)
     # Verification - nothing is on a half
     api_val = api_fit.validate(options=ValOptions(cpu_optimistic=True, cpu_pessimistic=True))
     assert api_val.passed is True
@@ -587,19 +631,19 @@ def test_rounding_half_limit(client, consts):
     assert api_val.passed is False
     with check_no_field():
         api_val.details.cpu_optimistic  # ruff:ignore[useless-expression]
-    assert api_val.details.cpu_pessimistic == (20.79, 20.78, {api_module1.id: 10.4, api_module2.id: 10.39})
+    assert api_val.details.cpu_pessimistic == (18.98, 18.97, {api_module1.id: 6.33, api_module2.id: 12.65})
     # Action
     api_fit.set_ship(type_id=eve_ship4_id)
     # Verification - over the limit regardless of rounding
     api_val = api_fit.validate(options=ValOptions(cpu_optimistic=True, cpu_pessimistic=True))
     assert api_val.passed is False
-    assert api_val.details.cpu_optimistic == (20.78, 20.77, {api_module1.id: 10.39, api_module2.id: 10.39})
-    assert api_val.details.cpu_pessimistic == (20.79, 20.77, {api_module1.id: 10.4, api_module2.id: 10.39})
+    assert api_val.details.cpu_optimistic == (18.97, 18.96, {api_module1.id: 6.32, api_module2.id: 12.65})
+    assert api_val.details.cpu_pessimistic == (18.98, 18.96, {api_module1.id: 6.33, api_module2.id: 12.65})
 
 
 def test_rounding_half_modified(client, consts):
-    # Validations and stats use modified values, and do not affect values which are used everywhere
-    # else
+    # When a half goes one way regardless of order of modifiers, EVE always rounds it this way, and
+    # both validations and stats do the same
     eve_use_affector_attr_id = client.mk_eve_attr()
     eve_max_affector_attr_id = client.mk_eve_attr()
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu)
@@ -619,9 +663,10 @@ def test_rounding_half_modified(client, consts):
     eve_use_effect_id = client.mk_eve_effect(mod_info=[eve_use_mod])
     eve_max_effect_id = client.mk_eve_effect(mod_info=[eve_max_mod])
     eve_implant1_id = client.mk_eve_item(attrs={eve_use_affector_attr_id: -10}, eff_ids=[eve_use_effect_id])
-    eve_implant2_id = client.mk_eve_item(attrs={eve_use_affector_attr_id: 5}, eff_ids=[eve_use_effect_id])
-    eve_implant3_id = client.mk_eve_item(attrs={eve_max_affector_attr_id: 5}, eff_ids=[eve_max_effect_id])
-    # Thrasher from pyfa issue 1962: it has 7 modules with use of 10.395, and EVE shows it as valid
+    eve_rig_id = client.mk_eve_item(attrs={eve_use_affector_attr_id: 5}, eff_ids=[eve_use_effect_id])
+    eve_implant2_id = client.mk_eve_item(attrs={eve_max_affector_attr_id: 5}, eff_ids=[eve_max_effect_id])
+    # Thrasher from pyfa issue 1962: it has 7 modules with use of 10.395, which goes down, so EVE
+    # shows the fit as valid
     eve_module1_id = client.mk_eve_item(attrs={eve_use_attr_id: 11})
     eve_module2_id = client.mk_eve_item(attrs={eve_use_attr_id: 14.75 / 0.945})
     eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 87.5})
@@ -630,44 +675,53 @@ def test_rounding_half_modified(client, consts):
     api_fit = api_sol.create_fit()
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_implant(type_id=eve_implant1_id)
-    api_fit.add_implant(type_id=eve_implant2_id)
+    api_fit.add_rig(type_id=eve_rig_id)
     api_modules = [
         api_fit.add_module(type_id=eve_module1_id, state=consts.ApiModuleState.online)
         for _ in range(7)]
-    api_module = api_fit.add_module(type_id=eve_module2_id, state=consts.ApiModuleState.online)
+    api_fit.add_module(type_id=eve_module2_id, state=consts.ApiModuleState.online)
     api_options = [
         StatsOptionRounding(rounding=consts.ApiStatRounding.optimistic),
         StatsOptionRounding(rounding=consts.ApiStatRounding.pessimistic)]
     # Verification
     api_val = api_fit.validate(options=ValOptions(cpu_optimistic=True, cpu_pessimistic=True))
-    assert api_val.passed is False
-    with check_no_field():
-        api_val.details.cpu_optimistic  # ruff:ignore[useless-expression]
-    assert api_val.details.cpu_pessimistic.used == 87.55
-    assert api_val.details.cpu_pessimistic.max == 87.5
-    assert api_val.details.cpu_pessimistic.users == {
-        api_module.id: 14.75,
-        **dict.fromkeys((v.id for v in api_modules), 10.4)}
+    assert api_val.passed is True
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cpu=api_options))
-    assert api_fit_stats.cpu == [(87.48, 87.5), (87.55, 87.5)]
+    assert api_fit_stats.cpu == [(87.48, 87.5), (87.48, 87.5)]
     api_module_stats = api_modules[0].get_stats(options=ItemStatsOptions(cpu_use=api_options))
-    assert api_module_stats.cpu_use == [10.39, 10.4]
+    assert api_module_stats.cpu_use == [10.39, 10.39]
     assert api_modules[0].update().attrs[eve_use_attr_id].modified == 10.39
     # Action
-    api_fit.add_implant(type_id=eve_implant3_id)
-    # Verification - modified output is on a half as well
+    api_fit.add_implant(type_id=eve_implant2_id)
+    # Verification - modified output is on a half as well, and goes up
     api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cpu=api_options))
-    assert api_fit_stats.cpu == [(87.48, 91.88), (87.55, 91.87)]
+    assert api_fit_stats.cpu == [(87.48, 91.88), (87.48, 91.88)]
     assert api_ship.update().attrs[eve_max_attr_id].modified == 91.88
     api_val = api_fit.validate(options=ValOptions(cpu_optimistic=True, cpu_pessimistic=True))
     assert api_val.passed is True
 
 
 def test_rounding_half_no_max(client, consts):
-    # Use which is seen only when it is rounded up, and no resource at all
+    # Use which is seen only when it is rounded up, and no resource at all. It is 0.1 - 0.4 + 0.305,
+    # and it can go both ways because of the random order of additions
+    eve_add_attr1_id = client.mk_eve_attr(def_val=-0.4)
+    eve_add_attr2_id = client.mk_eve_attr(def_val=0.305)
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu)
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu_output)
-    eve_module_id = client.mk_eve_item(attrs={eve_use_attr_id: 0.005})
+    eve_mod1 = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.item,
+        op=consts.EveModOp.mod_add,
+        affector_attr_id=eve_add_attr1_id,
+        affectee_attr_id=eve_use_attr_id)
+    eve_mod2 = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.item,
+        op=consts.EveModOp.mod_add,
+        affector_attr_id=eve_add_attr2_id,
+        affectee_attr_id=eve_use_attr_id)
+    eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod1, eve_mod2])
+    eve_module_id = client.mk_eve_item(attrs={eve_use_attr_id: 0.1}, eff_ids=[eve_effect_id])
     eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 0})
     client.create_sources()
     api_sol = client.create_sol()

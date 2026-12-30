@@ -7,6 +7,7 @@ use std::cmp::Ordering;
 
 use super::shared::{
     AddMath, AddMathAdd, AddMathSub, MultMath, MultMathDiv, MultMathMul, MultMathPerc, PENALTY_MULTS, is_penal,
+    penalize_mult_change,
 };
 use crate::{
     Affector, Modification, Op, PValue, UnitInterval, Value,
@@ -597,7 +598,7 @@ where
         for (i, mut other_info_mult_change) in chain_infos_mult_change.drain(..).enumerate() {
             match PENALTY_MULTS.get(i) {
                 Some(&pen_mult) => {
-                    let val_mult = other_info_mult_change.value.mul_add(pen_mult.into_value(), Value::ONE);
+                    let val_mult = penalize_mult_change(other_info_mult_change.value, pen_mult);
                     for other_info_mod in other_info_mult_change.effective_infos.iter_mut() {
                         other_info_mod.stacking_mult = Some(pen_mult);
                         other_info_mod.applied_str = M::mult_to_raw(val_mult);

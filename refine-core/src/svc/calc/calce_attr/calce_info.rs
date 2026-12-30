@@ -8,17 +8,12 @@ use crate::{
     rd::{RAttr, RAttrId},
     svc::{
         SvcCtx,
-        calc::{AttrValInfo, Calc, CalcModInfoAffector, CalcModification, ModAccumInfo},
+        calc::{AttrValInfo, Calc, CalcModInfoAffector, ModAccumInfo},
         err::UItemLoadedError,
     },
     ud::{UItem, UItemId, UUnifiedItemKey},
-    util::{RMapVec, ROrdMap, RSet},
+    util::{RMapVec, RSet},
 };
-
-struct Affection {
-    modification: CalcModification,
-    affectors: Vec<Affector>,
-}
 
 impl Calc {
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -73,70 +68,25 @@ impl Calc {
         attr_rids.extend(base_attrs.keys().copied());
         Ok(attr_rids.into_iter())
     }
-    fn iter_affections(
-        &mut self,
-        ctx: &SvcCtx,
-        item_uid: UItemId,
-        item: &UItem,
-        attr_rid: RAttrId,
-    ) -> impl Iterator<Item = Affection> {
-        // The same order as in the fast path, so both combine modifications in the same way:
-        // modifications which can't overlap go first, the rest follow in insertion order, with a
-        // later overlapping modification replacing the stored one in place
-        let mut affs_immune = Vec::new();
-        let mut affs_regular = ROrdMap::new();
-        let mut reuse_ckeys = self.reuse.ckeys.take();
-        self.std
-            .get_mods_for_affectee(&mut reuse_ckeys, item_uid, item, attr_rid, &ctx.u_data.fits);
-        for ckey in reuse_ckeys.iter() {
-            let cmod = &self.rmods.get_cmod(ctx.rmt(), ckey);
-            let Some(val) = cmod.rmod.get_mod_val(self, ctx) else {
-                continue;
-            };
-            let affector_item_cat_id = cmod.rmod.get_affector_cat_id(ctx);
-            let mod_key = cmod.rmod.get_modification_key(ctx);
-            let modification = CalcModification {
-                op: cmod.rmod.body.op,
-                val,
-                res_mult: self.calc_resist_mult(ctx, cmod),
-                proj_mult: self.calc_proj_mult(ctx, cmod),
-                aggr_mode: cmod.rmod.body.aggr_mode,
-                affector_item_cat_id,
-            };
-            let affection = Affection {
-                modification,
-                affectors: cmod
-                    .rmod
-                    .get_affector_info(ctx)
-                    .into_iter()
-                    .map(|calc_affector| Affector::from_calc(calc_affector, ctx.u_data))
-                    .collect(),
-            };
-            match mod_key {
-                Some(mod_key) => {
-                    affs_regular.insert(mod_key, affection);
-                }
-                None => affs_immune.push(affection),
-            }
-        }
-        self.reuse.ckeys.put(reuse_ckeys);
-        affs_immune.into_iter().chain(affs_regular.into_values())
-    }
     fn calc_item_attr_info(&mut self, ctx: &SvcCtx, item_uid: UItemId, attr_rid: RAttrId) -> AttrValInfo {
         let item = ctx.u_data.items.get(item_uid);
         let attr = ctx.u_data.get_rd().get_attr_by_rid(attr_rid);
         let base_attr_info = self.calc_item_base_attr_info(ctx, item_uid, item, attr);
         let mut accumulator = ModAccumInfo::new();
-        for affection in self.iter_affections(ctx, item_uid, item, attr_rid) {
+        for affection in self.get_affections(ctx, item_uid, item, attr_rid, &|_| true) {
+            let affectors = affection.cmod.rmod.get_affector_info(ctx);
             accumulator.add_val(
                 affection.modification.op,
                 affection.modification.val,
                 affection.modification.proj_mult,
                 affection.modification.res_mult,
-                attr.penalizable,
+                // Brain is never penalized
+                attr.penalizable && affection.brain_part.is_none(),
                 affection.modification.affector_item_cat_id,
                 affection.modification.aggr_mode,
-                affection.affectors,
+                (affectors.into_iter())
+                    .map(|calc_affector| Affector::from_calc(calc_affector, ctx.u_data))
+                    .collect(),
             );
         }
         let mut l1_attr_info = accumulator.apply_l1_mods(base_attr_info, attr.hig);

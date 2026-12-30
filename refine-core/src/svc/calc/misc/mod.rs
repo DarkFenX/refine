@@ -1,3 +1,4 @@
+pub(in crate::svc::calc) use active_locs::ActiveLocations;
 pub(in crate::svc::calc) use attr_val_data::{AttrDataId, AttrValData, ItemAttrData, ItemAttrPostproc};
 pub(crate) use attr_vals::CalcAttrVals;
 pub(in crate::svc::calc) use attr_vals::CalcValueKind;
@@ -6,10 +7,11 @@ pub use item_attr_modifications::{Affector, Modification};
 pub(in crate::svc::calc) use loc_kind::LocationKind;
 pub(in crate::svc::calc) use modification::CalcModification;
 pub(crate) use modification_key::CALC_MAX_ATTR_INDEX;
-pub(in crate::svc::calc) use modification_key::CalcModificationKey;
+pub(in crate::svc::calc) use modification_key::{CalcModificationKey, CalcModificationRole};
 pub use op::Op;
 pub(in crate::svc::calc) use reuse::CalcReuse;
 
+mod active_locs;
 mod attr_val_data;
 mod attr_vals;
 mod info;

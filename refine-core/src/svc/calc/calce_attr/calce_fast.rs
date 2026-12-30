@@ -5,14 +5,18 @@ use smallvec::SmallVec;
 use super::calce_shared::get_base_attr_value;
 use crate::{
     SecZone, Value,
+    ad::AItemCatId,
     num::ValueNiched,
     rd::{RAttr, RAttrId},
     svc::{
         Calc, SvcCtx,
-        calc::{CalcAttrVals, CalcModification, CalcValueKind, CtxModifier, ModAccumFast, ModSource},
+        calc::{
+            AggrMode, Brain, BrainSource, CalcAttrVals, CalcModification, CalcModificationRole, CalcOp, CalcValueKind,
+            CtxModifier, ModAccumFast, ModSource,
+        },
         err::UItemLoadedError,
     },
-    ud::{UItem, UItemId},
+    ud::{UItem, UItemId, USkillKey},
     util::RMap,
 };
 
@@ -419,40 +423,39 @@ impl Calc {
     ) where
         F: Fn(&ModSource) -> bool,
     {
+        let mut brain = Brain::new();
+        self.add_skills_to_brain(&mut brain, ctx, item, attr.rid, &filter);
         let mut reuse_ckeys = self.reuse.ckeys.take();
         self.std
             .get_mods_for_affectee(&mut reuse_ckeys, item_uid, item, attr.rid, &ctx.u_data.fits);
         match reuse_ckeys.len() {
-            // Shortcut for case when modifications cannot overlap
-            ..=1 => {
-                if let Some(ckey) = reuse_ckeys.first() {
-                    let cmod = self.rmods.get_cmod(ctx.rmt(), ckey);
-                    if let Some(modification) = self.make_modification(ctx, &cmod, &filter) {
-                        add_cmod_to_accum(accumulator, &modification, attr);
-                    }
-                }
+            0 => {
                 self.reuse.ckeys.put(reuse_ckeys);
+                add_brain_to_accum(accumulator, &brain, attr);
             }
             // Use linear deduplication while it is faster
-            2..=LINEAR_DEDUP_LIMIT => {
+            1..=LINEAR_DEDUP_LIMIT => {
                 let mut mods: SmallVec<_, LINEAR_DEDUP_LIMIT> = SmallVec::new();
                 for ckey in reuse_ckeys.iter() {
                     let cmod = self.rmods.get_cmod(ctx.rmt(), ckey);
                     if let Some(modification) = self.make_modification(ctx, &cmod, &filter) {
-                        let Some(dedup_key) = cmod.rmod.get_modification_key(ctx) else {
-                            add_cmod_to_accum(accumulator, &modification, attr);
-                            continue;
-                        };
-                        match mods
-                            .iter_mut()
-                            .find(|(stored_dedup_key, _)| *stored_dedup_key == dedup_key)
-                        {
-                            Some((_, stored_mod)) => *stored_mod = modification,
-                            None => mods.push((dedup_key, modification)),
+                        match cmod.rmod.get_modification_role(ctx) {
+                            CalcModificationRole::Brain(source) => {
+                                let affectee_filter = cmod.rmod.body.affectee_filter;
+                                brain.add(source, affectee_filter, modification.op, modification.val);
+                            }
+                            CalcModificationRole::Regular(dedup_key) => match mods
+                                .iter_mut()
+                                .find(|(stored_dedup_key, _)| *stored_dedup_key == dedup_key)
+                            {
+                                Some((_, stored_mod)) => *stored_mod = modification,
+                                None => mods.push((dedup_key, modification)),
+                            },
                         }
                     }
                 }
                 self.reuse.ckeys.put(reuse_ckeys);
+                add_brain_to_accum(accumulator, &brain, attr);
                 for (_, modification) in mods.iter() {
                     add_cmod_to_accum(accumulator, modification, attr);
                 }
@@ -464,15 +467,19 @@ impl Calc {
                 for ckey in reuse_ckeys.iter() {
                     let cmod = self.rmods.get_cmod(ctx.rmt(), ckey);
                     if let Some(modification) = self.make_modification(ctx, &cmod, &filter) {
-                        match cmod.rmod.get_modification_key(ctx) {
-                            Some(dedup_key) => {
+                        match cmod.rmod.get_modification_role(ctx) {
+                            CalcModificationRole::Brain(source) => {
+                                let affectee_filter = cmod.rmod.body.affectee_filter;
+                                brain.add(source, affectee_filter, modification.op, modification.val);
+                            }
+                            CalcModificationRole::Regular(dedup_key) => {
                                 reuse_mods.insert(dedup_key, modification);
                             }
-                            None => add_cmod_to_accum(accumulator, &modification, attr),
                         }
                     }
                 }
                 self.reuse.ckeys.put(reuse_ckeys);
+                add_brain_to_accum(accumulator, &brain, attr);
                 for modification in reuse_mods.values() {
                     add_cmod_to_accum(accumulator, modification, attr);
                 }
@@ -480,7 +487,32 @@ impl Calc {
             }
         }
     }
-    fn make_modification<F>(&mut self, ctx: &SvcCtx, cmod: &CtxModifier, filter: &F) -> Option<CalcModification>
+    fn add_skills_to_brain<F>(&mut self, brain: &mut Brain, ctx: &SvcCtx, item: &UItem, attr_rid: RAttrId, filter: &F)
+    where
+        F: Fn(&ModSource) -> bool,
+    {
+        let Some(fit_uid) = item.get_fit_uid() else {
+            return;
+        };
+        let fit = ctx.u_data.fits.get(fit_uid);
+        for template_id in ctx.rmt().get_skill_mods().iter_for_affectee(item, fit, attr_rid) {
+            let template = ctx.rmt().get_skill_template(template_id);
+            let strength = &template.affector;
+            if !filter(&ModSource::Skill(USkillKey::new(fit_uid, strength.type_aid))) {
+                continue;
+            }
+            if let Some(val) = strength.get_strength(self, ctx, fit_uid) {
+                let source = BrainSource::Skill(strength.type_aid);
+                brain.add(source, template.body.affectee_filter, template.body.op, val);
+            }
+        }
+    }
+    pub(super) fn make_modification<F>(
+        &mut self,
+        ctx: &SvcCtx,
+        cmod: &CtxModifier,
+        filter: &F,
+    ) -> Option<CalcModification>
     where
         F: Fn(&ModSource) -> bool,
     {
@@ -516,25 +548,15 @@ impl Calc {
             .accums
             .take()
             .unwrap_or_else(|| Box::new(ModAccumFast::new()));
-        self.accumulate_modifications(ctx, &mut accumulator, item_uid, item, attr, mod_filter);
-        let mut l1_val = accumulator.apply_l1_mods(base_val, attr.hig);
-        // Lower value limit
-        if let Some(limiter_attr_rid) = attr.min_attr_rid
-            && let Ok(limiter_cval) = self.get_item_attr_rfull(ctx, item_uid, limiter_attr_rid)
-        {
-            l1_val = Value::max(l1_val, limiter_cval.modified_l1);
-        }
-        // Upper value limit
-        if let Some(limiter_attr_rid) = attr.max_attr_rid
-            && let Ok(limiter_cval) = self.get_item_attr_rfull(ctx, item_uid, limiter_attr_rid)
-        {
-            l1_val = Value::min(l1_val, limiter_cval.modified_l1);
-        }
+        self.accumulate_modifications(ctx, &mut accumulator, item_uid, item, attr, &mod_filter);
+        let l1_val = accumulator.apply_l1_mods(base_val, attr.hig);
+        let mut l1_val = self.limit_attr_val(ctx, item_uid, attr, l1_val);
         // L2 calculations
         let mut l2_val = accumulator.apply_l2_mods(l1_val);
-        // L1 value stays exact, so that whoever needs it can round it another way
+        // Rounded value is the final one, everything uses it, including modifiers. It is possible
+        // to round L1 value, since nothing is applied after it, dev checks ensure that
         if let Some(rounding) = attr.rounding {
-            l2_val = rounding.round_default(l2_val);
+            (l2_val, l1_val) = self.round_attr_val(ctx, item_uid, item, attr, rounding, base_val, l1_val, &mod_filter);
         }
         self.reuse.accums.put(Some(accumulator));
         CalcAttrVals {
@@ -542,6 +564,22 @@ impl Calc {
             modified_l1: l1_val,
             modified_l2: l2_val,
         }
+    }
+    #[inline(always)]
+    pub(super) fn limit_attr_val(&mut self, ctx: &SvcCtx, item_uid: UItemId, attr: &RAttr, mut val: Value) -> Value {
+        // Lower value limit
+        if let Some(limiter_attr_rid) = attr.min_attr_rid
+            && let Ok(limiter_cval) = self.get_item_attr_rfull(ctx, item_uid, limiter_attr_rid)
+        {
+            val = Value::max(val, limiter_cval.modified_l1);
+        }
+        // Upper value limit
+        if let Some(limiter_attr_rid) = attr.max_attr_rid
+            && let Ok(limiter_cval) = self.get_item_attr_rfull(ctx, item_uid, limiter_attr_rid)
+        {
+            val = Value::min(val, limiter_cval.modified_l1);
+        }
+        val
     }
     pub(in crate::svc::calc) fn calc_item_base_attr_value(
         &mut self,
@@ -571,7 +609,7 @@ impl Calc {
     }
 }
 
-fn add_cmod_to_accum(accumulator: &mut ModAccumFast, modification: &CalcModification, attr: &RAttr) {
+pub(super) fn add_cmod_to_accum(accumulator: &mut ModAccumFast, modification: &CalcModification, attr: &RAttr) {
     accumulator.add_val(
         modification.val,
         modification.op,
@@ -580,6 +618,26 @@ fn add_cmod_to_accum(accumulator: &mut ModAccumFast, modification: &CalcModifica
         attr.penalizable,
         modification.affector_item_cat_id,
         modification.aggr_mode,
+        attr.hig,
+    );
+}
+#[inline(always)]
+fn add_brain_to_accum(accumulator: &mut ModAccumFast, brain: &Brain, attr: &RAttr) {
+    for modification in brain.iter_applied() {
+        add_brain_mod_to_accum(accumulator, modification.op, modification.val, attr);
+    }
+}
+#[inline(always)]
+pub(super) fn add_brain_mod_to_accum(accumulator: &mut ModAccumFast, op: CalcOp, val: Value, attr: &RAttr) {
+    accumulator.add_val(
+        val,
+        op,
+        None,
+        None,
+        // Brain is never penalized
+        false,
+        AItemCatId::SKILL,
+        AggrMode::Stack,
         attr.hig,
     );
 }

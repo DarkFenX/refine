@@ -21,9 +21,9 @@ use crate::{
     Count, CountNz, DetectedItemKind, PValue, SkillLevel, SlotIndex, Value,
     ad::{AAbilId, AAttrId, AEffectId, AItem, AItemCatId, AItemGrpId, AItemId, AItemListId},
     rd::{
-        RAttrConsts, RAttrId, RChargeListId, REffect, REffectConsts, REffectId, RItemBaseEffectData, RItemChargeLimit,
-        RItemEffectListId, RItemEffectOptions, RItemEffectsPregenId, RItemListId, RItemShipLimit, RShipDroneLimit,
-        RShipKind, RSkill, RState,
+        RAffecteeMask, RAttrConsts, RAttrId, RChargeListId, REffect, REffectConsts, REffectId, RItemBaseEffectData,
+        RItemChargeLimit, RItemEffectListId, RItemEffectOptions, RItemEffectsPregenId, RItemListId, RItemShipLimit,
+        RShipDroneLimit, RShipKind, RSkill, RState,
     },
     util::{PDense, RMap},
 };
@@ -44,6 +44,8 @@ pub(crate) struct RItemBase {
     pub(crate) defeff_rid: Option<REffectId>,
     pub(crate) abil_ids: Box<[AAbilId]>,
     pub(crate) srqs: RMap<AItemId, SkillLevel>,
+    // Derived data - affectee mask
+    pub(crate) affectee_mask: RAffecteeMask,
     // Derived data - item type flags
     pub(crate) is_cloak: bool,
     pub(crate) is_ice_harvester: bool,
@@ -177,6 +179,7 @@ impl RItemBase {
                 .iter()
                 .map(|a_skill_req| (a_skill_req.id, SkillLevel::from_a_skill_level(a_skill_req.level)))
                 .collect(),
+            affectee_mask: RAffecteeMask::from_item(*grp_id, srqs.iter().map(|a_skill_req| a_skill_req.id)),
             is_cloak: *is_cloak,
             is_ice_harvester: *is_ice_harvester,
             enables_portal: *enables_portal,

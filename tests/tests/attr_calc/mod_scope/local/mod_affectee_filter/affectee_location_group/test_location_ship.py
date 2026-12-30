@@ -187,6 +187,68 @@ def test_propagation(client, consts):
     assert api_affectee.update().attrs[eve_affectee_attr_id].modified == approx(150)
 
 
+def test_skill(client, consts):
+    # Skills do not register their modifiers, what they affect is looked up in shared data. The same
+    # rules have to be followed there
+    eve_grp1_id = client.mk_eve_item_group()
+    eve_grp2_id = client.mk_eve_item_group()
+    eve_affector_attr_id = client.mk_eve_attr()
+    eve_affectee_attr_id = client.mk_eve_attr()
+    eve_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc_grp,
+        loc=consts.EveModLoc.ship,
+        grp=eve_grp1_id,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_affector_attr_id,
+        affectee_attr_id=eve_affectee_attr_id)
+    eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
+    eve_skill_id = client.mk_eve_skill(attrs={eve_affector_attr_id: 20}, eff_ids=[eve_effect_id])
+    eve_module1_id = client.mk_eve_item(grp_id=eve_grp1_id, attrs={eve_affectee_attr_id: 100})
+    eve_module2_id = client.mk_eve_item(grp_id=eve_grp2_id, attrs={eve_affectee_attr_id: 100})
+    eve_ship_id = client.mk_eve_ship()
+    eve_struct_id = client.mk_eve_struct()
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_other_fit = api_sol.create_fit()
+    api_other_fit.set_ship(type_id=eve_ship_id)
+    api_module1 = api_fit.add_module(type_id=eve_module1_id)
+    api_module2 = api_fit.add_module(type_id=eve_module2_id)
+    api_other_module = api_other_fit.add_module(type_id=eve_module1_id)
+    # Verification
+    assert api_module1.update().attrs[eve_affectee_attr_id].modified == approx(100)
+    # Action
+    api_skill = api_fit.add_skill(type_id=eve_skill_id, level=5)
+    # Verification
+    assert api_module1.update().attrs[eve_affectee_attr_id].modified == approx(100)
+    # Action
+    api_ship = api_fit.set_ship(type_id=eve_ship_id)
+    # Verification
+    assert api_module1.update().attrs[eve_affectee_attr_id].modified == approx(120)
+    assert api_module2.update().attrs[eve_affectee_attr_id].modified == approx(100)
+    assert api_other_module.update().attrs[eve_affectee_attr_id].modified == approx(100)
+    # Action
+    api_ship.change_ship(type_id=eve_struct_id)
+    # Verification
+    assert api_module1.update().attrs[eve_affectee_attr_id].modified == approx(100)
+    # Action
+    api_ship.change_ship(type_id=eve_ship_id)
+    # Verification
+    assert api_module1.update().attrs[eve_affectee_attr_id].modified == approx(120)
+    # Action
+    api_ship.remove()
+    # Verification
+    assert api_module1.update().attrs[eve_affectee_attr_id].modified == approx(100)
+    # Action
+    api_fit.set_ship(type_id=eve_ship_id)
+    # Verification
+    assert api_module1.update().attrs[eve_affectee_attr_id].modified == approx(120)
+    # Action
+    api_skill.remove()
+    # Verification
+    assert api_module1.update().attrs[eve_affectee_attr_id].modified == approx(100)
+
+
 def test_replace_root(client, consts):
     # Modifiers which target items on ship location shouldn't apply when ship isn't set. Structure is
     # a ship for the rig, but not for the implant

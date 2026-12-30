@@ -1,11 +1,11 @@
-/// EVE rounds use and output of CPU and powergrid, and halves (e.g. 10.395) can go either way. This
-/// setting controls how they are rounded.
+/// EVE rounds use and output of CPU and powergrid. Sometimes the same fit can show either of two
+/// values, e.g. 1359.87 or 1359.88. This setting controls which one is used.
 #[cfg_attr(feature = "serde", derive(serde::Deserialize), serde(rename_all = "snake_case"))]
 #[derive(Copy, Clone, Eq, PartialEq)]
 pub enum StatRounding {
-    /// Halves are rounded in favor of a fit (output up, usage down).
+    /// The one which is better for a fit (higher output, lower use).
     Optimistic,
-    /// Halves are rounded against a fit (output down, usage up).
+    /// The one which is worse for a fit (lower output, higher use).
     Pessimistic,
 }
 const impl Default for StatRounding {

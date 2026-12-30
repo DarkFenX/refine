@@ -5,13 +5,13 @@ use crate::{
 };
 
 /// Iterator over item's root location kinds which are actually assigned to a fit
-pub(super) struct ActiveLocations<'a> {
+pub(in crate::svc::calc) struct ActiveLocations<'a> {
     item: &'a UItem,
     fit: &'a UFit,
     state: State4,
 }
 impl<'a> ActiveLocations<'a> {
-    pub(super) fn new(item: &'a UItem, fit: &'a UFit) -> Self {
+    pub(in crate::svc::calc) fn new(item: &'a UItem, fit: &'a UFit) -> Self {
         Self {
             item,
             fit,

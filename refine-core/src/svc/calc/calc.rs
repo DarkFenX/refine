@@ -3,10 +3,10 @@ use crate::{
     svc::{
         AttrSpec,
         calc::{
+            SkillRegister,
             calce_reactive::ReactiveSim,
             misc::{AttrValData, CalcReuse},
             registers::{BuffRegister, DependencyRegister, RawModStorage, RevisionRegister, StandardRegister},
-            skill::SkillReads,
         },
     },
     util::RMap,
@@ -23,7 +23,7 @@ pub(crate) struct Calc {
     pub(in crate::svc::calc) deps: DependencyRegister,
     pub(in crate::svc::calc) revs: RevisionRegister,
     pub(in crate::svc::calc) reactive: ReactiveSim,
-    pub(in crate::svc::calc) skill_reads: SkillReads,
+    pub(in crate::svc::calc) skills: SkillRegister,
 }
 impl Calc {
     pub(in crate::svc) fn new() -> Self {
@@ -37,7 +37,7 @@ impl Calc {
             deps: DependencyRegister::new(),
             revs: RevisionRegister::new(),
             reactive: ReactiveSim::new(),
-            skill_reads: SkillReads::new(),
+            skills: SkillRegister::new(),
         }
     }
 }
@@ -53,9 +53,9 @@ mod debug {
         dbg::DebugResult,
         svc::{
             SvcCtx,
-            calc::{CalcAttrVals, SkillView},
+            calc::{CalcAttrVals, CtxModifier},
         },
-        ud::{UData, USkillKey},
+        ud::UData,
     };
 
     impl Calc {
@@ -70,7 +70,7 @@ mod debug {
                 deps,
                 revs,
                 reactive,
-                skill_reads,
+                skills,
                 // Scratch containers
                 reuse: _,
             } = self;
@@ -85,9 +85,9 @@ mod debug {
             deps.consistency_check(u_data)?;
             revs.consistency_check(u_data, rmods)?;
             reactive.consistency_check(u_data)?;
-            skill_reads.consistency_check(u_data)?;
+            skills.consistency_check(u_data)?;
             self.rmods_source_consistency_check(u_data)?;
-            self.skill_reads_cross_check(ctx)?;
+            self.unused_skills_cross_check(ctx)?;
             self.twins_cross_check(ctx)?;
             Ok(())
         }
@@ -117,29 +117,18 @@ mod debug {
             }
             Ok(())
         }
-        // While a skill is not marked as read, no calculated value can depend on it: a level change
-        // of such a skill clears nothing
-        fn skill_reads_cross_check(&self, ctx: &SvcCtx) -> DebugResult {
+        // While a skill is not marked as used, no calculated value can depend on it, even if the
+        // skill is absent: its addition or level change clears nothing
+        fn unused_skills_cross_check(&self, ctx: &SvcCtx) -> DebugResult {
             let mut affectee_uids = Vec::new();
-            for (fit_uid, fit) in ctx.u_data.fits.iter() {
-                for type_aid in fit.skills.type_ids() {
-                    let Some(skill_view) = SkillView::try_make(ctx.u_data, USkillKey::new(fit_uid, type_aid)) else {
-                        continue;
-                    };
-                    let Some(skill) = skill_view.get_skill() else {
-                        continue;
-                    };
-                    if self.skill_reads.is_marked(fit_uid, skill) {
+            for fit_uid in ctx.u_data.fits.keys() {
+                for (_, skill) in ctx.u_data.get_rd().iter_skills() {
+                    if self.skills.is_used(fit_uid, skill.rid) {
                         continue;
                     }
-                    for skill_effect in skill.effects.iter() {
-                        if skill_effect.rmod_templates.is_empty() || !skill_view.is_skill_effect_running(skill_effect) {
-                            continue;
-                        }
+                    for skill_effect in skill.effects.iter().filter(|effect| effect.runs_by_default) {
                         for (_, rmod) in ctx.rmt().iter_skill_effect(skill_effect, fit_uid) {
-                            let Some(cmod) = self.std.query_skill_mod(fit_uid, rmod) else {
-                                continue;
-                            };
+                            let cmod = CtxModifier::with_fit(rmod, fit_uid);
                             self.std.fill_affectees(&mut affectee_uids, ctx, &cmod);
                             for &affectee_uid in affectee_uids.iter() {
                                 let has_value = self

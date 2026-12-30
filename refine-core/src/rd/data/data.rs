@@ -579,3 +579,20 @@ fn make_ship_items(items: &RMap<AItemId, RcItem>, item_kind: DetectedItemKind) -
     }
     ship_items
 }
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Debugging
+////////////////////////////////////////////////////////////////////////////////////////////////////
+#[cfg(feature = "dev")]
+mod debug {
+    use super::*;
+    use crate::rd::RSkill;
+
+    impl RData {
+        pub(crate) fn iter_skills(&self) -> impl Iterator<Item = (AItemId, &RSkill)> {
+            self.items
+                .values()
+                .filter_map(|item| Some((item.base.aid, item.base.skill.as_deref()?)))
+        }
+    }
+}

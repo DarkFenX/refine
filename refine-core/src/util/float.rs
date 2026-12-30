@@ -39,6 +39,22 @@ fn round_half(val: f64, digits: i32, shift: f64) -> f64 {
     (val * mul + shift).floor() / mul
 }
 
+/// Round number to a specific digit after decimal dot, same way as Python 2 does it.
+///
+/// Uses exact value of the number, without any tolerance to float errors. Numbers which are exactly
+/// on a half go away from zero.
+pub(crate) fn round_exact(val: f64, digits: i32) -> f64 {
+    let mul = pow10(digits);
+    let scaled = val.abs() * mul;
+    let scaled_error = val.abs().mul_add(mul, -scaled);
+    let lower = scaled.floor();
+    let rounded = match scaled - (lower + 0.5) + scaled_error >= 0.0 {
+        true => lower + 1.0,
+        false => lower,
+    };
+    (rounded / mul).copysign(val)
+}
+
 /// Check if a number is close to an expected one.
 pub(crate) fn approx_eq(actual: f64, expected: f64, rel_tol: f64, abs_tol: f64) -> bool {
     (actual - expected).abs() <= get_tolerance(expected, rel_tol, abs_tol)

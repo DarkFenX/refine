@@ -17,12 +17,12 @@ use crate::{
 impl Calc {
     // Modification methods
     pub(in crate::svc) fn fit_added(&mut self, templates: &RawModTemplates, fit_uid: UFitId) {
-        self.skill_reads.fit_added(fit_uid);
+        self.skills.fit_added(fit_uid);
         self.std
             .process_fit_for_sw::<{ RegOp::Reg }>(templates, &self.rmods, fit_uid)
     }
     pub(in crate::svc) fn fit_removed(&mut self, templates: &RawModTemplates, fit_uid: UFitId) {
-        self.skill_reads.fit_removed(fit_uid);
+        self.skills.fit_removed(fit_uid);
         self.std
             .process_fit_for_sw::<{ RegOp::Unreg }>(templates, &self.rmods, fit_uid)
     }
@@ -390,6 +390,16 @@ impl Calc {
         let mut reuse_cmods = self.reuse.cmods.take();
         self.std
             .process_affectee::<OP>(&mut reuse_cmods, ctx, &self.rmods, item_uid, loaded);
+        // Ship makes skills affect items located on it, whether those skills were used or not
+        if let Some((fit_uid, loc_kind)) = ship_fit_loc
+            && self.std.has_affectees_on_loc(fit_uid, loc_kind)
+        {
+            let template_ids = ctx.rmt().get_skill_mods().iter_for_loc(&loc_kind);
+            reuse_cmods.extend(
+                template_ids
+                    .map(|template_id| CtxModifier::with_fit(ctx.rmt().get_skill(template_id, fit_uid), fit_uid)),
+            );
+        }
         if !reuse_cmods.is_empty() {
             let mut reuse_affectees = self.reuse.items.take();
             for cmod in reuse_cmods.iter() {

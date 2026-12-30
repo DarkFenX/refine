@@ -41,8 +41,7 @@ impl Calc {
             is_changed |= self.fill_aspec_affector_uids(ctx, limiter_aspec, known, affector_uids);
         }
         let mut reuse_ckeys = self.reuse.ckeys.take();
-        self.std
-            .get_mods_for_affectee(&mut reuse_ckeys, aspec.item_uid, item, aspec.attr_rid, &ctx.u_data.fits);
+        self.get_all_mods_for_affectee(&mut reuse_ckeys, ctx, aspec.item_uid, item, aspec.attr_rid);
         let rmods = (reuse_ckeys.iter())
             .map(|ckey| self.rmods.get_cmod(ctx.rmt(), ckey).rmod)
             .collect_vec();

@@ -977,3 +977,37 @@ def test_different_sources(client, consts):
     assert api_mod.applied_str == approx(5)
     assert api_mod.affectors.one().item_id == api_module.id
     assert api_mod.affectors.one().attr_id == eve_buff_val_attr2_id
+
+
+def test_implant(client, consts):
+    # There are no such implants in EVE and likely will never be, but refine data format allows it.
+    # Regular modifications of implants are combined with each other, but this should not be applied
+    # to buffs, which have an aggregation mode
+    eve_buff_type_attr_id = client.mk_eve_attr(id_=consts.EveAttr.warfare_buff_1_id)
+    eve_buff_val_attr_id = client.mk_eve_attr(id_=consts.EveAttr.warfare_buff_1_value)
+    eve_affectee_attr_id = client.mk_eve_attr()
+    eve_buff_id = client.mk_eve_buff(
+        aggr_mode=consts.EveBuffAggrMode.max,
+        op=consts.EveBuffOp.post_percent,
+        item_mods=[client.mk_eve_buff_mod(attr_id=eve_affectee_attr_id)])
+    eve_effect_id = client.mk_eve_effect(id_=consts.UtilEffect.buff_fleet_ships, cat_id=consts.EveEffCat.active)
+    eve_implant1_id, eve_implant2_id = (
+        client.mk_eve_implant(
+            attrs={eve_buff_type_attr_id: eve_buff_id, eve_buff_val_attr_id: buff_val},
+            eff_ids=[eve_effect_id])
+        for buff_val in (20, 50))
+    eve_ship_id = client.mk_eve_ship(attrs={eve_affectee_attr_id: 100})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_ship = api_fit.set_ship(type_id=eve_ship_id)
+    api_implant1 = api_fit.add_implant(type_id=eve_implant1_id)
+    api_implant2 = api_fit.add_implant(type_id=eve_implant2_id)
+    api_implant1.change_implant(effect_modes={eve_effect_id: consts.ApiEffMode.force_run})
+    api_implant2.change_implant(effect_modes={eve_effect_id: consts.ApiEffMode.force_run})
+    # Verification
+    api_ship.update()
+    assert api_ship.attrs[eve_affectee_attr_id].modified == approx(150)
+    api_mod = api_ship.mods[eve_affectee_attr_id].one()
+    assert api_mod.initial_str == approx(50)
+    assert api_mod.affectors.one().item_id == api_implant2.id

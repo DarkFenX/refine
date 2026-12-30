@@ -2,10 +2,7 @@ use crate::{
     rd::RAttrId,
     svc::{
         AttrSpec,
-        calc::{
-            CtxModKey,
-            registers::standard::{StandardRegister, modifier::iter_loc_act::ActiveLocations},
-        },
+        calc::{ActiveLocations, CtxModKey, registers::standard::StandardRegister},
     },
     ud::{UFits, UItem, UItemId},
     util::RMapRSet,

@@ -150,28 +150,28 @@ def test_incoming(client, consts):
     api_em_mod = api_rah.mods[eve_basic_info.armor_res_em_attr_id].one()
     assert api_em_mod.op == consts.ApiModOp.post_percent
     assert api_em_mod.initial_str == approx(-10)
-    assert api_em_mod.stacking_mult == approx(consts.PenaltyStr.p1)
+    assert api_em_mod.stacking_mult is None
     assert api_em_mod.applied_str == approx(-10)
     assert api_em_mod.affectors.one().item_id == api_implant.id
     assert api_em_mod.affectors.one().attr_id == eve_implant_attr_id
     api_therm_mod = api_rah.mods[eve_basic_info.armor_res_therm_attr_id].one()
     assert api_therm_mod.op == consts.ApiModOp.post_percent
     assert api_therm_mod.initial_str == approx(-10)
-    assert api_therm_mod.stacking_mult == approx(consts.PenaltyStr.p1)
+    assert api_therm_mod.stacking_mult is None
     assert api_therm_mod.applied_str == approx(-10)
     assert api_therm_mod.affectors.one().item_id == api_implant.id
     assert api_therm_mod.affectors.one().attr_id == eve_implant_attr_id
     api_kin_mod = api_rah.mods[eve_basic_info.armor_res_kin_attr_id].one()
     assert api_kin_mod.op == consts.ApiModOp.post_percent
     assert api_kin_mod.initial_str == approx(-10)
-    assert api_kin_mod.stacking_mult == approx(consts.PenaltyStr.p1)
+    assert api_kin_mod.stacking_mult is None
     assert api_kin_mod.applied_str == approx(-10)
     assert api_kin_mod.affectors.one().item_id == api_implant.id
     assert api_kin_mod.affectors.one().attr_id == eve_implant_attr_id
     api_expl_mod = api_rah.mods[eve_basic_info.armor_res_expl_attr_id].one()
     assert api_expl_mod.op == consts.ApiModOp.post_percent
     assert api_expl_mod.initial_str == approx(-10)
-    assert api_expl_mod.stacking_mult == approx(consts.PenaltyStr.p1)
+    assert api_expl_mod.stacking_mult is None
     assert api_expl_mod.applied_str == approx(-10)
     assert api_expl_mod.affectors.one().item_id == api_implant.id
     assert api_expl_mod.affectors.one().attr_id == eve_implant_attr_id
