@@ -63,9 +63,10 @@ impl FitOptDmgCmd {
         self.candidates_mutated.extend(candidates_mutated);
         self
     }
-    /// How CPU and powergrid are rounded when checking if there is enough of them.
+    /// Which values of CPU and powergrid are used to check if everything fits, when refine thinks
+    /// that there is no single correct value.
     ///
-    /// With pessimistic rounding, found items pass both optimistic and pessimistic validations.
+    /// With pessimistic ones, found items pass both optimistic and pessimistic validations.
     pub const fn with_fitting_rounding(mut self, fitting_rounding: StatRounding) -> Self {
         self.fitting_rounding = fitting_rounding;
         self

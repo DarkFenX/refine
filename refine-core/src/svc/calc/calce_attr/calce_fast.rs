@@ -554,7 +554,9 @@ impl Calc {
         // L2 calculations
         let mut l2_val = accumulator.apply_l2_mods(l1_val);
         // Rounded value is the final one, everything uses it, including modifiers. It is possible
-        // to round L1 value, since nothing is applied after it, dev checks ensure that
+        // to round L1 value, since nothing is applied after it, dev checks ensure that. Optimistic
+        // value is stored as L2, since L2 is what gets exposed as the value of an attribute, and
+        // optimistic one is preferred there
         if let Some(rounding) = attr.rounding {
             (l2_val, l1_val) = self.round_attr_val(ctx, item_uid, item, attr, rounding, base_val, l1_val, &mod_filter);
         }
