@@ -229,12 +229,21 @@ impl Worker<'_, '_> {
         let plan = self.plan;
         let related = set.set.related_fitting.as_deref().unwrap_or_default();
         let mut options = Vec::new();
+        // Whether something takes CPU or powergrid by more than its own use, i.e. raises use of
+        // other items or reduces output of the ship
+        let mut is_cpu_taken = false;
+        let mut is_powergrid_taken = false;
         for index in plan
             .iter_indexes(OptDmgRole::Fitting)
             .filter(|index| !related.contains(index))
         {
-            if self.fit(&set.set.indexes, &[index]) {
+            if self.fit(&set.set.indexes, &[index])
+                && let Some(item_uid) = self.fitted.get_last_uid()
+            {
                 let fitting = self.sol.get_opt_dmg_fitting(self.fit_uid, plan.fitting_rounding);
+                let own_use = self.sol.get_opt_dmg_item_use(item_uid, plan.fitting_rounding);
+                is_cpu_taken |= fitting.cpu + own_use.cpu < set.fitting.cpu - FITTING_TOLERANCE;
+                is_powergrid_taken |= fitting.powergrid + own_use.powergrid < set.fitting.powergrid - FITTING_TOLERANCE;
                 let get_given = |old: Value, new: Value| match (new - old).abs() > FITTING_TOLERANCE {
                     true => new - old,
                     false => Value::ZERO,
@@ -261,8 +270,11 @@ impl Worker<'_, '_> {
             let taken_by_modules = (get_highest_taken(false) + need) * PValue::from_usize(set.slot_count);
             free < Value::ZERO || free < taken_by_rigs + taken_by_modules
         };
-        let is_cpu_short = is_short(set.fitting.cpu, needs.cpu, |given| given.cpu);
-        let is_powergrid_short = is_short(set.fitting.powergrid, needs.powergrid, |given| given.powergrid);
+        // Several items can take more than one of them does times their count, when it is not just
+        // their own use, e.g. drawbacks of rigs multiply each other
+        let is_cpu_short = is_cpu_taken || is_short(set.fitting.cpu, needs.cpu, |given| given.cpu);
+        let is_powergrid_short =
+            is_powergrid_taken || is_short(set.fitting.powergrid, needs.powergrid, |given| given.powergrid);
         (options.into_iter())
             .filter(|(_, given)| {
                 is_cpu_short && given.cpu > Value::ZERO || is_powergrid_short && given.powergrid > Value::ZERO

@@ -105,7 +105,12 @@ impl SolCore {
                 .collect(),
         }
     }
-    fn get_opt_dmg_item_use(&mut self, item_uid: UItemId, fitting_rounding: StatRounding) -> OptDmgFitting {
+    /// Get CPU and powergrid an item takes.
+    pub(in crate::api::fit::opt_dmg) fn get_opt_dmg_item_use(
+        &mut self,
+        item_uid: UItemId,
+        fitting_rounding: StatRounding,
+    ) -> OptDmgFitting {
         // Rigs do not take any
         let is_user = match self.u_data.items.get(item_uid) {
             UItem::Module(module) => module.get_state() >= RState::Online,

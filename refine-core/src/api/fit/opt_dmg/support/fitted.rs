@@ -10,6 +10,12 @@ pub(in crate::api::fit::opt_dmg) struct OptDmgFitted {
     items: Vec<(usize, UItemId)>,
 }
 
+impl OptDmgFitted {
+    pub(in crate::api::fit::opt_dmg) fn get_last_uid(&self) -> Option<UItemId> {
+        self.items.last().map(|(_, item_uid)| *item_uid)
+    }
+}
+
 impl SolCore {
     /// Makes only the passed candidates fitted, changing only what differs. The same candidate can
     /// be passed several times.

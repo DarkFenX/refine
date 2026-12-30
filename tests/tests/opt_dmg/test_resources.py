@@ -168,6 +168,67 @@ def test_no_resource_use(client, consts):
     assert api_result.dps == approx(142.978806)
 
 
+def test_resource_use_multiple(client, consts):
+    # Rigs lower CPU use of another module and raise its powergrid use. The 2nd rig takes more
+    # powergrid than the 1st one, so an item which gives powergrid is needed too
+    eve_basic_info = setup_opt_dmg_basics(client=client, consts=consts)
+    eve_other_grp_id = client.mk_eve_item_group(cat_id=consts.EveItemCat.module)
+    eve_power_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power)
+    eve_power_output_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power_output)
+    eve_cpu_mult_attr_id = client.mk_eve_attr()
+    eve_power_mult_attr_id = client.mk_eve_attr()
+    eve_power_add_attr_id = client.mk_eve_attr()
+    eve_cpu_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc_grp,
+        loc=consts.EveModLoc.ship,
+        grp=eve_other_grp_id,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=eve_cpu_mult_attr_id,
+        affectee_attr_id=eve_basic_info.cpu_attr_id)
+    eve_power_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc_grp,
+        loc=consts.EveModLoc.ship,
+        grp=eve_other_grp_id,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=eve_power_mult_attr_id,
+        affectee_attr_id=eve_power_attr_id)
+    eve_power_output_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.ship,
+        op=consts.EveModOp.mod_add,
+        affector_attr_id=eve_power_add_attr_id,
+        affectee_attr_id=eve_power_output_attr_id)
+    eve_use_effect_id = client.mk_eve_effect(mod_info=[eve_cpu_mod, eve_power_mod])
+    eve_output_effect_id = client.mk_eve_effect(mod_info=[eve_power_output_mod])
+    eve_rig_id = client.mk_eve_rig(
+        attrs={eve_cpu_mult_attr_id: 0.8, eve_power_mult_attr_id: 1.1}, eff_ids=[eve_use_effect_id])
+    eve_power_mod_id = client.mk_eve_module(
+        attrs={eve_power_add_attr_id: 100}, eff_ids=[eve_output_effect_id], rack=consts.Rack.low)
+    eve_dmg_mod_id = make_eve_dmg_mod(
+        client=client, basic_info=eve_basic_info, consts=consts, bonus=1.2, cpu=30, attrs={eve_power_attr_id: 1})
+    eve_other_id = client.mk_eve_module(
+        grp_id=eve_other_grp_id, attrs={eve_basic_info.cpu_attr_id: 100, eve_power_attr_id: 400})
+    eve_ship_id = make_eve_ship(
+        client=client,
+        basic_info=eve_basic_info,
+        low_slots=2,
+        rig_slots=2,
+        cpu_output=100,
+        attrs={eve_power_output_attr_id: 483})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
+    api_fit.add_module(type_id=eve_other_id, state=consts.ApiModuleState.online)
+    # Action
+    api_result = api_fit.opt_fit_dmg(
+        candidates_unlimited={eve_dmg_mod_id: 1, eve_rig_id: 1, eve_power_mod_id: 1}, budget=10)
+    # Verification - 100 * 0.8 * 0.8 + 30 = 94 CPU, 400 * 1.1 * 1.1 + 1 = 485 powergrid
+    assert sorted(api_result.type_ids) == sorted([eve_dmg_mod_id, eve_power_mod_id, eve_rig_id, eve_rig_id])
+    assert api_result.dps == approx(121.806)
+
+
 def test_damage_and_resource_use(client, consts):
     # A module changes damage, and halves CPU use of other modules
     eve_basic_info = setup_opt_dmg_basics(client=client, consts=consts)
