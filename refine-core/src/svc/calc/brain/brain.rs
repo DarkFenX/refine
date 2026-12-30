@@ -12,7 +12,7 @@ use crate::{
 /// implants with their precalculated modifiers.
 ///
 /// There are a few niche scenarios where BitB processing affects attributes. To check those out,
-/// see tests in attr_calc/test_brain.py and attr_calc/similar_modifiers.
+/// see tests in attr_calc/similar_modifiers.
 pub(in crate::svc::calc) struct Brain {
     modifications: SmallVec<BrainModification, 4>,
     // Sources of all the modifications, with index of a modification they belong to
