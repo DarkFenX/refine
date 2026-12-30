@@ -2,10 +2,10 @@ from fw import approx
 
 
 def test_same_item_attr_different_effects(client, consts):
-    # Tested on Tranquility on 2026-12-29, EY-1005 implant increases virus coherence of dual-action
-    # analyzers (with two different skill requirements) like Zeugma 2 times via different effects
-    # (130 + 5 + 5 = 140). The very same scenario, but with modifications coming from e.g. a rig,
-    # gets those deduplicated.
+    # Tested on Tranquility on 2026-12-30 in space, EY-1005 implant increases virus coherence of
+    # dual-action analyzers (with two different skill requirements) like Zeugma 2 times via
+    # different effects (130 + 5 + 5 = 140). The very same scenario, but with modifications coming
+    # from e.g. a rig, gets those deduplicated.
     eve_srq1_id = client.mk_eve_item()
     eve_srq2_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
@@ -70,12 +70,12 @@ def test_same_item_attr_different_effects(client, consts):
 
 
 def test_same_item_attr_different_effects_alone(client, consts):
-    # Tested on Tranquility on 2026-12-29, EY-1005 implant increases access difficulty bonus of
-    # dual-action analyzers (with two different skill requirements) like Zeugma via different
-    # effects as well, but just once: 7 * 5 * 5 * 1.05 = 183.75. The difference to virus coherence
-    # is that skills use another operator here. EVE combines skill and implant modifications which
-    # do the same thing, and if two combinations consist of the same skills and implants, only one
-    # is applied. Adding HC-905 to one of combinations makes EY-1005 apply twice:
+    # Tested on Tranquility on 2026-12-30 in space, EY-1005 implant increases access difficulty
+    # bonus of dual-action analyzers (with two different skill requirements) like Zeugma via
+    # different effects as well, but just once: 7 * 5 * 5 * 1.05 = 183.75. The difference to virus
+    # coherence is that skills use another operator here. EVE combines skill and implant
+    # modifications which do the same thing, and if two combinations consist of the same skills and
+    # implants, only one is applied. Adding HC-905 to one of combinations makes EY-1005 apply twice:
     # 7 * 5 * 5 * 1.05 ^ 3 = 202.584375
     eve_srq1_id = client.mk_eve_item()
     eve_srq2_id = client.mk_eve_item()
@@ -237,11 +237,11 @@ def test_same_item_different_effects_attrs_alone(client, consts):
 
 
 def test_combinations(client, consts):
-    # Tested on Tranquility on 2026-12-29: Zeugma Integrated Analyzer, which requires both Hacking
-    # and Archaeology, on Heron and Helios, with both skills at 5. EY-1005 implant affects items
-    # which require any of the two skills, HC-905 implant - just ones which require Hacking. EVE
-    # combines skills and implants which do the same thing, and applies those combinations. In game,
-    # tooltip of an attribute shows how many times an implant is applied.
+    # Tested on Tranquility on 2026-12-29 and 30: Zeugma Integrated Analyzer, which requires both
+    # Hacking and Archaeology, on Heron and Helios, with both skills at 5. EY-1005 implant affects
+    # items which require any of the two skills, HC-905 implant - just ones which require Hacking.
+    # EVE combines skills and implants which do the same thing, and applies those combinations. In
+    # game, tooltip of an attribute shows how many times an implant is applied.
     #
     # Attributes are made up, but values are the same as in game:
     # - 1 is virus coherence, 30 + (50 + 5) + (50 + 5) = 140. EY-1005 is combined with each of the

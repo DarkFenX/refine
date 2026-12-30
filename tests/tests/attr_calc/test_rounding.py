@@ -1,5 +1,3 @@
-from itertools import permutations
-
 from fw import Default, approx
 from fw.api import FitStatsOptions, StatsOptionRounding
 
@@ -16,33 +14,6 @@ def get_values_simple(*, client, attr_id, base_values):
 
 def get_value_simple(*, client, attr_id, base_value):
     return get_values_simple(client=client, attr_id=attr_id, base_values=[base_value])[0]
-
-
-def get_values_modified(*, client, consts, attr_id, base_value, percents):
-    # Values of an attribute for all orders its modifiers can be added in
-    eve_affector_attr_id = client.mk_eve_attr()
-    eve_affectee_attr_id = client.mk_eve_attr(id_=attr_id)
-    eve_mod = client.mk_eve_effect_mod(
-        func=consts.EveModFunc.item,
-        loc=consts.EveModLoc.ship,
-        op=consts.EveModOp.post_percent,
-        affector_attr_id=eve_affector_attr_id,
-        affectee_attr_id=eve_affectee_attr_id)
-    eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
-    eve_implant_ids = [
-        client.mk_eve_implant(attrs={eve_affector_attr_id: percent}, eff_ids=[eve_effect_id])
-        for percent in percents]
-    eve_ship_id = client.mk_eve_ship(attrs={eve_affectee_attr_id: base_value})
-    client.create_sources()
-    api_sol = client.create_sol()
-    values = set()
-    for ordered_eve_implant_ids in permutations(eve_implant_ids):
-        api_fit = api_sol.create_fit()
-        api_ship = api_fit.set_ship(type_id=eve_ship_id)
-        for eve_implant_id in ordered_eve_implant_ids:
-            api_fit.add_implant(type_id=eve_implant_id)
-        values.add(api_ship.update().attrs[eve_affectee_attr_id].modified)
-    return values
 
 
 def test_cpu_down(client, consts):
@@ -129,26 +100,50 @@ def test_power_output_half(client, consts):
         base_values=[2.345, 2.675, 2.375, 0, -2.345, -2.675, -2.375]) == [2.35, 2.67, 2.38, 0, -2.35, -2.67, -2.38]
 
 
-def test_half_use_modified(client, consts):
-    # 280mm howitzer with a skill and a rig drawback. Exact value is 10.395, and in EVE it goes down
-    # regardless of order of modifiers
-    assert get_values_modified(
-        client=client,
-        consts=consts,
-        attr_id=consts.EveAttr.power,
-        base_value=11,
-        percents=[-10, 5]) == {10.39}
-
-
-def test_half_output_modified(client, consts):
-    # Exact value is 639.975. Order of implants can be any in EVE, and defines which way it goes.
-    # The value is rounded in favor of a fit then, regardless of the order implants were added in
-    assert get_values_modified(
-        client=client,
-        consts=consts,
-        attr_id=consts.EveAttr.power_output,
-        base_value=420,
-        percents=[25, 6, 15]) == {639.98}
+def test_half_use(client, consts):
+    # Tested on Tranquility on 2026-12-30 in space: Vexor (300 CPU) with the CPU skill 5, 4x 'Lance'
+    # Medium EMP Smartbomb (37.5 CPU), 4x Remote Sensor Dampener I (35 CPU) and 4x Drone Damage
+    # Amplifier I (27 CPU) has 14.48 CPU left. With the WU skill 5, a smartbomb takes 28.125 CPU,
+    # which is rounded up on its own. If just the sum was rounded, 14.5 CPU would be left
+    eve_affector_attr_id = client.mk_eve_attr()
+    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu)
+    eve_output_attr_id = client.mk_eve_attr(id_=consts.EveAttr.cpu_output)
+    eve_srq_id = client.mk_eve_item()
+    eve_use_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc_srq,
+        loc=consts.EveModLoc.ship,
+        srq=eve_srq_id,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_affector_attr_id,
+        affectee_attr_id=eve_use_attr_id)
+    eve_output_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.ship,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_affector_attr_id,
+        affectee_attr_id=eve_output_attr_id)
+    eve_use_effect_id = client.mk_eve_effect(mod_info=[eve_use_mod])
+    eve_output_effect_id = client.mk_eve_effect(mod_info=[eve_output_mod])
+    eve_skill1_id = client.mk_eve_skill(attrs={eve_affector_attr_id: 25}, eff_ids=[eve_output_effect_id])
+    eve_skill2_id = client.mk_eve_skill(attrs={eve_affector_attr_id: -25}, eff_ids=[eve_use_effect_id])
+    eve_module1_id = client.mk_eve_item(attrs={eve_use_attr_id: 37.5}, srqs={eve_srq_id: 1})
+    eve_module2_id = client.mk_eve_item(attrs={eve_use_attr_id: 35})
+    eve_module3_id = client.mk_eve_item(attrs={eve_use_attr_id: 27})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_output_attr_id: 300})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.add_skill(type_id=eve_skill1_id, level=5)
+    api_fit.add_skill(type_id=eve_skill2_id, level=5)
+    api_fit.set_ship(type_id=eve_ship_id)
+    for eve_module_id in (eve_module1_id, eve_module2_id, eve_module3_id):
+        for _ in range(4):
+            api_fit.add_module(type_id=eve_module_id, state=consts.ApiModuleState.online)
+    # Verification
+    api_fit_stats = api_fit.get_stats(options=FitStatsOptions(cpu=[
+        StatsOptionRounding(rounding=consts.ApiStatRounding.optimistic),
+        StatsOptionRounding(rounding=consts.ApiStatRounding.pessimistic)]))
+    assert api_fit_stats.cpu == [(360.52, 375), (360.52, 375)]
 
 
 def test_half_skill(client, consts):
@@ -167,9 +162,10 @@ def test_half_skill(client, consts):
 
 
 def test_half_permutations(client, consts):
-    # Tested on Tranquility on 2026-12-28: Thorax (860 powergrid) with the PG skill 5 and T1 RCU +
-    # T2 RCU shows 1359.87 or 1359.88 regardless of the order modules were fitted in. Order of
-    # modifiers with the same operator is random in EVE, and here it decides which way the half goes
+    # Tested on Tranquility on 2026-12-30 in space: Thorax (860 powergrid) with the PG skill 5, T1
+    # RCU and T2 RCU has 1359.87 or 1359.88, it can change after undocking again. When docked, it
+    # does not depend on the order modules were fitted in (tested on 2026-12-28). Order of modifiers
+    # with the same operator is random in EVE, and here it decides which way the half goes
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr(id_=consts.EveAttr.power_output)
     eve_skill_mod = client.mk_eve_effect_mod(

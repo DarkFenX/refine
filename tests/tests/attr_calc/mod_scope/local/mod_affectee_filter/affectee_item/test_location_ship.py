@@ -23,8 +23,9 @@ def test_affected(client, consts):
 
 def test_affected_struct(client, consts):
     # Structure is a ship for its own modifiers, and for modifiers of everything fitted to it: many
-    # structure modules and rigs (e.g. Standup Signal Amplifier) rely on it. For other items, ship is
-    # just a ship
+    # structure modules and rigs (e.g. Standup Signal Amplifier) rely on it. For other items, ship
+    # is just a ship. Tested on Tranquility on 2026-12-29 on a Fortizar under control: neither of
+    # Standard X-Instinct, Standard Mindflood, or Capacitor Management change it
     eve_affector_attr_id = client.mk_eve_attr()
     eve_affectee_attr_id = client.mk_eve_attr()
     eve_mod = client.mk_eve_effect_mod(

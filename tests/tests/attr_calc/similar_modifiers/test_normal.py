@@ -116,7 +116,8 @@ def test_same_item_attr_different_effects(client, consts):
     # Reflects currently real EVE scenario: capital hull repair systems have both capital and
     # sub-capital repair systems skills in their direct requirements. There are some items which
     # affect both (e.g. nanobot accelerator rigs). Despite having two different effects,
-    # modification is applied only once in game
+    # modification is applied only once in game. Tested on Tranquility on 2026-12-29 on a docked
+    # Hubris, using Capital Hull Repairer II and t2 capital nanobot accelerator
     eve_srq1_id = client.mk_eve_item()
     eve_srq2_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
@@ -162,9 +163,9 @@ def test_same_item_attr_different_effects(client, consts):
 
 
 def test_same_item_attr_same_effect(client, consts):
-    # Tested on 2026-12-29, Helios increases virus strength of dual-action analyzers (with two
-    # different skill requirements) like Zeugma only once: 30 + 10 = 40, even though its effect has
-    # two modifiers, one for each skill requirement
+    # Tested on Tranquility on 2026-12-30 in space, Helios increases virus strength of dual-action
+    # analyzers (with two different skill requirements) like Zeugma only once: 30 + 10 = 40, even
+    # though its effect has two modifiers, one for each skill requirement
     eve_srq1_id = client.mk_eve_item()
     eve_srq2_id = client.mk_eve_item()
     eve_affector_attr_id = client.mk_eve_attr()
