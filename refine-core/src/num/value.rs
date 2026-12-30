@@ -7,8 +7,8 @@ use crate::{
     ad::AValue,
     def::AU,
     util::{
-        FLOAT_TOLERANCE, approx_eq, approx_le, round, round_half_down, round_half_up, sig_round, sum_pai_owned,
-        sum_pai_ref,
+        FLOAT_TOLERANCE, approx_eq, approx_le, round, round_exact, round_half_down, round_half_up, sig_round,
+        sum_pai_owned, sum_pai_ref,
     },
 };
 
@@ -164,6 +164,9 @@ impl Value {
     }
     pub(crate) fn rounded_half_up(self, digits: i32) -> Self {
         Self(round_half_up(self.0, digits))
+    }
+    pub(crate) fn rounded_exact(self, digits: i32) -> Self {
+        Self(round_exact(self.0, digits))
     }
     pub(crate) fn is_finite(self) -> bool {
         self.0.is_finite()

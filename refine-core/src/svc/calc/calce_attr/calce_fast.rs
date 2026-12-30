@@ -11,7 +11,7 @@ use crate::{
     svc::{
         Calc, SvcCtx,
         calc::{
-            AggrMode, Brain, BrainSource, CalcAttrVals, CalcModification, CalcModificationRole, CalcValueKind,
+            AggrMode, Brain, BrainSource, CalcAttrVals, CalcModification, CalcModificationRole, CalcOp, CalcValueKind,
             CtxModifier, ModAccumFast, ModSource,
         },
         err::UItemLoadedError,
@@ -507,7 +507,12 @@ impl Calc {
             }
         }
     }
-    fn make_modification<F>(&mut self, ctx: &SvcCtx, cmod: &CtxModifier, filter: &F) -> Option<CalcModification>
+    pub(super) fn make_modification<F>(
+        &mut self,
+        ctx: &SvcCtx,
+        cmod: &CtxModifier,
+        filter: &F,
+    ) -> Option<CalcModification>
     where
         F: Fn(&ModSource) -> bool,
     {
@@ -543,25 +548,15 @@ impl Calc {
             .accums
             .take()
             .unwrap_or_else(|| Box::new(ModAccumFast::new()));
-        self.accumulate_modifications(ctx, &mut accumulator, item_uid, item, attr, mod_filter);
-        let mut l1_val = accumulator.apply_l1_mods(base_val, attr.hig);
-        // Lower value limit
-        if let Some(limiter_attr_rid) = attr.min_attr_rid
-            && let Ok(limiter_cval) = self.get_item_attr_rfull(ctx, item_uid, limiter_attr_rid)
-        {
-            l1_val = Value::max(l1_val, limiter_cval.modified_l1);
-        }
-        // Upper value limit
-        if let Some(limiter_attr_rid) = attr.max_attr_rid
-            && let Ok(limiter_cval) = self.get_item_attr_rfull(ctx, item_uid, limiter_attr_rid)
-        {
-            l1_val = Value::min(l1_val, limiter_cval.modified_l1);
-        }
+        self.accumulate_modifications(ctx, &mut accumulator, item_uid, item, attr, &mod_filter);
+        let l1_val = accumulator.apply_l1_mods(base_val, attr.hig);
+        let mut l1_val = self.limit_attr_val(ctx, item_uid, attr, l1_val);
         // L2 calculations
         let mut l2_val = accumulator.apply_l2_mods(l1_val);
-        // L1 value stays exact, so that whoever needs it can round it another way
+        // Rounded value is the final one, everything uses it, including modifiers. It is possible
+        // to round L1 value, since nothing is applied after it, dev checks ensure that
         if let Some(rounding) = attr.rounding {
-            l2_val = rounding.round_default(l2_val);
+            (l2_val, l1_val) = self.round_attr_val(ctx, item_uid, item, attr, rounding, base_val, l1_val, &mod_filter);
         }
         self.reuse.accums.put(Some(accumulator));
         CalcAttrVals {
@@ -569,6 +564,22 @@ impl Calc {
             modified_l1: l1_val,
             modified_l2: l2_val,
         }
+    }
+    #[inline(always)]
+    pub(super) fn limit_attr_val(&mut self, ctx: &SvcCtx, item_uid: UItemId, attr: &RAttr, mut val: Value) -> Value {
+        // Lower value limit
+        if let Some(limiter_attr_rid) = attr.min_attr_rid
+            && let Ok(limiter_cval) = self.get_item_attr_rfull(ctx, item_uid, limiter_attr_rid)
+        {
+            val = Value::max(val, limiter_cval.modified_l1);
+        }
+        // Upper value limit
+        if let Some(limiter_attr_rid) = attr.max_attr_rid
+            && let Ok(limiter_cval) = self.get_item_attr_rfull(ctx, item_uid, limiter_attr_rid)
+        {
+            val = Value::min(val, limiter_cval.modified_l1);
+        }
+        val
     }
     pub(in crate::svc::calc) fn calc_item_base_attr_value(
         &mut self,
@@ -598,7 +609,7 @@ impl Calc {
     }
 }
 
-fn add_cmod_to_accum(accumulator: &mut ModAccumFast, modification: &CalcModification, attr: &RAttr) {
+pub(super) fn add_cmod_to_accum(accumulator: &mut ModAccumFast, modification: &CalcModification, attr: &RAttr) {
     accumulator.add_val(
         modification.val,
         modification.op,
@@ -613,16 +624,20 @@ fn add_cmod_to_accum(accumulator: &mut ModAccumFast, modification: &CalcModifica
 #[inline(always)]
 fn add_brain_to_accum(accumulator: &mut ModAccumFast, brain: &Brain, attr: &RAttr) {
     for modification in brain.iter_applied() {
-        accumulator.add_val(
-            modification.val,
-            modification.op,
-            None,
-            None,
-            // Brain is never penalized
-            false,
-            AItemCatId::SKILL,
-            AggrMode::Stack,
-            attr.hig,
-        );
+        add_brain_mod_to_accum(accumulator, modification.op, modification.val, attr);
     }
+}
+#[inline(always)]
+pub(super) fn add_brain_mod_to_accum(accumulator: &mut ModAccumFast, op: CalcOp, val: Value, attr: &RAttr) {
+    accumulator.add_val(
+        val,
+        op,
+        None,
+        None,
+        // Brain is never penalized
+        false,
+        AItemCatId::SKILL,
+        AggrMode::Stack,
+        attr.hig,
+    );
 }

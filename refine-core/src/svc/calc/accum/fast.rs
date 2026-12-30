@@ -17,7 +17,7 @@ use crate::{
     PValue, UnitInterval, Value,
     ad::AItemCatId,
     svc::calc::{AggrKey, AggrMode, CalcOp},
-    util::RMap,
+    util::{RMap, get_permutations},
 };
 
 // Attributes with more modifications per operator are rare
@@ -160,6 +160,26 @@ impl ModAccumFast {
         }
         val
     }
+    /// Get all the values modifications can give, which can be different in some cases if
+    /// modifications are applied in different order.
+    ///
+    /// Returns nothing if there are more permutations per operator than the limit allows.
+    pub(in crate::svc::calc) fn get_possible_l1_vals(
+        &mut self,
+        base_val: Value,
+        attr_hig: bool,
+        permutation_limit: usize,
+    ) -> Option<Vec<Value>> {
+        let vals = self.l1_pre_assign.get_possible_vals(vec![base_val], attr_hig);
+        let vals = self.l1_pre_mul.get_possible_vals(vals, permutation_limit)?;
+        let vals = self.l1_pre_div.get_possible_vals(vals, permutation_limit)?;
+        let vals = self.l1_add.get_possible_vals(vals, permutation_limit)?;
+        let vals = self.l1_sub.get_possible_vals(vals, permutation_limit)?;
+        let vals = self.l1_post_mul.get_possible_vals(vals, permutation_limit)?;
+        let vals = self.l1_post_div.get_possible_vals(vals, permutation_limit)?;
+        let vals = self.l1_post_perc.get_possible_vals(vals, permutation_limit)?;
+        Some(self.l1_post_assign.get_possible_vals(vals, attr_hig))
+    }
     pub(in crate::svc::calc) fn apply_l2_mods(&mut self, mut val: Value) -> Value {
         if self.touched.contains(SubAccums::L2_ADD) {
             val = self.l2_add.modify_val(val);
@@ -294,20 +314,27 @@ impl AccumAssign {
         }
     }
     fn modify_val(&mut self, base: Value, attr_hig: bool) -> Value {
+        self.extract_best_val(attr_hig).unwrap_or(base)
+    }
+    fn get_possible_vals(&mut self, vals: Vec<Value>, attr_hig: bool) -> Vec<Value> {
+        match self.extract_best_val(attr_hig) {
+            Some(val) => vec![val],
+            None => vals,
+        }
+    }
+    fn extract_best_val(&mut self, attr_hig: bool) -> Option<Value> {
         if self.main.is_some() || !self.aggr_min.is_empty() || !self.aggr_max.is_empty() {
             let iter_main = self.main.into_iter();
             let iter_min = self.aggr_min.drain_values();
             let iter_max = self.aggr_max.drain_values();
             let chain = iter_main.chain(iter_min).chain(iter_max);
             // Pick best assignment across all containers, and use it
-            if let Some(best_value) = match attr_hig {
+            return match attr_hig {
                 true => chain.max(),
                 false => chain.min(),
-            } {
-                return best_value;
-            }
+            };
         }
-        base
+        None
     }
 }
 
@@ -361,13 +388,21 @@ where
         }
     }
     fn modify_val(&mut self, base: Value) -> Value {
+        self.distribute_aggr();
+        self.main.iter().fold(base, |val, &raw| M::apply_raw(val, raw))
+    }
+    fn get_possible_vals(&mut self, vals: Vec<Value>, permutation_limit: usize) -> Option<Vec<Value>> {
+        self.distribute_aggr();
+        apply_permutations(vals, &self.main, M::apply_raw, permutation_limit)
+    }
+    #[inline(always)]
+    fn distribute_aggr(&mut self) {
         if !self.aggr_min.is_empty() {
             self.main.extend(self.aggr_min.drain_values());
         }
         if !self.aggr_max.is_empty() {
             self.main.extend(self.aggr_max.drain_values());
         }
-        self.main.iter().fold(base, |val, &raw| M::apply_raw(val, raw))
     }
 }
 
@@ -427,7 +462,25 @@ where
         }
     }
     fn modify_val(&mut self, base: Value) -> Value {
-        // Distribute aggregable values first
+        self.distribute_aggr();
+        let val = self.main.iter().fold(base, |val, &raw| M::apply_raw(val, raw));
+        match self.pens.is_empty() {
+            true => val,
+            false => val * self.pens.get_mult(),
+        }
+    }
+    fn get_possible_vals(&mut self, vals: Vec<Value>, permutation_limit: usize) -> Option<Vec<Value>> {
+        self.distribute_aggr();
+        let mut vals = apply_permutations(vals, &self.main, M::apply_raw, permutation_limit)?;
+        // Order of penalized modifications is defined by their strength
+        if !self.pens.is_empty() {
+            let mult = self.pens.get_mult();
+            vals.iter_mut().for_each(|val| *val *= mult);
+        }
+        Some(vals)
+    }
+    #[inline(always)]
+    fn distribute_aggr(&mut self) {
         if !self.aggr_min.is_empty() {
             for aggr_entry in self.aggr_min.drain_values() {
                 Self::add_raw_stacking(&mut self.main, &mut self.pens, aggr_entry.raw, aggr_entry.pen);
@@ -437,11 +490,6 @@ where
             for aggr_entry in self.aggr_max.drain_values() {
                 Self::add_raw_stacking(&mut self.main, &mut self.pens, aggr_entry.raw, aggr_entry.pen);
             }
-        }
-        let val = self.main.iter().fold(base, |val, &raw| M::apply_raw(val, raw));
-        match self.pens.is_empty() {
-            true => val,
-            false => val * self.pens.get_mult(),
         }
     }
     fn add_raw_stacking(main: &mut SmallVec<Value, MAIN_CAPACITY>, pens: &mut Pens<M>, raw: Value, pen: bool) {
@@ -533,6 +581,24 @@ fn neg_key(val: Value) -> Value {
 }
 fn pos_key(val: Value) -> Value {
     -val
+}
+
+fn apply_permutations(
+    vals: Vec<Value>,
+    raws: &[Value],
+    apply_raw: fn(Value, Value) -> Value,
+    permutation_limit: usize,
+) -> Option<Vec<Value>> {
+    let mut possible_vals = Vec::new();
+    for raws in get_permutations(raws, permutation_limit)? {
+        for &val in vals.iter() {
+            let possible_val = raws.iter().fold(val, |val, &raw| apply_raw(val, raw));
+            if !possible_vals.contains(&possible_val) {
+                possible_vals.push(possible_val);
+            }
+        }
+    }
+    Some(possible_vals)
 }
 
 fn apply_penalty_chain(mult: Value, mult_changes: &[Value]) -> Value {

@@ -1,9 +1,14 @@
+use itertools::{Itertools, iproduct};
 use smallvec::SmallVec;
 
 use crate::{
-    Value,
+    PValue, Value,
     svc::calc::{AffecteeFilter, BrainSource, CalcOp},
+    util::get_permutations,
 };
+
+// Real combinations have up to 3 sources, so it can be reached only with custom data
+const PERMUTATION_LIMIT: usize = 120;
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Brain
@@ -42,7 +47,10 @@ impl Brain {
             .enumerate()
             .any(|(other_index, other_modification)| {
                 modification.op == other_modification.op
-                    && modification.val == other_modification.val
+                    // Sources can be combined in different order, and give different float errors
+                    && modification
+                        .val
+                        .approx_eq(other_modification.val, PValue::FLOAT_TOLERANCE, PValue::FLOAT_TOLERANCE)
                     && self.has_same_sources(index, other_index)
             })
     }
@@ -119,4 +127,31 @@ fn try_combine(op: CalcOp, val1: Value, val2: Value) -> Option<Value> {
             Some(val1.perc_change_to_mult() * val2.perc_change_to_mult() * Value::HUNDRED - Value::HUNDRED)
         }
     }
+}
+
+/// Get all the values a modification can have, depending on order its sources are combined in.
+///
+/// Skills always go before implants. Order of implants is not reliable, so all the permutations are
+/// considered to be possible. Returns nothing if there are too many of them.
+pub(in crate::svc::calc) fn get_possible_brain_vals(
+    op: CalcOp,
+    sources: &[(BrainSource, Value)],
+) -> Option<Vec<Value>> {
+    let (skills, implants): (Vec<_>, Vec<_>) = sources
+        .iter()
+        .partition(|(source, _)| matches!(source, BrainSource::Skill(..)));
+    let get_val_permutations = |sources: Vec<&(BrainSource, Value)>| {
+        let vals = sources.into_iter().map(|(_, val)| *val).collect_vec();
+        get_permutations(&vals, PERMUTATION_LIMIT)
+    };
+    let mut possible_vals = Vec::new();
+    for (skill_vals, implant_vals) in iproduct!(get_val_permutations(skills)?, get_val_permutations(implants)?) {
+        let mut vals = skill_vals.into_iter().chain(implant_vals);
+        let first_val = vals.next()?;
+        let val = vals.try_fold(first_val, |val, other_val| try_combine(op, val, other_val))?;
+        if !possible_vals.contains(&val) {
+            possible_vals.push(val);
+        }
+    }
+    Some(possible_vals)
 }

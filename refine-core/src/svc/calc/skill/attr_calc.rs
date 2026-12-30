@@ -117,7 +117,8 @@ where
         accumulator.apply_l2_mods(l1_attr_info).effective_infos
     }
     // Has to give the same values the calculator gives for an item which is modified only by
-    // itself. What is left out: security zone modifier, which is not supposed to be on skills
+    // itself. What is left out: security zone modifier, which is not supposed to be on skills, and
+    // different orders of modifications when a value is on a half
     fn calc_vals(&self, attr_rid: RAttrId, depth: u8) -> CalcAttrVals {
         let attr = self.attrs.get(attr_rid).unwrap();
         let base_val = match self.item.flex_data.attrs.get(&attr_rid) {
@@ -156,7 +157,8 @@ where
         }
         let mut l2_val = accumulator.apply_l2_mods(l1_val);
         if let Some(rounding) = attr.rounding {
-            l2_val = rounding.round_default(l2_val);
+            l1_val = l1_val.rounded_exact(rounding.digits);
+            l2_val = l1_val;
         }
         let mut cval = CalcAttrVals {
             base: ValueNiched::from_value(base_val),

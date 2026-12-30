@@ -140,6 +140,63 @@ def test_same_item_attr_different_effects_alone(client, consts):
     assert len(api_module.mods[eve_affectee_attr_id]) == 3
 
 
+def test_multiple_items_attr_different_effects_alone(client, consts):
+    # This case is theoretical. Combinations which consist of the same implants are identical
+    # regardless of the order implants got there, even though float errors depend on the order
+    eve_srq1_id = client.mk_eve_item()
+    eve_srq2_id = client.mk_eve_item()
+    eve_affector_attr_id = client.mk_eve_attr()
+    eve_affectee_attr_id = client.mk_eve_attr(stackable=True)
+    eve_mod1 = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc_srq,
+        loc=consts.EveModLoc.ship,
+        srq=eve_srq1_id,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_affector_attr_id,
+        affectee_attr_id=eve_affectee_attr_id)
+    eve_mod2 = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc_srq,
+        loc=consts.EveModLoc.ship,
+        srq=eve_srq2_id,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_affector_attr_id,
+        affectee_attr_id=eve_affectee_attr_id)
+    eve_effect1_id = client.mk_eve_effect(mod_info=[eve_mod1])
+    eve_effect2_id = client.mk_eve_effect(mod_info=[eve_mod2])
+    eve_implant1_id = client.mk_eve_implant(
+        attrs={eve_affector_attr_id: 20},
+        eff_ids=[eve_effect1_id, eve_effect2_id])
+    eve_implant2_id = client.mk_eve_implant(
+        attrs={eve_affector_attr_id: 15},
+        eff_ids=[eve_effect1_id, eve_effect2_id])
+    eve_implant3_id = client.mk_eve_implant(
+        attrs={eve_affector_attr_id: 10},
+        eff_ids=[eve_effect1_id, eve_effect2_id])
+    eve_module_id = client.mk_eve_item(
+        attrs={eve_affectee_attr_id: 100},
+        srqs={eve_srq1_id: 1, eve_srq2_id: 1})
+    eve_ship_id = client.mk_eve_ship()
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_module = api_fit.add_module(type_id=eve_module_id)
+    # The lib does not define order of implants, so try different ones
+    for _ in range(20):
+        # Action
+        api_implant1 = api_fit.add_implant(type_id=eve_implant1_id)
+        api_implant2 = api_fit.add_implant(type_id=eve_implant2_id)
+        api_implant3 = api_fit.add_implant(type_id=eve_implant3_id)
+        # Verification - 100 * 1.2 * 1.15 * 1.1
+        api_module.update()
+        assert api_module.attrs[eve_affectee_attr_id].modified == approx(151.8)
+        assert len(api_module.mods[eve_affectee_attr_id]) == 3
+        # Action
+        api_implant1.remove()
+        api_implant2.remove()
+        api_implant3.remove()
+
+
 def test_same_item_different_effects_attrs_alone(client, consts):
     # This case is theoretical. EVE identifies combinations of skill and implant modifications by
     # what they consist of and their total strength, so different strengths likely make them

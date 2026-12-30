@@ -28,21 +28,21 @@ pub enum ValKind {
     // Shared between mod-alike items
     /// Fails when items take more CPU than ship can produce.
     ///
-    /// EVE rounds use and output of every item, and halves (e.g. 10.395) can go either way. This
-    /// validation rounds all of them in favor of a fit: use is rounded down, output is rounded up.
+    /// EVE rounds use and output of every item, and sometimes the same fit can show either of two
+    /// values, e.g. 1359.87 or 1359.88. This validation uses the one which is better for a fit.
     CpuOptimistic,
     /// Fails when items can take more CPU than ship can produce, depending on rounding.
     ///
-    /// Unlike the optimistic validation, this one rounds all the halves against a fit.
+    /// Unlike the optimistic validation, this one uses values which are worse for a fit.
     CpuPessimistic,
     /// Fails when items take more PG than ship can produce.
     ///
-    /// EVE rounds use and output of every item, and halves (e.g. 10.395) can go either way. This
-    /// validation rounds all of them in favor of a fit: use is rounded down, output is rounded up.
+    /// EVE rounds use and output of every item, and sometimes the same fit can show either of two
+    /// values, e.g. 1359.87 or 1359.88. This validation uses the one which is better for a fit.
     PowergridOptimistic,
     /// Fails when items can take more PG than ship can produce, depending on rounding.
     ///
-    /// Unlike the optimistic validation, this one rounds all the halves against a fit.
+    /// Unlike the optimistic validation, this one uses values which are worse for a fit.
     PowergridPessimistic,
     /// When a fit has any items which can be fit to specific set of ships (identified by ship list
     /// and ship group list), and ship does not fall into it, this validation is failed for those

@@ -120,3 +120,32 @@ def test_stacking_penalty(client, consts):
     api_ship = api_fit.set_ship(type_id=eve_ship_id)
     # Verification
     assert round(api_ship.update().attrs[eve_affectee_attr_id].modified, 2) == 306.47
+
+
+def test_stacking_penalty_multiple(client, consts):
+    # Tested on Tranquility on 2026-12-29: Condor (30 km targeting range) with the LRT skill 5,
+    # 'Repose' core compensation (-46%) and sensor booster (+30%) has 26.33 km targeting range.
+    # Exact value is 26.325 km. Penalized modifications are multiplied together first, and value is
+    # multiplied by the result. If they were applied one by one, it would be 26.32
+    eve_affector_attr_id = client.mk_eve_attr()
+    eve_affectee_attr_id = client.mk_eve_attr(stackable=False)
+    eve_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.ship,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_affector_attr_id,
+        affectee_attr_id=eve_affectee_attr_id)
+    eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
+    eve_skill_id = client.mk_eve_skill(attrs={eve_affector_attr_id: 25}, eff_ids=[eve_effect_id])
+    eve_module1_id = client.mk_eve_item(attrs={eve_affector_attr_id: -46}, eff_ids=[eve_effect_id])
+    eve_module2_id = client.mk_eve_item(attrs={eve_affector_attr_id: 30}, eff_ids=[eve_effect_id])
+    eve_ship_id = client.mk_eve_ship(attrs={eve_affectee_attr_id: 30000})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.add_skill(type_id=eve_skill_id, level=5)
+    api_fit.add_module(type_id=eve_module1_id)
+    api_fit.add_module(type_id=eve_module2_id)
+    api_ship = api_fit.set_ship(type_id=eve_ship_id)
+    # Verification
+    assert 26325 < api_ship.update().attrs[eve_affectee_attr_id].modified < 26325.001

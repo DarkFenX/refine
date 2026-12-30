@@ -45,7 +45,7 @@
 //!   removed whenever ship or prop is removed, or when effect/modifier is stopped.
 
 use accum::{AttrValInfo, ModAccumFast, ModAccumInfo};
-use brain::{Brain, BrainSource, SkillModTable, SkillRegister, SkillStatus};
+use brain::{Brain, BrainSource, SkillModTable, SkillRegister, SkillStatus, get_possible_brain_vals};
 pub(crate) use calc::Calc;
 pub(crate) use calce_misc::CalcAffectorAttr;
 pub(in crate::svc) use calce_twins::CalcTwinsId;
