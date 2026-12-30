@@ -143,9 +143,18 @@ impl SolCore {
     }
     /// Get items which change how much CPU and powergrid an item takes.
     pub(super) fn get_opt_dmg_use_affectors(&mut self, item_uid: UItemId) -> Vec<UItemId> {
+        let attr_rids = self.iter_opt_dmg_use_attrs();
+        self.get_opt_dmg_affectors(item_uid, attr_rids)
+    }
+    /// Get attributes for CPU and powergrid use of an item, and their values.
+    pub(super) fn get_opt_dmg_use_values(&mut self, item_uid: UItemId) -> Vec<(RAttrId, Value)> {
+        (self.iter_opt_dmg_use_attrs())
+            .map(|attr_rid| (attr_rid, self.get_opt_dmg_attr_value(item_uid, attr_rid)))
+            .collect()
+    }
+    fn iter_opt_dmg_use_attrs(&self) -> impl Iterator<Item = RAttrId> + use<> {
         let attr_consts = self.u_data.get_rd().get_attr_consts();
-        let attr_rids = [attr_consts.cpu, attr_consts.power];
-        self.get_opt_dmg_affectors(item_uid, attr_rids.into_iter().flatten())
+        [attr_consts.cpu, attr_consts.power].into_iter().flatten()
     }
     /// Get items which change how many items of the same group there can be.
     pub(super) fn get_opt_dmg_count_limit_affectors(&mut self, item_uid: UItemId) -> Vec<UItemId> {

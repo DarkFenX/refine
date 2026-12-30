@@ -229,6 +229,113 @@ def test_resource_use_multiple(client, consts):
     assert api_result.dps == approx(121.806)
 
 
+def test_resource_use_replaced(client, consts):
+    # A rig makes the module take more CPU alone, but less when there is another rig
+    eve_basic_info = setup_opt_dmg_basics(client=client, consts=consts)
+    eve_grp_id = client.mk_eve_item_group(cat_id=consts.EveItemCat.module)
+    eve_use_mult_attr_id = client.mk_eve_attr()
+    eve_use_attr_id = client.mk_eve_attr()
+    eve_dmg_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc,
+        loc=consts.EveModLoc.ship,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=eve_basic_info.bonus_attr_id,
+        affectee_attr_id=eve_basic_info.dmg_basic_info.dmg_mult_attr_id)
+    eve_use_mult_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc_grp,
+        loc=consts.EveModLoc.ship,
+        grp=eve_grp_id,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=eve_use_mult_attr_id,
+        affectee_attr_id=eve_basic_info.cpu_attr_id)
+    eve_use_assign_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc_grp,
+        loc=consts.EveModLoc.ship,
+        grp=eve_grp_id,
+        op=consts.EveModOp.post_assign,
+        affector_attr_id=eve_use_attr_id,
+        affectee_attr_id=eve_basic_info.cpu_attr_id)
+    eve_dmg_effect_id = client.mk_eve_effect(mod_info=[eve_dmg_mod])
+    eve_use_mult_effect_id = client.mk_eve_effect(mod_info=[eve_use_mult_mod])
+    eve_use_assign_effect_id = client.mk_eve_effect(mod_info=[eve_use_assign_mod])
+    eve_mod_id = client.mk_eve_module(
+        grp_id=eve_grp_id,
+        attrs={eve_basic_info.bonus_attr_id: 1.2, eve_basic_info.cpu_attr_id: 20},
+        eff_ids=[eve_dmg_effect_id],
+        rack=consts.Rack.low)
+    eve_rig1_id = client.mk_eve_rig(
+        attrs={eve_basic_info.bonus_attr_id: 1.3, eve_use_mult_attr_id: 2},
+        eff_ids=[eve_dmg_effect_id, eve_use_mult_effect_id])
+    eve_rig2_id = client.mk_eve_rig(attrs={eve_use_attr_id: 25}, eff_ids=[eve_use_assign_effect_id])
+    eve_ship_id = make_eve_ship(
+        client=client, basic_info=eve_basic_info, low_slots=1, rig_slots=2, cpu_output=30)
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
+    # Action
+    api_result = api_fit.opt_fit_dmg(
+        candidates_unlimited={eve_mod_id: 1, eve_rig1_id: 6, eve_rig2_id: 1}, budget=10)
+    # Verification - the module takes 40 CPU with just the 1st rig, 25 with both
+    assert sorted(api_result.type_ids) == sorted([eve_mod_id, eve_rig1_id, eve_rig2_id])
+    assert api_result.dps == approx(154.893706)
+
+
+def test_resource_use_indirect(client, consts):
+    # A rig makes the module take more CPU, unless something else changes the rig
+    eve_basic_info = setup_opt_dmg_basics(client=client, consts=consts)
+    eve_mod_grp_id = client.mk_eve_item_group(cat_id=consts.EveItemCat.module)
+    eve_rig_grp_id = client.mk_eve_item_group(cat_id=consts.EveItemCat.module)
+    eve_use_mult_attr_id = client.mk_eve_attr()
+    eve_rig_mult_attr_id = client.mk_eve_attr()
+    eve_dmg_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc,
+        loc=consts.EveModLoc.ship,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=eve_basic_info.bonus_attr_id,
+        affectee_attr_id=eve_basic_info.dmg_basic_info.dmg_mult_attr_id)
+    eve_use_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc_grp,
+        loc=consts.EveModLoc.ship,
+        grp=eve_mod_grp_id,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=eve_use_mult_attr_id,
+        affectee_attr_id=eve_basic_info.cpu_attr_id)
+    eve_rig_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.loc_grp,
+        loc=consts.EveModLoc.ship,
+        grp=eve_rig_grp_id,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=eve_rig_mult_attr_id,
+        affectee_attr_id=eve_use_mult_attr_id)
+    eve_dmg_effect_id = client.mk_eve_effect(mod_info=[eve_dmg_mod])
+    eve_use_effect_id = client.mk_eve_effect(mod_info=[eve_use_mod])
+    eve_rig_effect_id = client.mk_eve_effect(mod_info=[eve_rig_mod])
+    eve_mod1_id = client.mk_eve_module(
+        grp_id=eve_mod_grp_id,
+        attrs={eve_basic_info.bonus_attr_id: 1.2, eve_basic_info.cpu_attr_id: 20},
+        eff_ids=[eve_dmg_effect_id],
+        rack=consts.Rack.low)
+    eve_mod2_id = client.mk_eve_module(
+        attrs={eve_rig_mult_attr_id: 0.2}, eff_ids=[eve_rig_effect_id], rack=consts.Rack.low)
+    eve_rig_id = client.mk_eve_rig(
+        grp_id=eve_rig_grp_id, attrs={eve_use_mult_attr_id: 1.5}, eff_ids=[eve_use_effect_id])
+    eve_ship_id = make_eve_ship(
+        client=client, basic_info=eve_basic_info, low_slots=2, rig_slots=1, cpu_output=10)
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
+    # Action
+    api_result = api_fit.opt_fit_dmg(
+        candidates_unlimited={eve_mod1_id: 1, eve_mod2_id: 1, eve_rig_id: 1}, budget=10)
+    # Verification - 20 * 1.5 * 0.2 = 6 CPU
+    assert sorted(api_result.type_ids) == sorted([eve_mod1_id, eve_mod2_id, eve_rig_id])
+    assert api_result.dps == approx(121.806)
+
+
 def test_damage_and_resource_use(client, consts):
     # A module changes damage, and halves CPU use of other modules
     eve_basic_info = setup_opt_dmg_basics(client=client, consts=consts)

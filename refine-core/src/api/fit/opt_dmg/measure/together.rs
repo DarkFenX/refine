@@ -98,6 +98,33 @@ impl<'a> Together<'a> {
         self.sol.remove_opt_dmg_item(other_uid);
         is_raising
     }
+    /// Checks if a type can make types of a group take less CPU or powergrid. Nothing else should
+    /// be fitted.
+    pub(super) fn can_lower_use(&mut self, type_index: usize, group: &TypeGroup) -> bool {
+        // If something changes its values, or if it replaces use with its own value, then what it
+        // does depends on what else is fitted
+        let is_changed = (self.groups.iter()).any(|v| v.types.contains(&type_index) && !v.changers.is_empty());
+        let is_replacing = (self.inputs.types[type_index].attrs.iter()).any(|attr| attr.neutral.is_none());
+        if is_changed || is_replacing {
+            return true;
+        }
+        let Some(other_uid) = self.add_item(group.get_example()) else {
+            return true;
+        };
+        let mut can_lower = true;
+        let old_use = self.sol.get_opt_dmg_use_values(other_uid);
+        if let Some(item_uid) = self.add_item(type_index) {
+            let new_use = self.sol.get_opt_dmg_use_values(other_uid);
+            can_lower = old_use.iter().zip(&new_use).any(|(&(attr_rid, old), &(_, new))| {
+                // If it changes use but the value is the same, it can be different for other types
+                let mut get_affectors = || self.sol.get_opt_dmg_affectors(other_uid, std::iter::once(attr_rid));
+                new < old || new == old && get_affectors().contains(&item_uid)
+            });
+            self.sol.remove_opt_dmg_item(item_uid);
+        }
+        self.sol.remove_opt_dmg_item(other_uid);
+        can_lower
+    }
     /// Get groups which raise damage, but it was not known yet.
     pub(super) fn find_damage_raises(
         &mut self,

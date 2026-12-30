@@ -70,22 +70,28 @@ fn make_types(types: &[OptDmgInputType], relations: &[OptDmgRelations]) -> Vec<O
     let changes_damage = |index: usize| types[index].changes_damage_alone || relations[index].raises_damage;
     let raises_damage = |index: usize| types[index].raises_damage_alone || relations[index].raises_damage;
     // It does not matter what happens to types which are never used. The ones which are change
-    // damage, give CPU or powergrid, or change other used ones
+    // damage or limits of the ship, give CPU or powergrid, or change other used ones. If all a
+    // type does is making others take more CPU or powergrid, it is of no use
     let mut are_used = (0..types.len())
-        .map(|index| changes_damage(index) || relations[index].raises_damage_with_rigs || types[index].gives_fitting)
+        .map(|index| {
+            changes_damage(index)
+                || relations[index].raises_damage_with_rigs
+                || types[index].gives_fitting
+                || types[index].changes_ship_limits
+        })
         .collect_vec();
-    while let Some(index) =
-        (0..types.len()).find(|&index| !are_used[index] && relations[index].iter_changed().any(|other| are_used[other]))
+    while let Some(index) = (0..types.len())
+        .find(|&index| !are_used[index] && relations[index].iter_improved().any(|other| are_used[other]))
     {
         are_used[index] = true;
     }
-    let changed_types = (relations.iter())
-        .map(|relations| {
-            relations
-                .iter_changed()
-                .filter(|&index| are_used[index])
+    let changed_types = (relations.iter().enumerate())
+        .map(|(index, relations)| match are_used[index] {
+            true => (relations.iter_changed())
+                .filter(|&other| are_used[other])
                 .unique()
-                .collect_vec()
+                .collect_vec(),
+            false => Vec::new(),
         })
         .collect_vec();
     let changes_fitting = |index: usize| {

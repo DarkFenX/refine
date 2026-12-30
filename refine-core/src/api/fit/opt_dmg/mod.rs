@@ -10,9 +10,9 @@
 //! 1. Measure what candidates do, by fitting them alone and together. All that is known in advance
 //!    is that rigs take rig slots and calibration, and modules take low slots, CPU and powergrid.
 //! 2. Give every type a role:
-//!    - fixed: changes something besides damage, or changes other candidates (synchronizers). Rigs
-//!      which add damage are fixed too, since they have their own slots and calibration, and share
-//!      stacking penalties with modules;
+//!    - fixed: changes something besides damage, or works together with other candidates
+//!      (synchronizers). Rigs which add damage are fixed too, since they have their own slots and
+//!      calibration, and share stacking penalties with modules;
 //!    - fitting: only leaves more CPU or powergrid (co-processors);
 //!    - free: only adds damage, and always does it in the same way (gyrostabilizers);
 //!    - idle: is of no use without fixed items.

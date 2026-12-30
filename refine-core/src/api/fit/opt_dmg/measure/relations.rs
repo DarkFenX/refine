@@ -18,6 +18,8 @@ pub(super) struct OptDmgRelations {
     pub(super) changed_types: Vec<usize>,
     /// Types which take different amount of CPU or powergrid because of it.
     pub(super) changed_use_types: Vec<usize>,
+    /// Those of them which can take less, not just more.
+    pub(super) lowered_use_types: Vec<usize>,
     /// Types which can be fitted in different count because of it.
     pub(super) changed_count_limit_types: Vec<usize>,
 }
@@ -27,6 +29,13 @@ impl OptDmgRelations {
     pub(super) fn iter_changed(&self) -> impl Iterator<Item = usize> {
         (self.changed_types.iter())
             .chain(&self.changed_use_types)
+            .chain(&self.changed_count_limit_types)
+            .copied()
+    }
+    /// Iterate over types it can make more useful, some of them can be repeated.
+    pub(super) fn iter_improved(&self) -> impl Iterator<Item = usize> {
+        (self.changed_types.iter())
+            .chain(&self.lowered_use_types)
             .chain(&self.changed_count_limit_types)
             .copied()
     }
@@ -74,6 +83,9 @@ impl SolCore {
             }
             for &changer in group.use_changers.iter().flat_map(|&changer| &groups[changer].types) {
                 relations[changer].changed_use_types.extend(&group.types);
+                if together.can_lower_use(changer, group) {
+                    relations[changer].lowered_use_types.extend(&group.types);
+                }
             }
             for &changer in (group.count_limit_changers.iter()).flat_map(|&changer| &groups[changer].types) {
                 relations[changer].changed_count_limit_types.extend(&group.types);
