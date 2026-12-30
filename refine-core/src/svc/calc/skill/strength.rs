@@ -21,15 +21,17 @@ pub(in crate::svc::calc) struct SkillModStrength {
     pub(in crate::svc::calc) effect_rid: REffectId,
     // Skill attribute the strength is taken from, none for hardcoded strengths
     pub(in crate::svc::calc) attr_rid: Option<RAttrId>,
+    // Whether the effect runs on an enabled skill which has no effect mode overrides
+    pub(in crate::svc::calc) runs_by_default: bool,
 }
 
 impl SkillModStrength {
     #[inline(always)]
     pub(in crate::svc::calc) fn get_strength(&self, calc: &mut Calc, ctx: &SvcCtx, fit_uid: UFitId) -> Option<Value> {
         match calc.skills.use_status(fit_uid, self.skill_rid) {
-            SkillStatus::Absent => None,
-            SkillStatus::Plain(level) => Some(ctx.rmt().get_skill_strength(self.str_id, level)),
+            SkillStatus::Plain(level) if self.runs_by_default => Some(ctx.rmt().get_skill_strength(self.str_id, level)),
             SkillStatus::Special => self.get_strength_calculated(ctx, fit_uid),
+            SkillStatus::Plain(..) | SkillStatus::Absent => None,
         }
     }
     #[cold]

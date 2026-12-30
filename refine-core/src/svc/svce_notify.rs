@@ -199,37 +199,33 @@ impl Svc {
 // Skills
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl Svc {
-    pub(crate) fn notify_skill_registered(&mut self, u_data: &UData, skill_key: USkillKey) {
-        let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
-        self.calc.skill_registered(svc_ctx, skill_key);
-    }
-    pub(crate) fn notify_skill_unregistered(&mut self, u_data: &UData, skill_key: USkillKey) {
-        let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
-        self.calc.skill_unregistered(svc_ctx, skill_key);
-    }
     pub(crate) fn notify_skill_added(&mut self, u_data: &UData, skill_key: USkillKey) {
         self.vast.skill_added(u_data, skill_key);
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
-        self.calc.skill_registered(svc_ctx, skill_key);
+        self.calc.skill_changed(svc_ctx, skill_key);
     }
     pub(crate) fn notify_skill_removed(&mut self, u_data: &UData, skill_key: USkillKey) {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
-        self.calc.skill_unregistered(svc_ctx, skill_key);
+        self.calc.skill_removed(svc_ctx, skill_key);
         self.vast.skill_removed(u_data, skill_key);
     }
     pub(crate) fn notify_skill_loaded(&mut self, u_data: &UData, skill_key: USkillKey) {
         self.vast.skill_loaded(u_data, skill_key);
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
-        self.calc.skill_registered(svc_ctx, skill_key);
+        self.calc.skill_changed(svc_ctx, skill_key);
     }
     pub(crate) fn notify_skill_unloaded(&mut self, u_data: &UData, skill_key: USkillKey) {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
-        self.calc.skill_unregistered(svc_ctx, skill_key);
+        self.calc.skill_removed(svc_ctx, skill_key);
         self.vast.skill_unloaded(skill_key);
     }
     pub(crate) fn notify_skill_level_changed(&mut self, u_data: &UData, skill_key: USkillKey, old_level: SkillLevel) {
         let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
-        self.calc.skill_level_changed(svc_ctx, skill_key);
+        self.calc.skill_changed(svc_ctx, skill_key);
         self.vast.skill_level_changed(u_data, skill_key, old_level);
+    }
+    pub(crate) fn notify_skill_effects_changed(&mut self, u_data: &UData, skill_key: USkillKey) {
+        let svc_ctx = &SvcCtx::new(u_data, &self.eff_projs);
+        self.calc.skill_changed(svc_ctx, skill_key);
     }
 }

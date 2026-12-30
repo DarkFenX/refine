@@ -1,15 +1,14 @@
 use crate::{
-    rd::{RAttrId, RSkillEffect},
+    rd::RAttrId,
     svc::{
         SvcCtx,
-        calc::{Calc, CtxModKey, CtxModifier, SkillStatus, SkillView, registers::RegOp},
+        calc::{Calc, CtxModKey, CtxModifier, SkillStatus},
     },
-    ud::{UFitId, UItem, USkillKey},
+    ud::{UItem, USkillKey},
 };
 
 // Skills are not items: all a skill does is applying modifiers to items of its fit. What those
-// modifiers are is known in advance, and is taken from the data source. Only effects which do not
-// run by default have to register their modifiers.
+// modifiers are is known in advance, and is taken from the data source.
 impl Calc {
     // Query methods
     pub(in crate::svc::calc) fn get_skill_mods_for_affectee(
@@ -36,61 +35,29 @@ impl Calc {
         }
     }
     // Modification methods
-    pub(in crate::svc) fn skill_registered(&mut self, ctx: &SvcCtx, skill_key: USkillKey) {
-        self.process_skill::<{ RegOp::Reg }>(ctx, skill_key);
+    /// Has to be called after any change of a skill, addition included.
+    pub(in crate::svc) fn skill_changed(&mut self, ctx: &SvcCtx, skill_key: USkillKey) {
+        let fit_skill = ctx.u_data.get_fit_skill(skill_key);
+        self.set_skill_status(ctx, skill_key, SkillStatus::from_fit_skill(&fit_skill));
     }
-    pub(in crate::svc) fn skill_unregistered(&mut self, ctx: &SvcCtx, skill_key: USkillKey) {
-        self.process_skill::<{ RegOp::Unreg }>(ctx, skill_key);
-    }
-    pub(in crate::svc) fn skill_level_changed(&mut self, ctx: &SvcCtx, skill_key: USkillKey) {
-        let Some(skill_view) = SkillView::try_make(ctx.u_data, skill_key) else {
-            return;
-        };
-        let Some(skill) = skill_view.get_skill() else {
-            return;
-        };
-        let status = SkillStatus::from_fit_skill(skill_view.fit_skill);
-        if !self.skills.set_status(skill_key.fit_uid, skill.rid, status) {
-            return;
-        }
-        for skill_effect in skill.effects.iter() {
-            if skill_effect.runs_by_default || skill_view.is_skill_effect_running(skill_effect) {
-                self.clear_skill_effect_affectees(ctx, skill_key.fit_uid, skill_effect);
-            }
-        }
+    pub(in crate::svc) fn skill_removed(&mut self, ctx: &SvcCtx, skill_key: USkillKey) {
+        self.set_skill_status(ctx, skill_key, SkillStatus::Absent);
     }
     // Private methods
-    fn process_skill<const OP: RegOp>(&mut self, ctx: &SvcCtx, skill_key: USkillKey) {
-        let Some(skill_view) = SkillView::try_make(ctx.u_data, skill_key) else {
+    fn set_skill_status(&mut self, ctx: &SvcCtx, skill_key: USkillKey, status: SkillStatus) {
+        let USkillKey { fit_uid, type_aid } = skill_key;
+        let Some(skill) =
+            (ctx.u_data.get_rd().get_item_by_aid(&type_aid)).and_then(|r_item| r_item.base.skill.as_ref())
+        else {
             return;
         };
-        let Some(skill) = skill_view.get_skill() else {
+        if !self.skills.set_status(fit_uid, skill.rid, status) {
             return;
-        };
-        let status = match OP {
-            RegOp::Reg => SkillStatus::from_fit_skill(skill_view.fit_skill),
-            RegOp::Unreg => SkillStatus::Absent,
-        };
-        let was_used = self.skills.set_status(skill_key.fit_uid, skill.rid, status);
-        for skill_effect in skill.effects.iter() {
-            match skill_effect.runs_by_default {
-                // Cleared even if the effect is not running: the skill is not considered as used
-                // anymore, and nothing would clear it when the effect starts
-                true if was_used => self.clear_skill_effect_affectees(ctx, skill_key.fit_uid, skill_effect),
-                true => (),
-                false if skill_view.is_skill_effect_running(skill_effect) => {
-                    for (template_id, rmod) in ctx.rmt().iter_skill_effect(skill_effect, skill_key.fit_uid) {
-                        self.std.process_skill_mod::<OP>(skill_key.fit_uid, template_id, rmod);
-                    }
-                    self.clear_skill_effect_affectees(ctx, skill_key.fit_uid, skill_effect);
-                }
-                false => (),
-            }
         }
-    }
-    fn clear_skill_effect_affectees(&mut self, ctx: &SvcCtx, fit_uid: UFitId, skill_effect: &RSkillEffect) {
+        // Cleared even if effects are not running: the skill is not considered as used anymore, and
+        // nothing would clear it when they start
         let mut reuse_items = self.reuse.items.take();
-        for (_, rmod) in ctx.rmt().iter_skill_effect(skill_effect, fit_uid) {
+        for rmod in ctx.rmt().iter_skill(skill, fit_uid) {
             self.force_mod_affectee_attr_recalc(&mut reuse_items, ctx, &CtxModifier::with_fit(rmod, fit_uid));
         }
         self.reuse.items.put(reuse_items);

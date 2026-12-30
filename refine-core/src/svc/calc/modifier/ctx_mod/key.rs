@@ -18,7 +18,7 @@ mod debug {
     use super::*;
     use crate::{
         dbg::DebugResult,
-        svc::calc::{CtxModifier, ModAffector, registers::RawModStorage},
+        svc::calc::{CtxModifier, registers::RawModStorage},
         ud::UData,
     };
 
@@ -37,26 +37,8 @@ mod debug {
                         None => Err(Default::default()),
                     }
                 }
-                Self::Skill(template_id, fit_uid) => {
-                    fit_uid.consistency_check(u_data)?;
-                    let Some(rmod) = templates.try_get_skill(template_id, fit_uid) else {
-                        return Err(Default::default());
-                    };
-                    // Nothing is stored for modifiers of skills, so ones left in registers after
-                    // their skill is gone are only seen here
-                    let ModAffector::Skill(affector) = rmod.affector else {
-                        return Err(Default::default());
-                    };
-                    if !u_data
-                        .fits
-                        .get(fit_uid)
-                        .skills
-                        .contains_type_id(&affector.strength.type_aid)
-                    {
-                        return Err(Default::default());
-                    }
-                    CtxModifier::with_fit(rmod, fit_uid).consistency_check(u_data)
-                }
+                // Skills do not register their modifiers
+                Self::Skill(..) => Err(Default::default()),
             }
         }
     }

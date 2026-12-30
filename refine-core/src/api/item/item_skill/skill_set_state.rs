@@ -25,8 +25,7 @@ impl SolCore {
         if self.undo.is_recording() {
             self.undo.record(UndoStep::SkillState(skill_key, fit_skill.enabled));
         }
-        self.svc.notify_skill_unregistered(&self.u_data, skill_key);
         self.u_data.get_fit_skill_mut(skill_key).enabled = state;
-        self.svc.notify_skill_registered(&self.u_data, skill_key);
+        self.svc.notify_skill_effects_changed(&self.u_data, skill_key);
     }
 }

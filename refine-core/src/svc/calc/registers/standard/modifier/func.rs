@@ -26,18 +26,6 @@ pub(super) fn process_cmod<const OP: RegOp, K>(
     }
 }
 
-pub(super) fn process_skill_ckey<const OP: RegOp, K>(key: K, ckey: CtxModKey, main_storage: &mut RMapRSet<K, CtxModKey>)
-where
-    K: Eq + Hash,
-{
-    // Modifiers of skills are tracked by their affectees only: they have no affector attribute
-    // which could change under them, and are not projected
-    match OP {
-        RegOp::Reg => main_storage.add_entry(key, ckey),
-        RegOp::Unreg => main_storage.remove_entry(key, &ckey),
-    }
-}
-
 pub(super) fn add_cmod<K>(
     key: K,
     rmod_id: RawModId,

@@ -205,7 +205,7 @@ impl StandardRegister {
             CtxModKey::Item(rmod_id, _) => rmods
                 .get_rmod(ctx.rmt(), *rmod_id)
                 .modifies_struct_via_ship_loc(ctx.u_data),
-            // Skills can never target structure via ship location
+            // Skills do not register their modifiers
             CtxModKey::Skill(..) => false,
         };
         let is_source =

@@ -12,8 +12,8 @@ use crate::{
 /// Tells which skill modifiers affect an attribute of an item.
 ///
 /// It is a part of the data source and is shared by all the fits, so skills do not have to register
-/// their modifiers. The exception is effects which do not run by default: they are not here, and
-/// are registered if something makes them run.
+/// their modifiers. Whether a modifier is applied is known only when its strength is requested:
+/// the skill can be absent, or its effect can be not running.
 pub(in crate::svc::calc) struct SkillModTable {
     // The vast majority of attributes has just 1 entry, just a few have more than 10
     by_attr: SDenseDefault<RAttrId, Vec<SkillModEntry>>,
@@ -24,8 +24,7 @@ impl SkillModTable {
     pub(in crate::svc::calc) fn new(skills: &[(AItemId, RSkill)], templates: &[RawSkillModTemplate]) -> Self {
         let mut by_attr = SDenseDefault::new(Vec::new());
         let mut by_loc = RMapVec::new();
-        let effects = skills.iter().flat_map(|(_, skill)| skill.effects.iter());
-        for effect in effects.filter(|effect| effect.runs_by_default) {
+        for effect in skills.iter().flat_map(|(_, skill)| skill.effects.iter()) {
             let range = effect.rmod_templates.start as usize..effect.rmod_templates.end as usize;
             for (index, template) in range.clone().zip(&templates[range]) {
                 let affectee_filter = template.body.affectee_filter;

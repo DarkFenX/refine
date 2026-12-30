@@ -126,18 +126,16 @@ mod debug {
                     if self.skills.is_used(fit_uid, skill.rid) {
                         continue;
                     }
-                    for skill_effect in skill.effects.iter().filter(|effect| effect.runs_by_default) {
-                        for (_, rmod) in ctx.rmt().iter_skill_effect(skill_effect, fit_uid) {
-                            let cmod = CtxModifier::with_fit(rmod, fit_uid);
-                            self.std.fill_affectees(&mut affectee_uids, ctx, &cmod);
-                            for &affectee_uid in affectee_uids.iter() {
-                                let has_value = self
-                                    .attrs
-                                    .get_item_attr_data(affectee_uid)
-                                    .is_some_and(|v| v.has_value(cmod.rmod.body.affectee_attr_rid));
-                                if has_value {
-                                    return Err(Default::default());
-                                }
+                    for rmod in ctx.rmt().iter_skill(skill, fit_uid) {
+                        let cmod = CtxModifier::with_fit(rmod, fit_uid);
+                        self.std.fill_affectees(&mut affectee_uids, ctx, &cmod);
+                        for &affectee_uid in affectee_uids.iter() {
+                            let has_value = self
+                                .attrs
+                                .get_item_attr_data(affectee_uid)
+                                .is_some_and(|v| v.has_value(cmod.rmod.body.affectee_attr_rid));
+                            if has_value {
+                                return Err(Default::default());
                             }
                         }
                     }

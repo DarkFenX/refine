@@ -61,18 +61,17 @@ impl RawModTemplates {
             )
         })
     }
-    pub(in crate::svc::calc) fn iter_skill_effect(
+    pub(in crate::svc::calc) fn iter_skill(
         &self,
-        skill_effect: &RSkillEffect,
+        skill: &RSkill,
         fit_uid: UFitId,
-    ) -> impl ExactSizeIterator<Item = (SkillModTemplateId, RawModifier)> {
-        let start = skill_effect.rmod_templates.start as usize;
-        let end = skill_effect.rmod_templates.end as usize;
-        self.skill[start..end].iter().enumerate().map(move |(i, template)| {
-            (
-                SkillModTemplateId::new(start + i),
-                template.complete_with_fit_uid(fit_uid),
-            )
+    ) -> impl Iterator<Item = RawModifier> {
+        skill.effects.iter().flat_map(move |skill_effect| {
+            let start = skill_effect.rmod_templates.start as usize;
+            let end = skill_effect.rmod_templates.end as usize;
+            self.skill[start..end]
+                .iter()
+                .map(move |template| template.complete_with_fit_uid(fit_uid))
         })
     }
     pub(in crate::svc::calc) fn get_skill_template(&self, template_id: SkillModTemplateId) -> &RawSkillModTemplate {
@@ -279,6 +278,17 @@ fn fill_skill(
     let mut self_mods = Vec::new();
     for &effect_rid in item.base.effect_rids.iter() {
         let effect = effects.get(effect_rid).unwrap();
+        let runs_by_default = match Some(effect_rid) == effect_consts.online {
+            true => online_runs,
+            false => RItemEffectsResolver::resolve_effect_status(
+                &item.base,
+                effect,
+                EffectMode::FullCompliance,
+                skill_state,
+                RItemEffectOptions::NONE,
+                online_runs,
+            ),
+        };
         let self_start = self_mods.len() as u32;
         let template_start = (templates_start + constructed.len()) as u32;
         for effect_mod in effect.modifiers.iter() {
@@ -304,7 +314,7 @@ fn fill_skill(
                     if LocationKind::try_from(loc).is_err() => {}
                 _ => {
                     constructed.push(rmod);
-                    template_strs.push((effect_rid, effect_mod.strength));
+                    template_strs.push((effect_rid, effect_mod.strength, runs_by_default));
                 }
             }
         }
@@ -314,17 +324,6 @@ fn fill_skill(
         if self_range.is_empty() && template_range.is_empty() {
             continue;
         }
-        let runs_by_default = match Some(effect_rid) == effect_consts.online {
-            true => online_runs,
-            false => RItemEffectsResolver::resolve_effect_status(
-                &item.base,
-                effect,
-                EffectMode::FullCompliance,
-                skill_state,
-                RItemEffectOptions::NONE,
-                online_runs,
-            ),
-        };
         // Record effect
         skill_effects.push(RSkillEffect {
             effect_rid,
@@ -336,7 +335,7 @@ fn fill_skill(
     // Templates which have the same strength (= hardcoded value / source attr ID) will share level
     // values
     let mut known_strs: SmallVec<(REffectModStrength, SkillStrId), 4> = SmallVec::new();
-    for (rmod, (effect_rid, strength)) in std::iter::zip(constructed, template_strs) {
+    for (rmod, (effect_rid, strength, runs_by_default)) in std::iter::zip(constructed, template_strs) {
         let str_id = match known_strs
             .iter()
             .find(|(known_strength, _)| *known_strength == strength)
@@ -370,6 +369,7 @@ fn fill_skill(
                 REffectModStrength::Attr(attr_rid) => Some(attr_rid),
                 REffectModStrength::Hardcoded(..) => None,
             },
+            runs_by_default,
         }));
     }
     let skill = RSkill {
@@ -402,15 +402,6 @@ mod debug {
             self.normal
                 .get(template_id.index())
                 .map(|template| template.complete_with_affector_uid(item_uid))
-        }
-        pub(in crate::svc::calc) fn try_get_skill(
-            &self,
-            template_id: SkillModTemplateId,
-            fit_uid: UFitId,
-        ) -> Option<RawModifier> {
-            self.skill
-                .get(template_id.index())
-                .map(|template| template.complete_with_fit_uid(fit_uid))
         }
     }
 }
