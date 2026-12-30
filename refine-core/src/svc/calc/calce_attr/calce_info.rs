@@ -82,14 +82,13 @@ impl Calc {
         attr_rid: RAttrId,
     ) -> impl Iterator<Item = Affection> {
         // The same order as in the fast path: brain goes first, the rest follow in insertion order,
-        // with a later overlapping modification replacing the stored one in place. Combinations of
-        // the brain are exposed as modifications they consist of
+        // with a later overlapping modification replacing the stored one in place. Modifications
+        // of the brain are exposed as what they are combined from
         let mut brain = Brain::new();
         let mut affs_brain = Vec::new();
         let mut affs_regular = ROrdMap::new();
         let mut reuse_ckeys = self.reuse.ckeys.take();
-        self.std
-            .get_mods_for_affectee(&mut reuse_ckeys, item_uid, item, attr_rid, &ctx.u_data.fits);
+        self.get_all_mods_for_affectee(&mut reuse_ckeys, ctx, item_uid, item, attr_rid);
         for ckey in reuse_ckeys.iter() {
             let cmod = &self.rmods.get_cmod(ctx.rmt(), ckey);
             let Some(val) = cmod.rmod.get_mod_val(self, ctx) else {
@@ -117,8 +116,8 @@ impl Calc {
             };
             match mod_role {
                 CalcModificationRole::Brain(source) => {
-                    let combo_index = brain.add(source, cmod.rmod.body.affectee_filter, cmod.rmod.body.op, val);
-                    affs_brain.push((combo_index, affection));
+                    let index = brain.add(source, cmod.rmod.body.affectee_filter, cmod.rmod.body.op, val);
+                    affs_brain.push((index, affection));
                 }
                 CalcModificationRole::Regular(mod_key) => {
                     affs_regular.insert(mod_key, affection);
@@ -128,7 +127,7 @@ impl Calc {
         self.reuse.ckeys.put(reuse_ckeys);
         affs_brain
             .into_iter()
-            .filter(move |(combo_index, _)| brain.is_applied(*combo_index))
+            .filter(move |(index, _)| brain.is_applied(*index))
             .map(|(_, affection)| affection)
             .chain(affs_regular.into_values())
     }

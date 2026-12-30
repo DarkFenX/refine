@@ -8,12 +8,12 @@ use crate::{
     ad::AItemId,
     rd::{
         RAttr, RAttrConsts, RAttrId, RBuff, RBuffId, REffect, REffectConsts, REffectId, REffectModStrength, RItem,
-        RItemEffectOptions, RItemEffectsResolver, RSkill, RSkillEffect, RSkillSelfMod, RState, RcItem,
+        RItemEffectOptions, RItemEffectsResolver, RSkill, RSkillEffect, RSkillId, RSkillSelfMod, RState, RcItem,
     },
     svc::calc::{
         AffecteeFilter, Location, LocationKind, ModifierKind, NormalModTemplateId, RawItemModTemplate, RawItemModifier,
         RawModBinding, RawModId, RawModItemDependentError, RawModifier, RawSkillModTemplate, SkillAttrCalc,
-        SkillModTemplateId,
+        SkillModTable, SkillModTemplateId,
         skill::{SkillModStrength, SkillStrId},
     },
     ud::{UFitId, UItemId},
@@ -34,6 +34,7 @@ pub(crate) struct RawModTemplates {
     normal: Box<[RawItemModTemplate]>,
     skill: Box<[RawSkillModTemplate]>,
     skill_strs: SkillStrTables,
+    skill_mods: SkillModTable,
 }
 impl RawModTemplates {
     pub(in crate::svc::calc) fn get_normal(
@@ -73,6 +74,12 @@ impl RawModTemplates {
                 template.complete_with_fit_uid(fit_uid),
             )
         })
+    }
+    pub(in crate::svc::calc) fn get_skill_template(&self, template_id: SkillModTemplateId) -> &RawSkillModTemplate {
+        &self.skill[template_id.index()]
+    }
+    pub(in crate::svc::calc) fn get_skill_mods(&self) -> &SkillModTable {
+        &self.skill_mods
     }
     pub(in crate::svc::calc) fn get_skill_strength(&self, str_id: SkillStrId, level: SkillLevel) -> Value {
         self.skill_strs.get(str_id, level)
@@ -147,11 +154,13 @@ impl RawModTemplates {
                     .as_ref()
                     .is_some_and(|buff| buff.attr_merge.is_some() || !buff.full.is_empty());
         }
+        let skill_mods = SkillModTable::new(&skills, &skill_templates);
         fill_skill_data(items, skills);
         Self {
             normal: templates.into(),
             skill: skill_templates.into(),
             skill_strs,
+            skill_mods,
         }
     }
 }
@@ -260,8 +269,8 @@ fn fill_skill(
     let online_runs =
         RItemEffectsResolver::resolve_online_effect_status(&item.base, EffectMode::FullCompliance, skill_state);
     let binding = RawModBinding::SkillTemplate(item.base.aid);
+    let skill_rid = RSkillId::new(skills.len());
     let templates_start = templates.len();
-    let strs_start = skill_strs.len() as u32;
     // Constructed as modifiers of an item's effect, they become templates once their strengths
     // are known
     let mut constructed = Vec::new();
@@ -295,7 +304,7 @@ fn fill_skill(
                     if LocationKind::try_from(loc).is_err() => {}
                 _ => {
                     constructed.push(rmod);
-                    template_strs.push(effect_mod.strength);
+                    template_strs.push((effect_rid, effect_mod.strength));
                 }
             }
         }
@@ -327,7 +336,7 @@ fn fill_skill(
     // Templates which have the same strength (= hardcoded value / source attr ID) will share level
     // values
     let mut known_strs: SmallVec<(REffectModStrength, SkillStrId), 4> = SmallVec::new();
-    for (rmod, strength) in std::iter::zip(constructed, template_strs) {
+    for (rmod, (effect_rid, strength)) in std::iter::zip(constructed, template_strs) {
         let str_id = match known_strs
             .iter()
             .find(|(known_strength, _)| *known_strength == strength)
@@ -355,6 +364,8 @@ fn fill_skill(
         templates.push(rmod.into_skill_template(SkillModStrength {
             str_id,
             type_aid: item.base.aid,
+            skill_rid,
+            effect_rid,
             attr_rid: match strength {
                 REffectModStrength::Attr(attr_rid) => Some(attr_rid),
                 REffectModStrength::Hardcoded(..) => None,
@@ -362,9 +373,9 @@ fn fill_skill(
         }));
     }
     let skill = RSkill {
+        rid: skill_rid,
         effects: skill_effects.into_boxed_slice(),
         self_mods: self_mods.into_boxed_slice(),
-        rmod_strs: strs_start..skill_strs.len() as u32,
     };
     skills.push((item.base.aid, skill));
 }

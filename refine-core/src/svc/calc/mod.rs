@@ -14,6 +14,8 @@
 //! - Revision register - keeps track of custom modifiers which depend on various events not related
 //!   to attribute changes, and whenever significant events happen, forces recalculation of
 //!   attribute values it modifies. Custom ancillary armor repairer modifier uses this register.
+//! - Skill register - keeps what is needed to use skills of a fit in calculations. What skills
+//!   affect is not registered: it is the same for all fits, and is a part of the data source.
 //! - Projection register - keeps info about projection range between various projectable items.
 //!
 //! Items which are guaranteed to have the same attribute values (e.g. guns of the same type, with
@@ -43,15 +45,16 @@
 //!   removed whenever ship or prop is removed, or when effect/modifier is stopped.
 
 use accum::{AttrValInfo, ModAccumFast, ModAccumInfo};
+use brain::{Brain, BrainSource, SkillModTable, SkillRegister, SkillStatus};
 pub(crate) use calc::Calc;
 pub(crate) use calce_misc::CalcAffectorAttr;
 pub(in crate::svc) use calce_twins::CalcTwinsId;
 pub(crate) use item_view::{CalcItemView, ItemWithoutCharge};
-pub use misc::{Affector, Modification, Op};
 use misc::{
-    Brain, BrainSource, CalcModification, CalcModificationKey, CalcModificationRole, CalcValueKind, ItemAttrPostproc,
+    ActiveLocations, CalcModification, CalcModificationKey, CalcModificationRole, CalcValueKind, ItemAttrPostproc,
     LocationKind,
 };
+pub use misc::{Affector, Modification, Op};
 pub(crate) use misc::{CALC_MAX_ATTR_INDEX, CalcAttrVals, CalcModInfoAffector};
 use modifier::{
     AffecteeFilter, AggrKey, AggrMode, CtxItemModifier, CtxModKey, CtxModifier, ItemAddRemoveReviser, ItemModAffector,
@@ -66,6 +69,7 @@ use skill::SkillStrId;
 pub(crate) use skill::{SkillAttrCalc, SkillView};
 
 mod accum;
+mod brain;
 mod calc;
 mod calce_attr;
 mod calce_maintain;

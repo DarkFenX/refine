@@ -11,12 +11,12 @@ use crate::{
     svc::{
         Calc, SvcCtx,
         calc::{
-            AggrMode, Brain, CalcAttrVals, CalcModification, CalcModificationRole, CalcValueKind, CtxModifier,
-            ModAccumFast, ModSource,
+            AggrMode, Brain, BrainSource, CalcAttrVals, CalcModification, CalcModificationRole, CalcValueKind,
+            CtxModifier, ModAccumFast, ModSource,
         },
         err::UItemLoadedError,
     },
-    ud::{UItem, UItemId},
+    ud::{UItem, UItemId, USkillKey},
     util::RMap,
 };
 
@@ -423,23 +423,18 @@ impl Calc {
     ) where
         F: Fn(&ModSource) -> bool,
     {
+        let mut brain = Brain::new();
+        self.add_skills_to_brain(&mut brain, ctx, item, attr.rid, &filter);
         let mut reuse_ckeys = self.reuse.ckeys.take();
         self.std
             .get_mods_for_affectee(&mut reuse_ckeys, item_uid, item, attr.rid, &ctx.u_data.fits);
         match reuse_ckeys.len() {
-            // Shortcut for case when there is nothing to combine or overlap with
-            ..=1 => {
-                if let Some(ckey) = reuse_ckeys.first() {
-                    let cmod = self.rmods.get_cmod(ctx.rmt(), ckey);
-                    if let Some(modification) = self.make_modification(ctx, &cmod, &filter) {
-                        add_cmod_to_accum(accumulator, &modification, attr);
-                    }
-                }
+            0 => {
                 self.reuse.ckeys.put(reuse_ckeys);
+                add_brain_to_accum(accumulator, &brain, attr);
             }
             // Use linear deduplication while it is faster
-            2..=LINEAR_DEDUP_LIMIT => {
-                let mut brain = Brain::new();
+            1..=LINEAR_DEDUP_LIMIT => {
                 let mut mods: SmallVec<_, LINEAR_DEDUP_LIMIT> = SmallVec::new();
                 for ckey in reuse_ckeys.iter() {
                     let cmod = self.rmods.get_cmod(ctx.rmt(), ckey);
@@ -468,7 +463,6 @@ impl Calc {
             // Use ordered map deduplication for large sets of modifications; the map keeps
             // insertion order, as linear deduplication does
             _ => {
-                let mut brain = Brain::new();
                 let mut reuse_mods = self.reuse.mods.take();
                 for ckey in reuse_ckeys.iter() {
                     let cmod = self.rmods.get_cmod(ctx.rmt(), ckey);
@@ -490,6 +484,26 @@ impl Calc {
                     add_cmod_to_accum(accumulator, modification, attr);
                 }
                 self.reuse.mods.put(reuse_mods);
+            }
+        }
+    }
+    fn add_skills_to_brain<F>(&mut self, brain: &mut Brain, ctx: &SvcCtx, item: &UItem, attr_rid: RAttrId, filter: &F)
+    where
+        F: Fn(&ModSource) -> bool,
+    {
+        let Some(fit_uid) = item.get_fit_uid() else {
+            return;
+        };
+        let fit = ctx.u_data.fits.get(fit_uid);
+        for template_id in ctx.rmt().get_skill_mods().iter_for_affectee(item, fit, attr_rid) {
+            let template = ctx.rmt().get_skill_template(template_id);
+            let strength = &template.affector;
+            if !filter(&ModSource::Skill(USkillKey::new(fit_uid, strength.type_aid))) {
+                continue;
+            }
+            if let Some(val) = strength.get_strength(self, ctx, fit_uid) {
+                let source = BrainSource::Skill(strength.type_aid);
+                brain.add(source, template.body.affectee_filter, template.body.op, val);
             }
         }
     }
@@ -596,11 +610,12 @@ fn add_cmod_to_accum(accumulator: &mut ModAccumFast, modification: &CalcModifica
         attr.hig,
     );
 }
+#[inline(always)]
 fn add_brain_to_accum(accumulator: &mut ModAccumFast, brain: &Brain, attr: &RAttr) {
-    for combo in brain.iter_applied() {
+    for modification in brain.iter_applied() {
         accumulator.add_val(
-            combo.val,
-            combo.op,
+            modification.val,
+            modification.op,
             None,
             None,
             // Brain is never penalized

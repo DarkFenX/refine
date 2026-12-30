@@ -2,44 +2,48 @@ use smallvec::SmallVec;
 
 use crate::{
     Value,
-    ad::AItemId,
-    svc::calc::{AffecteeFilter, CalcOp},
-    ud::UItemId,
+    svc::calc::{AffecteeFilter, BrainSource, CalcOp},
 };
 
-/// Modifications which come from imitation of FC's brain-in-the-box, i.e. skills and implants.
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Brain
+////////////////////////////////////////////////////////////////////////////////////////////////////
+/// Modifications which come from imitation of FC's brain-in-the-box, i.e. bundled up skills and
+/// implants with their precalculated modifiers.
 ///
 /// There are a few niche scenarios where BitB processing affects attributes. To check those out,
-/// see tests in attr_calc/similar_modifiers.
+/// see tests in attr_calc/test_brain.py and attr_calc/similar_modifiers.
 pub(in crate::svc::calc) struct Brain {
-    combos: SmallVec<BrainCombo, 4>,
-    // Sources of all the combinations, with index of a combination they belong to
+    modifications: SmallVec<BrainModification, 4>,
+    // Sources of all the modifications, with index of a modification they belong to
     sources: SmallVec<(usize, BrainSource), 6>,
 }
 impl Brain {
     pub(in crate::svc::calc) fn new() -> Self {
         Self {
-            combos: SmallVec::new(),
+            modifications: SmallVec::new(),
             sources: SmallVec::new(),
         }
     }
     // Query methods
-    pub(in crate::svc::calc) fn iter_applied(&self) -> impl Iterator<Item = &BrainCombo> {
-        self.combos
+    pub(in crate::svc::calc) fn iter_applied(&self) -> impl Iterator<Item = &BrainModification> {
+        self.modifications
             .iter()
             .enumerate()
-            .filter_map(|(index, combo)| match self.is_applied(index) {
-                true => Some(combo),
+            .filter_map(|(index, modification)| match self.is_applied(index) {
+                true => Some(modification),
                 false => None,
             })
     }
     pub(in crate::svc::calc) fn is_applied(&self, index: usize) -> bool {
-        let combo = &self.combos[index];
-        !self.combos[..index]
+        let modification = &self.modifications[index];
+        !self.modifications[..index]
             .iter()
             .enumerate()
-            .any(|(other_index, other_combo)| {
-                combo.op == other_combo.op && combo.val == other_combo.val && self.has_same_sources(index, other_index)
+            .any(|(other_index, other_modification)| {
+                modification.op == other_modification.op
+                    && modification.val == other_modification.val
+                    && self.has_same_sources(index, other_index)
             })
     }
     fn has_same_sources(&self, index1: usize, index2: usize) -> bool {
@@ -51,11 +55,11 @@ impl Brain {
     }
     fn iter_sources(&self, index: usize) -> impl Iterator<Item = BrainSource> {
         (self.sources.iter())
-            .filter(move |(combo_index, _)| *combo_index == index)
+            .filter(move |(modification_index, _)| *modification_index == index)
             .map(|(_, source)| *source)
     }
     // Modification methods
-    /// Returns index of the combination the modification became a part of.
+    /// Returns index of the modification the added one became a part of.
     pub(in crate::svc::calc) fn add(
         &mut self,
         source: BrainSource,
@@ -64,21 +68,21 @@ impl Brain {
         val: Value,
     ) -> usize {
         let index = match self
-            .combos
+            .modifications
             .iter()
-            .position(|combo| combo.op == op && combo.affectee_filter == affectee_filter)
+            .position(|modification| modification.op == op && modification.affectee_filter == affectee_filter)
         {
-            Some(index) if let Some(combined_val) = try_combine(op, self.combos[index].val, val) => {
-                self.combos[index].val = combined_val;
+            Some(index) if let Some(combined_val) = try_combine(op, self.modifications[index].val, val) => {
+                self.modifications[index].val = combined_val;
                 index
             }
             _ => {
-                self.combos.push(BrainCombo {
+                self.modifications.push(BrainModification {
                     affectee_filter,
                     op,
                     val,
                 });
-                self.combos.len() - 1
+                self.modifications.len() - 1
             }
         };
         self.sources.push((index, source));
@@ -86,16 +90,14 @@ impl Brain {
     }
 }
 
-pub(in crate::svc::calc) struct BrainCombo {
-    affectee_filter: AffecteeFilter,
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Auxiliary entities
+////////////////////////////////////////////////////////////////////////////////////////////////////
+/// Everything skills and implants do to an attribute via the same operator and affectee filter.
+pub(in crate::svc::calc) struct BrainModification {
+    pub(super) affectee_filter: AffecteeFilter,
     pub(in crate::svc::calc) op: CalcOp,
     pub(in crate::svc::calc) val: Value,
-}
-
-#[derive(Copy, Clone, Eq, PartialEq)]
-pub(in crate::svc::calc) enum BrainSource {
-    Implant(UItemId),
-    Skill(AItemId),
 }
 
 // An attempt to replicate EVE's operation order & float errors

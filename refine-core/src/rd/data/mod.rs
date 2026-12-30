@@ -9,8 +9,8 @@ pub(crate) use effect::{
     REffectNeut, REffectProjModSpec, REffectProjOpcSpec, REffectProjecteeFilter, REffectResist, REffectSpoolAttrs,
 };
 pub(crate) use item::{
-    RChargeListId, RItem, RItemBase, RItemBaseEffectData, RItemChargeLimit, RItemEffectListId, RItemFlexData,
-    RItemShipLimit, RShipDroneLimit, RShipKind,
+    RAffecteeMask, RChargeListId, RItem, RItemBase, RItemBaseEffectData, RItemChargeLimit, RItemEffectListId,
+    RItemFlexData, RItemShipLimit, RShipDroneLimit, RShipKind,
 };
 pub(crate) use item_effects_pregen::{
     RItemEffectOptions, RItemEffectsPregenEntry, RItemEffectsPregenId, RItemEffectsResolver,
@@ -19,7 +19,7 @@ pub(crate) use item_list::{RItemList, RItemListId};
 pub(crate) use muta::{RMuta, RMutaAttrRange};
 pub(crate) use muta_pregen::{RMutasPregen, RMutasPregenMergedAttrsId};
 pub(crate) use shared::RState;
-pub(crate) use skill::{RSkill, RSkillEffect, RSkillSelfMod};
+pub(crate) use skill::{RSkill, RSkillEffect, RSkillId, RSkillSelfMod};
 
 mod abil;
 mod attr;

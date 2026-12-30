@@ -1,10 +1,10 @@
 use crate::{
     PValue, UnitInterval, Value,
-    rd::RAttr,
+    rd::{RAttr, RAttrId},
     stats::StatCritOptions,
     svc::{
         Calc, SvcCtx,
-        calc::{CtxModifier, misc::ItemAttrData},
+        calc::{CtxModKey, CtxModifier, misc::ItemAttrData},
         err::UItemLoadedError,
     },
     ud::{UItem, UItemId},
@@ -16,6 +16,18 @@ impl Calc {
         self.attrs
             .get_item_attr_data(item_uid)
             .ok_or(UItemLoadedError { item_uid })
+    }
+    pub(in crate::svc::calc) fn get_all_mods_for_affectee(
+        &self,
+        reuse_ckeys: &mut Vec<CtxModKey>,
+        ctx: &SvcCtx,
+        item_uid: UItemId,
+        item: &UItem,
+        attr_rid: RAttrId,
+    ) {
+        self.std
+            .get_mods_for_affectee(reuse_ckeys, item_uid, item, attr_rid, &ctx.u_data.fits);
+        self.get_skill_mods_for_affectee(reuse_ckeys, ctx, item, attr_rid);
     }
     pub(super) fn calc_resist_mult(&mut self, ctx: &SvcCtx, cmod: &CtxModifier) -> Option<UnitInterval> {
         let r_resist = cmod.rmod.body.proj_spec?.resist?;

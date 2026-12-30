@@ -1,10 +1,10 @@
 use crate::{
     Value,
     ad::AItemId,
-    rd::{RAttrId, REffectModStrength},
+    rd::{RAttrId, REffectId, REffectModStrength, RSkillId},
     svc::{
         SvcCtx,
-        calc::{Calc, SkillStrId, SkillView},
+        calc::{Calc, SkillStatus, SkillStrId, SkillView},
     },
     ud::{UFitId, USkillKey},
 };
@@ -17,23 +17,28 @@ use crate::{
 pub(in crate::svc::calc) struct SkillModStrength {
     pub(in crate::svc::calc) str_id: SkillStrId,
     pub(in crate::svc::calc) type_aid: AItemId,
+    pub(in crate::svc::calc) skill_rid: RSkillId,
+    pub(in crate::svc::calc) effect_rid: REffectId,
     // Skill attribute the strength is taken from, none for hardcoded strengths
     pub(in crate::svc::calc) attr_rid: Option<RAttrId>,
 }
 
 impl SkillModStrength {
+    #[inline(always)]
     pub(in crate::svc::calc) fn get_strength(&self, calc: &mut Calc, ctx: &SvcCtx, fit_uid: UFitId) -> Option<Value> {
-        let fit_skill = ctx.u_data.fits.get(fit_uid).skills.get(&self.type_aid)?;
-        calc.skill_reads.mark(fit_uid, self.str_id);
-        match fit_skill.is_plain() {
-            true => Some(ctx.rmt().get_skill_strength(self.str_id, fit_skill.level)),
-            // Tables assume that the skill runs effects it runs by default
-            false => self.get_strength_calculated(ctx, fit_uid),
+        match calc.skills.use_status(fit_uid, self.skill_rid) {
+            SkillStatus::Absent => None,
+            SkillStatus::Plain(level) => Some(ctx.rmt().get_skill_strength(self.str_id, level)),
+            SkillStatus::Special => self.get_strength_calculated(ctx, fit_uid),
         }
     }
     #[cold]
+    #[inline(never)]
     fn get_strength_calculated(&self, ctx: &SvcCtx, fit_uid: UFitId) -> Option<Value> {
         let skill_view = SkillView::try_make(ctx.u_data, USkillKey::new(fit_uid, self.type_aid))?;
+        if !skill_view.is_effect_running(ctx.u_data.get_rd().get_effect_by_rid(self.effect_rid)) {
+            return None;
+        }
         match self.attr_rid {
             Some(attr_rid) => Some(
                 skill_view
