@@ -25,6 +25,7 @@ impl<K, V> RMapVec<K, V> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 pub(crate) struct MapVec<K, V, H> {
     data: Map<K, Vec<V>, H>,
+    #[expect(dead_code)]
     empty: Vec<V>,
 }
 impl<K, V, H> MapVec<K, V, H>
@@ -32,6 +33,7 @@ where
     K: Eq + Hash,
     H: BuildHasher,
 {
+    #[expect(dead_code)]
     #[inline(always)]
     pub(crate) fn get(&self, key: &K) -> impl ExactSizeIterator<Item = &V> {
         match self.data.get(key) {

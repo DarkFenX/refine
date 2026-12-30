@@ -5,7 +5,7 @@ use crate::{
     svc::{
         SvcCtx,
         calc::{
-            CtxModKey, CtxModifier, LocationKind, RawModTemplates,
+            CtxModKey, LocationKind,
             registers::{RawModStorage, RegOp, process_entry, standard::data::StandardRegister},
         },
     },
@@ -15,13 +15,16 @@ use crate::{
 
 impl StandardRegister {
     // Query methods
-    pub(in crate::svc::calc) fn has_affectees_on_loc(&self, fit_uid: UFitId, loc_kind: LocationKind) -> bool {
-        self.affectee_loc.get(&(fit_uid, loc_kind)).len() > 0
+    pub(in crate::svc::calc) fn iter_loc_affectees(
+        &self,
+        fit_uid: UFitId,
+        loc_kind: LocationKind,
+    ) -> impl ExactSizeIterator<Item = UItemId> {
+        self.affectee_loc.get(&(fit_uid, loc_kind)).copied()
     }
     // Modification methods
     pub(in crate::svc::calc) fn process_affectee<const OP: RegOp>(
         &mut self,
-        reuse_cmods: &mut Vec<CtxModifier>,
         ctx: &SvcCtx,
         rmods: &RawModStorage,
         item_uid: UItemId,
@@ -31,10 +34,6 @@ impl StandardRegister {
         if OP == RegOp::Unreg
             && let UItem::Ship(ship) = item
         {
-            // If it's ship being unregistered, removing it might trigger attribute changes on
-            // various items like modules. Valid list of modifiers can be fetched only with ship in
-            // place, so do it before anything is processed
-            self.get_mods_for_changed_ship(reuse_cmods, ctx.rmt(), rmods, item);
             self.process_affectee_for_fleet::<OP>(ctx, rmods, item_uid, ship);
         }
         // Let existing projections know their projectee got updated
@@ -91,10 +90,6 @@ impl StandardRegister {
             && let UItem::Ship(ship) = item
         {
             self.process_affectee_for_fleet::<OP>(ctx, rmods, item_uid, ship);
-            // If it's ship being registered, adding it might trigger attribute changes on various
-            // items like modules. Valid list of modifiers can be fetched only with ship in place,
-            // so do it after everything is processed
-            self.get_mods_for_changed_ship(reuse_cmods, ctx.rmt(), rmods, item);
         }
     }
     fn process_affectee_loc<const OP: RegOp>(
@@ -112,31 +107,6 @@ impl StandardRegister {
         );
         for &srq_type_aid in item_rib.srqs.keys() {
             process_entry::<OP, _, _>(&mut self.affectee_loc_srq, (fit_uid, loc_kind, srq_type_aid), item_uid);
-        }
-    }
-    fn get_mods_for_changed_ship(
-        &self,
-        reuse_cmods: &mut Vec<CtxModifier>,
-        templates: &RawModTemplates,
-        rmods: &RawModStorage,
-        item: &UItem,
-    ) {
-        if let (Some(item_fit_uid), Some(loc_kind)) = (item.get_fit_uid(), item.get_ship_loc_kind()) {
-            for ((stored_fit_uid, stored_loc_kind, _), stored_cmods) in self.cmods.loc.iter() {
-                if item_fit_uid == *stored_fit_uid && loc_kind == *stored_loc_kind {
-                    reuse_cmods.extend(stored_cmods.map(|ckey| rmods.get_cmod(templates, ckey)));
-                }
-            }
-            for ((stored_fit_uid, stored_loc_kind, _, _), stored_cmods) in self.cmods.loc_grp.iter() {
-                if item_fit_uid == *stored_fit_uid && loc_kind == *stored_loc_kind {
-                    reuse_cmods.extend(stored_cmods.map(|ckey| rmods.get_cmod(templates, ckey)));
-                }
-            }
-            for ((stored_fit_uid, stored_loc_kind, _, _), stored_cmods) in self.cmods.loc_srq.iter() {
-                if item_fit_uid == *stored_fit_uid && loc_kind == *stored_loc_kind {
-                    reuse_cmods.extend(stored_cmods.map(|ckey| rmods.get_cmod(templates, ckey)));
-                }
-            }
         }
     }
 }

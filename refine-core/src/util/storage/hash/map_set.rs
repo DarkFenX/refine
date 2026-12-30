@@ -121,6 +121,10 @@ where
             None => Either::Left(None.into_iter()),
         }
     }
+    #[inline(always)]
+    pub(crate) fn contains_key(&self, key: &K) -> bool {
+        self.data.contains_key(key)
+    }
     pub(crate) fn extend_vec(&self, vec: &mut Vec<V>, key: &K)
     where
         V: Copy,

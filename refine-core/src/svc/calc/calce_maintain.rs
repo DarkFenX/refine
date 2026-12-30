@@ -6,8 +6,8 @@ use crate::{
     svc::{
         AttrSpec, EffectSpec, SvcCtx,
         calc::{
-            AffecteeFilter, Calc, CtxModifier, ItemAddRemoveReviser, Location, ModifierKind, RawItemModifier, RawModId,
-            RawModSlot, RawModTemplates,
+            AffecteeFilter, Calc, CtxModifier, ItemAddRemoveReviser, Location, LocationKind, ModifierKind,
+            RawItemModifier, RawModId, RawModSlot, RawModTemplates,
             registers::{RegOp, StandardRegister},
         },
     },
@@ -387,31 +387,52 @@ impl Calc {
         {
             self.std.activate_fit_loc(ctx, &self.rmods, fit_uid, loc_kind);
         }
-        let mut reuse_cmods = self.reuse.cmods.take();
-        self.std
-            .process_affectee::<OP>(&mut reuse_cmods, ctx, &self.rmods, item_uid, loaded);
-        // Ship makes skills affect items located on it, whether those skills were used or not
-        if let Some((fit_uid, loc_kind)) = ship_fit_loc
-            && self.std.has_affectees_on_loc(fit_uid, loc_kind)
+        // Ship makes modifiers of its location affect items located on it. Some of those modifiers,
+        // e.g. fleet buffs, are registered only while the ship is, so look for affected values
+        // while everything is in place
+        let mut loc_aspecs = Vec::new();
+        if OP == RegOp::Unreg
+            && let Some((fit_uid, loc_kind)) = ship_fit_loc
         {
-            let template_ids = ctx.rmt().get_skill_mods().iter_for_loc(&loc_kind);
-            reuse_cmods.extend(
-                template_ids
-                    .map(|template_id| CtxModifier::with_fit(ctx.rmt().get_skill(template_id, fit_uid), fit_uid)),
-            );
+            self.fill_loc_affectee_aspecs(&mut loc_aspecs, ctx, fit_uid, loc_kind);
         }
-        if !reuse_cmods.is_empty() {
-            let mut reuse_affectees = self.reuse.items.take();
-            for cmod in reuse_cmods.iter() {
-                self.force_mod_affectee_attr_recalc(&mut reuse_affectees, ctx, cmod)
-            }
-            self.reuse.items.put(reuse_affectees);
+        self.std.process_affectee::<OP>(ctx, &self.rmods, item_uid, loaded);
+        if OP == RegOp::Reg
+            && let Some((fit_uid, loc_kind)) = ship_fit_loc
+        {
+            self.fill_loc_affectee_aspecs(&mut loc_aspecs, ctx, fit_uid, loc_kind);
         }
-        self.reuse.cmods.put(reuse_cmods);
+        for loc_aspec in loc_aspecs {
+            self.force_attr_value_recalc(ctx, loc_aspec);
+        }
         if OP == RegOp::Unreg
             && let Some((fit_uid, loc_kind)) = ship_fit_loc
         {
             self.std.deactivate_fit_loc(ctx, &self.rmods, fit_uid, loc_kind);
+        }
+    }
+    /// Get calculated values of items located on something, which are affected by modifiers of that
+    /// location.
+    fn fill_loc_affectee_aspecs(
+        &self,
+        aspecs: &mut Vec<AttrSpec>,
+        ctx: &SvcCtx,
+        fit_uid: UFitId,
+        loc_kind: LocationKind,
+    ) {
+        for item_uid in self.std.iter_loc_affectees(fit_uid, loc_kind) {
+            let Some(item_attr_data) = self.attrs.get_item_attr_data(item_uid) else {
+                continue;
+            };
+            let item_rib = ctx.u_data.items.get(item_uid).get_r_item_base().unwrap();
+            for (attr_rid, attr_entry) in item_attr_data.iter() {
+                if attr_entry.value.is_some()
+                    && (self.std.has_loc_mods(fit_uid, loc_kind, item_rib, attr_rid)
+                        || ctx.rmt().get_skill_mods().has_loc_mods(loc_kind, item_rib, attr_rid))
+                {
+                    aspecs.push(AttrSpec::new(item_uid, attr_rid));
+                }
+            }
         }
     }
     fn process_effect_projection<const OP: RegOp>(

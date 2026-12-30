@@ -1,10 +1,10 @@
 use crate::{
-    rd::RAttrId,
+    rd::{RAttrId, RItemBase},
     svc::{
         AttrSpec,
-        calc::{ActiveLocations, CtxModKey, registers::standard::StandardRegister},
+        calc::{ActiveLocations, CtxModKey, LocationKind, registers::standard::StandardRegister},
     },
-    ud::{UFits, UItem, UItemId},
+    ud::{UFitId, UFits, UItem, UItemId},
     util::RMapRSet,
 };
 
@@ -52,6 +52,25 @@ impl StandardRegister {
                 }
             }
         }
+    }
+    /// Tells if an attribute of an item is affected because of the item's location.
+    pub(in crate::svc::calc) fn has_loc_mods(
+        &self,
+        fit_uid: UFitId,
+        loc_kind: LocationKind,
+        item_rib: &RItemBase,
+        attr_rid: RAttrId,
+    ) -> bool {
+        self.cmods.loc.contains_key(&(fit_uid, loc_kind, attr_rid))
+            || self
+                .cmods
+                .loc_grp
+                .contains_key(&(fit_uid, loc_kind, item_rib.grp_id, attr_rid))
+            || item_rib.srqs.keys().any(|&srq_type_aid| {
+                self.cmods
+                    .loc_srq
+                    .contains_key(&(fit_uid, loc_kind, srq_type_aid, attr_rid))
+            })
     }
     pub(in crate::svc::calc) fn iter_affector_spec_ckeys(
         &self,
