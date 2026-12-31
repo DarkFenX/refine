@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use super::{
+    reach::{FittingOption, Reach},
     set::{PreparedSet, SetSearch},
     task::Task,
     worker::Worker,
@@ -10,7 +11,7 @@ use crate::{
     api::fit::opt_dmg::{
         measure::OptDmgRole,
         plan::OptDmgPlan,
-        support::{FITTING_TOLERANCE, OptDmgFitting, Visit},
+        support::{FITTING_TOLERANCE, OptDmgFitting, OptDmgResource, OptDmgResources, Visit},
     },
     sol::SolCore,
     ud::UFitId,
@@ -85,8 +86,9 @@ pub(super) struct FittingSearch {
     pub(super) module_count: usize,
     // Everything below is found at the start
     needs: Needs,
+    reach: Reach,
     module_indexes: Vec<usize>,
-    // Those which do not give everything free modules could need
+    // Those which do not give everything free modules could need, but can with more items
     incomplete: Vec<Vec<usize>>,
     // None of them is worse than another one
     found: Vec<AddedFitting>,
@@ -99,12 +101,17 @@ impl FittingSearch {
         };
         Self {
             needs: Needs::new(&set),
+            reach: Reach::new_unknown(),
             set,
             module_count: 0,
             module_indexes: Vec::new(),
             incomplete: Vec::new(),
             found,
         }
+    }
+    // Without free modules damage is always the same, so only something cheaper is better
+    fn is_too_expensive(&self, price: PValue) -> bool {
+        self.set.basis.is_none() && self.found.iter().any(|found| found.price <= price)
     }
 }
 
@@ -119,10 +126,24 @@ impl Worker<'_, '_> {
         let incomplete = std::mem::take(&mut fitting_search.incomplete);
         match fitting_search.module_count {
             0 => {
-                let (rig_indexes, module_indexes) =
-                    (self.find_fitting_options(&set, &fitting_search.needs).into_iter())
-                        .partition(|&index| self.plan.candidates[index].item.is_rig);
-                fitting_search.module_indexes = module_indexes;
+                if !self.fit(&set.set.indexes, &[]) {
+                    return;
+                }
+                let resources = (self.sol).get_opt_dmg_resources(self.fit_uid, self.plan.fitting_rounding);
+                let rig_slot_count = self.sol.get_opt_dmg_rig_slot_count(self.fit_uid);
+                let options = self.find_fitting_options(&set, &fitting_search.needs, &resources, rig_slot_count);
+                fitting_search.reach = Reach::new(&resources, &options);
+                if !(fitting_search.reach).can_be_enough(&resources, rig_slot_count, set.slot_count) {
+                    return;
+                }
+                let get_indexes = |is_rig: bool| {
+                    (options.iter())
+                        .filter(|option| option.is_rig == is_rig)
+                        .map(|option| option.index)
+                        .collect()
+                };
+                fitting_search.module_indexes = get_indexes(false);
+                let rig_indexes: Vec<usize> = get_indexes(true);
                 self.add_fitting_rigs(&mut fitting_search, &rig_indexes, &mut added);
             }
             _ => {
@@ -158,8 +179,12 @@ impl Worker<'_, '_> {
         let Some(slot_count) = set.slot_count.checked_sub(fitting_search.module_count) else {
             return false;
         };
-        if set.dps >= self.search.get_min_dps() || set.basis.is_none() {
+        if set.dps >= self.search.get_min_dps() {
             return true;
+        }
+        // Without free modules, nothing can make it better
+        if set.basis.is_none() {
+            return false;
         }
         let prices = (fitting_search.module_indexes.iter()).map(|&index| self.plan.candidates[index].item.price);
         let lowest_price = prices.min().unwrap_or(PValue::ZERO);
@@ -202,7 +227,8 @@ impl Worker<'_, '_> {
         indexes: Vec<usize>,
         added: &mut Vec<AddedFitting>,
     ) {
-        let price = fitting_search.set.price + self.plan.get_price(&indexes);
+        let added_price = self.plan.get_price(&indexes);
+        let price = fitting_search.set.price + added_price;
         // The same modules can be added in any order, so pick just one
         let last = indexes
             .last()
@@ -211,7 +237,10 @@ impl Worker<'_, '_> {
             let index = fitting_search.module_indexes[position];
             let item = &self.plan.candidates[index].item;
             let is_repeated = last == Some(position) && !item.is_unlimited();
-            if is_repeated || !self.plan.is_within_budget(price + item.price) {
+            if is_repeated
+                || !self.plan.is_within_budget(price + item.price)
+                || fitting_search.is_too_expensive(added_price + item.price)
+            {
                 continue;
             }
             let indexes = [indexes.as_slice(), &[index]].concat();
@@ -224,63 +253,114 @@ impl Worker<'_, '_> {
             }
         }
     }
-    // Get candidates which give what is needed
-    fn find_fitting_options(&mut self, set: &PreparedSet, needs: &Needs) -> Vec<usize> {
+    // Get candidates which give what is needed. The set should be fitted
+    fn find_fitting_options(
+        &mut self,
+        set: &PreparedSet,
+        needs: &Needs,
+        resources: &OptDmgResources,
+        rig_slot_count: usize,
+    ) -> Vec<FittingOption> {
         let plan = self.plan;
         let related = set.set.related_fitting.as_deref().unwrap_or_default();
+        let tolerance = FITTING_TOLERANCE.into_value();
         let mut options = Vec::new();
-        // Whether something takes CPU or powergrid by more than its own use, i.e. raises use of
-        // other items or reduces output of the ship
-        let mut is_cpu_taken = false;
-        let mut is_powergrid_taken = false;
+        // What gives one of resources can take another one, up to the point where it is needed too
+        let mut cpu_taken = TakenResource::default();
+        let mut powergrid_taken = TakenResource::default();
         for index in plan
             .iter_indexes(OptDmgRole::Fitting)
             .filter(|index| !related.contains(index))
         {
-            if self.fit(&set.set.indexes, &[index])
-                && let Some(item_uid) = self.fitted.get_last_uid()
-            {
-                let fitting = self.sol.get_opt_dmg_fitting(self.fit_uid, plan.fitting_rounding);
-                let own_use = self.sol.get_opt_dmg_item_use(item_uid, plan.fitting_rounding);
-                is_cpu_taken |= fitting.cpu + own_use.cpu < set.fitting.cpu - FITTING_TOLERANCE;
-                is_powergrid_taken |= fitting.powergrid + own_use.powergrid < set.fitting.powergrid - FITTING_TOLERANCE;
-                let get_given = |old: Value, new: Value| match (new - old).abs() > FITTING_TOLERANCE {
-                    true => new - old,
-                    false => Value::ZERO,
-                };
-                // With what it takes subtracted
-                let given = OptDmgFitting {
-                    cpu: get_given(set.fitting.cpu, fitting.cpu),
-                    powergrid: get_given(set.fitting.powergrid, fitting.powergrid),
-                };
-                options.push((index, given));
+            if !self.fit(&set.set.indexes, &[index]) {
+                continue;
             }
+            let Some(item_uid) = self.fitted.get_last_uid() else {
+                continue;
+            };
+            let option = FittingOption {
+                index,
+                is_rig: plan.candidates[index].item.is_rig,
+                resources: self.sol.get_opt_dmg_resources(self.fit_uid, plan.fitting_rounding),
+                own_use: self.sol.get_opt_dmg_item_use(item_uid, plan.fitting_rounding),
+            };
+            let max_count = match option.is_rig {
+                true => rig_slot_count,
+                false => set.slot_count,
+            };
+            // Several items can take more than one of them does times their count, when it is not
+            // just their own use, e.g. drawbacks of rigs multiply each other
+            let is_other_taken = |old: OptDmgResource, new: OptDmgResource, own_use: Value| {
+                old.output - new.output > tolerance || new.used - own_use - old.used > tolerance
+            };
+            let is_cpu_taken = is_other_taken(resources.cpu, option.resources.cpu, option.own_use.cpu);
+            let is_powergrid_taken = is_other_taken(
+                resources.powergrid,
+                option.resources.powergrid,
+                option.own_use.powergrid,
+            );
+            let (taken_resources, count) = match is_cpu_taken || is_powergrid_taken {
+                true if self.fit(&set.set.indexes, &vec![index; max_count]) => {
+                    let taken_resources = self.sol.get_opt_dmg_resources(self.fit_uid, plan.fitting_rounding);
+                    (taken_resources, 1)
+                }
+                _ => (option.resources, max_count),
+            };
+            cpu_taken.add(option.is_rig, resources.cpu, taken_resources.cpu, count, is_cpu_taken);
+            powergrid_taken.add(
+                option.is_rig,
+                resources.powergrid,
+                taken_resources.powergrid,
+                count,
+                is_powergrid_taken,
+            );
+            options.push(option);
         }
         self.fit(&set.set.indexes, &[]);
-        let rig_slot_count = self.sol.get_opt_dmg_rig_slot_count(self.fit_uid);
-        // What gives one of resources can take another one, up to the point where it is needed too
-        let is_short = |free: Value, need: Value, get_given: fn(&OptDmgFitting) -> Value| {
-            let get_highest_taken = |is_rig: bool| {
-                (options.iter())
-                    .filter(|&&(index, _)| plan.candidates[index].item.is_rig == is_rig)
-                    .map(|(_, given)| -get_given(given))
-                    .fold(Value::ZERO, Value::max)
-            };
-            let taken_by_rigs = get_highest_taken(true) * PValue::from_usize(rig_slot_count);
-            let taken_by_modules = (get_highest_taken(false) + need) * PValue::from_usize(set.slot_count);
-            free < Value::ZERO || free < taken_by_rigs + taken_by_modules
+        let slot_count = PValue::from_usize(set.slot_count);
+        let is_cpu_short = cpu_taken.is_short(set.fitting.cpu, needs.cpu * slot_count);
+        let is_powergrid_short = powergrid_taken.is_short(set.fitting.powergrid, needs.powergrid * slot_count);
+        options.retain(|option| {
+            let free = option.resources.get_free();
+            is_cpu_short && free.cpu - set.fitting.cpu > tolerance
+                || is_powergrid_short && free.powergrid - set.fitting.powergrid > tolerance
+        });
+        options
+    }
+}
+
+/// How much of CPU or powergrid all fitting items can take at most.
+#[derive(Default)]
+struct TakenResource {
+    rigs: Taken,
+    modules: Taken,
+}
+#[derive(Default)]
+struct Taken {
+    lost_output: Value,
+    added_use: Value,
+    /// Whether it is not just own use of items.
+    is_other: bool,
+}
+impl TakenResource {
+    // Takes what the fit has without an item, and with it. The difference is multiplied by the
+    // count
+    fn add(&mut self, is_rig: bool, old: OptDmgResource, new: OptDmgResource, count: usize, is_other: bool) {
+        let count = PValue::from_usize(count);
+        let taken = match is_rig {
+            true => &mut self.rigs,
+            false => &mut self.modules,
         };
-        // Several items can take more than one of them does times their count, when it is not just
-        // their own use, e.g. drawbacks of rigs multiply each other
-        let is_cpu_short = is_cpu_taken || is_short(set.fitting.cpu, needs.cpu, |given| given.cpu);
-        let is_powergrid_short =
-            is_powergrid_taken || is_short(set.fitting.powergrid, needs.powergrid, |given| given.powergrid);
-        (options.into_iter())
-            .filter(|(_, given)| {
-                is_cpu_short && given.cpu > Value::ZERO || is_powergrid_short && given.powergrid > Value::ZERO
-            })
-            .map(|(index, _)| index)
-            .collect()
+        taken.lost_output = taken.lost_output.max((old.output - new.output) * count);
+        taken.added_use = taken.added_use.max((new.used - old.used) * count);
+        taken.is_other |= is_other;
+    }
+    fn is_short(&self, free: Value, need: Value) -> bool {
+        let taken = [&self.rigs, &self.modules]
+            .into_iter()
+            .fold(need, |sum, taken| sum + taken.lost_output + taken.added_use);
+        // If both kinds change use of other items, they take more together than separately
+        free < Value::ZERO || free < taken || self.rigs.is_other && self.modules.is_other
     }
 }
 
@@ -294,7 +374,8 @@ fn check_fitting(
     added: &mut Vec<AddedFitting>,
 ) -> bool {
     let slot_count = sol.get_opt_dmg_slot_count(fit_uid);
-    let fitting = sol.get_opt_dmg_fitting(fit_uid, plan.fitting_rounding);
+    let resources = sol.get_opt_dmg_resources(fit_uid, plan.fitting_rounding);
+    let fitting = resources.get_free();
     if fitting.is_enough() && !indexes.is_empty() {
         added.push(AddedFitting {
             indexes: indexes.to_vec(),
@@ -304,7 +385,7 @@ fn check_fitting(
         });
     }
     let is_complete = fitting_search.needs.are_covered(fitting, slot_count);
-    if !is_complete {
+    if !is_complete && fitting_search.reach.can_be_enough(&resources, 0, slot_count) {
         fitting_search.incomplete.push(indexes.to_vec());
     }
     is_complete

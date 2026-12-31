@@ -76,6 +76,43 @@ def test_fit_over_limit(client, consts):
     assert api_result.dps == approx(121.806)
 
 
+def test_no_damage_items(client, consts):
+    # Nothing can raise damage, but the fit still has to be made valid in the cheapest way. Bonuses
+    # to CPU output multiply each other, so two cheap modules give enough
+    eve_basic_info = setup_opt_dmg_basics(client=client, consts=consts)
+    eve_cpu_mult_attr_id = client.mk_eve_attr()
+    eve_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.ship,
+        op=consts.EveModOp.post_mul,
+        affector_attr_id=eve_cpu_mult_attr_id,
+        affectee_attr_id=eve_basic_info.cpu_output_attr_id)
+    eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
+    eve_mod1_id = client.mk_eve_module(
+        attrs={eve_cpu_mult_attr_id: 1.2}, eff_ids=[eve_effect_id], rack=consts.Rack.low)
+    eve_mod2_id = client.mk_eve_module(
+        attrs={eve_cpu_mult_attr_id: 1.5}, eff_ids=[eve_effect_id], rack=consts.Rack.low)
+    eve_other_id = client.mk_eve_module(attrs={eve_basic_info.cpu_attr_id: 143})
+    eve_ship_id = make_eve_ship(client=client, basic_info=eve_basic_info, low_slots=2, cpu_output=100)
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    eve_basic_info.add_turret(api_fit=api_fit, consts=consts)
+    api_fit.add_module(type_id=eve_other_id, state=consts.ApiModuleState.online)
+    # Action
+    api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod1_id: 1}, budget=10)
+    # Verification - 100 * 1.2 * 1.2 = 144 CPU
+    assert api_result.type_ids == [eve_mod1_id, eve_mod1_id]
+    assert api_result.dps == approx(101.505)
+    # Action
+    api_result = api_fit.opt_fit_dmg(candidates_unlimited={eve_mod1_id: 1, eve_mod2_id: 5}, budget=10)
+    # Verification - one of the 2nd ones is enough, but it is more expensive
+    assert api_result.type_ids == [eve_mod1_id, eve_mod1_id]
+    assert api_result.price == 2
+    assert api_result.dps == approx(101.505)
+
+
 def test_resource_use(client, consts):
     # Modules can change how much CPU other items take, instead of changing CPU output
     eve_basic_info = setup_opt_dmg_basics(client=client, consts=consts)

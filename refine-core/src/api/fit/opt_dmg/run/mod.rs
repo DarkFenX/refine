@@ -17,6 +17,7 @@ pub(super) use worker::Worker;
 
 mod fitting;
 mod queue;
+mod reach;
 mod set;
 mod task;
 mod worker;

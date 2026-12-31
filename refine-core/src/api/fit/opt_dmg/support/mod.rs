@@ -1,5 +1,5 @@
 pub(super) use fitted::OptDmgFitted;
-pub(super) use fitting::{FITTING_TOLERANCE, OptDmgFitting};
+pub(super) use fitting::{FITTING_TOLERANCE, OptDmgFitting, OptDmgResource, OptDmgResources};
 pub(super) use hard_limits::OptDmgHardLimits;
 pub(super) use item::OptDmgItem;
 pub(super) use sets::{MAX_SETS, OptDmgSet, Visit};
