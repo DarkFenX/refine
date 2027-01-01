@@ -52,6 +52,8 @@ In no particular order:
 - fleet, fit and item stats. Some stats support various options, e.g.:
   - it is possible to get raw DPS output of a fit, or only vorton DPS of a fit applied to a specific item
   - some options allow temporary item changes, e.g. you can get combined mass of a fleet with prop modules shut down, or can get dps of a fighter which is not active
+- accurate calculations: modifications are applied in the same order as in EVE, and CPU/powergrid values are rounded the same way, which was checked with in-game tests
+  - for some cases order is not reliable even in EVE, e.g. powergrid of a max-skill Thorax with Reactor Control Unit I and II is either 1359.87 or 1359.88. Stats and validations can use the better or the worse of them
 - reactive hardener support
   - it is possible to fit multiple RAHs/RSHs with different attributes (validation fails, but they are properly simulated nevertheless)
 - modifications applied via space component EVE system: things like insurgency tackle range, skyhook silo link, nexus event buff "mines", Pochven subpylons, Odysseus-specific buffs are defined via it
