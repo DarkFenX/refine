@@ -4,6 +4,7 @@ import typing
 from fw.util import Absent, dc_to_dict
 
 if typing.TYPE_CHECKING:
+    from .opt_align_time import StatsOptionAlignTime
     from .opt_cap import StatsOptionCapDelta, StatsOptionCapSim
     from .opt_dmg import StatsOptionItemDmg
     from .opt_ehp import StatsOptionEhp
@@ -58,8 +59,7 @@ class ItemStatsOptions:
     incoming_jam: bool | list[StatsOptionInJam] | type[Absent] = Absent
     # Mobility
     speed: bool | type[Absent] = Absent
-    agility: bool | type[Absent] = Absent
-    align_time: bool | type[Absent] = Absent
+    align_time: bool | list[StatsOptionAlignTime] | type[Absent] = Absent
     sig_radius: bool | type[Absent] = Absent
     mass: bool | list[StatsOptionMass] | type[Absent] = Absent
     warp_speed: bool | type[Absent] = Absent

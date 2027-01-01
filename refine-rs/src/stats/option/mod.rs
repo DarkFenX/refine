@@ -1,3 +1,4 @@
+pub use align_time::StatOptionAlignTime;
 pub(crate) use cap_delta::StatOptionCapDeltaGen;
 pub use cap_delta::{StatOptionCapDelta, StatOptionCapDeltaBr};
 pub(crate) use cap_sim::StatOptionCapSimGen;
@@ -24,6 +25,7 @@ pub use tank_ehp::StatOptionEhp;
 pub use tank_erps::StatOptionErps;
 pub use tank_rps::StatOptionRps;
 
+mod align_time;
 mod cap_delta;
 mod cap_sim;
 mod dmg;

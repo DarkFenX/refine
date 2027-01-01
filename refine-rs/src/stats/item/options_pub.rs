@@ -2,7 +2,7 @@ use crate::{
     CmdResps, FitId, FitIdBr, ItemId, ItemIdBr,
     misc::BrResolveInfallible,
     stats::{
-        StatOptionCapDeltaGen, StatOptionCapSimGen, StatOptionEhp, StatOptionErps, StatOptionExt,
+        StatOptionAlignTime, StatOptionCapDeltaGen, StatOptionCapSimGen, StatOptionEhp, StatOptionErps, StatOptionExt,
         StatOptionIncomingJam, StatOptionInt, StatOptionItemDmgGen, StatOptionItemMining, StatOptionItemOutCpsGen,
         StatOptionItemOutNpsGen, StatOptionItemOutRpsGen, StatOptionJumpGen, StatOptionMass, StatOptionRounding,
         StatOptionRps, item::ItemStatsOptionsResolved,
@@ -60,8 +60,7 @@ enum ItemStatOption<F, I> {
     IncomingJam(StatOptionExt<StatOptionIncomingJam>),
     // Mobility
     Speed(bool),
-    Agility(bool),
-    AlignTime(bool),
+    AlignTime(StatOptionExt<StatOptionAlignTime>),
     SigRadius(bool),
     Mass(StatOptionExt<StatOptionMass>),
     WarpSpeed(bool),
@@ -218,12 +217,8 @@ impl<F, I> ItemStatsOptionsGen<F, I> {
         self.overrides.push(ItemStatOption::Speed(enabled));
         self
     }
-    pub fn with_agility(mut self, enabled: bool) -> Self {
-        self.overrides.push(ItemStatOption::Agility(enabled));
-        self
-    }
-    pub fn with_align_time(mut self, enabled: bool) -> Self {
-        self.overrides.push(ItemStatOption::AlignTime(enabled));
+    pub fn with_align_time(mut self, option: StatOptionExt<StatOptionAlignTime>) -> Self {
+        self.overrides.push(ItemStatOption::AlignTime(option));
         self
     }
     pub fn with_sig_radius(mut self, enabled: bool) -> Self {
@@ -325,7 +320,6 @@ impl BrResolveInfallible for ItemStatsOptionsBr {
                 ItemStatOption::IncomingJam(option) => ItemStatOption::IncomingJam(option),
                 // Mobility
                 ItemStatOption::Speed(option) => ItemStatOption::Speed(option),
-                ItemStatOption::Agility(option) => ItemStatOption::Agility(option),
                 ItemStatOption::AlignTime(option) => ItemStatOption::AlignTime(option),
                 ItemStatOption::SigRadius(option) => ItemStatOption::SigRadius(option),
                 ItemStatOption::Mass(option) => ItemStatOption::Mass(option),
@@ -394,8 +388,7 @@ impl ItemStatsOptions {
                 ItemStatOption::IncomingJam(option) => resolved.incoming_jam = option.into_resolved(),
                 // Mobility
                 ItemStatOption::Speed(option) => resolved.speed = option,
-                ItemStatOption::Agility(option) => resolved.agility = option,
-                ItemStatOption::AlignTime(option) => resolved.align_time = option,
+                ItemStatOption::AlignTime(option) => resolved.align_time = option.into_resolved(),
                 ItemStatOption::SigRadius(option) => resolved.sig_radius = option,
                 ItemStatOption::Mass(option) => resolved.mass = option.into_resolved(),
                 ItemStatOption::WarpSpeed(option) => resolved.warp_speed = option,
@@ -487,7 +480,6 @@ mod custom_serde {
         IncomingJam,
         // Mobility
         Speed,
-        Agility,
         AlignTime,
         SigRadius,
         Mass,
@@ -623,9 +615,6 @@ mod custom_serde {
                     // Mobility
                     Key::Speed => {
                         overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::Speed));
-                    }
-                    Key::Agility => {
-                        overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::Agility));
                     }
                     Key::AlignTime => {
                         overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::AlignTime));

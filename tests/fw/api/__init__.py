@@ -15,6 +15,7 @@ from .types import (
     StatMiningItemKinds,
     StatNeutItemKinds,
     StatOutRepItemKinds,
+    StatsOptionAlignTime,
     StatsOptionCapDelta,
     StatsOptionCapSim,
     StatsOptionDroneBandwidth,

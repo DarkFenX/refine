@@ -1,3 +1,4 @@
+from .opt_align_time import StatsOptionAlignTime
 from .opt_cap import (
     StatCapNosfsOptions,
     StatCapRegenOptions,
@@ -29,4 +30,5 @@ from .res_fit import FitStats, FitStatsResp
 from .res_fleet import FleetStats, FleetStatsResp
 from .res_item import ItemStats, ItemStatsResp
 from .res_sol import SolStatsResp
+from .stat_align_time import StatAlignTime
 from .stat_cap_sim import StatCapSim

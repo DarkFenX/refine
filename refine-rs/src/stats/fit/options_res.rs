@@ -1,9 +1,10 @@
 use crate::{
     err::BrResolveError,
     stats::{
-        StatOptionCapDelta, StatOptionCapSim, StatOptionDroneBandwidth, StatOptionEhp, StatOptionErps, StatOptionExt,
-        StatOptionFitDmg, StatOptionFitMining, StatOptionFitOutCps, StatOptionFitOutNps, StatOptionFitOutRps,
-        StatOptionIncomingJam, StatOptionInt, StatOptionJump, StatOptionMass, StatOptionRounding, StatOptionRps,
+        StatOptionAlignTime, StatOptionCapDelta, StatOptionCapSim, StatOptionDroneBandwidth, StatOptionEhp,
+        StatOptionErps, StatOptionExt, StatOptionFitDmg, StatOptionFitMining, StatOptionFitOutCps, StatOptionFitOutNps,
+        StatOptionFitOutRps, StatOptionIncomingJam, StatOptionInt, StatOptionJump, StatOptionMass, StatOptionRounding,
+        StatOptionRps,
     },
 };
 
@@ -61,8 +62,7 @@ pub(in crate::stats) struct FitStatsOptionsResolved {
     pub(super) incoming_jam: Option<Vec<StatOptionIncomingJam>>,
     // Ship mobility
     pub(super) speed: bool,
-    pub(super) agility: bool,
-    pub(super) align_time: bool,
+    pub(super) align_time: Option<Vec<StatOptionAlignTime>>,
     pub(super) sig_radius: bool,
     pub(super) mass: Option<Vec<StatOptionMass>>,
     pub(super) warp_speed: bool,
@@ -138,8 +138,7 @@ impl FitStatsOptionsResolved {
             incoming_jam: StatOptionExt::blank_from_default(default),
             // Ship mobility
             speed: default,
-            agility: default,
-            align_time: default,
+            align_time: StatOptionExt::blank_from_default(default),
             sig_radius: default,
             mass: StatOptionExt::blank_from_default(default),
             warp_speed: default,
@@ -172,6 +171,7 @@ impl FitStatsOptionsResolved {
             cap_delta,
             cap_sim,
             incoming_jam,
+            align_time,
             mass,
             jump,
             // Flags have no extended options to complete
@@ -207,8 +207,6 @@ impl FitStatsOptionsResolved {
             dscan_range: _,
             probing_size: _,
             speed: _,
-            agility: _,
-            align_time: _,
             sig_radius: _,
             warp_speed: _,
             max_warp_range: _,
@@ -235,6 +233,7 @@ impl FitStatsOptionsResolved {
         StatOptionInt::complete_blank_with_default(cap_delta);
         StatOptionInt::complete_blank_with_default(cap_sim);
         StatOptionExt::complete_blank_with_default(incoming_jam);
+        StatOptionExt::complete_blank_with_default(align_time);
         StatOptionExt::complete_blank_with_default(mass);
         StatOptionExt::complete_blank_with_default(jump);
     }
@@ -292,7 +291,6 @@ impl FitStatsOptionsResolved {
             probing_size,
             incoming_jam,
             speed,
-            agility,
             align_time,
             sig_radius,
             mass,
@@ -361,8 +359,7 @@ impl FitStatsOptionsResolved {
             || incoming_jam.is_some()
             // Ship mobility
             || *speed
-            || *agility
-            || *align_time
+            || align_time.is_some()
             || *sig_radius
             || mass.is_some()
             || *warp_speed

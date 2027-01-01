@@ -585,10 +585,6 @@ impl<'sol> Fit<'sol> {
             // Mobility
             ////////////////////////////////////////////////////////////////////////////////////////
             self.sol.svc.get_stat_item_speed(&self.sol.u_data, ship_uid).unwrap();
-            match self.sol.svc.get_stat_item_agility(&self.sol.u_data, ship_uid) {
-                Ok(..) | Err(IntStatItemError::StatSpecific(..)) => (),
-                _ => panic!(),
-            };
             match self.sol.svc.get_stat_item_align_time(&self.sol.u_data, ship_uid) {
                 Ok(..) | Err(IntStatItemError::StatSpecific(..)) => (),
                 _ => panic!(),

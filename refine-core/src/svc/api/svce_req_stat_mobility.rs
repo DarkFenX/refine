@@ -1,8 +1,8 @@
 use crate::{
     PValue,
     stats::{
-        StatJump, StatJumpRange,
-        err::{StatAgilityError, StatJumpError, StatMaxWarpRangeError, StatWarpSpeedError},
+        StatAlignTime, StatJump, StatJumpRange,
+        err::{StatAlignTimeError, StatJumpError, StatMaxWarpRangeError, StatWarpSpeedError},
     },
     svc::{Svc, SvcCtx, Vast, err::IntStatItemError},
     ud::{UData, UFitId, UItemId},
@@ -16,18 +16,11 @@ impl Svc {
     ) -> Result<PValue, IntStatItemError<!>> {
         Vast::get_stat_item_speed(&SvcCtx::new(u_data, &self.eff_projs), &mut self.calc, item_uid)
     }
-    pub(crate) fn get_stat_item_agility(
-        &mut self,
-        u_data: &UData,
-        item_uid: UItemId,
-    ) -> Result<PValue, IntStatItemError<StatAgilityError>> {
-        Vast::get_stat_item_agility(&SvcCtx::new(u_data, &self.eff_projs), &mut self.calc, item_uid)
-    }
     pub(crate) fn get_stat_item_align_time(
         &mut self,
         u_data: &UData,
         item_uid: UItemId,
-    ) -> Result<PValue, IntStatItemError<StatAgilityError>> {
+    ) -> Result<StatAlignTime, IntStatItemError<StatAlignTimeError>> {
         Vast::get_stat_item_align_time(&SvcCtx::new(u_data, &self.eff_projs), &mut self.calc, item_uid)
     }
     pub(crate) fn get_stat_item_sig_radius(

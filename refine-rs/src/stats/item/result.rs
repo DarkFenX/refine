@@ -1,10 +1,10 @@
 use crate::{
     Count, PValue, UnitInterval, Value,
     stats::{
-        StatBrFallibleError, StatCapSim, StatDmg, StatEhp, StatErps, StatHp, StatInJam, StatJump, StatMining,
-        StatOutReps, StatResists, StatResult, StatRps, StatSensors,
+        StatAlignTime, StatBrFallibleError, StatCapSim, StatDmg, StatEhp, StatErps, StatHp, StatInJam, StatJump,
+        StatMining, StatOutReps, StatResists, StatResult, StatRps, StatSensors,
         err::core::{
-            StatAgilityError, StatItemAppliedError, StatItemError, StatJumpError, StatMaxWarpRangeError,
+            StatAlignTimeError, StatItemAppliedError, StatItemError, StatJumpError, StatMaxWarpRangeError,
             StatProbingSizeError, StatWarpSpeedError,
         },
     },
@@ -82,9 +82,7 @@ pub struct ItemStats {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub speed: StatResult<PValue, StatItemError<!>, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub agility: StatResult<PValue, StatItemError<StatAgilityError>, !> = StatResult::NotRequested,
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub align_time: StatResult<PValue, StatItemError<StatAgilityError>, !> = StatResult::NotRequested,
+    pub align_time: StatResult<StatAlignTime, StatItemError<StatAlignTimeError>, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub sig_radius: StatResult<PValue, StatItemError<!>, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]

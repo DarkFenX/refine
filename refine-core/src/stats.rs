@@ -2,14 +2,14 @@
 pub use crate::{
     api::{FitStats, FleetStats, ItemStats, ItemStatsCommon, SolStats, StatCtlAffectors, SwitchedItemStats},
     svc::vast::{
-        StatCapDeltaNosfs, StatCapDeltaRegen, StatCapDeltaSrcKinds, StatCapSim, StatCapSimStagger, StatCritOptions,
-        StatDmg, StatDmgApplied, StatDmgEntry, StatDmgEntryApplied, StatDmgEntryBreacher, StatDmgItemKinds, StatEhp,
-        StatEhpLayer, StatErps, StatErpsLayer, StatErpsLayerRegen, StatFighterBay, StatHp, StatHpLayer, StatInJam,
-        StatItemChargeOptions, StatJump, StatJumpConduit, StatJumpPassenger, StatJumpPortal, StatJumpRange,
-        StatJumpSelf, StatMining, StatMiningEntry, StatMiningItemKinds, StatMiningResourceKind, StatNeutItemKinds,
-        StatOutRepItemKinds, StatOutReps, StatResists, StatResistsLayer, StatResource, StatRounding, StatRps,
-        StatRpsLayer, StatRpsLayerRegen, StatSensors, StatSensorsKind, StatSlotOrdered, StatSlotUnordered, StatTime,
-        StatTimeOptions, StatTimeOptionsBurst, StatTimeOptionsSim,
+        StatAlignTime, StatCapDeltaNosfs, StatCapDeltaRegen, StatCapDeltaSrcKinds, StatCapSim, StatCapSimStagger,
+        StatCritOptions, StatDmg, StatDmgApplied, StatDmgEntry, StatDmgEntryApplied, StatDmgEntryBreacher,
+        StatDmgItemKinds, StatEhp, StatEhpLayer, StatErps, StatErpsLayer, StatErpsLayerRegen, StatFighterBay, StatHp,
+        StatHpLayer, StatInJam, StatItemChargeOptions, StatJump, StatJumpConduit, StatJumpPassenger, StatJumpPortal,
+        StatJumpRange, StatJumpSelf, StatMining, StatMiningEntry, StatMiningItemKinds, StatMiningResourceKind,
+        StatNeutItemKinds, StatOutRepItemKinds, StatOutReps, StatResists, StatResistsLayer, StatResource, StatRounding,
+        StatRps, StatRpsLayer, StatRpsLayerRegen, StatSensors, StatSensorsKind, StatSlotOrdered, StatSlotUnordered,
+        StatTime, StatTimeOptions, StatTimeOptionsBurst, StatTimeOptionsSim,
     },
 };
 
@@ -20,7 +20,7 @@ pub mod err {
             StatFleetAppliedError, StatItemAppliedError, StatItemError,
         },
         svc::vast::{
-            StatAgilityError, StatJumpError, StatMaxWarpRangeError, StatProbingSizeError, StatTimeError,
+            StatAlignTimeError, StatJumpError, StatMaxWarpRangeError, StatProbingSizeError, StatTimeError,
             StatWarpSpeedError,
         },
     };

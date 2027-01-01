@@ -4,8 +4,8 @@ use crate::{
     FitId, PValue,
     api::AffectionDir,
     stats::{
-        ItemStats, StatCtlAffectors, StatJump, StatJumpRange,
-        err::{StatAgilityError, StatItemError, StatJumpError, StatMaxWarpRangeError, StatWarpSpeedError},
+        ItemStats, StatAlignTime, StatCtlAffectors, StatJump, StatJumpRange,
+        err::{StatAlignTimeError, StatItemError, StatJumpError, StatMaxWarpRangeError, StatWarpSpeedError},
     },
     util::RMap,
 };
@@ -21,19 +21,27 @@ impl<'sol> ItemStats<'sol> {
             .get_stat_item_speed(&sol.u_data, item_uid)
             .map_err(|e| StatItemError::from_svc_err(e, &sol.u_data.items))
     }
-    pub fn get_stat_agility(&mut self) -> Result<PValue, StatItemError<StatAgilityError>> {
+    pub fn get_stat_align_time(
+        &mut self,
+        increasers: StatCtlAffectors,
+    ) -> Result<StatAlignTime, StatItemError<StatAlignTimeError>> {
         let item_uid = self.get_uid()?;
         let sol = &mut *self.sol;
-        sol.svc
-            .get_stat_item_agility(&sol.u_data, item_uid)
-            .map_err(|e| StatItemError::from_svc_err(e, &sol.u_data.items))
-    }
-    pub fn get_stat_align_time(&mut self) -> Result<PValue, StatItemError<StatAgilityError>> {
-        let item_uid = self.get_uid()?;
-        let sol = &mut *self.sol;
-        sol.svc
+        let mut new_states = RMap::new();
+        // The higher any of these attributes is, the longer it takes to align
+        let attr_consts = sol.u_data.get_rd().get_attr_consts();
+        for attr_rid in [attr_consts.agility, attr_consts.mass] {
+            sol.internal_ctl_affectors_find(&mut new_states, item_uid, attr_rid, increasers, AffectionDir::Increase);
+        }
+        let savepoint = sol.internal_ctl_affectors_switch(new_states);
+        let result = sol
+            .svc
             .get_stat_item_align_time(&sol.u_data, item_uid)
-            .map_err(|e| StatItemError::from_svc_err(e, &sol.u_data.items))
+            .map_err(|e| StatItemError::from_svc_err(e, &sol.u_data.items));
+        if let Some(savepoint) = savepoint {
+            sol.internal_tx_rollback(savepoint);
+        }
+        result
     }
     pub fn get_stat_sig_radius(&mut self) -> Result<PValue, StatItemError<!>> {
         let item_uid = self.get_uid()?;

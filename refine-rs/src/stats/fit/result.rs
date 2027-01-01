@@ -1,11 +1,11 @@
 use crate::{
     Count, PValue, UnitInterval, Value,
     stats::{
-        StatBrFallibleError, StatCapSim, StatDmg, StatEhp, StatErps, StatFighterBay, StatHp, StatInJam, StatJump,
-        StatMining, StatOutReps, StatResists, StatResource, StatResult, StatRps, StatSensors, StatSlotOrdered,
-        StatSlotUnordered,
+        StatAlignTime, StatBrFallibleError, StatCapSim, StatDmg, StatEhp, StatErps, StatFighterBay, StatHp, StatInJam,
+        StatJump, StatMining, StatOutReps, StatResists, StatResource, StatResult, StatRps, StatSensors,
+        StatSlotOrdered, StatSlotUnordered,
         err::core::{
-            StatAgilityError, StatFitAppliedError, StatFitCharacterError, StatFitShipAppliedError, StatFitShipError,
+            StatAlignTimeError, StatFitAppliedError, StatFitCharacterError, StatFitShipAppliedError, StatFitShipError,
             StatJumpError, StatMaxWarpRangeError, StatProbingSizeError, StatWarpSpeedError,
         },
     },
@@ -114,9 +114,7 @@ pub struct FitStats {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub speed: StatResult<PValue, StatFitShipError<!>, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub agility: StatResult<PValue, StatFitShipError<StatAgilityError>, !> = StatResult::NotRequested,
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub align_time: StatResult<PValue, StatFitShipError<StatAgilityError>, !> = StatResult::NotRequested,
+    pub align_time: StatResult<StatAlignTime, StatFitShipError<StatAlignTimeError>, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub sig_radius: StatResult<PValue, StatFitShipError<!>, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]

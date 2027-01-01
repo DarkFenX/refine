@@ -2,10 +2,10 @@ use crate::{
     CmdResps, FitId, FitIdBr, ItemId, ItemIdBr,
     misc::BrResolveInfallible,
     stats::{
-        StatOptionCapDeltaGen, StatOptionCapSimGen, StatOptionDroneBandwidth, StatOptionEhp, StatOptionErps,
-        StatOptionExt, StatOptionFitDmgGen, StatOptionFitMining, StatOptionFitOutCpsGen, StatOptionFitOutNpsGen,
-        StatOptionFitOutRpsGen, StatOptionIncomingJam, StatOptionInt, StatOptionJumpGen, StatOptionMass,
-        StatOptionRounding, StatOptionRps, fit::FitStatsOptionsResolved,
+        StatOptionAlignTime, StatOptionCapDeltaGen, StatOptionCapSimGen, StatOptionDroneBandwidth, StatOptionEhp,
+        StatOptionErps, StatOptionExt, StatOptionFitDmgGen, StatOptionFitMining, StatOptionFitOutCpsGen,
+        StatOptionFitOutNpsGen, StatOptionFitOutRpsGen, StatOptionIncomingJam, StatOptionInt, StatOptionJumpGen,
+        StatOptionMass, StatOptionRounding, StatOptionRps, fit::FitStatsOptionsResolved,
     },
 };
 
@@ -77,8 +77,7 @@ enum FitStatOption<F, I> {
     IncomingJam(StatOptionExt<StatOptionIncomingJam>),
     // Ship mobility
     Speed(bool),
-    Agility(bool),
-    AlignTime(bool),
+    AlignTime(StatOptionExt<StatOptionAlignTime>),
     SigRadius(bool),
     Mass(StatOptionExt<StatOptionMass>),
     WarpSpeed(bool),
@@ -306,12 +305,8 @@ impl<F, I> FitStatsOptionsGen<F, I> {
         self.overrides.push(FitStatOption::Speed(enabled));
         self
     }
-    pub fn with_agility(mut self, enabled: bool) -> Self {
-        self.overrides.push(FitStatOption::Agility(enabled));
-        self
-    }
-    pub fn with_align_time(mut self, enabled: bool) -> Self {
-        self.overrides.push(FitStatOption::AlignTime(enabled));
+    pub fn with_align_time(mut self, option: StatOptionExt<StatOptionAlignTime>) -> Self {
+        self.overrides.push(FitStatOption::AlignTime(option));
         self
     }
     pub fn with_sig_radius(mut self, enabled: bool) -> Self {
@@ -431,7 +426,6 @@ impl BrResolveInfallible for FitStatsOptionsBr {
                 // Ship mobility
                 FitStatOption::IncomingJam(option) => FitStatOption::IncomingJam(option),
                 FitStatOption::Speed(option) => FitStatOption::Speed(option),
-                FitStatOption::Agility(option) => FitStatOption::Agility(option),
                 FitStatOption::AlignTime(option) => FitStatOption::AlignTime(option),
                 FitStatOption::SigRadius(option) => FitStatOption::SigRadius(option),
                 FitStatOption::Mass(option) => FitStatOption::Mass(option),
@@ -517,8 +511,7 @@ impl FitStatsOptions {
                 FitStatOption::IncomingJam(option) => resolved.incoming_jam = option.into_resolved(),
                 // Ship mobility
                 FitStatOption::Speed(option) => resolved.speed = option,
-                FitStatOption::Agility(option) => resolved.agility = option,
-                FitStatOption::AlignTime(option) => resolved.align_time = option,
+                FitStatOption::AlignTime(option) => resolved.align_time = option.into_resolved(),
                 FitStatOption::SigRadius(option) => resolved.sig_radius = option,
                 FitStatOption::Mass(option) => resolved.mass = option.into_resolved(),
                 FitStatOption::WarpSpeed(option) => resolved.warp_speed = option,
@@ -627,7 +620,6 @@ mod custom_serde {
         IncomingJam,
         // Ship mobility
         Speed,
-        Agility,
         AlignTime,
         SigRadius,
         Mass,
@@ -824,9 +816,6 @@ mod custom_serde {
                     // Ship mobility
                     Key::Speed => {
                         overrides.extend(map.next_value::<Option<_>>()?.map(FitStatOption::Speed));
-                    }
-                    Key::Agility => {
-                        overrides.extend(map.next_value::<Option<_>>()?.map(FitStatOption::Agility));
                     }
                     Key::AlignTime => {
                         overrides.extend(map.next_value::<Option<_>>()?.map(FitStatOption::AlignTime));

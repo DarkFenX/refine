@@ -10,7 +10,7 @@ pub use jump::{
     StatJump, StatJumpConduit, StatJumpError, StatJumpPassenger, StatJumpPortal, StatJumpRange, StatJumpSelf,
 };
 pub use mining::{StatMining, StatMiningEntry, StatMiningItemKinds, StatMiningResourceKind};
-pub use mobility::{StatAgilityError, StatMaxWarpRangeError, StatWarpSpeedError};
+pub use mobility::{StatAlignTime, StatAlignTimeError, StatMaxWarpRangeError, StatWarpSpeedError};
 pub use neut::StatNeutItemKinds;
 pub use orps::{StatOutRepItemKinds, StatOutReps};
 pub use resource::{StatFighterBay, StatResource, StatRounding};

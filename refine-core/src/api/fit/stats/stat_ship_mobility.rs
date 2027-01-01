@@ -1,8 +1,8 @@
 use crate::{
     FitId, PValue,
     stats::{
-        FitStats, StatCtlAffectors, StatJump, StatJumpRange,
-        err::{StatAgilityError, StatFitShipError, StatJumpError, StatMaxWarpRangeError, StatWarpSpeedError},
+        FitStats, StatAlignTime, StatCtlAffectors, StatJump, StatJumpRange,
+        err::{StatAlignTimeError, StatFitShipError, StatJumpError, StatMaxWarpRangeError, StatWarpSpeedError},
     },
 };
 
@@ -13,11 +13,11 @@ impl<'sol> FitStats<'sol> {
     pub fn get_stat_speed(&mut self) -> Result<PValue, StatFitShipError<!>> {
         Ok(self.get_ship_for_stats()?.get_stat_speed()?)
     }
-    pub fn get_stat_agility(&mut self) -> Result<PValue, StatFitShipError<StatAgilityError>> {
-        Ok(self.get_ship_for_stats()?.get_stat_agility()?)
-    }
-    pub fn get_stat_align_time(&mut self) -> Result<PValue, StatFitShipError<StatAgilityError>> {
-        Ok(self.get_ship_for_stats()?.get_stat_align_time()?)
+    pub fn get_stat_align_time(
+        &mut self,
+        increasers: StatCtlAffectors,
+    ) -> Result<StatAlignTime, StatFitShipError<StatAlignTimeError>> {
+        Ok(self.get_ship_for_stats()?.get_stat_align_time(increasers)?)
     }
     pub fn get_stat_sig_radius(&mut self) -> Result<PValue, StatFitShipError<!>> {
         Ok(self.get_ship_for_stats()?.get_stat_sig_radius()?)

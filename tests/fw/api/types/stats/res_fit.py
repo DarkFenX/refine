@@ -1,5 +1,6 @@
 from fw.util import AttrDict, AttrHookDef, NttList
 from .res_item import ItemStats
+from .stat_align_time import StatAlignTime
 from .stat_cap_sim import StatCapSim
 from .stat_dmg import StatDmg
 from .stat_ehp import StatEhp
@@ -108,8 +109,8 @@ class FitStats(AttrDict):
                 NttList(StatIncomingJam(data=e) for e in d) if d is not None else None)),
             # Mobility
             'speed': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
-            'agility': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
-            'align_time': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
+            'align_time': AttrHookDef(func=lambda d: (
+                NttList(StatAlignTime(data=e) for e in d) if d is not None else None)),
             'sig_radius': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
             'mass': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
             'warp_speed': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),

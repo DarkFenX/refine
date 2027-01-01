@@ -4,12 +4,12 @@ use crate::{
     PValue, Value,
     err::BrResolveError,
     stats::{
-        ItemStats, StatBrFallibleError, StatCapSim, StatDmg, StatEhp, StatErps, StatInJam, StatItemStateOptions,
-        StatJump, StatMining, StatOptionCapDelta, StatOptionCapSim, StatOptionEhp, StatOptionErps,
-        StatOptionIncomingJam, StatOptionItemDmg, StatOptionItemMining, StatOptionItemOutCps, StatOptionItemOutNps,
-        StatOptionItemOutRps, StatOptionJump, StatOptionMass, StatOptionRounding, StatOptionRps, StatOutReps,
-        StatResult, StatRps,
-        err::core::{StatItemAppliedError, StatItemError, StatJumpError},
+        ItemStats, StatAlignTime, StatBrFallibleError, StatCapSim, StatDmg, StatEhp, StatErps, StatInJam,
+        StatItemStateOptions, StatJump, StatMining, StatOptionAlignTime, StatOptionCapDelta, StatOptionCapSim,
+        StatOptionEhp, StatOptionErps, StatOptionIncomingJam, StatOptionItemDmg, StatOptionItemMining,
+        StatOptionItemOutCps, StatOptionItemOutNps, StatOptionItemOutRps, StatOptionJump, StatOptionMass,
+        StatOptionRounding, StatOptionRps, StatOutReps, StatResult, StatRps,
+        err::core::{StatAlignTimeError, StatItemAppliedError, StatItemError, StatJumpError},
         exec_shared::{collect_stats_err_both, collect_stats_err_both_br, collect_stats_err_inner},
         item::ItemStatsOptionsResolved,
     },
@@ -48,7 +48,6 @@ impl ItemStatsOptionsResolved {
             probing_size,
             incoming_jam,
             speed,
-            agility,
             align_time,
             sig_radius,
             mass,
@@ -210,11 +209,8 @@ impl ItemStatsOptionsResolved {
         if *speed {
             stats.speed = StatResult::from_result_outer(core_item_stats.get_stat_speed());
         }
-        if *agility {
-            stats.agility = StatResult::from_result_outer(core_item_stats.get_stat_agility());
-        }
-        if *align_time {
-            stats.align_time = StatResult::from_result_outer(core_item_stats.get_stat_align_time());
+        if let Some(options) = align_time {
+            stats.align_time = get_align_time_stats(core_item_stats, options);
         }
         if *sig_radius {
             stats.sig_radius = StatResult::from_result_outer(core_item_stats.get_stat_sig_radius());
@@ -486,6 +482,13 @@ fn get_incoming_jam_stats(
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Execution getters - mobility
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+fn get_align_time_stats(
+    core_item_stats: &mut rc::stats::ItemStats,
+    options: &[StatOptionAlignTime],
+) -> StatResult<StatAlignTime, StatItemError<StatAlignTimeError>, !> {
+    collect_stats_err_inner(options, |option| core_item_stats.get_stat_align_time(option.increasers))
+}
+
 fn get_mass_stats(
     core_item_stats: &mut rc::stats::ItemStats,
     options: &[StatOptionMass],

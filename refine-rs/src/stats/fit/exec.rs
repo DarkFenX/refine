@@ -2,12 +2,14 @@ use crate::{
     PValue, Value,
     err::BrResolveError,
     stats::{
-        FitStats, StatBrFallibleError, StatCapSim, StatDmg, StatEhp, StatErps, StatInJam, StatJump, StatMining,
-        StatOptionCapDelta, StatOptionCapSim, StatOptionDroneBandwidth, StatOptionEhp, StatOptionErps,
-        StatOptionFitDmg, StatOptionFitMining, StatOptionFitOutCps, StatOptionFitOutNps, StatOptionFitOutRps,
-        StatOptionIncomingJam, StatOptionJump, StatOptionMass, StatOptionRounding, StatOptionRps, StatOutReps,
-        StatResource, StatResult, StatRps,
-        err::core::{StatFitAppliedError, StatFitShipAppliedError, StatFitShipError, StatJumpError},
+        FitStats, StatAlignTime, StatBrFallibleError, StatCapSim, StatDmg, StatEhp, StatErps, StatInJam, StatJump,
+        StatMining, StatOptionAlignTime, StatOptionCapDelta, StatOptionCapSim, StatOptionDroneBandwidth, StatOptionEhp,
+        StatOptionErps, StatOptionFitDmg, StatOptionFitMining, StatOptionFitOutCps, StatOptionFitOutNps,
+        StatOptionFitOutRps, StatOptionIncomingJam, StatOptionJump, StatOptionMass, StatOptionRounding, StatOptionRps,
+        StatOutReps, StatResource, StatResult, StatRps,
+        err::core::{
+            StatAlignTimeError, StatFitAppliedError, StatFitShipAppliedError, StatFitShipError, StatJumpError,
+        },
         exec_shared::{collect_stats_err_both_br, collect_stats_err_inner, collect_stats_err_outer_br},
         fit::FitStatsOptionsResolved,
     },
@@ -65,7 +67,6 @@ impl FitStatsOptionsResolved {
             probing_size,
             incoming_jam,
             speed,
-            agility,
             align_time,
             sig_radius,
             mass,
@@ -231,11 +232,8 @@ impl FitStatsOptionsResolved {
         if *speed {
             stats.speed = StatResult::from_result_outer(core_fit_stats.get_stat_speed());
         }
-        if *agility {
-            stats.agility = StatResult::from_result_outer(core_fit_stats.get_stat_agility());
-        }
-        if *align_time {
-            stats.align_time = StatResult::from_result_outer(core_fit_stats.get_stat_align_time());
+        if let Some(options) = align_time {
+            stats.align_time = get_align_time_stats(core_fit_stats, options);
         }
         if *sig_radius {
             stats.sig_radius = StatResult::from_result_outer(core_fit_stats.get_stat_sig_radius());
@@ -461,6 +459,13 @@ fn get_incoming_jam_stats(
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Ship mobility
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+fn get_align_time_stats(
+    core_fit_stats: &mut rc::stats::FitStats,
+    options: &[StatOptionAlignTime],
+) -> StatResult<StatAlignTime, StatFitShipError<StatAlignTimeError>, !> {
+    collect_stats_err_inner(options, |option| core_fit_stats.get_stat_align_time(option.increasers))
+}
+
 fn get_mass_stats(
     core_fit_stats: &mut rc::stats::FitStats,
     options: &[StatOptionMass],
