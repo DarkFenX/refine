@@ -1,28 +1,34 @@
-from .opt_align_time import StatsOptionAlignTime
-from .opt_cap import (
+from .option import (
     StatCapNosfsOptions,
     StatCapRegenOptions,
     StatCapSrcKinds,
+    StatDmgItemKinds,
+    StatMiningItemKinds,
+    StatNeutItemKinds,
+    StatOutRepItemKinds,
+    StatsOptionAlignTime,
     StatsOptionCapDelta,
     StatsOptionCapSim,
-)
-from .opt_dmg import (
-    StatDmgItemKinds,
+    StatsOptionDroneBandwidth,
+    StatsOptionEhp,
+    StatsOptionErps,
     StatsOptionFitDmg,
+    StatsOptionFitMining,
+    StatsOptionFitOutCps,
+    StatsOptionFitOutNps,
+    StatsOptionFitOutRps,
+    StatsOptionInJam,
     StatsOptionItemDmg,
+    StatsOptionItemMining,
+    StatsOptionItemOutCps,
+    StatsOptionItemOutNps,
+    StatsOptionItemOutRps,
+    StatsOptionJump,
+    StatsOptionMass,
+    StatsOptionRounding,
+    StatsOptionRps,
+    StatTime,
 )
-from .opt_drone_bandwidth import StatsOptionDroneBandwidth
-from .opt_ehp import StatsOptionEhp
-from .opt_incoming_jam import StatsOptionInJam
-from .opt_jump import StatsOptionJump
-from .opt_mass import StatsOptionMass
-from .opt_mining import StatMiningItemKinds, StatsOptionFitMining, StatsOptionItemMining
-from .opt_outgoing_cps import StatsOptionFitOutCps, StatsOptionItemOutCps
-from .opt_outgoing_nps import StatNeutItemKinds, StatsOptionFitOutNps, StatsOptionItemOutNps
-from .opt_outgoing_rps import StatOutRepItemKinds, StatsOptionFitOutRps, StatsOptionItemOutRps
-from .opt_rounding import StatsOptionRounding
-from .opt_rps import StatsOptionErps, StatsOptionRps
-from .opt_shared import StatTime
 from .opts_fit import FitStatsOptions
 from .opts_fleet import FleetStatsOptions
 from .opts_item import ItemStatsOptions
@@ -30,5 +36,4 @@ from .res_fit import FitStats, FitStatsResp
 from .res_fleet import FleetStats, FleetStatsResp
 from .res_item import ItemStats, ItemStatsResp
 from .res_sol import SolStatsResp
-from .stat_align_time import StatAlignTime
-from .stat_cap_sim import StatCapSim
+from .result_details import StatCapSim

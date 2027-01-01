@@ -4,12 +4,14 @@ import typing
 from fw.util import Absent, dc_to_dict
 
 if typing.TYPE_CHECKING:
-    from .opt_dmg import StatsOptionFitDmg
-    from .opt_mass import StatsOptionMass
-    from .opt_mining import StatsOptionFitMining
-    from .opt_outgoing_cps import StatsOptionFitOutCps
-    from .opt_outgoing_nps import StatsOptionFitOutNps
-    from .opt_outgoing_rps import StatsOptionFitOutRps
+    from .option import (
+        StatsOptionFitDmg,
+        StatsOptionFitMining,
+        StatsOptionFitOutCps,
+        StatsOptionFitOutNps,
+        StatsOptionFitOutRps,
+        StatsOptionMass,
+    )
 
 
 @dataclasses.dataclass(kw_only=True)

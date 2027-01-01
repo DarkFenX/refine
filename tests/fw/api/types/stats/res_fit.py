@@ -1,20 +1,23 @@
 from fw.util import AttrDict, AttrHookDef, NttList
 from .res_item import ItemStats
-from .stat_align_time import StatAlignTime
-from .stat_cap_sim import StatCapSim
-from .stat_dmg import StatDmg
-from .stat_ehp import StatEhp
-from .stat_erps import StatErps
-from .stat_fighter_bay import StatFighterBay
-from .stat_hp import StatHp
-from .stat_jam import StatIncomingJam
-from .stat_mining import StatMining
-from .stat_outgoing_rps import StatOutRps
-from .stat_resists import StatResists
-from .stat_resource import StatResource
-from .stat_rps import StatRps
-from .stat_sensors import StatSensors
-from .stat_slot import StatSlotOrdered, StatSlotUnordered
+from .result_details import (
+    StatAlignTime,
+    StatCapSim,
+    StatDmg,
+    StatEhp,
+    StatErps,
+    StatFighterBay,
+    StatHp,
+    StatIncomingJam,
+    StatMining,
+    StatOutRps,
+    StatResists,
+    StatResource,
+    StatRps,
+    StatSensors,
+    StatSlotOrdered,
+    StatSlotUnordered,
+)
 
 
 class FitStatsResp(AttrDict):

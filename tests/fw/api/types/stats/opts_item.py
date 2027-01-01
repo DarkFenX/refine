@@ -4,19 +4,23 @@ import typing
 from fw.util import Absent, dc_to_dict
 
 if typing.TYPE_CHECKING:
-    from .opt_align_time import StatsOptionAlignTime
-    from .opt_cap import StatsOptionCapDelta, StatsOptionCapSim
-    from .opt_dmg import StatsOptionItemDmg
-    from .opt_ehp import StatsOptionEhp
-    from .opt_incoming_jam import StatsOptionInJam
-    from .opt_jump import StatsOptionJump
-    from .opt_mass import StatsOptionMass
-    from .opt_mining import StatsOptionItemMining
-    from .opt_outgoing_cps import StatsOptionItemOutCps
-    from .opt_outgoing_nps import StatsOptionItemOutNps
-    from .opt_outgoing_rps import StatsOptionItemOutRps
-    from .opt_rounding import StatsOptionRounding
-    from .opt_rps import StatsOptionErps, StatsOptionRps
+    from .option import (
+        StatsOptionAlignTime,
+        StatsOptionCapDelta,
+        StatsOptionCapSim,
+        StatsOptionEhp,
+        StatsOptionErps,
+        StatsOptionInJam,
+        StatsOptionItemDmg,
+        StatsOptionItemMining,
+        StatsOptionItemOutCps,
+        StatsOptionItemOutNps,
+        StatsOptionItemOutRps,
+        StatsOptionJump,
+        StatsOptionMass,
+        StatsOptionRounding,
+        StatsOptionRps,
+    )
 
 
 @dataclasses.dataclass(kw_only=True)

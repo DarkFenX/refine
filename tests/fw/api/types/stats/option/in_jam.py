@@ -4,7 +4,7 @@ import typing
 from fw.util import Absent
 
 if typing.TYPE_CHECKING:
-    from .opt_shared import StatTime
+    from .time import StatTime
 
 
 @dataclasses.dataclass(kw_only=True)

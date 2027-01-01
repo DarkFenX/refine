@@ -1,9 +1,7 @@
 from fw.util import AttrDict, AttrHookDef, NttList
 from .res_fit import FitStats
 from .res_item import ItemStats
-from .stat_dmg import StatDmg
-from .stat_mining import StatMining
-from .stat_outgoing_rps import StatOutRps
+from .result_details import StatDmg, StatMining, StatOutRps
 
 
 class FleetStatsResp(AttrDict):

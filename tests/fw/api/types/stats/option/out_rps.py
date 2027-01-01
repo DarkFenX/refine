@@ -4,32 +4,29 @@ import typing
 from fw.util import Absent
 
 if typing.TYPE_CHECKING:
-    from fw.consts import ApiStatItemCharges, ApiStatItemState
-    from .opt_shared import StatTime
+    from fw.consts import ApiStatItemState
+    from .time import StatTime
 
 
 @dataclasses.dataclass(kw_only=True)
-class StatsOptionFitOutNps:
+class StatsOptionFitOutRps:
 
-    item_kinds: StatNeutItemKinds | type[Absent] = Absent
+    item_kinds: StatOutRepItemKinds | type[Absent] = Absent
     time: StatTime | type[Absent] = Absent
     projectee_item_id: str | type[Absent] = Absent
 
 
 @dataclasses.dataclass(kw_only=True)
-class StatsOptionItemOutNps:
+class StatsOptionItemOutRps:
 
     time: StatTime | type[Absent] = Absent
-    charges: ApiStatItemCharges | type[Absent] = Absent
     state: ApiStatItemState | type[Absent] = Absent
     projectee_item_id: str | type[Absent] = Absent
 
 
 @dataclasses.dataclass(kw_only=True)
-class StatNeutItemKinds:
+class StatOutRepItemKinds:
 
     default: bool | type[Absent] = Absent
     module: bool | type[Absent] = Absent
     minion: bool | type[Absent] = Absent
-    bomb: bool | type[Absent] = Absent
-    side_effect: bool | type[Absent] = Absent

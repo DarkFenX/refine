@@ -5,7 +5,7 @@ from fw.util import Absent
 
 if typing.TYPE_CHECKING:
     from fw.api.aliases import DpsProfileAlias
-    from .opt_shared import StatTime
+    from .time import StatTime
 
 
 @dataclasses.dataclass(kw_only=True)
